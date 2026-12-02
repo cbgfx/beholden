@@ -119,6 +119,34 @@ it("opens immediately at @ without leaving the editor and inserts the keyboard-s
   );
   expect(document.querySelector('[role="listbox"]')).toBeNull();
 });
+it.each(["mouse", "keyboard"])("inserts repeated toolbar mentions at the saved caret using the themed %s menu", async (method) => {
+  await render();
+  await type("Meet ");
+  const picker = () => host.querySelector<HTMLButtonElement>('[role="combobox"]')!;
+  for (const id of ["diego", "dragon"]) {
+    await act(async () => {
+      picker().dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      picker().click();
+    });
+    const list = document.querySelector<HTMLElement>('[role="listbox"]')!;
+    expect(list).not.toBeNull();
+    if (method === "mouse") {
+      const option = [...list.querySelectorAll<HTMLButtonElement>('[role="option"]')].find((entry) => entry.textContent?.includes(options.find((entry) => entry.id === id)!.label))!;
+      await act(async () => option.click());
+    } else {
+      await act(async () => {
+        picker().dispatchEvent(new KeyboardEvent("keydown", { key: id === "diego" ? "ArrowDown" : "End", bubbles: true, cancelable: true }));
+      });
+      await act(async () => picker().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+    }
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    expect(picker().textContent).toContain("wysiwygEditor.mentionOptionLabel");
+    expect(document.activeElement).toBe(editor());
+  }
+  expect([...editor().querySelectorAll("a")].map((anchor) => anchor.dataset.binderRecordId)).toEqual(["diego", "dragon"]);
+  expect(editor().textContent).toBe("Meet Brother Diego Black Dragon ");
+  expect(host.querySelector("output")!.textContent).toContain("[Black Dragon](/binder/b/mortals/dragon)");
+});
 it("matches multiword names across formatting nodes and supports an element-boundary caret", async () => {
   await render();
   await type("<p>Meet @Brother <strong>Die</strong></p>", true);

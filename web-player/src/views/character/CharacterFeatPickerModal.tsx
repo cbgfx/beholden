@@ -34,12 +34,14 @@ export function CharacterFeatPickerModal(props: {
   currentFeatIds: string[];
   existingFeatureNames: string[];
   onClose: () => void;
-  onAdd: (feat: FeatRow, abilityChoices: string[]) => void;
+  onAdd: (feat: FeatRow, abilityChoices: string[]) => Promise<void> | void;
 }) {
   const { isOpen, onClose } = props;
   const t = useUiTranslation("playerUi");
   const phone = useIsNarrow("(max-width: 760px)");
   const [showDetails, setShowDetails] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [allFeats, setAllFeats] = useState<FeatRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
@@ -245,15 +247,18 @@ export function CharacterFeatPickerModal(props: {
                 <Button
                   type="button"
                   variant="primary"
-                  disabled={!canAdd}
-                  onClick={() => {
+                  disabled={!canAdd || saving}
+                  onClick={async () => {
                     if (!selectedFeat || !canAdd) return;
-                    props.onAdd(selectedFeat, selectedAbilities);
-                    props.onClose();
+                    setSaveError(null); setSaving(true);
+                    try { await props.onAdd(selectedFeat, selectedAbilities); props.onClose(); }
+                    catch (error) { setSaveError(error instanceof Error ? error.message : "Could not save feat."); }
+                    finally { setSaving(false); }
                   }}
                 >
                   {choiceSpec && !choicesValid ? t("Choose ability increase") : t("Add {{name}}", { name: selectedDetail.name })}
                 </Button>
+                {saveError && <p role="alert" style={{ color: C.red }}>{saveError}</p>}
               </div>
             ) : (
               <div style={{ color: C.muted, fontSize: "var(--fs-small)", lineHeight: 1.6, paddingTop: 4 }}>

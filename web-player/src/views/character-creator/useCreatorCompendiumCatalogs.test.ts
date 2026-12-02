@@ -22,4 +22,29 @@ it("clears old catalog choices when no ruleset is selected", async () => {
   h.catalog.mockClear(); await hook.rerender(undefined);
   expect([hook.result.classes, hook.result.races, hook.result.bgs, hook.result.featSummaries]).toEqual([[], [], [], []]);
   expect(h.catalog).not.toHaveBeenCalled();
+  expect(Object.values(hook.result.loadStates)).toEqual(Array(4).fill("not_applicable"));
+});
+
+it("does not claim catalogs are loading or issue requests before a ruleset is chosen", async () => {
+  const hook = await renderHook(useCreatorCompendiumCatalogs, undefined);
+  expect(h.catalog).not.toHaveBeenCalled();
+  expect(Object.values(hook.result.loadStates)).toEqual(Array(4).fill("not_applicable"));
+  h.catalog.mockResolvedValue([]);
+  await hook.rerender("5.5e");
+  expect(h.catalog).toHaveBeenCalledTimes(4);
+  expect(Object.values(hook.result.loadStates)).toEqual(Array(4).fill("complete"));
+});
+
+it("retries a real catalog failure and exposes loading progress until the retry completes", async () => {
+  h.catalog.mockRejectedValue(new Error("offline"));
+  const hook = await renderHook(useCreatorCompendiumCatalogs, "5.5e");
+  expect(Object.values(hook.result.loadStates)).toEqual(Array(4).fill("failed"));
+  const pending = deferred<unknown[]>();
+  h.catalog.mockReturnValue(pending.promise);
+  await act(async () => hook.result.retryCatalogs());
+  expect(h.catalog).toHaveBeenCalledTimes(8);
+  expect(Object.values(hook.result.loadStates)).toEqual(Array(4).fill("loading"));
+  await act(async () => pending.resolve([{ id: "recovered", name: "Recovered" }]));
+  expect(Object.values(hook.result.loadStates)).toEqual(Array(4).fill("complete"));
+  expect(hook.result.classes).toEqual([{ id: "recovered", name: "Recovered" }]);
 });

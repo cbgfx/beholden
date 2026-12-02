@@ -1,9 +1,12 @@
+import { classFeatureSelectionConflicts } from "@beholden/shared/domain/classFeatureChoices";
 import { classProgressionRequirements } from "@beholden/shared/domain/classProgressionRequirements";
 import { evaluateChoiceRequirement, evaluateSpellSelectionRequirement, scoresBeforeEachAsi, validAsiAllocation, type ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
 import { getCantripCount, getPreparedSpellCount, getSubclassLevel, getSubclassList, usesFlexiblePreparedSpells } from "./utils/CharacterCreatorUtils";
 import type { FormState } from "./utils/CharacterCreatorFormUtils";
 import type { ClassDetail } from "./utils/CharacterCreatorTypes";
 import type { Step5ChoiceState } from "./utils/CharacterCreatorStep5Utils";
+import type { StepProblem } from "./utils/creatorStepProblems";
+import { getOptionalGroups } from "./utils/CharacterCreatorFormUtils";
 
 export function creatorRequirements(args: {
   existingClasses?: Array<{ id?: string; classId?: string | null; className?: string | null; level?: number }>;
@@ -16,15 +19,20 @@ export function creatorRequirements(args: {
   loads: ProgressionRequirement[];
   optionsLoaded: boolean;
   step5: Step5ChoiceState;
+  /** Species, background, ability score and overlapping-skill problems (creatorStepProblems). */
+  stepProblems?: StepProblem[];
   skillsCount: number;
   skillOptions: string[];
   invocCount: number;
   invocationIds: string[];
+  invocationFeatChoices?: Array<{ key: string; count: number; options: Array<{ id: string }> }>;
+  invocationGrantedFeatChoicesValid?: boolean;
   spellLists: Array<{ key: string; count: number; options: string[]; sourceLabel?: string | null }>;
   spellChoices: Array<{ key: string; count: number; title?: string; sourceLabel?: string | null }>;
   spellOptions: Record<string, Array<{ id: string }>>;
 }): ProgressionRequirement[] {
   const { form, classDetail } = args;
+  if (!form.ruleset) return [{ id: "ruleset", state: "incomplete", message: "Choose a ruleset.", step: 1 }];
   const result = [...args.loads];
   if (form.classId) result.push(...classProgressionRequirements([
     { id: args.existingClasses?.[0]?.id, classId: form.classId, level: form.level },
@@ -41,6 +49,10 @@ export function creatorRequirements(args: {
   check("gender", form.gender === "male" || form.gender === "female", "Choose a gender.", 10);
   check("level", Number.isInteger(form.level) && form.level >= 1 && form.level <= 20, "Choose a level from 1 to 20.", 6);
   if (classDetail) {
+    for (const conflict of classFeatureSelectionConflicts(form, classDetail, form.level, form.subclass))
+      check(`duplicate:${conflict.key}`, false, `Choose a different ${conflict.label}; that option is already selected.`, 7);
+    for (const group of getOptionalGroups(classDetail, form.level).filter((entry) => entry.required))
+      check(`class-option:${group.name}`, group.features.filter((feature) => feature.selectionNames.every((name) => form.chosenOptionals.includes(name))).length === 1, `Choose ${group.name}.`, 6);
     if (form.creationHpMethod === "physical") {
       const hitDie = Number(classDetail.hd) || 0;
       const rollsComplete = Array.from({ length: Math.max(0, form.level - 1) }, (_, index) => Number(form.creationHpRolls[String(index + 2)]))
@@ -64,16 +76,21 @@ export function creatorRequirements(args: {
     result.push({ ...evaluateSpellSelectionRequirement({ selected: form.chosenSpells, capacity, managedOnSheet: usesFlexiblePreparedSpells(classDetail), applicable: capacity > 0, loading: !args.optionsLoaded }), step: 8 });
     if (args.invocCount > 0) choice("invocations", form.chosenInvocations, args.invocCount, args.invocationIds, 8, !args.optionsLoaded, true);
   }
+  if (args.invocationFeatChoices?.length) check("invocation-feat-options",
+    args.invocationGrantedFeatChoicesValid !== false && args.invocationFeatChoices.every((entry) => {
+      const selected = form.chosenFeatOptions[entry.key] ?? [];
+      return selected.length === entry.count && selected.every((id) => entry.options.some((option) => option.id === id));
+    }), "Complete the feat choices granted by your invocations.", 8);
   const proficiencyChecks = [
     ["class feat choices", args.step5.missingClassFeatChoices],
     ["expertise", args.step5.missingClassExpertiseChoices],
     ["feat options", args.step5.missingFeatOptionSelections],
     ["core languages", args.step5.missingCoreLanguages],
-    ["class languages", args.step5.missingClassLanguages],
     ["weapon masteries", args.step5.missingWeaponMasteries],
     ["class tools", args.step5.missingClassToolChoices],
   ] as const;
   for (const [id, missing] of proficiencyChecks) check(id, !missing, `Complete ${id}.`, 7);
+  for (const problem of args.stepProblems ?? []) check(problem.id, false, problem.message, problem.step);
   for (const entry of args.spellLists) choice(entry.key, form.chosenFeatOptions[entry.key] ?? [], entry.count, entry.options, 8, false, false, entry.sourceLabel ? entry.sourceLabel + " spell list" : "spell list");
   for (const entry of args.spellChoices) {
     const options = args.spellOptions[entry.key];

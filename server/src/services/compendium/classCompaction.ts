@@ -53,10 +53,19 @@ function compactResource(raw: unknown): JsonRecord {
   return compact;
 }
 
+/**
+ * 2024 classes gain an Epic Boon (or another feat) at level 19. Packs described that only as a text
+ * feature, but `abilityScoreImprovement` is what makes the apps offer a feat and the server accept one.
+ */
+export function levelGrantsEpicBoon(raw: unknown): boolean {
+  return list(record(raw).features).map(record).some((feature) =>
+    !feature.subclass && /^(?:level\s+\d+:\s*)?epic boon$/i.test(String(feature.name ?? "").trim()));
+}
+
 function compactLevel(raw: unknown): JsonRecord {
   const level = record(raw);
   const compact: JsonRecord = { level: level.level };
-  if (level.abilityScoreImprovement === true) compact.abilityScoreImprovement = true;
+  if (level.abilityScoreImprovement === true || levelGrantsEpicBoon(level)) compact.abilityScoreImprovement = true;
   if (level.cantripsKnown != null) compact.cantripsKnown = level.cantripsKnown;
   if (level.spellsPrepared != null) compact.spellsPrepared = level.spellsPrepared;
   const spellSlots = record(level.spellSlots);

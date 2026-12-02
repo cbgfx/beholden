@@ -48,7 +48,7 @@ export function useCharacterActions(args: {
   // the server rejects it (409) if the stored inventory moved on since it was read.
   const saveCharacterData = React.useCallback(async (
     updatedData: CharacterData,
-    opts?: { expectedInventoryRev?: string; expectedSpellStateRev?: string },
+    opts?: { expectedInventoryRev?: string; expectedSpellStateRev?: string; expectedCharacterRevision?: number },
   ) => {
     if (!char) return null;
     const characterId = char.id;
@@ -63,6 +63,7 @@ export function useCharacterActions(args: {
       characterData: normalizedPatch,
       ...(opts?.expectedInventoryRev !== undefined ? { expectedInventoryRev: opts.expectedInventoryRev } : {}),
       ...(opts?.expectedSpellStateRev !== undefined ? { expectedSpellStateRev: opts.expectedSpellStateRev } : {}),
+      ...(opts?.expectedCharacterRevision !== undefined ? { expectedCharacterRevision: opts.expectedCharacterRevision } : {}),
     });
     setChar((prev) =>
       prev?.id === characterId

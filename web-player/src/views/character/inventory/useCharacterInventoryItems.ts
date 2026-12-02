@@ -1,3 +1,4 @@
+import { currencyCodeForName } from "@beholden/shared/domain/items";
 import { deletePartyInventoryItem, updatePartyInventoryQuantity } from "@/services/inventoryApi";
 import type { ParsedFeatureEffects } from "@/domain/character/featureEffects";
 import {
@@ -159,7 +160,7 @@ export function useCharacterInventoryItems({
     // Starting equipment can leave more than one stack of the same coin (a class and a background
     // each granting GP, say), and the currency bar shows their total. So every matching stack has to
     // go: updating only the first left the rest behind, and the total never became what was typed.
-    const matching = items.filter((item) => String(item.name ?? "").trim().toUpperCase() === code);
+    const matching = items.filter((item) => currencyCodeForName(item.name) === code);
     const [kept, ...duplicates] = matching;
     const duplicateIds = new Set(duplicates.map((item) => item.id));
     const withoutDuplicates = duplicateIds.size > 0 ? items.filter((item) => !duplicateIds.has(item.id)) : items;

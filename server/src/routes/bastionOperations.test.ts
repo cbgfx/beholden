@@ -307,12 +307,15 @@ test("a deleted player's facilities become Granted and the bastion stays editabl
     db.prepare("DELETE FROM players WHERE id = 'p-alice'").run();
 
     const shown = await call(DM, "GET", base(id));
+    assert.equal(shown.status, 200);
+    assert.equal(shown.body.bastion?.facilities.length, 2, "deleting the owner must not discard their facilities");
     assert.ok(shown.body.bastion?.facilities.every((entry) => entry.source === "dm_extra" && entry.ownerPlayerId === null));
 
     // Previously every save failed with "invalid owner player assignment".
     const renamed = await call(DM, "PATCH", base(id), { name: "Still editable" });
     assert.equal(renamed.status, 200, JSON.stringify(renamed.body));
     const stored = JSON.parse((db.prepare("SELECT facilities_json FROM bastions WHERE id = ?").get(id) as { facilities_json: string }).facilities_json) as Facility[];
+    assert.equal(stored.length, 2, "both facilities must remain persisted");
     assert.ok(stored.every((entry) => entry.source === "dm_extra"), "the repair is persisted by the write");
   });
 });

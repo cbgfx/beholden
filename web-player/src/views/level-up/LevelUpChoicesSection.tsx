@@ -1,3 +1,5 @@
+import { GrantedFeatChoicesSection } from "./GrantedFeatChoicesSection";
+import { renderChoiceChipGroup } from "@/views/character-creator/steps/CharacterCreatorPanelHelpers";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { titleCase } from "@beholden/shared/domain/text/titleCase";
@@ -138,8 +140,8 @@ export function LevelUpChoicesSection(props: {
         caption={`Choose ${choice.count}`}
         spells={(optionsByKey[choice.key] ?? []).map((spell) => ({ ...spell, id: String(spell.id) }))}
         chosen={resolvedSelectedIds}
-        disabledIds={Array.from(props.globallyChosenSpellChoiceIds).filter((id) => !resolvedSelectedIds.includes(id))}
-        disabledNames={Array.from(props.globallyChosenSpellChoiceNames)}
+        disabledIds={choice.grantsSpell === false ? [] : Array.from(props.globallyChosenSpellChoiceIds).filter((id) => !resolvedSelectedIds.includes(id))}
+        disabledNames={choice.grantsSpell === false ? [] : Array.from(props.globallyChosenSpellChoiceNames)}
         max={choice.count}
         onToggle={(id) => {
           props.setChosenFeatOptions((prev) => {
@@ -161,22 +163,16 @@ export function LevelUpChoicesSection(props: {
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {props.classChoiceGroups.map((group) => {
           const selected = props.chosenFeatureChoices[group.key]?.[0] ?? "";
-          return (
-            <div key={group.key}>
-              <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text, marginBottom: 8 }}>{group.name}</div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {group.options.map((option) => (
-                  <ChoiceBtn
-                    key={option.id}
-                    active={selected === option.id}
-                    onClick={() => props.setChosenFeatureChoices((current) => ({ ...current, [group.key]: selected === option.id ? [] : [option.id] }))}
-                  >
-                    {option.name}
-                  </ChoiceBtn>
-                ))}
-              </div>
-            </div>
-          );
+          return <div key={group.key}>{renderChoiceChipGroup({
+            title: group.name,
+            selectedCount: selected ? 1 : 0,
+            maxCount: 1,
+            options: group.options.map((option) => option.id),
+            getOptionLabel: (id) => group.options.find((option) => option.id === id)!.name,
+            isSelected: (id) => selected === id,
+            isLocked: () => false,
+            onToggle: (id) => props.setChosenFeatureChoices((current) => ({ ...current, [group.key]: selected === id ? [] : [id] })),
+          })}</div>;
         })}
         {props.progressionTableChoiceEntries.map((entry) => (
           <div key={entry.definition.key}>
@@ -483,32 +479,7 @@ export function LevelUpChoicesSection(props: {
         {props.classFeatureResolvedSpellChoices.map((choice) => renderResolvedSpellChoice(choice, props.classFeatureSpellChoiceOptions))}
         {props.invocationResolvedSpellChoices.map((choice) => renderResolvedSpellChoice(choice, props.invocationSpellChoiceOptions))}
 
-        {props.invocationFeatChoices.map((choice) => {
-          const selected = props.chosenFeatOptions[choice.key] ?? [];
-          return (
-            <div key={choice.key}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
-                <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: "#fff" }}>{choice.title} <span style={{ color: C.muted }}>({choice.sourceLabel})</span></div>
-                <div style={{ fontSize: "var(--fs-small)", color: selected.length >= choice.count ? props.accentColor : C.muted }}>{selected.length} / {choice.count}</div>
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {choice.options.map((option) => {
-                  const active = selected.includes(option.id);
-                  const blocked = !active && selected.length >= choice.count;
-                  return <ChoiceBtn key={option.id} active={active} onClick={() => {
-                    if (blocked) return;
-                    props.setChosenFeatOptions((prev) => {
-                      const current = prev[choice.key] ?? [];
-                      const next = current.includes(option.id) ? current.filter((id) => id !== option.id) : [...current, option.id];
-                      return { ...prev, [choice.key]: next };
-                    });
-                  }}>{option.name}</ChoiceBtn>;
-                })}
-              </div>
-              {choice.options.length === 0 ? <div style={{ marginTop: 8, fontSize: "var(--fs-small)", color: C.muted }}>{translateUi("No eligible Origin Feats found.")}</div> : null}
-            </div>
-          );
-        })}
+        <GrantedFeatChoicesSection choices={props.invocationFeatChoices} selectedOptions={props.chosenFeatOptions} setSelectedOptions={props.setChosenFeatOptions} accentColor={props.accentColor} />
 
         {props.invocationGrantedFeatChoices.groups.map((choice) => {
           const selected = props.chosenFeatOptions[choice.key] ?? [];

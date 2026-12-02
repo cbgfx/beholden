@@ -1,6 +1,7 @@
 import { assertGrandCompendiumEntry, isGrandCompendiumEntry } from "./grandCompendium.js";
 import { compactClassEntry } from "./classCompaction.js";
 import { compactFeatEntry } from "./featCompaction.js";
+import { correctSpellFacts } from "./spellFactCorrections.js";
 import { GRAND_COMPENDIUM_SCHEMA_VERSION } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import {
   NATIVE_COMPENDIUM_CATEGORIES,
@@ -28,7 +29,7 @@ export function parseNativeCompendiumBatch(value: unknown): NativeCompendiumBatc
   if (!Array.isArray(root.entries)) throw new Error("Compendium entries must be an array.");
   const entries = root.entries.map((entry, index) => {
     const source = migrateLegacyEntryVersion(category, asRecord(entry, `Entry ${index + 1}`), root.version === undefined, index);
-    const parsed = category === "feats" ? compactFeatEntry(source) : category === "classes" ? compactClassEntry(source) : source;
+    const parsed = category === "feats" ? compactFeatEntry(source) : category === "classes" ? compactClassEntry(source) : category === "spells" ? correctSpellFacts(source) : source;
     if (!isGrandCompendiumEntry(category, parsed)) assertGrandCompendiumEntry(category, parsed, index);
     return parsed;
   });

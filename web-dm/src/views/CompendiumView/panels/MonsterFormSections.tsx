@@ -104,18 +104,18 @@ export function MonsterIdentitySection({
         </FieldRow>
         <FieldRow>
           <Field label={translateUi("Type")} grow>
-            <input
-              value={form.typeFull}
-              onChange={(e) => setField("typeFull", e.target.value)}
-              placeholder={translateUi("e.g. humanoid (goblinoid)")}
-              list="mfm-type-list"
-              style={baseInput}
-            />
-            <datalist id="mfm-type-list">
-              {TYPES.map((type) => (
-                <option key={type} value={type} />
-              ))}
-            </datalist>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <Input
+                value={form.typeFull}
+                onChange={(e) => setField("typeFull", e.target.value)}
+                placeholder={translateUi("e.g. humanoid (goblinoid)")}
+                style={{ ...baseInput, flex: "1 1 180px", minWidth: 0 }}
+              />
+              <Select aria-label={translateUi("Common monster types")} value="" onChange={(e) => setField("typeFull", e.target.value)}>
+                <option value="">{translateUi("Common types")}</option>
+                {TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+              </Select>
+            </div>
           </Field>
           <Field label={translateUi("Size")} style={{ minWidth: 130 }}>
             <Select value={form.size} onChange={(e) => setField("size", e.target.value)} style={{ width: "100%" }}>

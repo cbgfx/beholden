@@ -22,11 +22,9 @@ describe("ItemFormModel", () => {
     expect(buildItemPayload(emptyItemForm(), null).description).toBe("");
   });
 
-  it("does not duplicate armor classification in proficiency", () => {
-    const form = emptyItemForm();
-    Object.assign(form, { type: "Light Armor", isArmor: true, proficiency: "stale weapon value", armorAc: "12" });
-    expect(buildItemPayload(form, null)).toMatchObject({ type: "Light Armor", armor: { ac: 12 } });
-    expect(buildItemPayload(form, null).proficiency).toBeUndefined();
+  it("preserves an authored non-weapon proficiency", () => {
+    const item = { id: "shield", name: "Shield", type: "Shield", rarity: "rare", proficiency: "shield", armor: { ac: 2 }, description: "Shield" } as ItemForEdit;
+    expect(buildItemPayload(itemToForm(item), item)).toMatchObject({ type: "Shield", proficiency: "shield", armor: { ac: 2 } });
   });
 
   it("round-trips optional weapon scopes on passive modifiers", () => {

@@ -4,6 +4,8 @@ import { initForm } from "./utils/CharacterCreatorFormUtils";
 import { buildCreatorSubmissionBody } from "./creatorSubmission";
 import { requirementBlocks } from "@beholden/shared/domain/progressionRequirements";
 import { buildInitialHpProgressionHistory } from "@beholden/shared/domain/progressionHp";
+import { buildClassLevelReduction } from "@beholden/shared/domain/progressionReduction";
+import { addSheetFeat, featOrigins } from "@beholden/shared/domain/featOrigins";
 
 const cleric = { id: "cleric", name: "Cleric", hd: 8, armor: "", weapons: "", proficiency: "", spellAbility: "wis", preparedSpellChanges: "long_rest", autolevels: [{ level: 1, spellsPrepared: 12, features: [] }] };
 function args(): Parameters<typeof creatorRequirements>[0] {
@@ -14,6 +16,25 @@ function args(): Parameters<typeof creatorRequirements>[0] {
     invocationIds: [], spellLists: [], spellChoices: [], spellOptions: {},
   };
 }
+
+it("asks only for a ruleset before catalog loading and later choices can begin", () => {
+  const base = args();
+  expect(creatorRequirements({
+    ...base, form: initForm(null, new URLSearchParams()), classDetail: null,
+    loads: [{ id: "load:catalog:classes", state: "loading", message: "Loading the classes catalog..." }],
+    step5: { ...base.step5, missingCoreLanguages: true },
+  })).toEqual([{ id: "ruleset", state: "incomplete", message: "Choose a ruleset.", step: 1 }]);
+});
+
+it("requires an explicit class feature alternative instead of allowing the creator to skip both", () => {
+  const base = args();
+  const original = { id: "enemy", name: "Favored Enemy", optional: true, text: "Rules" }, replacement = { id: "foe", name: "Favored Foe", optional: true, text: "Rules" };
+  const classDetail = { ...cleric, choices: [{ id: "enemy-choice", name: "Favored Enemy Feature", options: [{ id: "original", name: "Original", features: ["enemy"] }, { id: "replacement", name: "Replacement", features: ["foe"] }] }], autolevels: [{ level: 1, features: [original, replacement] }] };
+  const required = creatorRequirements({ ...base, classDetail: classDetail as never });
+  expect(required.find((entry) => entry.id === "class-option:Favored Enemy Feature")?.state).toBe("incomplete");
+  const selected = creatorRequirements({ ...base, classDetail: classDetail as never, form: { ...base.form, chosenOptionals: ["Favored Foe"] } });
+  expect(selected.find((entry) => entry.id === "class-option:Favored Enemy Feature")?.state).toBe("complete");
+});
 
 it("creator accepts the same flexible spell model as level-up without skipping required feat spells", () => {
   expect(creatorRequirements(args()).filter(requirementBlocks)).toEqual([]);
@@ -78,7 +99,7 @@ it("creator saves scoped spell choices without replacing another class or import
   });
   expect(body.progressionClassEntryId).toBe("imported-cleric");
   expect(body.characterData.classes.map((entry) => entry.id)).toEqual(["imported-cleric", "wizard-entry"]);
-  expect(body.characterData.classSpellSelections["wizard-entry"]).toEqual(secondary);
+  expect(body.characterData.classSpellSelections["wizard-entry"]).toEqual({ ...secondary, chosenInvocations: [] });
   expect(body.characterData.classSpellSelections["imported-cleric"]).toMatchObject({ chosenSpells: ["cleric-spell"], chosenCantrips: ["cleric-cantrip"] });
   // The other class's prepared spell survives the primary class being rebuilt.
   expect(preparedNames(body.characterData.proficiencies?.spells as never)).toEqual(["Shield"]);
@@ -123,6 +144,12 @@ it("creator stamps primary ASIs and preserves secondary class feat records", asy
   ]);
   expect(body.intScore).toBe(9);
   expect(body.characterData.chosenFeatOptions["levelupfeat:12:observant:skill"]).toEqual(["Investigation"]);
+});
+
+it("keeps an explicitly sheet-added feat independent of a class through creator edits", async () => {
+  const manual = addSheetFeat({}, "sheet-alert", [], 7);
+  const edited = await submittedBody({ existingExtraFeatIds: ["sheet-alert"], existingProgressionSelectionOccurrences: manual.progressionSelectionOccurrences });
+  expect(featOrigins(edited.characterData, "sheet-alert")).toEqual([expect.objectContaining({ source: "sheet", classEntryId: null, classLevel: null, characterLevel: 7 })]);
 });
 
 it("creator edits carry the revision they hydrated", async () => {
@@ -171,4 +198,100 @@ it("a reviewed legacy level-down replaces ambiguous HP history with the entered 
   expect(body.characterData.hpProgressionHistory).toEqual([
     expect.objectContaining({ characterLevelBefore: 0, characterLevelAfter: 7, baseHpMaxAfter: 34, hpMethod: "manual" }),
   ]);
+});
+
+async function submittedBody(overrides: Record<string, unknown>) {
+  const { body } = await buildCreatorSubmissionBody({
+    form: args().form, classDetail: cleric as never, selectedClassSummary: null, raceDetail: null, bgDetail: null,
+    featDetailCache: {}, resolvedRaceFeatDetail: null, resolvedBgOriginFeatDetail: null,
+    classFeatDetails: {}, levelUpFeatDetails: [], featSpellChoiceOptions: {}, growthOptionEntriesByKey: {},
+    classCantrips: [], classSpells: [], classInvocations: [], isEditing: true,
+    existingExtraFeatIds: [], existingInvocationFeatIds: [],
+    classifyFeatSelection: () => null, api: async () => { throw new Error("Unexpected lookup"); },
+    ...overrides,
+  } as Parameters<typeof buildCreatorSubmissionBody>[0]);
+  return body;
+}
+async function submitted(overrides: Record<string, unknown>) { return (await submittedBody(overrides)).characterData as Record<string, unknown>; }
+
+it("saves background picks, so editing the character later can't lose them", async () => {
+  const picks = { chosenBgSkills: ["Insight"], chosenBgTools: ["Drum"], chosenBgLanguages: ["Giant"] };
+  expect(await submitted({ form: { ...args().form, ...picks } })).toMatchObject(picks);
+});
+
+it("doesn't give a class ownership of a sheet feat, so reducing a level keeps it", async () => {
+  const data = await submitted({ existingExtraFeatIds: ["f_alert"], existingClasses: [{ id: "entry", classId: "cleric", level: 8 }] });
+  expect(data.extraFeatIds).toEqual(["f_alert"]);
+  expect((data.progressionSelectionOccurrences as Array<{ kind: string; classEntryId?: string }>).filter((entry) => entry.kind === "extra-feat" && entry.classEntryId)).toEqual([]);
+});
+
+it("blocks saving on a step problem and links it to its step", () => {
+  const requirement = creatorRequirements({ ...args(), stepProblems: [{ id: "species-size", message: "Choose your species size.", step: 3 }] })
+    .find((entry) => entry.id === "species-size")!;
+  expect(requirementBlocks(requirement)).toBe(true);
+  expect(requirement.step).toBe(3);
+});
+
+it("creates a level-19 Epic Boon, reloads its saved payload and reverses it without losing a sheet feat", async () => {
+  const boon = { id: "boon", name: "Epic Boon", parsed: { category: "Epic Boon", grants: { skills: [], tools: [], languages: [], armor: [], weapons: [], savingThrows: [], spells: [], cantrips: [], abilityIncreases: {} }, choices: [{ id: "ability", type: "ability_score", count: 1, options: ["Strength"], amount: 1, maximum: 30 }] } };
+  const form = { ...args().form, level: 19, hpMax: "98", abilityMethod: "rolled", rolledScores: { str: 20, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, chosenLevelUpFeats: [{ level: 19, type: "feat", featId: "boon", abilityBonuses: {} }], chosenFeatOptions: { "levelupfeat:19:boon:ability": ["Strength"] } };
+  const created = await submittedBody({ form, isEditing: false, featDetailCache: { boon }, levelUpFeatDetails: [{ level: 19, featId: "boon", feat: boon }], existingExtraFeatIds: ["sheet-feat"] });
+  const saved = JSON.parse(JSON.stringify(created));
+  expect(saved.strScore).toBe(21);
+  expect(saved.characterData.chosenLevelUpFeats).toContainEqual(expect.objectContaining({ featId: "boon", classLevel: 19 }));
+  const reduced = buildClassLevelReduction({ classEntryId: "class_cleric", classes: saved.characterData.classes, characterData: saved.characterData, level: 19, hpMax: saved.hpMax, hpCurrent: saved.hpCurrent, abilityScores: { str: saved.strScore } });
+  if ("error" in reduced) throw new Error(reduced.error);
+  expect(reduced.level).toBe(18);
+  expect(reduced.hpMax).toBe(93);
+  expect(reduced.abilityScores.str).toBe(20);
+  expect(reduced.characterData.chosenLevelUpFeats).toEqual([]);
+  expect(reduced.characterData.extraFeatIds).toContain("sheet-feat");
+});
+
+it("keeps an unowned sheet feat through a creator edit followed by level reduction", async () => {
+  const history = buildInitialHpProgressionHistory({ level: 8, hitDie: 8, constitution: 10, hpMax: 43, classEntryId: "entry" });
+  const form = { ...args().form, hpMax: "43", abilityMethod: "rolled", rolledScores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } };
+  const edited = await submittedBody({ form, existingExtraFeatIds: ["sheet-feat"], existingClasses: [{ id: "entry", classId: "cleric", level: 8 }], existingHpProgressionHistory: history, existingHpMax: 43, existingHpCurrent: 43 });
+  const saved = JSON.parse(JSON.stringify(edited));
+  const reduced = buildClassLevelReduction({ classEntryId: "entry", classes: saved.characterData.classes, characterData: { hpProgressionHistory: history, ...saved.characterData }, level: 8, hpMax: saved.hpMax, hpCurrent: saved.hpCurrent });
+  if ("error" in reduced) throw new Error(reduced.error);
+  expect(reduced.characterData.extraFeatIds).toContain("sheet-feat");
+});
+
+it("reverses a creator's level-19 Constitution boon including its retroactive HP", async () => {
+  const boon = { id: "boon", name: "Epic Boon", parsed: { category: "Epic Boon", grants: { skills: [], tools: [], languages: [], armor: [], weapons: [], savingThrows: [], spells: [], cantrips: [], abilityIncreases: {} }, choices: [{ id: "ability", type: "ability_score", count: 1, options: ["Constitution"], amount: 1, maximum: 30 }] } };
+  const form = { ...args().form, level: 19, hpMax: "155", abilityMethod: "rolled", rolledScores: { str: 10, dex: 10, con: 15, int: 10, wis: 10, cha: 10 }, chosenLevelUpFeats: [{ level: 19, type: "feat", featId: "boon", abilityBonuses: {} }], chosenFeatOptions: { "levelupfeat:19:boon:ability": ["Constitution"] } };
+  const saved = JSON.parse(JSON.stringify(await submittedBody({ form, isEditing: false, levelUpFeatDetails: [{ level: 19, featId: "boon", feat: boon }] })));
+  expect(saved.conScore).toBe(16);
+  const reduced = buildClassLevelReduction({ classEntryId: "class_cleric", classes: saved.characterData.classes, characterData: saved.characterData, level: 19, hpMax: saved.hpMax, hpCurrent: saved.hpCurrent, abilityScores: { con: saved.conScore } });
+  if ("error" in reduced) throw new Error(reduced.error);
+  expect(reduced.abilityScores.con).toBe(15);
+  expect(reduced.hpMax).toBe(129);
+  expect(reduced.hpCurrent).toBe(129);
+});
+
+it("applies ordinary feat caps before a later boon, storing only actual increases", async () => {
+  const parsed = { grants: { skills: [], tools: [], languages: [], armor: [], weapons: [], savingThrows: [], spells: [], cantrips: [], abilityIncreases: {} }, choices: [{ id: "ability", type: "ability_score", count: 1, options: ["Strength"], amount: 2, maximum: 20 }] };
+  const ordinary = { id: "ordinary", name: "Ordinary", parsed };
+  const boon = { id: "boon", name: "Epic Boon", parsed: { ...parsed, choices: [{ ...parsed.choices[0], amount: 1, maximum: 30 }] } };
+  const form = { ...args().form, level: 19, hpMax: "98", abilityMethod: "rolled", rolledScores: { str: 19, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, chosenLevelUpFeats: [{ level: 4, type: "feat", featId: "ordinary", abilityBonuses: {} }, { level: 19, type: "feat", featId: "boon", abilityBonuses: {} }], chosenFeatOptions: { "levelupfeat:4:ordinary:ability": ["Strength"], "levelupfeat:19:boon:ability": ["Strength"] } };
+  const saved = JSON.parse(JSON.stringify(await submittedBody({ form, isEditing: false, levelUpFeatDetails: [{ level: 4, featId: "ordinary", feat: ordinary }, { level: 19, featId: "boon", feat: boon }] })));
+  expect(saved.strScore).toBe(21);
+  expect(saved.characterData.chosenLevelUpFeats.map((entry: { abilityBonuses: unknown }) => entry.abilityBonuses)).toEqual([{ str: 1 }, { str: 1 }]);
+});
+
+it("creates a fixed-increase Epic Boon above 20 without requiring an ability choice", async () => {
+  const boon = { id: "boon", name: "Boon of Irresistible Offense (Strength)", parsed: { category: "E", grants: { skills: [], tools: [], languages: [], armor: [], weapons: [], savingThrows: [], spells: [], cantrips: [], abilityIncreases: { strength: 1 } }, choices: [] } };
+  const form = { ...args().form, level: 19, hpMax: "98", abilityMethod: "rolled", rolledScores: { str: 20, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, chosenLevelUpFeats: [{ level: 19, type: "feat", featId: "boon", abilityBonuses: {} }] };
+  const saved = await submittedBody({ form, isEditing: false, levelUpFeatDetails: [{ level: 19, featId: "boon", feat: boon }] });
+  expect(saved.strScore).toBe(21);
+  expect(saved.characterData.chosenLevelUpFeats).toContainEqual(expect.objectContaining({ abilityBonuses: { str: 1 } }));
+});
+
+it("blocks creator and editor submission until every repeated Lessons grant and its nested choices are complete", () => {
+  const base = args(), key = "invocation:lesson";
+  const requirements = (count: number, selected: string[], nested = true) => creatorRequirements({ ...base, form: { ...base.form, chosenFeatOptions: { [key]: selected } }, invocationFeatChoices: [{ key, count, options: [{ id: "alert" }, { id: "tough" }] }], invocationGrantedFeatChoicesValid: nested });
+  for (const [count, selected, nested] of [[1, [], true], [2, ["alert"], true], [1, ["missing"], true], [1, ["alert"], false]] as Array<[number,string[],boolean]>)
+    expect(requirements(count, selected, nested).find((entry) => entry.id === "invocation-feat-options")?.state).toBe("incomplete");
+  expect(requirements(2, ["alert", "tough"]).find((entry) => entry.id === "invocation-feat-options")?.state).toBe("complete");
 });

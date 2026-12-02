@@ -1,5 +1,6 @@
 import React from "react";
 import { C } from "@/lib/theme";
+import { Select } from "@/ui/Select";
 import { CollapsiblePanel, Tooltip } from "@/views/character/CharacterViewParts";
 import { PANEL_IDS } from "@/views/character/layout/panelRegistry";
 import type { ProficiencyMap } from "@/views/character/CharacterSheetTypes";
@@ -81,17 +82,10 @@ export function CharacterProficienciesPanel({
             </div>
             {s.key === "tools" && addingTools ? (
               <div style={{ marginBottom: 6 }}>
-                <select
+                <Select
                   autoFocus
-                  style={{
-                    background: "rgba(255,255,255,0.06)",
-                    border: "1px solid rgba(255,255,255,0.15)",
-                    borderRadius: 6,
-                    color: C.text,
-                    fontSize: "var(--fs-small)",
-                    padding: "3px 6px",
-                    cursor: "pointer",
-                  }}
+                  style={{ minWidth: 180 }}
+                  triggerStyle={{ fontSize: "var(--fs-small)", padding: "3px 6px" }}
                   defaultValue=""
                   onChange={(e) => {
                     const value = e.target.value;
@@ -105,22 +99,15 @@ export function CharacterProficienciesPanel({
                   {availableTools.map((option) => (
                     <option key={option} value={option}>{option}</option>
                   ))}
-                </select>
+                </Select>
               </div>
             ) : null}
             {s.key === "languages" && addingLanguages ? (
               <div style={{ marginBottom: 6 }}>
-                <select
+                <Select
                   autoFocus
-                  style={{
-                    background: "rgba(255,255,255,0.06)",
-                    border: "1px solid rgba(255,255,255,0.15)",
-                    borderRadius: 6,
-                    color: C.text,
-                    fontSize: "var(--fs-small)",
-                    padding: "3px 6px",
-                    cursor: "pointer",
-                  }}
+                  style={{ minWidth: 180 }}
+                  triggerStyle={{ fontSize: "var(--fs-small)", padding: "3px 6px" }}
                   defaultValue=""
                   onChange={(e) => {
                     const value = e.target.value;
@@ -134,7 +121,7 @@ export function CharacterProficienciesPanel({
                   {availableLanguages.map((option) => (
                     <option key={option} value={option}>{option}</option>
                   ))}
-                </select>
+                </Select>
               </div>
             ) : null}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>

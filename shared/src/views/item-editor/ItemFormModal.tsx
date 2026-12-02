@@ -16,6 +16,8 @@ type ItemFormModalProps = {
   onSaved: (id?: string) => void;
   request: ItemEditorRequest;
   createOnly?: boolean;
+  initialValues?: Partial<ItemFormData>;
+  submitLabel?: string;
   /**
    * Take the finished item instead of saving it to the compendium. A player's homebrew belongs in
    * their own inventory - and only a DM may write the compendium - so the player app builds the
@@ -28,11 +30,11 @@ export function ItemFormModal(props: ItemFormModalProps) {
   return <ItemEditorProvider request={props.request}><ItemFormModalContent {...props} /></ItemEditorProvider>;
 }
 
-function ItemFormModalContent({ item, onClose, onSaved, createOnly, onSubmit }: ItemFormModalProps) {
+function ItemFormModalContent({ item, onClose, onSaved, createOnly, onSubmit, initialValues, submitLabel }: ItemFormModalProps) {
   const translateUi = useUiTranslation("sharedUi");
   const api = useItemEditorRequest();
   const create = item == null;
-  const [form, setForm] = React.useState<ItemFormData>(() => item ? itemToForm(item) : emptyItemForm());
+  const [form, setForm] = React.useState<ItemFormData>(() => ({ ...(item ? itemToForm(item) : emptyItemForm()), ...initialValues }));
   const [tab, setTab] = React.useState<ItemFormTab>("basics");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -133,17 +135,18 @@ function ItemFormModalContent({ item, onClose, onSaved, createOnly, onSubmit }: 
             alignItems: "center",
             justifyContent: "space-between",
             gap: 8,
+            flexWrap: "wrap",
           }}
         >
-          <span style={{ color: theme.colors.muted, fontSize: "var(--fs-small)" }}>
+          <span style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", minWidth: 0, flex: "1 1 180px", overflowWrap: "anywhere" }}>
             {form.name.trim() || "Unnamed item"} · {form.type || "No type"}
           </span>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", maxWidth: "100%" }}>
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
               {translateUi("Cancel")}
             </Button>
             <Button type="submit" variant="primary" disabled={busy}>
-              {busy ? translateUi("Saving…") : create ? translateUi("Create Item") : translateUi("Save Changes")}
+              {busy ? translateUi("Saving…") : submitLabel ? translateUi(submitLabel) : create ? translateUi("Create Item") : translateUi("Save Changes")}
             </Button>
           </div>
         </footer>

@@ -3,18 +3,20 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useCharacterCreatorSubmit } from "./useCharacterCreatorSubmit";
-import { initForm } from "./utils/CharacterCreatorFormUtils";
+import { renderHook, deferred } from "@beholden/shared/tests/renderHook";
+import { initForm, type FormState } from "./utils/CharacterCreatorFormUtils";
 import type { ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), build: vi.fn(), api: vi.fn(), identity: vi.fn() }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), fetch: vi.fn(), build: vi.fn(), api: vi.fn(), identity: vi.fn() }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("@/services/actorApi", () => ({ createMyCharacter: mocks.create }));
+vi.mock("@/services/actorApi", () => ({ createMyCharacter: mocks.create, fetchMyCharacter: mocks.fetch }));
 vi.mock("@/services/api", () => ({ api: (path: string, ...args: unknown[]) => path.endsWith("/binder-identity") ? mocks.identity(path, ...args) : mocks.api(path, ...args), jsonInit: (method: string, body: unknown) => ({ method, body }) }));
 vi.mock("./creatorSubmission", () => ({ buildCreatorSubmissionBody: mocks.build }));
 
 beforeEach(() => {
   window.history.replaceState({}, "", "/");
   mocks.create.mockReset();
+  mocks.fetch.mockReset();
   mocks.build.mockReset();
   mocks.api.mockReset();
   mocks.identity.mockReset().mockResolvedValue(null);
@@ -164,4 +166,65 @@ it.each([false, true])("saves Biography to the owned Binder identity (editing: %
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
   }
+});
+
+const draft = (overrides: Partial<FormState> = {}): FormState =>
+  ({ ...initForm(null, new URLSearchParams()), characterName: "Diego", ruleset: "5.5e", age: "30", gender: "male", ...overrides });
+async function renderSubmit(form = draft()) {
+  const navigate = vi.fn();
+  const setError = vi.fn();
+  const hook = await renderHook((current: FormState) => useCharacterCreatorSubmit({
+    requirements: [], form: current, classDetail: null, raceDetail: null, bgDetail: null, isEditing: false,
+    existingClasses: [], initialCampaignIdsRef: { current: [] }, navigate, setError,
+  } as unknown as Parameters<typeof useCharacterCreatorSubmit>[0]), form);
+  return { hook, navigate, setError };
+}
+
+it("leaves the player where they are when a save finishes after they left the creator", async () => {
+  mocks.build.mockResolvedValue({ body: { level: 1 } });
+  const created = deferred<{ id: string }>();
+  mocks.create.mockReturnValue(created.promise);
+  const { hook, navigate } = await renderSubmit();
+  let saving!: Promise<boolean>;
+  await act(async () => { saving = hook.result.handleSubmit(); });
+  await hook.unmount();
+  created.resolve({ id: "diego" });
+  expect(await saving).toBe(true);
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+it("makes a separate character after being told the earlier one is already in use", async () => {
+  mocks.build.mockResolvedValue({ body: { level: 1 } });
+  mocks.create.mockRejectedValueOnce(Object.assign(new Error("Already created"), { status: 409, code: "creation-token-used" }))
+    .mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValue({ id: "second" });
+  const { hook, setError } = await renderSubmit();
+  for (const expected of [false, false, true]) await act(async () => { expect(await hook.result.handleSubmit()).toBe(expected); });
+  expect(setError).toHaveBeenCalledWith("Already created");
+  const tokens = mocks.create.mock.calls.map(([body]) => body.creationToken);
+  expect(tokens[1]).not.toBe(tokens[0]);
+  expect(tokens[2], "a lost reply still retries the same character").toBe(tokens[1]);
+  expect(new URL(window.location.href).searchParams.get("creationToken")).toBe(tokens[2]);
+});
+
+it("doesn't add a creation token to the next page's address", async () => {
+  const { hook } = await renderSubmit();
+  window.history.replaceState({}, "", "/characters/diego");
+  await hook.rerender(draft({ characterName: "Renamed" }));
+  expect(window.location.search).toBe("");
+});
+
+it("saves edits made after a campaign assignment failed, using the current revisions", async () => {
+  mocks.build.mockResolvedValue({ body: { level: 1, characterData: { inventory: [] } } });
+  mocks.create.mockResolvedValue({ id: "diego", updatedAt: 1 });
+  mocks.fetch.mockResolvedValue({ id: "diego", updatedAt: 7, inventoryRev: "rev-7" });
+  mocks.api.mockRejectedValueOnce(new Error("assignment offline")).mockResolvedValue({});
+  const form = draft({ campaignIds: ["campaign"] });
+  const { hook } = await renderSubmit(form);
+  await act(async () => { expect(await hook.result.handleSubmit()).toBe(false); });
+  await hook.rerender({ ...form, characterName: "Renamed" });
+  await act(async () => { expect(await hook.result.handleSubmit()).toBe(true); });
+  expect(mocks.create).toHaveBeenCalledTimes(1);
+  expect(mocks.api).toHaveBeenCalledWith("/api/me/characters/diego", {
+    method: "PUT", body: expect.objectContaining({ expectedCharacterRevision: 7, expectedInventoryRev: "rev-7" }),
+  });
 });

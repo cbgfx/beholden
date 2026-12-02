@@ -25,10 +25,13 @@ import type { Db } from "../db.js";
 export const ONE_TIME_MIGRATIONS = {
   compendiumClassFeatCanonical: "compendiumClassFeatCanonical.v1",
   compendiumLegacyEffectKinds: "compendiumLegacyEffectKinds.v1",
+  epicBoonFeat: "epicBoonFeat.v1",
+  spellFactCorrections: "spellFactCorrections.v1",
   monsterTreasureField: "monsterTreasureField.v1",
 } as const;
 
-const KNOWN_IDS: ReadonlySet<string> = new Set(Object.values(ONE_TIME_MIGRATIONS));
+// Historical passes remain valid evidence even after a replacement pass supersedes them.
+const KNOWN_IDS: ReadonlySet<string> = new Set([...Object.values(ONE_TIME_MIGRATIONS), "classFeatGrantOwnership.v1", "classFeatChoiceFormat.v1", "classFeatChoiceFormat.v2", "classFeatChoiceFormat.v3", "classFeatChoiceFormat.v4", "classFeatChoiceFormat.v5"]);
 
 function ledgerExists(db: Db): boolean {
   return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'").get() !== undefined;

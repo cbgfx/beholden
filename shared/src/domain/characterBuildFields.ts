@@ -1,0 +1,15 @@
+export const BUILD_VIEW_FIELDS = new Set([
+  "raceId", "bgId", "abilityMethod", "standardAssign", "pbScores", "rolledScores", "bgAbilityMode", "bgAbilityBonuses", "creationHpMethod", "creationHpRolls",
+  "classes", "chosenFeatureChoices", "classFeatureChoiceSources", "chosenFeatOptions",
+  "chosenClassFeatIds", "chosenClassFeatSources", "chosenLevelUpFeats", "classSpellSelections",
+  "chosenOptionals", "selectedFeatureNames", "extraFeatIds", "extraFeatAbilityChoices",
+  "proficiencies", "acquisitionLevels", "progressionSelectionOccurrences", "progressionReplacementEvents",
+  "classChoiceReplacementHistory", "hpProgressionHistory", "progressionHpEffects",
+  "classFeatChoiceConflicts", "classOptionChoiceConflicts", "classFeatureChoiceConflicts",
+  "unresolvedClassOptionNames", "progressionRepairIssues", "progressionRepairBaseline", "progressionSchemaVersion",
+  "chosenCantrips", "chosenSpells", "chosenInvocations",
+  "chosenRaceSkills", "chosenRaceLanguages", "chosenRaceTools", "chosenRaceFeatId", "chosenRaceSize",
+  "chosenRaceSpellAbility", "chosenRaceAbilityChoices", "chosenBgSkills", "chosenBgTools", "chosenBgLanguages",
+  "chosenBgOriginFeatId", "chosenSkills", "chosenClassLanguages", "chosenClassTools",
+  "chosenClassEquipmentOption", "chosenBgEquipmentOption", "chosenWeaponMasteries",
+]);

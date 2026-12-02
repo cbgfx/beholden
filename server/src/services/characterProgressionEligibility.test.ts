@@ -20,8 +20,32 @@ function fixture() {
   return db;
 }
 
+test("new level-up feats must meet level prerequisites when acquired, not at the final build level", () => {
+  const db = fixture();
+  try {
+    db.prepare("INSERT INTO compendium_feats VALUES (?, ?, ?, ?)").run("boon", "5.5e", "Boon", JSON.stringify({ id: "boon", name: "Boon", category: "E", prerequisite: { level: 19 } }));
+    db.prepare("UPDATE compendium_classes SET data_json=? WHERE id='wizard'").run(JSON.stringify({ id: "wizard", levels: [{ level: 4, abilityScoreImprovement: true }, { level: 19, abilityScoreImprovement: true }] }));
+    const base = { classes: [{ id: "primary", classId: "wizard", level: 19 }], proficiencies: {} };
+    const selected = (level: number) => args({ ...base, chosenLevelUpFeats: [{ type: "feat", featId: "boon", classEntryId: "primary", classLevel: level, characterLevel: level }] }, 19);
+    assert.match(characterProgressionEligibilityProblem(db, selected(4)) ?? "", /requires character level 19/);
+    assert.equal(characterProgressionEligibilityProblem(db, selected(19)), null);
+  } finally { db.close(); }
+});
+
 const args = (characterData: Record<string, unknown>, level = 4) => ({
   ruleset: "5.5e" as const, level, scores: { str: 10, dex: 10, con: 10, int: 10, wis: 14, cha: 10 }, characterData: { progressionSchemaVersion: 2, ...characterData },
+});
+
+test("accepts known Force-damage attack cantrips for 2024 invocation prerequisites", () => {
+  const db = fixture();
+  try {
+    db.prepare("INSERT INTO compendium_class_talents VALUES ('blast','5.5e','Agonizing Blast','invocation',?)").run(JSON.stringify({ prerequisite: { cantrip: "damage" } }));
+    db.prepare("INSERT INTO compendium_spells VALUES ('eldritch','5.5e',0,?)").run(JSON.stringify({ check: "attack", rolls: [{ effect: "force" }] }));
+    const data = { classes: [{ id: "warlock", level: 2 }], classSpellSelections: { warlock: { chosenCantrips: ["eldritch"], chosenInvocations: ["blast"] } } };
+    assert.equal(characterProgressionEligibilityProblem(db, args(data, 2)), null);
+    db.prepare("UPDATE compendium_spells SET data_json=? WHERE id='eldritch'").run(JSON.stringify({ rolls: [{ effect: "healing" }] }));
+    assert.match(characterProgressionEligibilityProblem(db, args(data, 2)) ?? "", /eligible damage cantrip/);
+  } finally { db.close(); }
 });
 
 test("progression eligibility leaves beta records to the explicit repair boundary", () => {
@@ -97,5 +121,32 @@ test("progression eligibility grandfathers an unchanged beta feat choice but val
       ...args({ ...stored, chosenFeatOptions: { "levelupfeat:4:f_choice:skill": ["Stealth"] } }, 5),
       previousCharacterData: stored,
     }) ?? "", /invalid selection/u);
+  } finally { db.close(); }
+});
+
+test("feats already on the sheet do not block an unrelated level-up", () => {
+  const db = fixture();
+  try {
+    const classes = [{ id: "wizard-entry", classId: "wizard", className: "Wizard", level: 3 }];
+    // The sheet adds feats without the creator's choice records, and without checking prerequisites.
+    const stored = { progressionSchemaVersion: 3, classes, extraFeatIds: ["f_choice", "f_eligible"], extraFeatAbilityChoices: { f_choice: ["str"] }, proficiencies: {} };
+    const levelled = { ...stored, classes: [{ ...classes[0], level: 2 }] };
+    assert.equal(characterProgressionEligibilityProblem(db, { ...args(levelled, 2), previousCharacterData: stored }), null);
+    // A feat arriving with this change is still checked, and so is one an invocation grants.
+    assert.match(characterProgressionEligibilityProblem(db, { ...args(stored, 3), previousCharacterData: { ...stored, extraFeatIds: [] } }) ?? "", /requires/u);
+    assert.match(characterProgressionEligibilityProblem(db, {
+      ...args({ ...stored, extraFeatIds: ["f_choice"], chosenFeatOptions: { "invocation:lesson": ["f_choice"] } }, 4),
+      previousCharacterData: { ...stored, extraFeatIds: ["f_choice"], chosenFeatOptions: { "invocation:lesson": ["f_choice"] } },
+    }) ?? "", /requires 1 selection/u);
+  } finally { db.close(); }
+});
+
+test("Skill Expert cannot repeat another source's skill, but its own grant does not conflict on reopening", () => {
+  const db = fixture();
+  try {
+    db.prepare("INSERT INTO compendium_feats VALUES (?,?,?,?)").run("expert", "5.5e", "Skill Expert", JSON.stringify({ id: "expert", name: "Skill Expert", mechanics: { choices: [{ id: "skill", type: "proficiency", count: 1, anyOf: ["skill"] }] } }));
+    const data = (skill: string) => ({ classes: [{ id: "wizard", classId: "wizard", level: 4 }], chosenLevelUpFeats: [{ type: "feat", featId: "expert", level: 4, classLevel: 4, characterLevel: 4, classEntryId: "wizard" }], chosenFeatOptions: { "levelupfeat:4:expert:skill": [skill] }, proficiencies: { skills: [{ name: "Athletics", source: "Background" }, { name: skill, source: "Skill Expert", featId: "expert" }] } });
+    assert.match(characterProgressionEligibilityProblem(db,args(data("Athletics")))!, /already granted/);
+    assert.equal(characterProgressionEligibilityProblem(db,args(data("History"))),null);
   } finally { db.close(); }
 });

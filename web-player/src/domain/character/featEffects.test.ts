@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { deriveFeatHitPointMaxBonus } from "@/domain/character/featEffects";
+import { deriveFeatHitPointMaxBonus, deriveFeatHitPointMaxParts } from "@/domain/character/featEffects";
 
 describe("deriveFeatHitPointMaxBonus", () => {
+  it("separates a flat boon from a per-level feat without dividing or rounding",()=>{
+    const feat=(amount:any)=>({name:"HP feat",parsed:{grants:{effects:[{type:"hit_points",mode:"max_bonus",amount}]}}} as any);
+    expect(deriveFeatHitPointMaxParts([feat({kind:"fixed",value:40})])).toEqual({flat:40,multiplier:0});
+    expect(deriveFeatHitPointMaxParts([feat({kind:"character_level",multiplier:2})])).toEqual({flat:0,multiplier:2});
+  });
   it("does not recover hit points from a feat name or description", () => {
     expect(deriveFeatHitPointMaxBonus([{
       id: "durable-build",

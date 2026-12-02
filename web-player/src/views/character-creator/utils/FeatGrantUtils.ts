@@ -44,6 +44,7 @@ export function collectFeatTaggedEntries(args: {
     const key = getChoiceKey ? getChoiceKey(choice) : choice.id;
     const selected = selectedChoices[key] ?? [];
     for (const value of selected) {
+      const starts = Object.values(result).map((entries) => entries.length);
       const name = resolveSelectedValue?.(choice, key, value) ?? value;
       if (!name) continue;
       const kind = classifyFeatSelection(choice, name);
@@ -57,8 +58,10 @@ export function collectFeatTaggedEntries(args: {
       else if (kind === "maneuver") result.maneuvers.push({ name, source });
       if (choice.type === "expertise") result.expertise.push({ name, source });
       if (choice.type === "spell") result.spells.push({ name, source });
+      Object.values(result).forEach((entries, index) => entries.slice(starts[index]).forEach((entry: FeatGrantTaggedEntry) => { entry.sourceKey = key; entry.buildSelectionValue = value; }));
     }
   }
 
+  for (const entries of Object.values(result)) for (const entry of entries) if (feat.id) entry.featId = feat.id;
   return result;
 }

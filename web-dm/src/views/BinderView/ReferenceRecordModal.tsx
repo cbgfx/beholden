@@ -1,9 +1,13 @@
+import { useReferenceCreation } from "./useReferenceCreation";
+import { fetchBinderRecordOptions } from "@/services/binderLoreApi";
+import { MAP_MAX_BYTES } from "@beholden/shared/api/locationMaps";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useRef, type FormEvent } from "react";
 import { Drawer } from "@/components/overlay/Drawer";
 import { Modal } from "@/components/overlay/Modal";
 import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Input";
+import { Select } from "@/ui/Select";
 import { TextArea } from "@/ui/TextArea";
 import { theme, withAlpha } from "@/theme/theme";
 import { IconPicker } from "@/components/iconPicker";
@@ -11,8 +15,8 @@ import { SearchableSelect } from "@/components/SearchableSelect";
 import {
   DEITY_RANK_COLORS,
   DEITY_RANKS,
-  type BinderReferenceInput,
-  type BinderReferenceRecord,
+  fetchBinderLeaderCharacterOptions,
+  type BinderReferenceType,
   type DeityRank,
 } from "@/services/binderReferenceApi";
 
@@ -26,7 +30,8 @@ const PARENT_TYPE_LABELS: Record<string, string> = {
 export function ReferenceRecordModal(props: {
   isOpen: boolean;
   singularLabel: string;
-  record: BinderReferenceRecord | null;
+  binderId: string;
+  type: BinderReferenceType;
   accent: string;
   showDescription: boolean;
   showIcon?: boolean;
@@ -36,7 +41,7 @@ export function ReferenceRecordModal(props: {
   parentLabel?: string;
   parentOptions?: Array<{ id: string; name: string; type: string; icon?: string | null }>;
   onClose: () => void;
-  onSave: (input: BinderReferenceInput) => Promise<void>;
+  onCreated: () => Promise<void>;
 }) {
   const translateUi = useUiTranslation("dmUi");
   const [name, setName] = useState("");
@@ -45,34 +50,68 @@ export function ReferenceRecordModal(props: {
   const [icon, setIcon] = useState<string | null>(null);
   const [rank, setRank] = useState<DeityRank | null>(null);
   const [parentId, setParentId] = useState("");
+  const [visibility, setVisibility] = useState<"dm" | "public">("dm");
+  const [leaderId, setLeaderId] = useState("");
+  const [domainIds, setDomainIds] = useState<string[]>([]);
+  const [image, setImage] = useState<File | null>(null);
+  const [map, setMap] = useState<File | null>(null);
+  const [relationshipOptions, setRelationshipOptions] = useState<Array<{ id: string; name: string }>>([]);
+  const [optionsError, setOptionsError] = useState(false);
+  const [optionsRetry, setOptionsRetry] = useState(0);
+  const { create, mayHaveSaved } = useReferenceCreation(props.binderId, props.type, props.isOpen);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error && !saving) { errorRef.current?.focus(); errorRef.current?.scrollIntoView?.({ block: "nearest" }); }
+  }, [error, saving]);
 
   useEffect(() => {
     if (!props.isOpen) return;
-    setName(props.record?.name ?? "");
-    setDescription(props.record?.description ?? "");
-    setDmNotes(props.record?.dmNotes ?? "");
-    setIcon(props.record?.icon ?? null);
-    setRank(props.record?.rank ?? null);
-    setParentId(props.record?.parent?.id ?? "");
+    setName("");
+    setDescription("");
+    setDmNotes("");
+    setIcon(null);
+    setRank(null);
+    setParentId("");
+    setVisibility(["continents", "countries", "locations"].includes(props.type) ? "public" : "dm"); setLeaderId(""); setDomainIds([]); setImage(null); setMap(null);
     setError(null);
-  }, [props.isOpen, props.record]);
+  }, [props.isOpen, props.type]);
+
+  useEffect(() => {
+    setRelationshipOptions([]);
+    setOptionsError(false);
+    if (!props.isOpen || !["organizations", "deities"].includes(props.type)) return;
+    let active = true;
+    const options = props.type === "deities"
+      ? fetchBinderRecordOptions(props.binderId, "", ["domain"])
+      : Promise.all([
+        fetchBinderRecordOptions(props.binderId, "", ["mortal"]),
+        fetchBinderLeaderCharacterOptions(props.binderId),
+      ]).then(([mortals, characters]) => [...mortals, ...characters.map((character) => ({ ...character, id: "character:" + character.id }))]);
+    void options.then((rows) => { if (active) setRelationshipOptions(rows); })
+      .catch(() => { if (active) setOptionsError(true); });
+    return () => { active = false; };
+  }, [props.isOpen, props.binderId, props.type, optionsRetry]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || saving) return;
     setSaving(true);
     setError(null);
     try {
-      await props.onSave({
+      if (map && map.size > MAP_MAX_BYTES) throw new Error("Choose a map smaller than 12 MB.");
+      await create({
         name: name.trim(),
+        visibility,
+        leaderId: props.type === "organizations" ? leaderId || null : undefined,
         description: props.showDescription ? description.trim() || null : null,
         parentId: props.parentLabel ? parentId || null : undefined,
         icon: props.showIcon ? icon : undefined,
         rank: props.showRank ? rank : undefined,
         dmNotes: props.showDmNotes ? dmNotes.trim() || null : undefined,
-      });
+      }, { domainIds, image, map });
+      await props.onCreated();
       props.onClose();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : `Unable to save ${props.singularLabel}.`);
@@ -90,7 +129,8 @@ export function ReferenceRecordModal(props: {
   };
 
   const content = (
-    <form onSubmit={(event) => void submit(event)} style={{ padding: 22, display: "grid", gap: 17 }}>
+    <form onSubmit={(event) => void submit(event)} style={{ padding: 22 }}>
+      <fieldset disabled={saving} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: "grid", gap: 17 }}>
       <div style={{ display: "grid", gap: 7 }}>
         <label htmlFor="binder-reference-name" style={labelStyle}>
           {translateUi("Name")}
@@ -105,21 +145,13 @@ export function ReferenceRecordModal(props: {
           <label htmlFor="binder-reference-rank" style={labelStyle}>
             {translateUi("Rank")}
           </label>
-          <select
+          <Select
             id="binder-reference-rank"
             value={rank ?? ""}
             onChange={(event) => setRank(event.target.value ? (event.target.value as DeityRank) : null)}
             disabled={saving}
-            style={{
-              width: "100%",
-              padding: "10px 11px",
-              borderRadius: theme.radius.control,
-              border: `1px solid ${theme.colors.panelBorder}`,
-              background: theme.colors.inputBg,
-              color: rank ? DEITY_RANK_COLORS[rank] : theme.colors.muted,
-              font: "inherit",
-              fontWeight: 800,
-            }}
+            style={{ width: "100%" }}
+            triggerStyle={{ padding: "10px 11px", color: rank ? DEITY_RANK_COLORS[rank] : theme.colors.muted, fontWeight: 800 }}
           >
             <option value="">{translateUi("None")}</option>
             {DEITY_RANKS.map((option) => (
@@ -127,7 +159,7 @@ export function ReferenceRecordModal(props: {
                 {option}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       ) : null}
 
@@ -183,8 +215,34 @@ export function ReferenceRecordModal(props: {
         </div>
       ) : null}
 
+      <label style={{ display: "grid", gap: 7 }}>
+        <span style={labelStyle}>{translateUi("Visibility")}</span>
+        <Select value={visibility} onChange={(event) => setVisibility(event.target.value as "dm" | "public")}>
+          <option value="dm">{translateUi("Private")}</option><option value="public">{translateUi("Public")}</option>
+        </Select>
+      </label>
+      {props.type === "deities" ? <label style={{ display: "grid", gap: 7 }}>
+        <span style={labelStyle}>{translateUi("Portrait")}</span>
+        <input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] ?? null)} />
+      </label> : null}
+      {props.type === "locations" ? <label style={{ display: "grid", gap: 7 }}>
+        <span style={labelStyle}>{translateUi("Location Map")}</span>
+        <input type="file" accept="image/*" onChange={(event) => setMap(event.target.files?.[0] ?? null)} />
+      </label> : null}
+      {props.type === "organizations" ? <div style={{ display: "grid", gap: 7 }}>
+        <label htmlFor="binder-reference-leader" style={labelStyle}>{translateUi("Leader")}</label>
+        <SearchableSelect id="binder-reference-leader" value={leaderId} onChange={setLeaderId} options={relationshipOptions} disabled={saving} />
+      </div> : null}
+      {props.type === "deities" ? <div style={{ display: "grid", gap: 7 }}>
+        <span style={labelStyle}>{translateUi("Domains")}</span>
+        {relationshipOptions.map((option) => <label key={option.id} style={{ display: "flex", gap: 8 }}>
+          <input type="checkbox" checked={domainIds.includes(option.id)} onChange={(event) => setDomainIds((current) => event.target.checked ? [...current, option.id] : current.filter((id) => id !== option.id))} />{option.name}
+        </label>)}
+      </div> : null}
+      {optionsError ? <div role="alert">{translateUi("Could not load relationship options.")} <Button type="button" variant="ghost" onClick={() => setOptionsRetry((value) => value + 1)}>{translateUi("Retry")}</Button></div> : null}
+
       {error ? (
-        <div
+        <div role="alert" ref={errorRef} tabIndex={-1}
           style={{
             color: theme.colors.red,
             background: withAlpha(theme.colors.red, 0.1),
@@ -197,27 +255,38 @@ export function ReferenceRecordModal(props: {
         </div>
       ) : null}
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-        <Button type="button" variant="ghost" onClick={props.onClose} disabled={saving}>
+      </fieldset>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 17 }}>
+        <Button type="button" variant="ghost" onClick={() => void close()} disabled={saving}>
           {translateUi("Cancel")}
         </Button>
         <Button type="submit" disabled={saving || !name.trim()}>
-          {saving ? translateUi("Saving…") : props.record ? translateUi("Save Changes") : translateUi("Create {{value1}}", { value1: props.singularLabel })}
+          {saving ? translateUi("Saving…") : translateUi("Create {{value1}}", { value1: props.singularLabel })}
         </Button>
       </div>
     </form>
   );
 
-  const title = props.record ? `Edit ${props.singularLabel}` : `New ${props.singularLabel}`;
+  const title = `New ${props.singularLabel}`;
+  const close = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      if (mayHaveSaved()) await props.onCreated();
+      props.onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to refresh records");
+    } finally { setSaving(false); }
+  };
   if (props.useDrawer) {
     return (
-      <Drawer isOpen={props.isOpen} onClose={props.onClose} title={title} width="min(460px, 94vw)" hideFooter>
+      <Drawer isOpen={props.isOpen} onClose={close} title={title} width="min(460px, 94vw)" hideFooter>
         {content}
       </Drawer>
     );
   }
   return (
-    <Modal isOpen={props.isOpen} onClose={props.onClose} title={title} width={540} height="auto">
+    <Modal isOpen={props.isOpen} onClose={close} title={title} width={540} height="auto">
       {content}
     </Modal>
   );

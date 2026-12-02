@@ -3,7 +3,7 @@ import { useWs } from "@/services/ws";
 import { api, apiCoalesced } from "@/services/api";
 import { fetchCampaignCharacter, fetchCampaignCharacters, fetchEncounterActor } from "@/services/actorApi";
 import { encounterPath } from "@/services/encounterApi";
-import { useDebouncedTaskQueue } from "@beholden/shared/ui";
+import { useDebouncedTaskQueue } from "@beholden/shared/ui/useDebouncedTaskQueue";
 import { flattenEncounterActorDto, flattenNoteDto, flattenTreasureDto, type EncounterActorDto, type NoteDto, type TreasureDto } from "@beholden/shared/api";
 import {
   fetchAdventureNotesList,

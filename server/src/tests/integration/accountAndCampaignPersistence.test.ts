@@ -97,8 +97,8 @@ for (const action of ["demote", "delete", "reset"] as const) it(`an existing ses
 it("self-service password changes verify the current password and revoke the previous session", async () => {
   const f = await fixture();
   try {
-    assert.equal((await f.request("/api/me/profile", put({ newPassword: "replacement" }))).status, 401);
-    assert.equal((await f.request("/api/me/profile", put({ newPassword: "replacement", currentPassword: "wrong" }))).status, 401);
+    assert.equal((await f.request("/api/me/profile", put({ newPassword: "replacement" }))).status, 422);
+    assert.equal((await f.request("/api/me/profile", put({ newPassword: "replacement", currentPassword: "wrong" }))).status, 422);
     assert.equal((await f.request("/api/me/profile", put({ textScale: 1.1 }))).status, 200);
     const response = await f.request("/api/me/profile", put({ newPassword: "replacement", currentPassword: "initial-password" }));
     assert.equal(response.status, 200);

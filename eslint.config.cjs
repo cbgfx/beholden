@@ -36,4 +36,14 @@ module.exports = [
       "react-hooks/exhaustive-deps": "warn",
     },
   },
+  {
+    files: ["{shared,web-dm,web-player}/src/**/*.tsx"],
+    ignores: ["**/*.test.tsx", "shared/src/ui/Select.tsx"],
+    rules: {
+      "no-restricted-syntax": ["error", {
+        selector: "JSXOpeningElement[name.name='select'], JSXOpeningElement[name.name='datalist']",
+        message: "Use the themed Select or an app-styled searchable picker instead of a browser-native dropdown.",
+      }],
+    },
+  },
 ];

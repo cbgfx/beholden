@@ -59,3 +59,16 @@ test("an id-shaped key nobody has classified is named, so a new reference gets a
   assert.deepEqual(report.unclassified, ["familiarCompanionId"], "compendium ids and checked keys are not reported");
   db.close();
 });
+
+test("the authoritative build graph is checked without reporting its local IDs as unknown references", () => {
+  const build = { version:1, classes:[{id:"fighter",classId:"c_fighter",level:1}], records:[{id:"skill",kind:"proficiency",source:{kind:"class",ownerId:"fighter",classLevel:1},
+    value:{category:"skills",entry:{name:"Athletics",source:"Fighter"}}}], hpHistory:[],changes:[] };
+  const db = seed({characterBuild:build});
+  try {
+    const valid=scanJsonReferences(db);
+    assert.deepEqual([check(valid,"build parents").checked,check(valid,"build parents").dangling],[1,0]);
+    assert.deepEqual(valid.unclassified,[]);
+    db.prepare("UPDATE user_characters SET character_data_json=? WHERE id='c'").run(JSON.stringify({characterBuild:{...build,records:[{...build.records[0],parentId:"missing"}]}}));
+    assert.equal(check(scanJsonReferences(db),"build parents").dangling,1);
+  } finally { db.close(); }
+});

@@ -254,8 +254,12 @@ export function createServer() {
   app.use(multerErrorMiddleware);
   app.use(zodErrorMiddleware);
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    console.error(err);
-    res.status(500).json({ ok: false, message: "Internal server error" });
+    if (res.headersSent) return _next(err);
+    const error = err as { status?: number; statusCode?: number; message?: string } | null;
+    const requestedStatus = error?.status ?? error?.statusCode;
+    const status = Number.isInteger(requestedStatus) && requestedStatus! >= 400 && requestedStatus! < 600 ? requestedStatus! : 500;
+    if (status >= 500) console.error(err);
+    res.status(status).json({ ok: false, message: status < 500 ? error?.message || "Invalid request" : "Internal server error" });
   });
 
   // --- start ----------------------------------------------------------------
@@ -303,21 +307,24 @@ export function createServer() {
     projectPayload: (user, type, payload) => eventPayloadForUser(db, user, type, payload),
   });
 
-  let closed = false;
-  const close = async () => {
-    if (closed) return;
-    closed = true;
-
-    await new Promise<void>((resolve) => {
-      wss.close(() => resolve());
-    });
-
-    await new Promise<void>((resolve, reject) => {
-      httpServer.close((err) => (err ? reject(err) : resolve()));
-    });
-
-    db.close();
-  };
+  let closing: Promise<void> | undefined;
+  const close = () => closing ??= (async () => {
+    const deadline = setTimeout(() => {
+      for (const client of wss.clients) client.terminate();
+      httpServer.closeAllConnections();
+    }, 1000);
+    try {
+      const socketsClosed = new Promise<void>((resolve) => wss.close(() => resolve()));
+      for (const client of wss.clients) client.close(1001, "Server shutting down");
+      const httpClosed = new Promise<void>((resolve, reject) => {
+        httpServer.close((err) => err ? reject(err) : resolve());
+      });
+      await Promise.all([socketsClosed, httpClosed]);
+    } finally {
+      clearTimeout(deadline);
+      db.close();
+    }
+  })();
 
   return { app, httpServer, wss, close };
 }

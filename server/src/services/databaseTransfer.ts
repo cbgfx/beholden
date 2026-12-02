@@ -10,6 +10,7 @@ import type { ServerContext } from "../server/context.js";
 import { openDb } from "../lib/db.js";
 import { inventoryValidationProblem } from "./inventoryValidation.js";
 import { spellStateValidationProblem } from "./spellStateValidation.js";
+import { characterBuildProblem, projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 
 export type DatabaseImportResult = {
   backupPath: string;
@@ -81,7 +82,11 @@ function validateAndPrepareUpload(uploadedFilePath: string): void {
       }
       const inventoryError = inventoryValidationProblem(characterData);
       if (inventoryError) throw httpError(400, `Character ${row.id}: ${inventoryError.message}`);
-      const spellStateError = spellStateValidationProblem(characterData);
+      if (characterData?.characterBuild) {
+        const problem = characterBuildProblem(characterData.characterBuild);
+        if (problem) throw httpError(400, `Character ${row.id}: ${problem}`);
+      }
+      const spellStateError = spellStateValidationProblem(projectCharacterBuild(characterData ?? {}));
       if (spellStateError) throw httpError(400, `Character ${row.id}: ${spellStateError.message}`);
     }
     staged.pragma("wal_checkpoint(TRUNCATE)");

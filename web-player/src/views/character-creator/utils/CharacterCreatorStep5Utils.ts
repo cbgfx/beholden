@@ -37,7 +37,7 @@ interface Step5FormLike {
   chosenRaceLanguages: string[];
   chosenBgTools: string[];
   chosenBgLanguages: string[];
-  chosenClassLanguages: string[];
+  chosenBgSkills?: string[];
   chosenClassTools: string[];
   chosenClassFeatIds: Record<string, string>;
   chosenFeatOptions: Record<string, string[]>;
@@ -70,7 +70,9 @@ export interface Step5ChoiceStateArgs {
   classFeatDetails: Record<string, Step5BackgroundFeatLike>;
   raceFeatDetail: Step5BackgroundFeatLike | null;
   levelUpFeatDetails: Array<{ level: number; featId: string; feat: Step5BackgroundFeatLike }>;
-  classLanguageChoice: Step5LanguageChoiceLike | null;
+  classLanguages: { fixed: string[]; source: string } | null;
+  /** Skills granted by species, feats and class features. */
+  otherGrantedSkills?: string[];
   coreLanguageChoice: Step5LanguageChoiceLike | null;
   classExpertiseChoices: Step5ClassExpertiseChoiceLike[];
   weaponMasteryChoice: Step5WeaponMasteryChoiceLike | null;
@@ -82,13 +84,13 @@ export interface Step5ChoiceState {
   raceFeatChoices: Step5EntryWithChoice[];
   selectedClassFeatEntries: Array<{ choice: Step5ClassFeatChoiceLike; detail: Step5BackgroundFeatLike }>;
   classSelectedFeatChoices: Step5EntryWithChoice[];
+  levelUpFeatChoices: Step5EntryWithChoice[];
   allFeatChoices: Step5EntryWithChoice[];
   classToolProficiency: ClassToolProficiencyLike | null;
   missingClassFeatChoices: boolean;
   missingClassExpertiseChoices: boolean;
   missingFeatOptionSelections: boolean;
   missingCoreLanguages: boolean;
-  missingClassLanguages: boolean;
   missingWeaponMasteries: boolean;
   missingClassToolChoices: boolean;
   hasAnything: boolean;
@@ -109,6 +111,7 @@ function buildFeatChoiceEntries(
       choice.type === "weapon_mastery" ||
       choice.type === "expertise" ||
       choice.type === "ability_score" ||
+      choice.type === "damage_type" ||
       choice.type === "spell" ||
       choice.type === "spell_list"
     )
@@ -176,7 +179,8 @@ export function getStep5ChoiceState(args: Step5ChoiceStateArgs): Step5ChoiceStat
     classFeatDetails,
     raceFeatDetail,
     levelUpFeatDetails,
-    classLanguageChoice,
+    classLanguages,
+    otherGrantedSkills = [],
     coreLanguageChoice,
     classExpertiseChoices,
     weaponMasteryChoice,
@@ -203,10 +207,12 @@ export function getStep5ChoiceState(args: Step5ChoiceStateArgs): Step5ChoiceStat
   const backgroundFixedFeatChoices = (bgDetail?.proficiencies?.feats ?? []).flatMap((feat) =>
     buildFeatChoiceEntries(feat as Step5BackgroundFeatLike, `bg:${feat.name}`, bgDetail?.name ?? undefined)
   );
+  // A fixed background feat can also be the selected Origin Feat. Both entries
+  // use the same persisted choice key, so they represent one set of decisions.
   const bgFeatChoices = [
     ...backgroundFixedFeatChoices,
     ...bgOriginFeatChoices,
-  ];
+  ].filter((entry, index, entries) => entries.findIndex((candidate) => candidate.key === entry.key) === index);
   const raceFeatChoices: Step5EntryWithChoice[] = raceFeatDetail
     ? buildFeatChoiceEntries(raceFeatDetail, `race:${raceFeatDetail.name}`)
     : [];
@@ -231,7 +237,9 @@ export function getStep5ChoiceState(args: Step5ChoiceStateArgs): Step5ChoiceStat
     [
       ...form.chosenSkills,
       ...form.chosenRaceSkills,
+      ...(form.chosenBgSkills ?? []),
       ...bgSkillFixed,
+      ...otherGrantedSkills,
       ...chosenBgFeatSkills,
       ...chosenRaceFeatSkills,
       ...chosenClassFeatSkills,
@@ -255,8 +263,7 @@ export function getStep5ChoiceState(args: Step5ChoiceStateArgs): Step5ChoiceStat
     [
       ...(bgDetail?.proficiencies?.languages?.fixed ?? []),
       ...form.chosenBgLanguages,
-      ...(classLanguageChoice?.fixed ?? []),
-      ...form.chosenClassLanguages,
+      ...(classLanguages?.fixed ?? []),
       ...(coreLanguageChoice?.fixed ?? []),
       ...form.chosenRaceLanguages,
       ...chosenBgFeatLanguages,
@@ -282,7 +289,6 @@ export function getStep5ChoiceState(args: Step5ChoiceStateArgs): Step5ChoiceStat
     .filter(({ choice }) => choice.type !== "spell" && choice.type !== "spell_list")
     .some(({ key, choice }) => (form.chosenFeatOptions[key] ?? []).length < choice.count);
   const missingCoreLanguages = form.chosenRaceLanguages.length < (coreLanguageChoice?.choose ?? 0);
-  const missingClassLanguages = form.chosenClassLanguages.length < (classLanguageChoice?.choose ?? 0);
   const missingWeaponMasteries = weaponMasteryChoice != null && form.chosenWeaponMasteries.length < weaponMasteryChoice.count;
   // Each structured choice group must be fully satisfied.
   const missingClassToolChoices = (classToolProficiency?.choices ?? []).some((choice, i) => {
@@ -300,7 +306,7 @@ export function getStep5ChoiceState(args: Step5ChoiceStateArgs): Step5ChoiceStat
     raceFeatChoices.length > 0 ||
     classExpertiseChoices.length > 0 ||
     Boolean(weaponMasteryChoice) ||
-    Boolean(classLanguageChoice) ||
+    Boolean(classLanguages) ||
     Boolean(coreLanguageChoice) ||
     (bgDetail?.proficiencies?.languages?.fixed.length ?? 0) > 0 ||
     (bgDetail?.proficiencies?.languages?.choose ?? 0) > 0 ||
@@ -314,12 +320,12 @@ export function getStep5ChoiceState(args: Step5ChoiceStateArgs): Step5ChoiceStat
     selectedClassFeatEntries,
     classSelectedFeatChoices,
     allFeatChoices,
+    levelUpFeatChoices,
     classToolProficiency: classToolProficiency ?? null,
     missingClassFeatChoices,
     missingClassExpertiseChoices,
     missingFeatOptionSelections,
     missingCoreLanguages,
-    missingClassLanguages,
     missingWeaponMasteries,
     missingClassToolChoices,
     hasAnything,

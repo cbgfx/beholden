@@ -116,7 +116,8 @@ export function structuredEffectsFromCanonical(args: {
     // choices), so synthesize one from the feature's own stable compendium id + position -- the
     // same value regardless of which entry point (level-up vs. creator/editor) parsed this
     // feature, letting both sides key `chosenFeatureChoices` identically for this choice.
-    const choiceId = args.source.rawFeatureId ? `${args.source.rawFeatureId}:choice:${choiceIndex}` : null;
+    const choiceId = typeof choice.id === "string" ? choice.id
+      : args.source.rawFeatureId ? `${args.source.rawFeatureId}:choice:${choiceIndex}` : null;
     if (choice.kind === "selection") {
       add({
         type: "proficiency_grant",

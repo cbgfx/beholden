@@ -18,6 +18,7 @@ export function ItemBasicsView({ form, set }: { form: ItemFormData; set: ItemFor
   const translateUi = useUiTranslation("sharedUi");
   const changeType = (type: string) => {
     const mechanics = mechanicsForType(type);
+    if (type !== form.type) set("proficiency", "");
     set("type", type); set("isWeapon", mechanics.isWeapon); set("isArmor", mechanics.isArmor); set("isAmmo", mechanics.isAmmo);
   };
   return (

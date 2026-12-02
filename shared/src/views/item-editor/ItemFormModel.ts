@@ -208,7 +208,7 @@ export function buildItemPayload(form: ItemFormData, original: ItemForEdit | nul
     equippable: form.equippable || undefined,
     weight: form.weight ? Number(form.weight) : undefined,
     value: form.value ? Number(form.value) : undefined,
-    proficiency: form.isWeapon ? form.proficiency.trim() || undefined : undefined,
+    proficiency: form.proficiency.trim() || undefined,
     ammo: form.isAmmo && form.ammo ? form.ammo : undefined,
     usage: form.held ? "held" : undefined,
     container: form.container || undefined,

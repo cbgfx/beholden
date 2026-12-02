@@ -32,17 +32,26 @@ export function SearchableSelect(props: {
   disabled?: boolean;
   maxResults?: number;
   autoFocus?: boolean;
+  onQueryChange?: (query: string) => void;
 }) {
   const translateUi = useUiTranslation("dmUi");
   const selected = props.options.find((option) => option.id === props.value);
   const [query, setQuery] = useState(selected?.name ?? "");
   const [open, setOpen] = useState(false);
 
-  useEffect(() => setQuery(selected?.name ?? ""), [props.value, selected?.name]);
+  useEffect(() => {
+    if (!open) setQuery(selected?.name ?? "");
+  }, [props.value, selected?.name, open]);
 
   const maxResults = props.maxResults ?? 40;
+  const cleanQuery = query.trim().toLocaleLowerCase();
+  const rank = (option: SearchableSelectOption) => {
+    const name = option.name.toLocaleLowerCase().replace(/\s+\((?:5e|5\.5e)\)$/, "");
+    return name === cleanQuery ? 0 : name.startsWith(cleanQuery) ? 1 : 2;
+  };
   const filtered = props.options
     .filter((option) => option.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
     .slice(0, maxResults);
 
   return (
@@ -57,6 +66,7 @@ export function SearchableSelect(props: {
         }, 120)}
         onChange={(event) => {
           setQuery(event.target.value);
+          props.onQueryChange?.(event.target.value);
           props.onChange("");
           setOpen(true);
         }}

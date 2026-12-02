@@ -1,5 +1,5 @@
 import type React from "react";
-import { SectionTitle as SharedSectionTitle } from "@beholden/shared/ui";
+import { SectionTitle as SharedSectionTitle } from "@beholden/shared/ui/SectionTitle";
 
 type Props = Omit<React.ComponentProps<typeof SharedSectionTitle>, "fontSize" | "fontWeight" | "marginBottom" | "color"> & { color?: string };
 

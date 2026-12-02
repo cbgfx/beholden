@@ -53,6 +53,7 @@ export function useLevelUpSubmit(args: {
   chosenFeatOptions: Record<string, string[]>;
   invocationFeatChoices: import("@/domain/character/invocationFeatChoices").InvocationFeatChoiceEntry[];
   allInvocationFeatChoices: import("@/domain/character/invocationFeatChoices").InvocationFeatChoiceEntry[];
+  grantedFeatDetails?: BuildLevelUpPayloadArgs["grantedFeatDetails"];
   chosenFeatureChoices: Record<string, string[]>;
   expertiseChoices: Array<{ key: string; source: string }>;
   expertiseReplacementChoices: Array<{ key: string; source: string }>;
@@ -65,6 +66,8 @@ export function useLevelUpSubmit(args: {
   newFeatures: Array<{ name: string; text?: string }>;
   usesFlexiblePreparedSpellsModel?: boolean;
   classDetailName?: string | null;
+  classDetail?: Record<string, any> | null;
+  ownedClassDetails?: Record<string, Record<string, any>>;
   classCantrips: SpellSummary[];
   classSpells: SpellSummary[];
   classInvocations: SpellSummary[];
@@ -86,6 +89,11 @@ export function useLevelUpSubmit(args: {
 }) {
   const [saving, setSaving] = React.useState(false);
   const submitting = React.useRef(false);
+  const onPage = React.useRef(true);
+  React.useEffect(() => {
+    onPage.current = true;
+    return () => { onPage.current = false; };
+  }, []);
 
   const confirm = React.useCallback(async () => {
     const {
@@ -174,14 +182,15 @@ export function useLevelUpSubmit(args: {
             chosenFeatOptions[choice.key] ?? [],
             classFeatureSpellChoiceOptions[choice.key] ?? [],
           );
-          return selected.map((spell) => ({ id: String(spell.id), name: spell.name, source: choice.sourceLabel ?? choice.title }));
+          return selected.map((spell) => ({ id: String(spell.id), name: spell.name, source: choice.sourceLabel ?? choice.title, sourceKey: choice.key }));
         }),
         existingSpellsById,
         nextClassLevel,
       );
 
       const selectedFeatureProficiencyEntries = classFeatureProficiencyChoices.reduce<Partial<Record<"skills" | "tools" | "languages" | "armor" | "weapons" | "saves", Array<{ name: string; source: string }>>>>((acc, choice) => {
-        const selected = (chosenFeatureChoices[choice.key] ?? []).map((name) => ({ name, source: choice.sourceLabel }));
+        const selected = (chosenFeatureChoices[choice.key] ?? []).map((name) => ({ name, source: choice.sourceLabel,
+          classEntryId: args.targetClassEntryId, level: args.nextClassLevel ?? nextLevel, sourceKey: choice.key }));
         if (selected.length === 0) return acc;
         if (choice.category === "skill") acc.skills = [...(acc.skills ?? []), ...selected];
         if (choice.category === "tool") acc.tools = [...(acc.tools ?? []), ...selected];
@@ -199,7 +208,7 @@ export function useLevelUpSubmit(args: {
             chosenFeatOptions[choice.key] ?? [],
             invocationSpellChoiceOptions[choice.key] ?? [],
           );
-          return selected.map((spell) => ({ id: String(spell.id), name: spell.name, source: choice.sourceLabel ?? choice.title }));
+          return selected.map((spell) => ({ id: String(spell.id), name: spell.name, source: choice.sourceLabel ?? choice.title, sourceKey: choice.key }));
         }),
         existingSpellsById,
         nextClassLevel,
@@ -262,6 +271,9 @@ export function useLevelUpSubmit(args: {
           }));
       });
 
+      const grantedFeatDetails = [...(args.grantedFeatDetails ?? [])];
+      const missingFeatIds = [...new Set<string>(char.characterData?.extraFeatIds ?? [])].filter(id => !grantedFeatDetails.some(feat => feat.id === id));
+      grantedFeatDetails.push(...await Promise.all(missingFeatIds.map(id => api<FeatDetail>(`/api/compendium/feats/${encodeURIComponent(id)}?ruleset=${char.ruleset}`))));
       const payload = buildLevelUpPayload({
         char,
         nextLevel,
@@ -282,6 +294,7 @@ export function useLevelUpSubmit(args: {
         chosenFeatOptions,
         invocationFeatChoices,
         allInvocationFeatChoices,
+        grantedFeatDetails,
         chosenFeatureChoices,
         expertiseChoices,
         expertiseReplacementChoices,
@@ -294,6 +307,9 @@ export function useLevelUpSubmit(args: {
         newFeatures,
         usesFlexiblePreparedSpellsModel: args.usesFlexiblePreparedSpellsModel,
         classDetailName,
+        classDetail: args.classDetail,
+        ownedClassDetails: args.ownedClassDetails,
+        invocationDefinitions: classInvocations,
         selectedCantripEntries,
         selectedSpellEntries,
         selectedClassFeatureSpellEntries,
@@ -311,7 +327,8 @@ export function useLevelUpSubmit(args: {
       });
 
       await api(`/api/me/characters/${char.id}`, jsonInit("PUT", payload));
-      navigate(`/characters/${char.id}`);
+      // The save finished after the player moved on, so leave them where they are.
+      if (onPage.current) navigate(`/characters/${char.id}`);
     } catch (e) {
       setError(String(e));
     } finally {

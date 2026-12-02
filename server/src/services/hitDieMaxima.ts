@@ -4,12 +4,14 @@
 // compendium - from the die the sheet stored (`hd`). A class whose die cannot be found adds nothing.
 
 import type Database from "better-sqlite3";
+import { projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 
 export function hitDieMaximaFor(
   db: Database.Database,
   characterData: Record<string, unknown> | null | undefined,
   ruleset: string,
 ): Map<number, number> {
+  if (characterData?.characterBuild) characterData = projectCharacterBuild(characterData);
   const classes = Array.isArray(characterData?.classes) ? characterData!.classes as Array<Record<string, unknown>> : [];
   const lookup = db.prepare("SELECT data_json FROM compendium_classes WHERE id = ? AND ruleset = ?");
   const maxima = new Map<number, number>();

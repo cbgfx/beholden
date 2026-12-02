@@ -82,7 +82,8 @@ export type CharacterCreatorStepRenderContext = {
   step5BgLangChoice: { fixed: string[]; choose: number; from: string[] | null };
   step5CoreLanguageChoice: ProficiencyChoice | null;
   step5ClassFeatChoices: CreatorProficiencyChoices["step5ClassFeatChoices"];
-  step5ClassLanguageChoice: ProficiencyChoice | null;
+  step5ClassLanguages: CreatorProficiencyChoices["step5ClassLanguages"];
+  skillOverlaps: import("@/views/character-creator/utils/skillOverlaps").SkillOverlap[];
   step5ClassExpertiseChoices: CreatorProficiencyChoices["step5ClassExpertiseChoices"];
   step5ClassToolProficiency: { fixed: string[]; choices: Array<{ count: number; from: string[] }>; notes: string[] } | null;
   step5WeaponMasteryChoice: { count: number; source: string } | null;
@@ -94,6 +95,8 @@ export type CharacterCreatorStepRenderContext = {
   selectedClassFeatureProficiencyChoices: Array<{ id: string; choiceId?: string | null; source: { name: string }; choice?: { optionCategory?: string; options?: string[]; count: { kind: string; value: number } } }>;
   selectedFeatGrantedAbilityBonuses: Record<string, number>;
   selectedFeatAbilityBonuses: Record<string, number>;
+  selectedFeatAbilityMaximums?: Record<string, number>;
+  selectedFeatAbilityProgression?: import("../utils/CharacterCreatorFormUtils").CreatorAbilityStep[];
   levelUpFeatLevels: number[];
   availableLevelUpFeats: { id: string; name: string }[];
   levelUpFeatConflict: string | null;

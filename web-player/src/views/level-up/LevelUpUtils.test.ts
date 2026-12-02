@@ -89,6 +89,14 @@ describe("deriveLevelUpValidation blockers", () => {
     expect(result.canConfirm).toBe(true);
   });
 
+  it("rejects overlapping Skill Expert proficiency but accepts a replacement", () => {
+    const base = validArgs();
+    const choices = [{ id: "skill", type: "proficiency" as const, count: 1, options: ["Athletics", "History"] }];
+    const args = { ...base, chosenFeatDetail: { ...base.chosenFeatDetail!, id: "expert" }, featChoiceEntries: choices, prof: { ...base.prof!, skills: [{ name: "Athletics", source: "Fighter" }] } };
+    expect(deriveLevelUpValidation({ ...args, chosenFeatOptions: { "levelupfeat:8:expert:skill": ["Athletics"] } }).canConfirm).toBe(false);
+    expect(deriveLevelUpValidation({ ...args, chosenFeatOptions: { "levelupfeat:8:expert:skill": ["History"] } }).canConfirm).toBe(true);
+  });
+
   it("rejects a non-repeatable feat already granted outside a previous level-up", () => {
     expect(deriveLevelUpValidation({ ...validArgs(), ownedFeatIds: ["f_durable"] }).blockers).toContain("featRepeatable");
     expect(deriveLevelUpValidation({ ...validArgs(), ownedFeatIds: ["f_durable"], chosenFeatDetail: { id: "f_durable", name: "Durable", parsed: { repeatable: true } } }).featRepeatableValid).toBe(true);

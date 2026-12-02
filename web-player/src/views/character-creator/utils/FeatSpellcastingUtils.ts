@@ -93,11 +93,12 @@ export function resolveFeatSpellEntries(args: {
         id: option?.id ? String(option.id) : undefined,
         ability,
         sourceKey: key,
+          buildSelectionValue: value,
       });
     }
   }
 
-  return entries;
+  return entries.map((entry) => ({ ...entry, ...(feat.id ? { featId: feat.id } : {}) }));
 }
 
 export interface SelectedFeatSpellcastingAbilityChoiceEntry {

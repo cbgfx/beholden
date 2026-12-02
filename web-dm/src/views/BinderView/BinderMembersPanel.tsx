@@ -2,6 +2,7 @@ import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTran
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Input";
+import { Select } from "@/ui/Select";
 import { theme } from "@/theme/theme";
 import { fetchBinderMembers, removeBinderMember, saveBinderMember, type BinderMember } from "@/services/binderApi";
 
@@ -16,11 +17,11 @@ export function BinderMembersPanel({ binderId }: { binderId: string }) {
   useEffect(() => { void reload(); }, [reload]);
   return <section style={{ padding: 16, border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, background: theme.colors.panelBg }}>
     <h2 style={{ margin: "0 0 12px" }}>{translateUi("Access")}</h2>
-    <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-      <Input value={username} onChange={(event) => setUsername(event.target.value)} placeholder={translateUi("Username")} />
-      <select value={role} onChange={(event) => setRole(event.target.value as typeof role)} style={{ padding: "0 10px", borderRadius: 8 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+      <Input style={{ flex: "1 1 180px", minWidth: 0 }} value={username} onChange={(event) => setUsername(event.target.value)} placeholder={translateUi("Username")} />
+      <Select value={role} onChange={(event) => setRole(event.target.value as typeof role)} style={{ minWidth: 140, minHeight: "100%" }}>
         <option value="collaborator">{translateUi("Collaborator")}</option><option value="viewer">{translateUi("Viewer")}</option>
-      </select>
+      </Select>
       <Button onClick={async () => { try { setError(""); await saveBinderMember(binderId, username, role); setUsername(""); await reload(); } catch (e) { setError(e instanceof Error ? e.message : translateMessage("Could not update access")); } }} disabled={!username.trim()}>{translateUi("Add")}</Button>
     </div>
     {error ? <div style={{ color: theme.colors.red, marginBottom: 8 }}>{error}</div> : null}

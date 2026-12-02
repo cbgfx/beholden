@@ -12,7 +12,7 @@ import {
   sanitizeSpellChoiceSelections,
 } from "@/views/character-creator/utils/SpellChoiceUtils";
 import { reconcileSelectedSpellIds } from "@/views/level-up/LevelUpHelpers";
-import { hasKeys, sameSelectionMap } from "@/lib/selectionMaps";
+import { sameSelectionMap } from "@/lib/selectionMaps";
 import type {
   LevelUpCharacter as Character,
   LevelUpFeatDetail as FeatDetail,
@@ -38,6 +38,8 @@ function resolveLockedSelectionIds(
 export function useLevelUpChoiceSelections(args: {
   char: Character | null;
   targetClassKey?: string;
+  invocationReplacementIndex?: number | null;
+  cantripReplacementIndex?: number | null;
   nextLevel: number;
   chosenFeatDetail: FeatDetail | null;
   featChoiceEntries: Array<{ id: string; type: string; count: number }>;
@@ -109,11 +111,11 @@ export function useLevelUpChoiceSelections(args: {
   } = args;
 
   React.useEffect(() => {
-    if (!chosenFeatDetail) {
-      setChosenFeatOptions((prev) => (hasKeys(prev) ? {} : prev));
-      return;
-    }
-  }, [chosenFeatDetail, setChosenFeatOptions]);
+    if (chosenFeatDetail) return;
+    const prefix = `levelupfeat:${nextLevel}:`;
+    setChosenFeatOptions((previous) => Object.keys(previous).some((key) => key.startsWith(prefix))
+      ? Object.fromEntries(Object.entries(previous).filter(([key]) => !key.startsWith(prefix))) : previous);
+  }, [chosenFeatDetail, nextLevel, setChosenFeatOptions]);
 
   const featChoiceOptionsByKey = React.useMemo(() => {
     const entries: Array<[string, string[]]> = [];
@@ -193,6 +195,7 @@ export function useLevelUpChoiceSelections(args: {
   }, [classFeatureResolvedSpellChoices, classFeatureSpellChoiceOptions, invocationResolvedSpellChoices, invocationSpellChoiceOptions, setChosenFeatOptions]);
 
   React.useEffect(() => {
+    if (!growthChoiceDefinitions.length) return;
     setChosenFeatureChoices((prev) => {
       const sanitized = sanitizeGrowthChoiceSelections({
         definitions: growthChoiceDefinitions,
@@ -204,6 +207,7 @@ export function useLevelUpChoiceSelections(args: {
   }, [growthChoiceDefinitions, growthOptionEntriesByKey, setChosenFeatureChoices]);
 
   React.useEffect(() => {
+    if (!preparedSpellProgressionChoiceDefinitions.length) return;
     setChosenFeatureChoices((prev) => {
       const next = { ...prev };
       const validKeys = new Set(preparedSpellProgressionChoiceDefinitions.map((definition) => definition.key));
@@ -228,11 +232,13 @@ export function useLevelUpChoiceSelections(args: {
   const lockedCantripSelectionIds = React.useMemo(
     () =>
       resolveLockedSelectionIds(
-        savedSelection.chosenCantrips ?? [], classCantrips, cantripCount - cantripReplacementCount,
-        (_id, spell) => Boolean(spell) && !preparedSpellProgressionGrantedKeys.has(normalizeSpellTrackingKey(spell!.name)),
+        (savedSelection.chosenCantrips ?? []).filter((_, index) => cantripReplacementCount <= 0 || index !== args.cantripReplacementIndex), classCantrips, cantripCount,
+        (id, spell) => Boolean(spell)
+          && !(cantripReplacementCount > 0 && args.cantripReplacementIndex != null && id === savedSelection.chosenCantrips?.[args.cantripReplacementIndex])
+          && !preparedSpellProgressionGrantedKeys.has(normalizeSpellTrackingKey(spell!.name)),
         existingClassSpellNames,
       ),
-    [savedSelection.chosenCantrips, cantripCount, cantripReplacementCount, classCantrips, existingClassSpellNames, preparedSpellProgressionGrantedKeys]
+    [savedSelection.chosenCantrips, cantripCount, cantripReplacementCount, args.cantripReplacementIndex, classCantrips, existingClassSpellNames, preparedSpellProgressionGrantedKeys]
   );
   const lockedCantripIds = React.useMemo(() => new Set(lockedCantripSelectionIds), [lockedCantripSelectionIds]);
 
@@ -257,10 +263,10 @@ export function useLevelUpChoiceSelections(args: {
       // invocation the player never chose should get silently adopted just because its name shows
       // up in proficiencies.invocations (a derived display list, not the choice record).
       resolveLockedSelectionIds(
-        savedSelection.chosenInvocations ?? [], classInvocations, invocCount,
+        (savedSelection.chosenInvocations ?? []).filter((_, index) => index !== args.invocationReplacementIndex), classInvocations, invocCount,
         (id) => allowedInvocationIds.has(id),
       ),
-    [allowedInvocationIds, savedSelection.chosenInvocations, classInvocations, invocCount]
+    [allowedInvocationIds, savedSelection.chosenInvocations, classInvocations, invocCount, args.invocationReplacementIndex]
   );
   const lockedInvocationIds = React.useMemo(() => new Set(lockedInvocationSelectionIds), [lockedInvocationSelectionIds]);
 

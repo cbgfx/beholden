@@ -1,3 +1,4 @@
+import { fixedFeatAbilityMaximums } from "@beholden/shared/domain/featAbilityCaps";
 import { C } from "@/lib/theme";
 import type { PreparedSpellProgressionTable } from "@/types/preparedSpellProgression";
 import {
@@ -33,11 +34,20 @@ export function campaignSelectionHasBinder(
 export interface FormState {
   ruleset: "5e" | "5.5e" | null;
   classId: string;
+  classEntryId?: string;
+  classes?: Array<{ id: string; classId?: string | null; level: number }>;
+  classOptionContexts?: import("@beholden/shared/domain/classFeatureChoices").ClassOptionContext[];
+  characterBuild?: import("@beholden/shared/domain/characterBuild").CharacterBuild;
+  classOptionOwnershipReview?: boolean;
+  discardedClassOptionNames?: string[];
+  classFeatConflicts?: Record<string, string[]>;
+  classOptionChoiceConflicts?: Record<string, string[]>;
   raceId: string;
   bgId: string;
   level: number;
   subclass: string;
   chosenOptionals: string[];
+  unresolvedClassOptionNames?: string[];
   chosenClassFeatIds: Record<string, string>;
   chosenLevelUpFeats: LevelUpFeatSelection[];
   chosenRaceSkills: string[];
@@ -163,6 +173,7 @@ function getSelectedAbilityIncrease(choice: ParsedFeatChoice, selected: string[]
 }
 
 export interface OptionalFeatureGroup {
+  required?: boolean;
   level: number;
   name: string;
   exclusive: boolean;
@@ -179,13 +190,14 @@ export function getOptionalGroups(cls: ClassDetail, level: number): OptionalFeat
     const options = choice.options.flatMap((option) => {
       const features = option.features.map((featureId) => byId.get(featureId)).filter((feature) => feature != null);
       if (features.length !== option.features.length || features.length === 0) return [];
-      const optionLevel = Math.max(...features.map((feature) => feature.level));
+      const optionLevel = Math.min(...features.map((feature) => feature.level));
+      const availableFeatures = features.filter((feature) => feature.level <= level);
       if (optionLevel > level) return [];
       return [{
         name: option.name,
-        text: features.map((feature) => feature.text).filter(Boolean).join("\n\n"),
-        selectionNames: features.map((feature) => feature.name),
-        preparedSpellProgression: features.flatMap((feature) => feature.preparedSpellProgression ?? []),
+        text: availableFeatures.map((feature) => feature.text).filter(Boolean).join("\n\n"),
+        selectionNames: availableFeatures.map((feature) => feature.name),
+        preparedSpellProgression: availableFeatures.flatMap((feature) => feature.preparedSpellProgression ?? []),
         level: optionLevel,
       }];
     });
@@ -193,6 +205,7 @@ export function getOptionalGroups(cls: ClassDetail, level: number): OptionalFeat
     return [{
       level: Math.min(...options.map((option) => option.level)),
       name: choice.name,
+        required: true,
       exclusive: true,
       features: options.map(({ level: _level, ...option }) => option),
     }];
@@ -278,7 +291,14 @@ export function deriveRaceAbilityBonuses(
   return bonuses;
 }
 
-export function resolvedScores(form: FormState, featAbilityBonuses?: Record<string, number>, raceAbilityBonuses?: Record<string, number>): Record<string, number> {
+/** Secondary-class advancements remain outside the primary editor, but affect its score/HP preview. */
+export function withPreservedAbilityBonuses(bonuses: Record<string, number>, preserved: Array<{ abilityBonuses?: Record<string, number> }> = []): Record<string, number> {
+  const result = { ...bonuses };
+  for (const entry of preserved) for (const [ability, amount] of Object.entries(entry.abilityBonuses ?? {})) result[ability] = (result[ability] ?? 0) + (Number(amount) || 0);
+  return result;
+}
+
+export function resolvedScores(form: FormState, featAbilityBonuses?: Record<string, number>, raceAbilityBonuses?: Record<string, number>, featMaximums: Record<string, number> = {}, progression?: CreatorAbilityStep[]): Record<string, number> {
   let base: Record<string, number>;
   if (form.abilityMethod === "pointbuy") base = { ...form.pbScores };
   else if (form.abilityMethod === "rolled") base = { ...form.rolledScores };
@@ -295,8 +315,13 @@ export function resolvedScores(form: FormState, featAbilityBonuses?: Record<stri
   for (const [k, v] of Object.entries(raceAbilityBonuses ?? {})) {
     if (k in base) base[k] = Math.min(20, (base[k] ?? 0) + v);
   }
-  for (const [k, v] of Object.entries(featAbilityBonuses ?? {})) {
-    if (k in base) base[k] = Math.min(20, (base[k] ?? 0) + v);
+  const nonProgression = { ...featAbilityBonuses };
+  for (const step of progression ?? []) for (const [ability, bonus] of Object.entries(step.bonuses)) nonProgression[ability] = (nonProgression[ability] ?? 0) - bonus;
+  for (const [k, v] of Object.entries(nonProgression)) {
+    if (k in base) base[k] = Math.max(base[k] ?? 0, Math.min(progression ? 20 : featMaximums[k] ?? 20, (base[k] ?? 0) + v));
+  }
+  for (const step of progression ?? []) for (const [ability, bonus] of Object.entries(step.bonuses)) {
+    base[ability] = Math.max(base[ability] ?? 0, Math.min(step.maximums[ability] ?? 20, (base[ability] ?? 0) + bonus));
   }
   return base;
 }
@@ -335,6 +360,35 @@ export function getPrimaryAbilityKeys(classDetail: ClassDetail | null): string[]
   return abilities
     .map((name) => name.toLowerCase())
     .flatMap((name) => (ABILITY_KEYS.includes(name as (typeof ABILITY_KEYS)[number]) ? [name] : abilityNamesToKeys([name])));
+}
+
+export type CreatorAbilityStep = { level: number; bonuses: Record<string, number>; maximums: Record<string, number> };
+export function deriveCreatorAbilityProgression(form: FormState, args: Parameters<typeof deriveFeatGrantedAbilityBonuses>[0]): CreatorAbilityStep[] {
+  return [...form.chosenLevelUpFeats].sort((a, b) => a.level - b.level).map((entry) => {
+    if (entry.type === "asi") return { level: entry.level, bonuses: entry.abilityBonuses ?? {}, maximums: {} };
+    const source = { ...args, bgOriginFeatDetail: null, raceFeatDetail: null, classFeatDetails: {}, levelUpFeatDetails: args.levelUpFeatDetails.filter((detail) => detail.level === entry.level && detail.featId === entry.featId) };
+    return { level: entry.level, bonuses: deriveFeatGrantedAbilityBonuses(source), maximums: deriveCreatorFeatAbilityMaximums(source) };
+  });
+}
+
+/** Authored caps apply only to abilities actually selected for that feat. */
+export function deriveCreatorFeatAbilityMaximums(args: Parameters<typeof deriveFeatGrantedAbilityBonuses>[0]): Record<string, number> {
+  const maximums: Record<string, number> = {};
+  const apply = (prefix: string, feat: BackgroundFeat | null) => {
+    for (const [ability, maximum] of Object.entries(fixedFeatAbilityMaximums(feat?.parsed))) maximums[ability] = Math.max(maximums[ability] ?? 20, maximum);
+    for (const choice of feat?.parsed.choices ?? []) {
+      if (choice.type !== "ability_score") continue;
+      for (const value of args.chosenFeatOptions[`${prefix}:${choice.id}`] ?? []) {
+        const ability = normalizeAbilityBonusKey(value);
+        if (ability) maximums[ability] = Math.max(maximums[ability] ?? 20, choice.maximum ?? 20);
+      }
+    }
+  };
+  apply(`bg:${args.bgOriginFeatDetail?.name ?? ""}`, args.bgOriginFeatDetail);
+  apply(`race:${args.raceFeatDetail?.name ?? ""}`, args.raceFeatDetail);
+  for (const [name, feat] of Object.entries(args.classFeatDetails)) apply(`classfeat:${name}`, feat);
+  for (const detail of args.levelUpFeatDetails) apply(`levelupfeat:${detail.level}:${detail.featId}`, detail.feat as BackgroundFeat);
+  return maximums;
 }
 
 export function deriveFeatGrantedAbilityBonuses(args: {

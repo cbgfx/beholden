@@ -1,7 +1,8 @@
 import React from "react";
+import { canRemoveSheetFeat, featOrigins, type FeatSource } from "@beholden/shared/domain/featOrigins";
 import { EmptyState } from "@beholden/shared/ui";
 import { C, withAlpha } from "@/lib/theme";
-import type { ClassFeatureEntry } from "@/views/character/CharacterSheetTypes";
+import type { CharacterData, ClassFeatureEntry } from "@/views/character/CharacterSheetTypes";
 import { CollapsiblePanel, ClassFeatureItem, PanelHeaderAddButton } from "@/views/character/CharacterViewParts";
 import { PANEL_IDS } from "@/views/character/layout/panelRegistry";
 import { useUiTranslation } from "@beholden/shared/i18n";
@@ -9,6 +10,7 @@ import { useUiTranslation } from "@beholden/shared/i18n";
 export function ClassFeaturesPanel(props: {
   accentColor: string;
   classFeaturesList: ClassFeatureEntry[];
+  characterData?: CharacterData;
   classPresentation?: Array<{ classEntryId: string; className: string; classLevel: number; subclassName: string | null; hitDieSize: number | null }>;
   /** id->level map for chosenOptionals (Pact Boon, Fighting Style, ...) and invocation-granted
    * feats -- see characterData.acquisitionLevels. Keyed `optional:<name>` / `extraFeat:<featId>`. */
@@ -21,6 +23,7 @@ export function ClassFeaturesPanel(props: {
   const {
     accentColor,
     classFeaturesList,
+    characterData = {},
     classPresentation = [],
     acquisitionLevels = {},
     expandedClassFeatureIds,
@@ -29,6 +32,9 @@ export function ClassFeaturesPanel(props: {
     onRemoveExtraFeat,
   } = props;
   const t = useUiTranslation("playerUi");
+  const [removeError, setRemoveError] = React.useState<string | null>(null);
+  const sourceLabels: Record<FeatSource, string> = { sheet: t("Added on sheet"), "class-feature": t("Class feature"),
+    invocation: t("Invocation"), legacy: t("Legacy — source unknown"), species: t("Species"), background: t("Background"), "level-up": t("Level-up feat") };
 
   const multiclass = classPresentation.length > 1;
   const classByEntryId = React.useMemo(
@@ -75,6 +81,7 @@ export function ClassFeaturesPanel(props: {
         <PanelHeaderAddButton color={accentColor} onClick={onOpenFeatPicker} title={t("Add feat")} />
       ) : undefined}
     >
+      {removeError && <p role="alert" style={{ color: C.red }}>{removeError}</p>}
       {totalFeatureCount > 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {(["class", "race", "background", "feats"] as const).map((group) => {
@@ -90,6 +97,9 @@ export function ClassFeaturesPanel(props: {
                     const previousOwner = featureIndex > 0 ? classByEntryId.get(getClassEntryId(features[featureIndex - 1]!.id) ?? "") : null;
                     const showOwner = multiclass && owner && owner.classEntryId !== previousOwner?.classEntryId;
                     const extraFeatId = feature.id.startsWith("extra-feat:") ? feature.id.slice("extra-feat:".length) : null;
+                    const featId = extraFeatId ?? /^(?:race-feat|bg-feat|class-feat):(.+)$/.exec(feature.id)?.[1]
+                      ?? /^levelupfeat:\d+:(.+)$/.exec(feature.id)?.[1];
+                    const sources = featId ? featOrigins(characterData, featId) : [];
                     const acquisitionLevel = extraFeatId != null
                       ? acquisitionLevels[`extraFeat:${extraFeatId}`]
                       : acquisitionLevels[`optional:${feature.name}`];
@@ -99,6 +109,13 @@ export function ClassFeaturesPanel(props: {
                         {owner.className} {owner.classLevel}{owner.subclassName ? ` · ${owner.subclassName}` : ""}
                       </div>}
                       <div style={{ position: "relative" }}>
+                        {sources.length > 0 && <div style={{ color: C.muted, fontSize: "var(--fs-tiny)", padding: "2px 8px" }}>
+                          {[...new Set(sources.map((source) => {
+                            const entry = classByEntryId.get(source.classEntryId ?? "");
+                            return [sourceLabels[source.source], entry?.className,
+                              source.classLevel != null ? `${t("Level")} ${source.classLevel}` : null].filter(Boolean).join(" · ");
+                          }))].join("; ")}
+                        </div>}
                         <ClassFeatureItem
                           feature={feature}
                           expanded={expandedClassFeatureIds.includes(feature.id)}
@@ -106,11 +123,12 @@ export function ClassFeaturesPanel(props: {
                           onToggle={() => onToggleClassFeatureExpanded(feature.id)}
                           acquisitionLevel={acquisitionLevel}
                         />
-                        {extraFeatId && onRemoveExtraFeat && (
+                        {expandedClassFeatureIds.includes(feature.id) && feature.selections?.length ? <div style={{ padding: "4px 12px", color: C.text }}>{feature.selections.map((selection) => <div key={selection}>{selection}</div>)}</div> : null}
+                        {extraFeatId && onRemoveExtraFeat && canRemoveSheetFeat(characterData, extraFeatId) && (
                           <button
                             type="button"
                             title={t("Remove feat")}
-                            onClick={() => { void onRemoveExtraFeat(extraFeatId); }}
+                            onClick={() => { setRemoveError(null); void onRemoveExtraFeat(extraFeatId).catch((error: unknown) => setRemoveError(error instanceof Error ? error.message : "Could not remove feat.")); }}
                             style={{ position: "absolute", top: 8, right: 10, border: "none", background: "transparent", cursor: "pointer", color: withAlpha(C.red, 0.6), fontSize: "var(--fs-body)", lineHeight: 1, padding: 0, fontWeight: 700 }}
                           >×</button>
                         )}

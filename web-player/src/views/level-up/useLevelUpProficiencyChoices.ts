@@ -65,6 +65,7 @@ export function useLevelUpProficiencyChoices(args: {
             )
             .map((feature) => ({
               id: `class:${String(primaryClassEntry?.classId ?? "")}:${String(feature.name ?? "").trim()}`,
+              compendiumId: feature.id,
               name: String(feature.name ?? "").trim(),
               text: String(feature.text ?? ""),
               preparedSpellProgression: feature.preparedSpellProgression,

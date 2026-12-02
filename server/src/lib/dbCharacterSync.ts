@@ -1,4 +1,5 @@
 import type { Db } from "./db.js";
+import { stripCharacterBuildViews } from "@beholden/shared/domain/characterBuild";
 import { CHARACTER_SHEET_COLS } from "./dbColumns.js";
 import { normalizeCharacterSheetForStorage, rowToCharacterSheet } from "./dbConverters.js";
 
@@ -66,7 +67,7 @@ export function syncCharacterDerivedColumns(db: Db): void {
     }, readCharacter.characterData);
     const sheet = normalized.sheet;
     const characterData = normalized.characterData;
-    const characterDataJson = characterData ? JSON.stringify(characterData) : null;
+    const characterDataJson = characterData ? JSON.stringify(stripCharacterBuildViews(characterData)) : null;
     const shouldUpdateCharacter =
       valuesDiffer(row.name, sheet.name)
       || valuesDiffer(row.player_name, sheet.playerName)

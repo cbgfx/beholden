@@ -48,6 +48,7 @@ export function AddSpellDrawer({
   onSpellSearchChange,
   spellSearchLoading,
   spellSearchResults,
+  saveError,
   onAddSpell,
   onRemoveSpell,
   onClose,
@@ -63,6 +64,7 @@ export function AddSpellDrawer({
   onSpellSearchChange: (v: string) => void;
   spellSearchLoading: boolean;
   spellSearchResults: FetchedSpellDetail[];
+  saveError?: string | null;
   onAddSpell?: (spell: { name: string; id?: string; level?: number | null }) => Promise<void> | void;
   onRemoveSpell?: (name: string) => Promise<void> | void;
   onClose: () => void;
@@ -126,6 +128,7 @@ export function AddSpellDrawer({
           </div>
         )}
 
+        {saveError && <p role="alert" style={{ color: C.red }}>{saveError}</p>}
         {removableEntries.length > 0 && onRemoveSpell && (
           <div>
             <SubsectionLabel>{translateUi("Learned at:")}</SubsectionLabel>

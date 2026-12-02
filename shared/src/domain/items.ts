@@ -88,6 +88,12 @@ export function formatItemProperties(properties: string[] | null | undefined): s
 export function currencyCodeForName(name: string | null | undefined): "PP" | "GP" | "EP" | "SP" | "CP" | null {
   const normalized = String(name ?? "").trim().toUpperCase();
   if (normalized === "PP" || normalized === "GP" || normalized === "EP" || normalized === "SP" || normalized === "CP") return normalized;
+  const named = /^(PLATINUM|GOLD|ELECTRUM|SILVER|COPPER) PIECES?(?: \((PP|GP|EP|SP|CP)\))?$/.exec(normalized);
+  if (named) {
+    const codes = { PLATINUM: "PP", GOLD: "GP", ELECTRUM: "EP", SILVER: "SP", COPPER: "CP" } as const;
+    const code = codes[named[1] as keyof typeof codes];
+    return !named[2] || named[2] === code ? code : null;
+  }
   return null;
 }
 

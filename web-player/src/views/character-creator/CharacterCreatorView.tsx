@@ -1,3 +1,6 @@
+import { CreatorNavigation } from "./shared/CharacterCreatorParts";
+import { dropUnavailableFoundations, moveLegacyClassLanguages, recoverBackgroundChoices } from "./utils/creatorFoundationChanges";
+import { creatorStepProblems, incompleteSteps } from "./utils/creatorStepProblems";
 import type { ClassSpellSelection } from "@/domain/character/classSpellSelections";
 import type { ProgressionReplacementEvent, ProgressionSelectionOccurrence } from "@beholden/shared/domain/progressionOwnership";
 import { reconcileCreatorHp } from "@beholden/shared/domain/progressionHp";
@@ -49,6 +52,7 @@ import {
   getOptionalGroups,
   initForm,
   resolvedScores,
+  withPreservedAbilityBonuses,
   type FormState,
   type Step,
 } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
@@ -60,7 +64,7 @@ import { useCharacterCreatorSanitizers } from "@/views/character-creator/useChar
 import { useCharacterCreatorFeatDetails } from "@/views/character-creator/useCharacterCreatorFeatDetails";
 import { useCharacterCreatorSubmit } from "@/views/character-creator/useCharacterCreatorSubmit";
 import { useCreatorSelectedCompendium } from "@/views/character-creator/useCreatorSelectedCompendium";
-import { api, jsonInit } from "@/services/api";
+import { ClassOptionOwnership } from "./ClassOptionOwnership";
 
 
 // ---------------------------------------------------------------------------
@@ -141,16 +145,16 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
     existingProficiencies: Partial<ProficiencyMap>;
     progressionSelectionOccurrences: ProgressionSelectionOccurrence[];
     progressionReplacementEvents: ProgressionReplacementEvent[];
-    progressionRepairData: Record<string, unknown>;
     progressionHpEffects: Array<{ sourceKey: string; multiplier: number; classEntryId?: string; classLevel?: number }>;
+    original: { raceId: string; bgId: string };
+    backgroundChoicesUnsaved: boolean;
   } | null>(null);
-  const [repairingProgression, setRepairingProgression] = React.useState(false);
 
   // Search states for long lists (hoisted to avoid Rules-of-Hooks violations in inner fns)
   const [classSearch, setClassSearch] = React.useState("");
   const [raceSearch, setRaceSearch] = React.useState("");
   const [bgSearch, setBgSearch] = React.useState("");
-  const catalogs = useCreatorCompendiumCatalogs(form.ruleset ?? undefined);
+  const catalogs = useCreatorCompendiumCatalogs(form.ruleset ?? undefined, !props.requirementBadgeFor);
   const classes = catalogs.classes;
   const races = catalogs.races;
   const bgs = catalogs.bgs;
@@ -172,17 +176,20 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
     selectedClassFeatureProficiencyChoices,
     selectedFeatGrantedAbilityBonuses,
     selectedFeatAbilityBonuses,
+    selectedFeatAbilityMaximums,
+    selectedFeatAbilityProgression,
     step5SkillList,
     step5NumSkills,
     step5BgLangChoice,
     step5CoreLanguageChoice,
     step5ClassFeatChoices,
-    step5ClassLanguageChoice,
+    step5ClassLanguages,
     step5ClassExpertiseChoices,
     step5ClassToolProficiency,
     step5WeaponMasteryChoice,
     step5WeaponOptions,
     step5ChoiceState,
+    skillOverlaps,
     step6SpellListChoices,
     step6ResolvedSpellChoices,
     selectedFeatSpellcastingAbilityChoices,
@@ -244,24 +251,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
     onHydrated: setEditSummaryFallback,
   });
 
-  const resetProgressionBaseline = React.useCallback(async () => {
-    if (!editId || !editSummaryFallback || repairingProgression) return;
-    const issueCount = editSummaryFallback.progressionRepairIssues.length;
-    if (!window.confirm(`Reset ${issueCount} ambiguous progression record${issueCount === 1 ? "" : "s"}?\n\nYour current ability scores, HP, spells, and visible choices will be preserved as the new baseline. Ambiguous historical ownership will be discarded rather than guessed.`)) return;
-    setRepairingProgression(true);
-    setError(null);
-    try {
-      await api(`/api/me/characters/${editId}`, jsonInit("PUT", {
-        progressionClassEntryId: editSummaryFallback.existingClasses[0]?.id ?? `class_${form.classId}`,
-        expectedCharacterRevision: editSummaryFallback.characterRevision,
-        characterData: editSummaryFallback.progressionRepairData,
-      }));
-      window.location.reload();
-    } catch (repairError) {
-      setError(String(repairError));
-      setRepairingProgression(false);
-    }
-  }, [editId, editSummaryFallback, form.classId, repairingProgression]);
+
 
   // Load class detail when selected
   React.useEffect(() => { setClassFeatDetails({}); }, [form.classId]);
@@ -300,6 +290,41 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
 
   // Load bg detail when selected
   React.useEffect(() => { setBgOriginFeatDetail(null); }, [form.bgId]);
+
+  // The two rulesets can share a feat id but not its rules, so never reuse details across them.
+  React.useEffect(() => {
+    setFeatDetailCache({});
+    setRaceFeatDetail(null);
+    setBgOriginFeatDetail(null);
+    setClassFeatDetails({});
+    setLevelUpFeatDetails([]);
+  }, [form.ruleset]);
+
+  // After a ruleset change, drop a class, species or background that ruleset doesn't have.
+  React.useEffect(() => {
+    if (isEditing) return;
+    setForm((current) => dropUnavailableFoundations(current, {
+      classes: catalogs.loadStates.classes === "complete" ? classes : null,
+      species: catalogs.loadStates.species === "complete" ? races : null,
+      backgrounds: catalogs.loadStates.backgrounds === "complete" ? bgs : null,
+    }));
+  }, [isEditing, catalogs.loadStates, classes, races, bgs]);
+
+  // Characters saved before background picks were stored: recover them, or saving would remove them.
+  React.useEffect(() => {
+    if (!bgDetail || !editSummaryFallback?.backgroundChoicesUnsaved || bgDetail.id !== editSummaryFallback.original.bgId) return;
+    setForm((current) => current.bgId !== bgDetail.id ? current
+      : { ...current, ...recoverBackgroundChoices(bgDetail, editSummaryFallback.existingProficiencies) });
+  }, [bgDetail, editSummaryFallback]);
+
+  // Class languages now have one picker, under their feature. Move picks from the retired one.
+  React.useEffect(() => {
+    if (!classDetail || editLoading) return;
+    const choices = selectedClassFeatureProficiencyChoices.flatMap((choice) =>
+      choice.choice?.optionCategory === "language" && choice.choice.count.kind === "fixed"
+        ? [{ key: `classfeature:${choice.choiceId ?? choice.id}`, count: choice.choice.count.value }] : []);
+    setForm((current) => moveLegacyClassLanguages(current, choices));
+  }, [classDetail, editLoading, form.chosenClassLanguages, selectedClassFeatureProficiencyChoices]);
 
   // Auto-select directly-granted background feats (e.g. Charlatan → Skilled)
   React.useEffect(() => {
@@ -352,8 +377,8 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
       raceDetail?.parsedChoices?.abilityScoreChoice,
       form,
     );
-    return resolvedScores(form, selectedFeatAbilityBonuses, raceAbilityBonuses);
-  }, [form, raceDetail, selectedFeatAbilityBonuses]);
+    return resolvedScores(form, withPreservedAbilityBonuses(selectedFeatAbilityBonuses, editSummaryFallback?.preservedLevelUpFeats), raceAbilityBonuses, selectedFeatAbilityMaximums, selectedFeatAbilityProgression);
+  }, [form, raceDetail, selectedFeatAbilityBonuses, selectedFeatAbilityMaximums, selectedFeatAbilityProgression, editSummaryFallback?.preservedLevelUpFeats]);
 
   const [hpReviewedBuild, setHpReviewedBuild] = React.useState<string | null>(null);
   const hpBuildKey = JSON.stringify([form.classId, form.level, creatorResolvedScores.con ?? 10]);
@@ -497,7 +522,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
   const currentRequirements = creatorRequirements({
     existingClasses: editSummaryFallback?.existingClasses,
     form, classDetail, scores: creatorResolvedScores, levelUpFeatLevels,
-    scoresBeforeAsi: resolvedScores(form, selectedFeatGrantedAbilityBonuses, deriveRaceAbilityBonuses(raceDetail, raceDetail?.parsedChoices?.abilityScoreChoice, form)),
+    scoresBeforeAsi: resolvedScores(form, selectedFeatGrantedAbilityBonuses, deriveRaceAbilityBonuses(raceDetail, raceDetail?.parsedChoices?.abilityScoreChoice, form), selectedFeatAbilityMaximums, selectedFeatAbilityProgression.filter((step) => form.chosenLevelUpFeats.some((entry) => entry.level === step.level && entry.type === "feat"))),
     levelUpFeatConflict: Boolean(levelUpFeatConflict), loads: [
       ...loadRequirements,
       ...Object.entries(catalogs.loadStates).map(([name, state]) => ({
@@ -507,8 +532,10 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
       })),
     ],
     optionsLoaded: classSpellOptionsLoaded, step5: step5ChoiceState,
+    stepProblems: creatorStepProblems({ form, raceDetail, bgDetail, skillOverlaps, original: isEditing ? editSummaryFallback?.original ?? { raceId: form.raceId, bgId: form.bgId } : null }),
     skillsCount: step5NumSkills, skillOptions: step5SkillList,
     invocCount, invocationIds: [...eligibleInvocationIds],
+    invocationFeatChoices, invocationGrantedFeatChoicesValid: invocationGrantedFeatChoices.valid,
     spellLists: step6SpellListChoices, spellChoices: step6ResolvedSpellChoices,
     spellOptions: allFeatSpellChoiceOptions,
   });
@@ -539,10 +566,6 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
   for (const entry of selectedFeatSpellcastingAbilityChoices) {
     currentRequirements.push(evaluateChoiceRequirement({ id: entry.key, selected: entry.chosen, count: entry.max, step: 8, message: "Choose the spellcasting ability for " + entry.title + "." }));
   }
-  if (invocationFeatChoices.length > 0) currentRequirements.push({
-    id: "invocation-feat-options", step: 8, state: invocationGrantedFeatChoices.valid ? "complete" : "incomplete",
-    message: "Complete the feat choices granted by your invocations.",
-  });
   for (const entry of preparedSpellProgressionChoiceDefinitions) {
     currentRequirements.push(evaluateChoiceRequirement({ id: entry.key, selected: form.chosenFeatureChoices[entry.key] ?? [], count: 1, options: entry.options, step: 8, message: entry.prompt }));
   }
@@ -633,7 +656,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
       setField: set,
       setLevel: (value) => setForm((current) => ({ ...current, level: Math.max(isEditing ? Number(editSummaryFallback?.existingClasses[0]?.level) || 1 : 1, value) })),
       minimumClassLevel: isEditing ? Number(editSummaryFallback?.existingClasses[0]?.level) || 1 : 1,
-      onReduceClassLevel: isEditing && editId ? () => navigate(`/characters/${editId}/level-up`) : undefined,
+      onReduceClassLevel: isEditing && editId ? () => navigate(`/characters/${editId}/levelup`) : undefined,
       handleSubmit: handleSubmitWithChecks,
       sideSummary,
       classDetail,
@@ -676,7 +699,8 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
       step5BgLangChoice,
       step5CoreLanguageChoice,
       step5ClassFeatChoices,
-      step5ClassLanguageChoice,
+      step5ClassLanguages,
+      skillOverlaps,
       step5ClassExpertiseChoices,
       step5ClassToolProficiency,
       step5WeaponMasteryChoice,
@@ -688,6 +712,8 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
       selectedClassFeatureProficiencyChoices: selectedClassFeatureProficiencyChoices as CharacterCreatorStepRenderContext["selectedClassFeatureProficiencyChoices"],
       selectedFeatGrantedAbilityBonuses,
       selectedFeatAbilityBonuses,
+    selectedFeatAbilityMaximums,
+    selectedFeatAbilityProgression,
       levelUpFeatLevels,
       availableLevelUpFeats,
       levelUpFeatConflict,
@@ -711,6 +737,8 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
       raceDetail={raceDetail}
       bgDetail={bgDetail}
       featAbilityBonuses={selectedFeatAbilityBonuses}
+      featAbilityMaximums={selectedFeatAbilityMaximums}
+      featAbilityProgression={selectedFeatAbilityProgression}
       fallbackClassName={classDetail ? undefined : effectiveClassName}
       fallbackClassHd={classDetail ? undefined : effectiveHitDie}
       fallbackRaceName={raceDetail ? undefined : effectiveRaceName}
@@ -729,7 +757,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
       role="status"
       aria-label={`${incomplete.length} incomplete requirements`}
       title={incomplete.map((entry) => entry.message).join("\n")}
-      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginLeft: 6, minWidth: 19, height: 19, padding: "0 5px", borderRadius: 10, background: C.red, color: "#fff", fontSize: "var(--fs-tiny)", fontWeight: 900 }}
+      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, verticalAlign: "middle", marginLeft: 7, minWidth: 18, height: 18, boxSizing: "border-box", padding: "0 5px", borderRadius: 6, border: `1px solid ${C.colorGold}55`, background: `${C.colorGold}18`, color: C.colorGold, fontSize: "var(--fs-tiny)", lineHeight: 1, fontVariantNumeric: "tabular-nums", fontWeight: 750 }}
     >{incomplete.length}</span> : null;
   }
 
@@ -741,6 +769,12 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
     );
   }
 
+  if (isEditing && !form.characterBuild) return <div className="character-creator-page">
+    <h1>Rebuild beta character</h1>
+    <p role="alert">This character uses the old save format. Keep its export as a reference, then rebuild it in the current creator or use the offline export converter.</p>
+    <Button onClick={() => navigate("/characters/new")}>Create character</Button>
+    <Button onClick={() => navigate(`/characters/${editId}`)}>Back to sheet</Button>
+  </div>;
   const { main, side } = renderStep();
 
   return (
@@ -752,13 +786,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
         <p style={{ margin: "0 0 24px", color: "rgba(160,180,220,0.55)", fontSize: "var(--fs-subtitle)" }}>
           {isEditing ? translateUi("Update your character details below.") : translateUi("Build your character step by step.")}
         </p>
-        {(editSummaryFallback?.progressionRepairIssues.length ?? 0) > 0 && <div role="alert" style={{ marginBottom: 18, padding: 16, border: `1px solid ${C.red}`, borderRadius: 12, background: "rgba(239,68,68,0.08)" }}>
-          <div style={{ fontWeight: 800, marginBottom: 6 }}>Progression history needs review</div>
-          <div style={{ color: C.muted, marginBottom: 12 }}>This beta character has records whose original class ownership cannot be recovered safely. Resetting keeps the current sheet totals and choices as a baseline, then records future changes exactly.</div>
-          <button type="button" disabled={repairingProgression} onClick={resetProgressionBaseline} style={{ padding: "9px 14px", borderRadius: 9, border: `1px solid ${C.red}`, background: "rgba(239,68,68,0.14)", color: C.text, cursor: repairingProgression ? "wait" : "pointer", fontWeight: 750 }}>
-            {repairingProgression ? "Resetting…" : "Review and reset progression baseline"}
-          </button>
-        </div>}
+
         {blockedRequirements.length > 0 && <details open style={{ marginBottom: 16, color: C.text }}>
           <summary>{blockedRequirements.length > 0 ? `${blockedRequirements.length} requirements remaining` : "Build requirements complete"}</summary>
           <ul style={{ margin: "8px 0", paddingLeft: 22 }}>
@@ -771,14 +799,15 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
               </li>
             ))}
           </ul>
-          {blockedRequirements.some((entry) => entry.state === "failed" || entry.state === "loading") && (
-            <button type="button" onClick={retryOptions}>Retry loading options</button>
+          {blockedRequirements.some((entry) => entry.state === "failed" && !entry.id.startsWith("migration:")) && (
+            <Button type="button" variant="ghost" onClick={retryOptions}>{translateUi("Retry loading options")}</Button>
           )}
         </details>}
         <StepHeader
           current={step}
           onStepClick={(s) => setStep(s as Step)}
           isEditing={isEditing}
+          incomplete={incompleteSteps(requirements)}
           action={isEditing ? (
             <Button type="button" variant="primary" onClick={() => { void handleSubmitWithChecks(); }} disabled={busy}>
               {busy ? translateUi("Saving…") : translateUi("Save Changes")}
@@ -789,7 +818,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
           <div role="alert" style={{ color: C.red, margin: "-16px 0 20px", fontWeight: 650 }}>{error}</div>
         ) : null}
         <div className="character-creator-layout">
-          <main className="character-creator-main" tabIndex={-1}>{main}</main>
+          <main className="character-creator-main" tabIndex={-1}><ClassOptionOwnership form={form} setForm={setForm} /><CreatorNavigation value={{ step, isEditing, setStep }}>{main}</CreatorNavigation></main>
           <aside className="character-creator-summary">{side}</aside>
         </div>
       </div>

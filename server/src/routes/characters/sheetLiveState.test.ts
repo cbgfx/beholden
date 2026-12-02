@@ -9,6 +9,7 @@
  *   its own copy, which a new campaign starts from and a character leaving its last one keeps.
  */
 import assert from "node:assert/strict";
+import { characterBuildFromView } from "@beholden/shared/domain/characterBuildView";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -208,7 +209,7 @@ test("the DM's Full Rest restores Heroic Inspiration from a structured species t
           effects: [{ type: "resource_grant", resourceKey: "heroic_inspiration" }],
         }],
       }));
-    seedCharacter(db, { raceId: "human" });
+    seedCharacter(db, { characterBuild: characterBuildFromView({ raceId: "human" }, { classes: [] }) });
     assert.equal((await call("POST", "/api/me/characters/char-ash/assign", { campaignIds: ["camp-1"] })).status, 200);
 
     const rest = await call("POST", "/api/campaigns/camp-1/fullRest", undefined, "dm");
@@ -240,22 +241,16 @@ test("Full Rest never overwrites a sheet whose data cannot be read", async () =>
 
 // MARK: - Prepared spells
 
-test("an older tab still sending prepared name lists has them stored as flags on the spells", async () => {
+test("old-format build edits require rebuilding and leave prepared spells untouched", async () => {
   await withServer(async (call, db) => {
-    seedCharacter(db, { proficiencies: { spells: [
-      { name: "Bless", source: "Cleric", classEntryId: "cleric" },
-      { name: "Aid", source: "Cleric", classEntryId: "cleric" },
-    ] } });
-    const { spellStateRev } = (await call("GET", "/api/me/characters/char-ash")).body;
-    const saved = await call("PUT", "/api/me/characters/char-ash", {
-      expectedSpellStateRev: spellStateRev,
-      characterData: { preparedSpells: ["aid"], classSpellSelections: { cleric: { preparedSpells: ["aid"] } } },
+    seedCharacter(db, { proficiencies: { spells: [{ name: "Bless", source: "Cleric", classEntryId: "cleric" }] } });
+    const before = storedData(db);
+    const spellStateRev = (await call("GET", "/api/me/characters/char-ash")).body.spellStateRev;
+    const response = await call("PUT", "/api/me/characters/char-ash", {
+      expectedSpellStateRev: spellStateRev, characterData: { preparedSpells: ["bless"], classSpellSelections: { cleric: { preparedSpells: ["bless"] } } },
     });
-    assert.equal(saved.status, 200, JSON.stringify(saved.body));
-    const data = storedData(db);
-    assert.deepEqual(data.proficiencies.spells.filter((spell: { prepared?: boolean }) => spell.prepared).map((spell: { name: string }) => spell.name), ["Aid"]);
-    assert.equal("preparedSpells" in data, false);
-    assert.equal("preparedSpells" in data.classSpellSelections.cleric, false);
+    assert.equal(response.status, 409); assert.equal(response.body.code, "character-rebuild-required");
+    assert.deepEqual(storedData(db), before);
   });
 });
 
@@ -396,5 +391,42 @@ for (const data of ["null", "{not json"]) test(`Full Rest clears failed death sa
     const state = db.prepare("SELECT hp_current AS hp,death_saves_success AS success,death_saves_fail AS fail,is_dead AS dead,character_data_json AS data FROM user_characters WHERE id='char-ash'").get() as {hp:number;success:number;fail:number;dead:number;data:string};
     assert.equal(state.hp,20); assert.equal(state.success,0); assert.equal(state.fail,0); assert.equal(state.dead,0);
     if(data !== "null") assert.equal(state.data,data);
+  });
+});
+
+for (const ruleset of ['5e','5.5e']) test(`death-save PATCH persists distinct success/failure values and linked reads (${ruleset})`, async () => {
+  await withServer(async (call,db) => {
+    seedCharacter(db,{}, {hpCurrent:0});
+    db.prepare("UPDATE user_characters SET ruleset=? WHERE id='char-ash'").run(ruleset);
+    assert.equal((await call('POST','/api/me/characters/char-ash/assign',{campaignIds:['camp-1']})).status,200);
+    const changed=await call('PATCH','/api/me/characters/char-ash/deathSaves',{success:2,fail:1});
+    assert.equal(changed.status,200,JSON.stringify(changed.body));
+    assert.deepEqual(changed.body.deathSaves,{success:2,fail:1});
+    const sheet=await call('GET','/api/me/characters/char-ash');
+    assert.equal(sheet.status,200);assert.deepEqual(sheet.body.live.deathSaves,{success:2,fail:1});
+    assert.deepEqual(db.prepare("SELECT death_saves_success AS success,death_saves_fail AS fail FROM user_characters WHERE id='char-ash'").get(),{success:2,fail:1});
+    assert.deepEqual(db.prepare("SELECT death_saves_success AS success,death_saves_fail AS fail FROM player_rows WHERE character_id='char-ash'").get(),{success:2,fail:1});
+    const replaced=await call('PATCH','/api/me/characters/char-ash/deathSaves',{success:1,fail:2});
+    assert.equal(replaced.status,200);assert.deepEqual(replaced.body.deathSaves,{success:1,fail:2});
+    assert.deepEqual((await call('GET','/api/me/characters/char-ash')).body.live.deathSaves,{success:1,fail:2});
+  });
+});
+test('death-save PATCH refuses a different account without changing the sheet', async () => {
+  await withServer(async(call,db)=>{
+    seedCharacter(db,{}, {hpCurrent:0,deathSaves:[1,2]});
+    const refused=await call('PATCH','/api/me/characters/char-ash/deathSaves',{success:2,fail:1},'dm');
+    assert.equal(refused.status,404);
+    assert.deepEqual(db.prepare("SELECT death_saves_success AS success,death_saves_fail AS fail FROM user_characters WHERE id='char-ash'").get(),{success:1,fail:2});
+  });
+});
+test('death-save PATCH clamps counters independently and persists the normalized response',async()=>{
+  await withServer(async(call,db)=>{
+    seedCharacter(db,{}, {hpCurrent:0});
+    for(const [input,expected] of [[{success:99.8,fail:-2},{success:3,fail:0}],[{success:-7,fail:3.9},{success:0,fail:3}]] as const){
+      const saved=await call('PATCH','/api/me/characters/char-ash/deathSaves',input);
+      assert.equal(saved.status,200);assert.deepEqual(saved.body.deathSaves,expected);
+      assert.deepEqual((await call('GET','/api/me/characters/char-ash')).body.live.deathSaves,expected);
+      assert.deepEqual(db.prepare("SELECT death_saves_success AS success,death_saves_fail AS fail FROM user_characters WHERE id='char-ash'").get(),expected);
+    }
   });
 });

@@ -1,0 +1,705 @@
+{
+  "c_fighter": {
+    "id": "c_fighter",
+    "name": "Fighter",
+    "hitDie": 10,
+    "subclasses": {
+      "level": 3,
+      "options": {
+        "sc_fighter_battle_master": "Battle Master",
+        "sc_fighter_champion": "Champion",
+        "sc_fighter_eldritch_knight": {
+          "name": "Eldritch Knight",
+          "spellcasting": {
+            "ability": "int",
+            "list": "sl_wizard",
+            "progression": [
+              {
+                "level": 3,
+                "cantrips": 2,
+                "prepared": 3,
+                "slots": [
+                  2
+                ]
+              },
+              {
+                "level": 4,
+                "prepared": 4,
+                "slots": [
+                  3
+                ]
+              },
+              {
+                "level": 5,
+                "slots": [
+                  3
+                ]
+              },
+              {
+                "level": 6,
+                "slots": [
+                  3
+                ]
+              },
+              {
+                "level": 7,
+                "prepared": 5,
+                "slots": [
+                  4,
+                  2
+                ]
+              },
+              {
+                "level": 8,
+                "prepared": 6,
+                "slots": [
+                  4,
+                  2
+                ]
+              },
+              {
+                "level": 9,
+                "slots": [
+                  4,
+                  2
+                ]
+              },
+              {
+                "level": 10,
+                "cantrips": 3,
+                "prepared": 7,
+                "slots": [
+                  4,
+                  3
+                ]
+              },
+              {
+                "level": 11,
+                "prepared": 8,
+                "slots": [
+                  4,
+                  3
+                ]
+              },
+              {
+                "level": 12,
+                "slots": [
+                  4,
+                  3
+                ]
+              },
+              {
+                "level": 13,
+                "prepared": 9,
+                "slots": [
+                  4,
+                  3,
+                  2
+                ]
+              },
+              {
+                "level": 14,
+                "prepared": 10,
+                "slots": [
+                  4,
+                  3,
+                  2
+                ]
+              },
+              {
+                "level": 15,
+                "slots": [
+                  4,
+                  3,
+                  2
+                ]
+              },
+              {
+                "level": 16,
+                "prepared": 11,
+                "slots": [
+                  4,
+                  3,
+                  3
+                ]
+              },
+              {
+                "level": 17,
+                "slots": [
+                  4,
+                  3,
+                  3
+                ]
+              },
+              {
+                "level": 18,
+                "slots": [
+                  4,
+                  3,
+                  3
+                ]
+              },
+              {
+                "level": 19,
+                "prepared": 12,
+                "slots": [
+                  4,
+                  3,
+                  3,
+                  1
+                ]
+              },
+              {
+                "level": 20,
+                "prepared": 13,
+                "slots": [
+                  4,
+                  3,
+                  3,
+                  1
+                ]
+              }
+            ],
+            "contribution": "third"
+          }
+        },
+        "sc_fighter_psi_warrior": "Psi Warrior",
+        "sc_fighter_banneret": "Banneret"
+      }
+    },
+    "levels": [
+      {
+        "level": 1,
+        "features": [
+          {
+            "id": "level_1_feature_3",
+            "name": "Level 1: Fighting Style",
+            "choices": [
+              {
+                "kind": "feat",
+                "category": "F",
+                "replace": true
+              }
+            ]
+          },
+          {
+            "id": "level_1_feature_4",
+            "name": "Level 1: Second Wind"
+          },
+          {
+            "id": "level_1_feature_5",
+            "name": "Level 1: Weapon Mastery",
+            "choices": [
+              {
+                "kind": "weapon_mastery",
+                "known": {
+                  "1": 3,
+                  "4": 4,
+                  "10": 5,
+                  "15": 6
+                }
+              }
+            ]
+          }
+        ],
+        "resources": [
+          {
+            "name": "Second Wind",
+            "uses": 2,
+            "recovery": "short_rest"
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "cantripsKnown": 0,
+        "features": [
+          {
+            "id": "level_3_feature_3",
+            "name": "Level 3: Combat Superiority (Battle Master)",
+            "subclass": "sc_fighter_battle_master"
+          },
+          {
+            "id": "level_3_feature_4",
+            "name": "Level 3: Student of War (Battle Master)",
+            "subclass": "sc_fighter_battle_master",
+            "choices": [
+              {
+                "kind": "proficiency",
+                "category": "tool",
+                "count": 1,
+                "from": "artisan_tools"
+              },
+              {
+                "kind": "proficiency",
+                "category": "skill",
+                "count": 1,
+                "from": "class_skills"
+              }
+            ]
+          },
+          {
+            "id": "level_3_feature_6",
+            "name": "Level 3: Improved Critical (Champion)",
+            "subclass": "sc_fighter_champion"
+          },
+          {
+            "id": "level_3_feature_7",
+            "name": "Level 3: Remarkable Athlete (Champion)",
+            "subclass": "sc_fighter_champion"
+          },
+          {
+            "id": "level_3_feature_9",
+            "name": "Level 3: Spellcasting (Eldritch Knight)",
+            "subclass": "sc_fighter_eldritch_knight"
+          },
+          {
+            "id": "level_3_feature_10",
+            "name": "Level 3: War Bond (Eldritch Knight)",
+            "subclass": "sc_fighter_eldritch_knight"
+          },
+          {
+            "id": "level_3_feature_12",
+            "name": "Level 3: Psionic Power (Psi Warrior)",
+            "subclass": "sc_fighter_psi_warrior"
+          },
+          {
+            "id": "level_3_feature_14",
+            "name": "Level 3: Knightly Envoy (Banneret)",
+            "subclass": "sc_fighter_banneret"
+          },
+          {
+            "id": "level_3_feature_15",
+            "name": "Level 3: Group Recovery (Banneret)",
+            "subclass": "sc_fighter_banneret"
+          }
+        ],
+        "resources": [
+          {
+            "name": "Superiority Dice",
+            "uses": 4,
+            "recovery": "short_rest",
+            "subclass": "sc_fighter_battle_master"
+          },
+          {
+            "name": "Psionic Energy Dice",
+            "uses": 4,
+            "subclass": "sc_fighter_psi_warrior"
+          },
+          {
+            "name": "Telekinetic Movement",
+            "uses": 1,
+            "recovery": "short_rest",
+            "subclass": "sc_fighter_psi_warrior"
+          }
+        ]
+      },
+      {
+        "level": 6,
+        "abilityScoreImprovement": true,
+        "cantripsKnown": 0,
+        "features": []
+      },
+      {
+        "level": 7,
+        "cantripsKnown": 0,
+        "features": [
+          {
+            "id": "level_7_feature_1",
+            "name": "Level 7: Know Your Enemy (Battle Master)",
+            "subclass": "sc_fighter_battle_master"
+          },
+          {
+            "id": "level_7_feature_2",
+            "name": "Level 7: Additional Fighting Style (Champion)",
+            "subclass": "sc_fighter_champion",
+            "choices": [
+              {
+                "kind": "feat",
+                "category": "F",
+                "replace": true
+              }
+            ]
+          },
+          {
+            "id": "level_7_feature_3",
+            "name": "Level 7: War Magic (Eldritch Knight)",
+            "subclass": "sc_fighter_eldritch_knight"
+          },
+          {
+            "id": "level_7_feature_4",
+            "name": "Level 7: Telekinetic Adept (Psi Warrior)",
+            "subclass": "sc_fighter_psi_warrior"
+          },
+          {
+            "id": "level_7_feature_5",
+            "name": "Level 7: Team Tactics (Banneret)",
+            "subclass": "sc_fighter_banneret"
+          }
+        ],
+        "resources": [
+          {
+            "name": "Superiority Dice",
+            "uses": 5,
+            "recovery": "short_rest",
+            "subclass": "sc_fighter_battle_master"
+          },
+          {
+            "name": "Know Your Enemy",
+            "uses": 1,
+            "subclass": "sc_fighter_battle_master"
+          }
+        ]
+      },
+      {
+        "level": 13,
+        "cantripsKnown": 0,
+        "features": [
+          {
+            "id": "level_13_feature_1",
+            "name": "Level 13: Studied Attacks"
+          }
+        ],
+        "resources": [
+          {
+            "name": "Indomitable",
+            "uses": 2
+          },
+          {
+            "name": "Psionic Energy Dice",
+            "uses": 10,
+            "subclass": "sc_fighter_psi_warrior"
+          }
+        ]
+      },
+      {
+        "level": 14,
+        "abilityScoreImprovement": true,
+        "cantripsKnown": 0,
+        "features": []
+      }
+    ]
+  },
+  "c_cleric": {
+    "id": "c_cleric",
+    "name": "Cleric",
+    "hitDie": 8,
+    "subclasses": {
+      "level": 3,
+      "options": {
+        "sc_cleric_life_domain": "Life Domain",
+        "sc_cleric_light_domain": "Light Domain",
+        "sc_cleric_trickery_domain": "Trickery Domain",
+        "sc_cleric_war_domain": "War Domain",
+        "sc_cleric_knowledge_domain": "Knowledge Domain"
+      }
+    },
+    "choices": [
+      {
+        "id": "cc_divine_order",
+        "name": "Divine Order",
+        "options": [
+          {
+            "id": "cco_protector",
+            "name": "Protector",
+            "features": [
+              "level_1_feature_5"
+            ]
+          },
+          {
+            "id": "cco_thaumaturge",
+            "name": "Thaumaturge",
+            "features": [
+              "level_1_feature_6"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cc_blessed_strikes",
+        "name": "Blessed Strikes",
+        "options": [
+          {
+            "id": "cco_divine_strike",
+            "name": "Divine Strike",
+            "features": [
+              "level_7_feature_2",
+              "level_14_feature_2"
+            ]
+          },
+          {
+            "id": "cco_potent_spellcasting",
+            "name": "Potent Spellcasting",
+            "features": [
+              "level_7_feature_3",
+              "level_14_feature_3"
+            ]
+          }
+        ]
+      }
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "cantripsKnown": 3,
+        "spellsPrepared": 4,
+        "spellSlots": {
+          "1": 2
+        },
+        "features": [
+          {
+            "id": "level_1_feature_5",
+            "name": "Level 1: Divine Order: Protector"
+          },
+          {
+            "id": "level_1_feature_6",
+            "name": "Level 1: Divine Order: Thaumaturge",
+            "choices": [
+              {
+                "id": "fc_cleric_thaumaturge_cantrip",
+                "kind": "spell",
+                "lists": [
+                  "sl_cleric"
+                ],
+                "level": 0,
+                "mode": "known"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "cantripsKnown": 3,
+        "spellsPrepared": 6,
+        "spellSlots": {
+          "1": 4,
+          "2": 2
+        },
+        "features": [
+          {
+            "id": "level_3_feature_3",
+            "name": "Level 3: Life Domain Spells (Life Domain)",
+            "subclass": "sc_cleric_life_domain"
+          },
+          {
+            "id": "level_3_feature_4",
+            "name": "Level 3: Disciple of Life (Life Domain)",
+            "subclass": "sc_cleric_life_domain"
+          },
+          {
+            "id": "level_3_feature_5",
+            "name": "Level 3: Preserve Life (Life Domain)",
+            "subclass": "sc_cleric_life_domain"
+          },
+          {
+            "id": "level_3_feature_7",
+            "name": "Level 3: Light Domain Spells (Light Domain)",
+            "subclass": "sc_cleric_light_domain"
+          },
+          {
+            "id": "level_3_feature_8",
+            "name": "Level 3: Radiance of the Dawn (Light Domain)",
+            "subclass": "sc_cleric_light_domain"
+          },
+          {
+            "id": "level_3_feature_9",
+            "name": "Level 3: Warding Flare (Light Domain)",
+            "subclass": "sc_cleric_light_domain"
+          },
+          {
+            "id": "level_3_feature_11",
+            "name": "Level 3: Trickery Domain Spells (Trickery Domain)",
+            "subclass": "sc_cleric_trickery_domain"
+          },
+          {
+            "id": "level_3_feature_12",
+            "name": "Level 3: Blessing of the Trickster (Trickery Domain)",
+            "subclass": "sc_cleric_trickery_domain"
+          },
+          {
+            "id": "level_3_feature_13",
+            "name": "Level 3: Invoke Duplicity (Trickery Domain)",
+            "subclass": "sc_cleric_trickery_domain"
+          },
+          {
+            "id": "level_3_feature_15",
+            "name": "Level 3: War Domain Spells (War Domain)",
+            "subclass": "sc_cleric_war_domain"
+          },
+          {
+            "id": "level_3_feature_16",
+            "name": "Level 3: Guided Strike (War Domain)",
+            "subclass": "sc_cleric_war_domain"
+          },
+          {
+            "id": "level_3_feature_17",
+            "name": "Level 3: War Priest (War Domain)",
+            "subclass": "sc_cleric_war_domain"
+          },
+          {
+            "id": "level_3_feature_19",
+            "name": "Level 3: Blessings of Knowledge (Knowledge Domain)",
+            "subclass": "sc_cleric_knowledge_domain",
+            "choices": [
+              {
+                "kind": "proficiency",
+                "category": "tool",
+                "count": 1,
+                "from": "artisan_tools"
+              },
+              {
+                "kind": "expertise",
+                "known": {
+                  "3": 2
+                },
+                "from": [
+                  "Arcana",
+                  "History",
+                  "Nature",
+                  "Religion"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "level_3_feature_20",
+            "name": "Level 3: Knowledge Domain Spells (Knowledge Domain)",
+            "subclass": "sc_cleric_knowledge_domain"
+          },
+          {
+            "id": "level_3_feature_21",
+            "name": "Level 3: Mind Magic (Knowledge Domain)",
+            "subclass": "sc_cleric_knowledge_domain"
+          }
+        ]
+      },
+      {
+        "level": 6,
+        "cantripsKnown": 4,
+        "spellsPrepared": 10,
+        "spellSlots": {
+          "1": 4,
+          "2": 3,
+          "3": 3
+        },
+        "features": [
+          {
+            "id": "level_6_feature_1",
+            "name": "Level 6: Blessed Healer (Life Domain)",
+            "subclass": "sc_cleric_life_domain"
+          },
+          {
+            "id": "level_6_feature_2",
+            "name": "Level 6: Improved Warding Flare (Light Domain)",
+            "subclass": "sc_cleric_light_domain"
+          },
+          {
+            "id": "level_6_feature_3",
+            "name": "Level 6: Trickster's Transposition (Trickery Domain)",
+            "subclass": "sc_cleric_trickery_domain"
+          },
+          {
+            "id": "level_6_feature_4",
+            "name": "Level 6: War God's Blessing (War Domain)",
+            "subclass": "sc_cleric_war_domain"
+          },
+          {
+            "id": "level_6_feature_5",
+            "name": "Level 6: Unfettered Mind (Knowledge Domain)",
+            "subclass": "sc_cleric_knowledge_domain",
+            "choices": [
+              {
+                "kind": "proficiency",
+                "category": "saving_throw",
+                "count": 1,
+                "from": [
+                  "str",
+                  "dex",
+                  "con",
+                  "wis",
+                  "cha"
+                ],
+                "ifProficient": "int"
+              }
+            ]
+          }
+        ],
+        "resources": [
+          {
+            "name": "Channel Divinity",
+            "uses": 3
+          }
+        ]
+      },
+      {
+        "level": 7,
+        "cantripsKnown": 4,
+        "spellsPrepared": 11,
+        "spellSlots": {
+          "1": 4,
+          "2": 3,
+          "3": 3,
+          "4": 1
+        },
+        "features": [
+          {
+            "id": "level_7_feature_1",
+            "name": "Level 7: Blessed Strikes"
+          },
+          {
+            "id": "level_7_feature_2",
+            "name": "Level 7: Blessed Strikes: Divine Strike"
+          },
+          {
+            "id": "level_7_feature_3",
+            "name": "Level 7: Blessed Strikes: Potent Spellcasting"
+          }
+        ]
+      },
+      {
+        "level": 13,
+        "cantripsKnown": 5,
+        "spellsPrepared": 17,
+        "spellSlots": {
+          "1": 4,
+          "2": 3,
+          "3": 3,
+          "4": 3,
+          "5": 2,
+          "6": 1,
+          "7": 1
+        },
+        "features": []
+      },
+      {
+        "level": 14,
+        "cantripsKnown": 5,
+        "spellsPrepared": 17,
+        "spellSlots": {
+          "1": 4,
+          "2": 3,
+          "3": 3,
+          "4": 3,
+          "5": 2,
+          "6": 1,
+          "7": 1
+        },
+        "features": [
+          {
+            "id": "level_14_feature_1",
+            "name": "Level 14: Improved Blessed Strikes"
+          },
+          {
+            "id": "level_14_feature_2",
+            "name": "Level 14: Improved Blessed Strikes: Divine Strike"
+          },
+          {
+            "id": "level_14_feature_3",
+            "name": "Level 14: Improved Blessed Strikes: Potent Spellcasting"
+          }
+        ]
+      }
+    ]
+  }
+}

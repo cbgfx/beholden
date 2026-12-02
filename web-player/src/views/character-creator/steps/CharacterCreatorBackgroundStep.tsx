@@ -13,6 +13,8 @@ import { parseAppliedSpeciesTraitEffects } from "../utils/CharacterCreatorClassF
 import { collectTaggedGrantsFromEffects } from "@/domain/character/parseFeatureEffectsDerived";
 import type { CharacterCreatorStepRenderContext, StepRenderResult } from "./CharacterCreatorStepContext";
 import { CharacterCreatorCatalogPicker } from "./CharacterCreatorCatalogPicker";
+import { selectBackground } from "../utils/creatorFoundationChanges";
+import { backgroundProblems } from "../utils/creatorStepProblems";
 
 type StepResult = { main: React.ReactNode; side: React.ReactNode };
 
@@ -95,15 +97,13 @@ function renderBackgroundStep<TForm extends BackgroundFormLike>(args: {
   form: TForm;
   setForm: React.Dispatch<React.SetStateAction<TForm>>;
   selectBackground: (id: string) => void;
+  nextDisabled: boolean;
   bgDetail: BackgroundDetailLike | null;
   bgOriginFeatSearch: string;
   setBgOriginFeatSearch: (value: string) => void;
   filteredBgFeats: BackgroundFeatSummaryLike[];
   equipmentOptions: StartingEquipmentOption[];
   raceLanguageKeys: Set<string>;
-  onBack: () => void;
-  onNext: () => void;
-  step: number;
 }): StepResult {
   const {
     availableBackgrounds,
@@ -113,48 +113,14 @@ function renderBackgroundStep<TForm extends BackgroundFormLike>(args: {
     form,
     setForm,
     selectBackground,
+    nextDisabled,
     bgDetail,
     bgOriginFeatSearch,
     setBgOriginFeatSearch,
     filteredBgFeats,
     equipmentOptions,
     raceLanguageKeys,
-    onBack,
-    onNext,
-    step,
   } = args;
-  const bgAbilityKeys = bgDetail?.proficiencies?.abilityScores ? abilityNamesToKeys(bgDetail.proficiencies.abilityScores) : [];
-  const bgAbilityEvenTarget = bgDetail?.proficiencies?.abilityScoreChoose
-    ? Math.min(bgAbilityKeys.length, Math.max(1, bgDetail.proficiencies.abilityScoreChoose))
-    : bgAbilityKeys.length;
-  const bgAbilityBonusCount = Object.keys(form.bgAbilityBonuses).length;
-  const bgAbilityValid = bgAbilityKeys.length === 0
-    || (form.bgAbilityMode === "split" ? bgAbilityBonusCount === 2 : bgAbilityBonusCount === bgAbilityEvenTarget);
-  const bgProf = bgDetail?.proficiencies;
-  const bgSkillChoice = bgProf?.skills ?? { fixed: [], choose: 0, from: null };
-  const bgToolChoice = bgProf?.tools ?? { fixed: [], choose: 0, from: null };
-  const bgLanguageChoice = bgProf?.languages ?? { fixed: [], choose: 0, from: null };
-  const bgSkillsValid = !bgProf || form.chosenBgSkills.length >= bgSkillChoice.choose;
-  const bgToolsValid = !bgProf || form.chosenBgTools.length >= bgToolChoice.choose;
-  const bgLanguagesValid = !bgProf || form.chosenBgLanguages.length >= bgLanguageChoice.choose;
-  const bgFeatValid = !bgProf || bgProf.featChoice <= 0 || Boolean(form.chosenBgOriginFeatId);
-  const selectedEquipmentOption = equipmentOptions.find((option) => option.id === form.chosenBgEquipmentOption);
-  const equipmentItemChoices = selectedEquipmentOption?.structuredEntries?.filter((entry) => entry.kind === "itemChoice") ?? [];
-  const bgEquipmentValid = equipmentOptions.length === 0 || (Boolean(selectedEquipmentOption)
-    && equipmentItemChoices.every((entry) => {
-      const selectedIds = form.chosenFeatureChoices[entry.choiceKey] ?? [];
-      return selectedIds.length === 1 && entry.itemIds.includes(selectedIds[0]);
-    }));
-  const nextDisabled =
-    !form.bgId
-    || !bgDetail
-    || !bgAbilityValid
-    || !bgSkillsValid
-    || !bgToolsValid
-    || !bgLanguagesValid
-    || !bgFeatValid
-    || !bgEquipmentValid;
-
   const bgChoicesMain = bgDetail
     ? (() => {
         const prof = bgDetail.proficiencies;
@@ -673,9 +639,6 @@ function renderBackgroundStep<TForm extends BackgroundFormLike>(args: {
         emptyLabel="No backgrounds found in compendium." searchPlaceholder="Search backgrounds..." />
       {bgChoicesMain}
       <NavButtons
-        step={step}
-        onBack={onBack}
-        onNext={onNext}
         nextDisabled={nextDisabled}
       />
     </div>
@@ -708,15 +671,13 @@ export function renderBackgroundFromContext(ctx: CharacterCreatorStepRenderConte
     setBgSearch: ctx.setBgSearch,
     form: ctx.form,
     setForm: ctx.setForm,
-    selectBackground: (id) => ctx.setField("bgId", id),
+    selectBackground: (id) => ctx.setForm((form) => selectBackground(form, id)),
+    nextDisabled: !ctx.form.bgId || !ctx.bgDetail || backgroundProblems(ctx.form, ctx.bgDetail).length > 0,
     bgDetail: ctx.bgDetail,
     bgOriginFeatSearch: ctx.bgOriginFeatSearch,
     setBgOriginFeatSearch: ctx.setBgOriginFeatSearch,
     filteredBgFeats,
     equipmentOptions,
     raceLanguageKeys,
-    onBack: () => ctx.setStep(3),
-    onNext: () => ctx.setStep(5),
-    step: ctx.step,
   });
 }

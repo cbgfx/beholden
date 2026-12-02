@@ -13,7 +13,7 @@ import type {
   ClassSummary,
   RaceSummary,
 } from "@/views/character-creator/utils/CharacterCreatorTypes";
-export function useCreatorCompendiumCatalogs(ruleset: Ruleset | undefined) {
+export function useCreatorCompendiumCatalogs(ruleset: Ruleset | undefined, loadCampaigns = true) {
   type CatalogName = "classes" | "species" | "backgrounds" | "feats";
   const [classes, setClasses] = React.useState<ClassSummary[]>([]);
   const [races, setRaces] = React.useState<RaceSummary[]>([]);
@@ -23,8 +23,9 @@ export function useCreatorCompendiumCatalogs(ruleset: Ruleset | undefined) {
   >([]);
   const [campaigns, setCampaigns] = React.useState<Campaign[]>([]);
   const [retryKey, setRetryKey] = React.useState(0);
-  const [loadStates, setLoadStates] = React.useState<Record<CatalogName, "loading" | "failed" | "complete">>({
-    classes: "loading", species: "loading", backgrounds: "loading", feats: "loading",
+  const [loadStates, setLoadStates] = React.useState<Record<CatalogName, "loading" | "failed" | "complete" | "not_applicable">>(() => {
+    const state = ruleset ? "loading" : "not_applicable";
+    return { classes: state, species: state, backgrounds: state, feats: state };
   });
   const retryCatalogs = () => setRetryKey((key) => key + 1);
 
@@ -34,7 +35,10 @@ export function useCreatorCompendiumCatalogs(ruleset: Ruleset | undefined) {
     setRaces([]);
     setBgs([]);
     setFeatSummaries([]);
-    if (!ruleset) return;
+    if (!ruleset) {
+      setLoadStates({ classes: "not_applicable", species: "not_applicable", backgrounds: "not_applicable", feats: "not_applicable" });
+      return;
+    }
     setLoadStates({ classes: "loading", species: "loading", backgrounds: "loading", feats: "loading" });
     const load = <T,>(name: CatalogName, request: Promise<T[]>, commit: (rows: T[]) => void) => request
       .then((rows) => { if (!cancelled) { commit(rows); setLoadStates((current) => ({ ...current, [name]: "complete" })); } })
@@ -47,10 +51,11 @@ export function useCreatorCompendiumCatalogs(ruleset: Ruleset | undefined) {
   }, [ruleset, retryKey]);
 
   React.useEffect(() => {
+    if (!loadCampaigns) return;
     let cancelled = false;
     api<Campaign[]>("/api/me/campaigns").then((rows) => { if (!cancelled) setCampaigns(rows); }).catch(() => {});
     return () => { cancelled = true; };
-  }, []);
+  }, [loadCampaigns]);
 
   return {
     classes,

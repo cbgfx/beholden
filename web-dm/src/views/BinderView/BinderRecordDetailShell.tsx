@@ -36,7 +36,7 @@ export function BinderRecordDetailShell(props: {
   visibilityPublic: boolean;
   onVisibilityChange: () => void;
   visibilityBusy?: boolean;
-  onEdit: () => void;
+  onEdit?: () => void;
   onDelete: () => void;
   actionButtonSize?: { width: number; height: number };
   bodyPadding?: number;
@@ -106,9 +106,9 @@ export function BinderRecordDetailShell(props: {
                 >
                   <VisibilityIcon visible={props.visibilityPublic} size={19} />
                 </Button>
-                <Button type="button" variant="ghost" aria-label={translateUi("Edit {{value1}}", { value1: props.recordLabel })} title={translateUi("Edit")} onClick={props.onEdit} style={{ ...actionButtonStyle, color: theme.colors.text }}>
+                {props.onEdit ? <Button type="button" variant="ghost" aria-label={translateUi("Edit {{value1}}", { value1: props.recordLabel })} title={translateUi("Edit")} onClick={props.onEdit} style={{ ...actionButtonStyle, color: theme.colors.text }}>
                   <IconPencil size={17} />
-                </Button>
+                </Button> : null}
                 <Button type="button" variant="danger" aria-label={translateUi("Delete {{value1}}", { value1: props.recordLabel })} title={translateUi("Delete")} onClick={props.onDelete} style={actionButtonStyle}>
                   <IconTrash size={17} />
                 </Button>

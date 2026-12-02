@@ -4,6 +4,10 @@ export type InvocationFeatChoiceEntry = {
   sourceLabel: string;
   count: number;
   options: Array<{ id: string; name: string }>;
+  sourceKind?: "class-feature";
+  classLevel?: number;
+  readOnly?: boolean;
+  replacement?: boolean;
 };
 
 type InvocationLike = {
@@ -16,6 +20,7 @@ type FeatSummaryLike = {
   id: string;
   name: string;
   category?: string | null;
+  repeatable?: boolean;
 };
 
 function categoryMatches(actual: string | null | undefined, wanted: unknown): boolean {
@@ -25,6 +30,31 @@ function categoryMatches(actual: string | null | undefined, wanted: unknown): bo
   if (wanted === "fighting_style") return normalized === "fighting style" || normalized === "f";
   if (wanted === "epic_boon") return normalized === "epic boon" || normalized === "e";
   return true;
+}
+
+/** Feats granted directly by a class feature, including a multiclass Fighter's first style. */
+export function getClassFeatureFeatChoices(
+  levels: Array<{ level: number; features: Array<{ id?: string; name: string; choices?: Array<{ kind: string; category?: string; replace?: boolean; count?: number }> }> }>,
+  classEntryId: string, classLevel: number, feats: FeatSummaryLike[],
+  ownedFeatIds: string[] = [], selectedOptions: Record<string, string[]> = {},
+): InvocationFeatChoiceEntry[] {
+  const categories: Record<string, string> = { F: "fighting_style", O: "origin", G: "general", E: "epic_boon" };
+  const choices = levels.filter((level) => level.level <= classLevel).flatMap((level) => level.features.flatMap((feature) =>
+    (feature.choices ?? []).flatMap((choice, index) => choice.kind === "feat" ? [{
+      key: `classfeatgrant:${classEntryId}:${level.level}:${feature.id ?? feature.name}:${index}`,
+      title: choice.category === "F" ? "Fighting Style" : "Class Feat",
+      sourceLabel: feature.name, count: choice.count ?? 1, classLevel: level.level, sourceKind: "class-feature" as const,
+      readOnly: level.level < classLevel && !choice.replace,
+      replacement: level.level < classLevel && choice.replace === true,
+      options: feats.filter((feat) => categoryMatches(feat.category, categories[choice.category ?? ""] ?? choice.category)),
+    }] : []),
+  ));
+  return choices.map((choice) => {
+    const ownedElsewhere = new Set([...ownedFeatIds, ...Object.entries(selectedOptions)
+      .filter(([key]) => key !== choice.key && (key.startsWith("classfeatgrant:") || key.startsWith("invocation:")))
+      .flatMap(([, values]) => values)]);
+    return { ...choice, options: choice.options.filter((feat) => feat.repeatable || !ownedElsewhere.has(feat.id)) };
+  });
 }
 
 export function getInvocationFeatChoices(

@@ -1,0 +1,829 @@
+{
+  "5e": [
+    {
+      "id": "c_fighter",
+      "name": "Fighter",
+      "hitDie": 10,
+      "choices": [
+        {
+          "id": "cc_fighter_fighting_style",
+          "name": "Fighting Style",
+          "options": [
+            {
+              "id": "cco_fighter_fighting_style_archery",
+              "name": "Archery",
+              "features": [
+                "cf_fighter_1_fighting_style_archery"
+              ]
+            },
+            {
+              "id": "cco_fighter_fighting_style_defense",
+              "name": "Defense",
+              "features": [
+                "cf_fighter_1_fighting_style_defense"
+              ]
+            },
+            {
+              "id": "cco_fighter_fighting_style_dueling",
+              "name": "Dueling",
+              "features": [
+                "cf_fighter_1_fighting_style_dueling"
+              ]
+            },
+            {
+              "id": "cco_fighter_fighting_style_great_weapon_fighting",
+              "name": "Great Weapon Fighting",
+              "features": [
+                "cf_fighter_1_fighting_style_great_weapon_fighting"
+              ]
+            },
+            {
+              "id": "cco_fighter_fighting_style_protection",
+              "name": "Protection",
+              "features": [
+                "cf_fighter_1_fighting_style_protection"
+              ]
+            },
+            {
+              "id": "cco_fighter_fighting_style_two_weapon_fighting",
+              "name": "Two-Weapon Fighting",
+              "features": [
+                "cf_fighter_1_fighting_style_two_weapon_fighting"
+              ]
+            },
+            {
+              "id": "cco_fighter_fighting_style_blind_fighting",
+              "name": "Blind Fighting",
+              "features": [
+                "cf_fighter_1_fighting_style_blind_fighting"
+              ]
+            },
+            {
+              "id": "cco_fighter_fighting_style_interception",
+              "name": "Interception",
+              "features": [
+                "cf_fighter_1_fighting_style_interception"
+              ]
+            },
+            {
+              "id": "cco_fighter_fighting_style_superior_technique",
+              "name": "Superior Technique",
+              "features": [
+                "cf_fighter_1_fighting_style_superior_technique"
+              ]
+            },
+            {
+              "id": "cco_fighter_fighting_style_thrown_weapon_fighting",
+              "name": "Thrown Weapon Fighting",
+              "features": [
+                "cf_fighter_1_fighting_style_thrown_weapon_fighting"
+              ]
+            },
+            {
+              "id": "cco_fighter_fighting_style_unarmed_fighting",
+              "name": "Unarmed Fighting",
+              "features": [
+                "cf_fighter_1_fighting_style_unarmed_fighting"
+              ]
+            }
+          ]
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "features": [
+            {
+              "id": "cf_fighter_1_fighting_style_archery",
+              "name": "Fighting Style: Archery"
+            },
+            {
+              "id": "cf_fighter_1_fighting_style_defense",
+              "name": "Fighting Style: Defense"
+            },
+            {
+              "id": "cf_fighter_1_fighting_style_dueling",
+              "name": "Fighting Style: Dueling"
+            },
+            {
+              "id": "cf_fighter_1_fighting_style_great_weapon_fighting",
+              "name": "Fighting Style: Great Weapon Fighting"
+            },
+            {
+              "id": "cf_fighter_1_fighting_style_protection",
+              "name": "Fighting Style: Protection"
+            },
+            {
+              "id": "cf_fighter_1_fighting_style_two_weapon_fighting",
+              "name": "Fighting Style: Two-Weapon Fighting"
+            },
+            {
+              "id": "cf_fighter_1_fighting_style_blind_fighting",
+              "name": "Fighting Style: Blind Fighting"
+            },
+            {
+              "id": "cf_fighter_1_fighting_style_interception",
+              "name": "Fighting Style: Interception"
+            },
+            {
+              "id": "cf_fighter_1_fighting_style_superior_technique",
+              "name": "Fighting Style: Superior Technique"
+            },
+            {
+              "id": "cf_fighter_1_fighting_style_thrown_weapon_fighting",
+              "name": "Fighting Style: Thrown Weapon Fighting"
+            },
+            {
+              "id": "cf_fighter_1_fighting_style_unarmed_fighting",
+              "name": "Fighting Style: Unarmed Fighting"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c_paladin",
+      "name": "Paladin",
+      "hitDie": 10,
+      "choices": [
+        {
+          "id": "cc_paladin_fighting_style",
+          "name": "Fighting Style",
+          "options": [
+            {
+              "id": "cco_paladin_fighting_style_defense",
+              "name": "Defense",
+              "features": [
+                "cf_paladin_2_fighting_style_defense"
+              ]
+            },
+            {
+              "id": "cco_paladin_fighting_style_dueling",
+              "name": "Dueling",
+              "features": [
+                "cf_paladin_2_fighting_style_dueling"
+              ]
+            },
+            {
+              "id": "cco_paladin_fighting_style_great_weapon_fighting",
+              "name": "Great Weapon Fighting",
+              "features": [
+                "cf_paladin_2_fighting_style_great_weapon_fighting"
+              ]
+            },
+            {
+              "id": "cco_paladin_fighting_style_protection",
+              "name": "Protection",
+              "features": [
+                "cf_paladin_2_fighting_style_protection"
+              ]
+            },
+            {
+              "id": "cco_paladin_fighting_style_blessed_warrior",
+              "name": "Blessed Warrior",
+              "features": [
+                "cf_paladin_2_fighting_style_blessed_warrior"
+              ]
+            },
+            {
+              "id": "cco_paladin_fighting_style_blind_fighting",
+              "name": "Blind Fighting",
+              "features": [
+                "cf_paladin_2_fighting_style_blind_fighting"
+              ]
+            },
+            {
+              "id": "cco_paladin_fighting_style_interception",
+              "name": "Interception",
+              "features": [
+                "cf_paladin_2_fighting_style_interception"
+              ]
+            }
+          ]
+        }
+      ],
+      "levels": [
+        {
+          "level": 2,
+          "features": [
+            {
+              "id": "cf_paladin_2_fighting_style_defense",
+              "name": "Fighting Style: Defense"
+            },
+            {
+              "id": "cf_paladin_2_fighting_style_dueling",
+              "name": "Fighting Style: Dueling"
+            },
+            {
+              "id": "cf_paladin_2_fighting_style_great_weapon_fighting",
+              "name": "Fighting Style: Great Weapon Fighting"
+            },
+            {
+              "id": "cf_paladin_2_fighting_style_protection",
+              "name": "Fighting Style: Protection"
+            },
+            {
+              "id": "cf_paladin_2_fighting_style_blessed_warrior",
+              "name": "Fighting Style: Blessed Warrior",
+              "choices": [
+                {
+                  "id": "fc_paladin_blessed_warrior",
+                  "kind": "spell",
+                  "lists": [
+                    "sl_cleric"
+                  ],
+                  "count": 2,
+                  "level": 0,
+                  "mode": "known"
+                }
+              ]
+            },
+            {
+              "id": "cf_paladin_2_fighting_style_blind_fighting",
+              "name": "Fighting Style: Blind Fighting"
+            },
+            {
+              "id": "cf_paladin_2_fighting_style_interception",
+              "name": "Fighting Style: Interception"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c_ranger",
+      "name": "Ranger",
+      "hitDie": 10,
+      "choices": [
+        {
+          "id": "cc_ranger_fighting_style",
+          "name": "Fighting Style",
+          "options": [
+            {
+              "id": "cco_ranger_fighting_style_archery",
+              "name": "Archery",
+              "features": [
+                "cf_ranger_2_fighting_style_archery"
+              ]
+            },
+            {
+              "id": "cco_ranger_fighting_style_defense",
+              "name": "Defense",
+              "features": [
+                "cf_ranger_2_fighting_style_defense"
+              ]
+            },
+            {
+              "id": "cco_ranger_fighting_style_dueling",
+              "name": "Dueling",
+              "features": [
+                "cf_ranger_2_fighting_style_dueling"
+              ]
+            },
+            {
+              "id": "cco_ranger_fighting_style_two_weapon_fighting",
+              "name": "Two-Weapon Fighting",
+              "features": [
+                "cf_ranger_2_fighting_style_two_weapon_fighting"
+              ]
+            },
+            {
+              "id": "cco_ranger_fighting_style_blind_fighting",
+              "name": "Blind Fighting",
+              "features": [
+                "cf_ranger_2_fighting_style_blind_fighting"
+              ]
+            },
+            {
+              "id": "cco_ranger_fighting_style_druidic_warrior",
+              "name": "Druidic Warrior",
+              "features": [
+                "cf_ranger_2_fighting_style_druidic_warrior"
+              ]
+            },
+            {
+              "id": "cco_ranger_fighting_style_thrown_weapon_fighting",
+              "name": "Thrown Weapon Fighting",
+              "features": [
+                "cf_ranger_2_fighting_style_thrown_weapon_fighting"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cc_ranger_favored_enemy",
+          "name": "Favored Enemy Feature",
+          "options": [
+            {
+              "id": "cco_ranger_favored_enemy_original",
+              "name": "Favored Enemy",
+              "features": [
+                "cf_ranger_1_favored_enemy"
+              ]
+            },
+            {
+              "id": "cco_ranger_favored_enemy_favored_foe",
+              "name": "Favored Foe",
+              "features": [
+                "cf_ranger_1_favored_foe"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cc_ranger_natural_explorer",
+          "name": "Natural Explorer Feature",
+          "options": [
+            {
+              "id": "cco_ranger_natural_explorer_original",
+              "name": "Natural Explorer",
+              "features": [
+                "cf_ranger_1_natural_explorer"
+              ]
+            },
+            {
+              "id": "cco_ranger_natural_explorer_deft_explorer",
+              "name": "Deft Explorer",
+              "features": [
+                "cf_ranger_1_deft_explorer",
+                "cf_ranger_1_deft_explorer_canny"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cc_ranger_primeval_awareness",
+          "name": "Primeval Awareness Feature",
+          "options": [
+            {
+              "id": "cco_ranger_primeval_awareness_original",
+              "name": "Primeval Awareness",
+              "features": [
+                "cf_ranger_3_primeval_awareness"
+              ]
+            },
+            {
+              "id": "cco_ranger_primeval_awareness_primal_awareness",
+              "name": "Primal Awareness",
+              "features": [
+                "cf_ranger_3_primal_awareness"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cc_ranger_hide_in_plain_sight",
+          "name": "Hide in Plain Sight Feature",
+          "options": [
+            {
+              "id": "cco_ranger_hide_in_plain_sight_original",
+              "name": "Hide in Plain Sight",
+              "features": [
+                "cf_ranger_10_hide_in_plain_sight"
+              ]
+            },
+            {
+              "id": "cco_ranger_hide_in_plain_sight_natures_veil",
+              "name": "Nature's Veil",
+              "features": [
+                "cf_ranger_10_nature_s_veil"
+              ]
+            }
+          ]
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "features": [
+            {
+              "id": "cf_ranger_1_favored_enemy",
+              "name": "Favored Enemy",
+              "choices": [
+                {
+                  "id": "fc_ranger_favored_enemy_1",
+                  "kind": "selection",
+                  "label": "Favored Enemy",
+                  "count": 1,
+                  "options": [
+                    "Aberrations",
+                    "Beasts",
+                    "Celestials",
+                    "Constructs",
+                    "Dragons",
+                    "Elementals",
+                    "Fey",
+                    "Fiends",
+                    "Giants",
+                    "Monstrosities",
+                    "Oozes",
+                    "Plants",
+                    "Undead",
+                    "Two Humanoid Peoples"
+                  ]
+                },
+                {
+                  "kind": "proficiency",
+                  "category": "language",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": "cf_ranger_1_natural_explorer",
+              "name": "Natural Explorer",
+              "choices": [
+                {
+                  "id": "fc_ranger_favored_terrain_1",
+                  "kind": "selection",
+                  "label": "Favored Terrain",
+                  "count": 1,
+                  "options": [
+                    "Arctic",
+                    "Coast",
+                    "Desert",
+                    "Forest",
+                    "Grassland",
+                    "Mountain",
+                    "Swamp",
+                    "Underdark"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "cf_ranger_1_deft_explorer",
+              "name": "Deft Explorer"
+            },
+            {
+              "id": "cf_ranger_1_deft_explorer_canny",
+              "name": "Deft Explorer: Canny",
+              "choices": [
+                {
+                  "kind": "expertise",
+                  "known": {
+                    "1": 1
+                  }
+                },
+                {
+                  "kind": "proficiency",
+                  "category": "language",
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "id": "cf_ranger_1_favored_foe",
+              "name": "Favored Foe"
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "features": [
+            {
+              "id": "cf_ranger_2_fighting_style_archery",
+              "name": "Fighting Style: Archery"
+            },
+            {
+              "id": "cf_ranger_2_fighting_style_defense",
+              "name": "Fighting Style: Defense"
+            },
+            {
+              "id": "cf_ranger_2_fighting_style_dueling",
+              "name": "Fighting Style: Dueling"
+            },
+            {
+              "id": "cf_ranger_2_fighting_style_two_weapon_fighting",
+              "name": "Fighting Style: Two-Weapon Fighting"
+            },
+            {
+              "id": "cf_ranger_2_fighting_style_blind_fighting",
+              "name": "Fighting Style: Blind Fighting"
+            },
+            {
+              "id": "cf_ranger_2_fighting_style_druidic_warrior",
+              "name": "Fighting Style: Druidic Warrior",
+              "choices": [
+                {
+                  "id": "fc_ranger_druidic_warrior",
+                  "kind": "spell",
+                  "lists": [
+                    "sl_druid"
+                  ],
+                  "count": 2,
+                  "level": 0,
+                  "mode": "known"
+                }
+              ]
+            },
+            {
+              "id": "cf_ranger_2_fighting_style_thrown_weapon_fighting",
+              "name": "Fighting Style: Thrown Weapon Fighting"
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "features": [
+            {
+              "id": "cf_ranger_3_primeval_awareness",
+              "name": "Primeval Awareness"
+            },
+            {
+              "id": "cf_ranger_3_primal_awareness",
+              "name": "Primal Awareness",
+              "subclass": "sc_ranger_beast_master"
+            }
+          ]
+        },
+        {
+          "level": 10,
+          "features": [
+            {
+              "id": "cf_ranger_10_hide_in_plain_sight",
+              "name": "Hide in Plain Sight"
+            },
+            {
+              "id": "cf_ranger_10_nature_s_veil",
+              "name": "Nature's Veil"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c_warlock",
+      "name": "Warlock",
+      "hitDie": 8,
+      "choices": [
+        {
+          "id": "cc_warlock_pact_boon",
+          "name": "Pact Boon",
+          "options": [
+            {
+              "id": "cco_warlock_pact_boon_pact_of_the_chain",
+              "name": "Pact of the Chain",
+              "features": [
+                "cf_warlock_3_pact_boon_pact_of_the_chain"
+              ]
+            },
+            {
+              "id": "cco_warlock_pact_boon_pact_of_the_blade",
+              "name": "Pact of the Blade",
+              "features": [
+                "cf_warlock_3_pact_boon_pact_of_the_blade"
+              ]
+            },
+            {
+              "id": "cco_warlock_pact_boon_pact_of_the_tome",
+              "name": "Pact of the Tome",
+              "features": [
+                "cf_warlock_3_pact_boon_pact_of_the_tome"
+              ]
+            },
+            {
+              "id": "cco_warlock_pact_boon_pact_of_the_talisman",
+              "name": "Pact of the Talisman",
+              "features": [
+                "cf_warlock_3_pact_boon_pact_of_the_talisman"
+              ]
+            }
+          ]
+        }
+      ],
+      "levels": [
+        {
+          "level": 3,
+          "features": [
+            {
+              "id": "cf_warlock_3_pact_boon_pact_of_the_chain",
+              "name": "Pact Boon: Pact of the Chain"
+            },
+            {
+              "id": "cf_warlock_3_pact_boon_pact_of_the_blade",
+              "name": "Pact Boon: Pact of the Blade"
+            },
+            {
+              "id": "cf_warlock_3_pact_boon_pact_of_the_tome",
+              "name": "Pact Boon: Pact of the Tome",
+              "choices": [
+                {
+                  "id": "fc_warlock_pact_of_the_tome",
+                  "kind": "spell",
+                  "lists": [
+                    "sl_artificer",
+                    "sl_bard",
+                    "sl_cleric",
+                    "sl_druid",
+                    "sl_paladin",
+                    "sl_ranger",
+                    "sl_sorcerer",
+                    "sl_warlock",
+                    "sl_wizard"
+                  ],
+                  "count": 3,
+                  "level": 0,
+                  "mode": "known"
+                }
+              ]
+            },
+            {
+              "id": "cf_warlock_3_pact_boon_pact_of_the_talisman",
+              "name": "Pact Boon: Pact of the Talisman"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "5.5e": [
+    {
+      "id": "c_cleric",
+      "name": "Cleric",
+      "hitDie": 8,
+      "choices": [
+        {
+          "id": "cc_divine_order",
+          "name": "Divine Order",
+          "options": [
+            {
+              "id": "cco_protector",
+              "name": "Protector",
+              "features": [
+                "level_1_feature_5"
+              ]
+            },
+            {
+              "id": "cco_thaumaturge",
+              "name": "Thaumaturge",
+              "features": [
+                "level_1_feature_6"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cc_blessed_strikes",
+          "name": "Blessed Strikes",
+          "options": [
+            {
+              "id": "cco_divine_strike",
+              "name": "Divine Strike",
+              "features": [
+                "level_7_feature_2",
+                "level_14_feature_2"
+              ]
+            },
+            {
+              "id": "cco_potent_spellcasting",
+              "name": "Potent Spellcasting",
+              "features": [
+                "level_7_feature_3",
+                "level_14_feature_3"
+              ]
+            }
+          ]
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "features": [
+            {
+              "id": "level_1_feature_5",
+              "name": "Level 1: Divine Order: Protector"
+            },
+            {
+              "id": "level_1_feature_6",
+              "name": "Level 1: Divine Order: Thaumaturge",
+              "choices": [
+                {
+                  "id": "fc_cleric_thaumaturge_cantrip",
+                  "kind": "spell",
+                  "lists": [
+                    "sl_cleric"
+                  ],
+                  "level": 0,
+                  "mode": "known"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            {
+              "id": "level_7_feature_2",
+              "name": "Level 7: Blessed Strikes: Divine Strike"
+            },
+            {
+              "id": "level_7_feature_3",
+              "name": "Level 7: Blessed Strikes: Potent Spellcasting"
+            }
+          ]
+        },
+        {
+          "level": 14,
+          "features": [
+            {
+              "id": "level_14_feature_2",
+              "name": "Level 14: Improved Blessed Strikes: Divine Strike"
+            },
+            {
+              "id": "level_14_feature_3",
+              "name": "Level 14: Improved Blessed Strikes: Potent Spellcasting"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c_druid",
+      "name": "Druid",
+      "hitDie": 8,
+      "choices": [
+        {
+          "id": "cc_primal_order",
+          "name": "Primal Order",
+          "options": [
+            {
+              "id": "cco_magician",
+              "name": "Magician",
+              "features": [
+                "level_1_feature_6"
+              ]
+            },
+            {
+              "id": "cco_warden",
+              "name": "Warden",
+              "features": [
+                "level_1_feature_7"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cc_elemental_fury",
+          "name": "Elemental Fury",
+          "options": [
+            {
+              "id": "cco_potent_spellcasting",
+              "name": "Potent Spellcasting",
+              "features": [
+                "level_7_feature_2"
+              ]
+            },
+            {
+              "id": "cco_primal_strike",
+              "name": "Primal Strike",
+              "features": [
+                "level_7_feature_3"
+              ]
+            }
+          ]
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "features": [
+            {
+              "id": "level_1_feature_6",
+              "name": "Level 1: Primal Order: Magician",
+              "choices": [
+                {
+                  "id": "fc_druid_magician_cantrip",
+                  "kind": "spell",
+                  "lists": [
+                    "sl_druid"
+                  ],
+                  "level": 0,
+                  "mode": "known"
+                }
+              ]
+            },
+            {
+              "id": "level_1_feature_7",
+              "name": "Level 1: Primal Order: Warden"
+            }
+          ]
+        },
+        {
+          "level": 7,
+          "features": [
+            {
+              "id": "level_7_feature_2",
+              "name": "Level 7: Elemental Fury: Potent Spellcasting"
+            },
+            {
+              "id": "level_7_feature_3",
+              "name": "Level 7: Elemental Fury: Primal Strike"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

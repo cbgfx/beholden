@@ -4,7 +4,7 @@ import type { UiTranslator } from "@beholden/shared/i18n";
 import { type NavigateFunction } from "react-router-dom";
 import { api, jsonInit } from "@/services/api";
 import { imageUploadForm } from "@beholden/shared/api/imageUpload";
-import { createMyCharacter } from "@/services/actorApi";
+import { createMyCharacter, fetchMyCharacter } from "@/services/actorApi";
 import { buildCreatorSubmissionBody, type CreatorSubmissionArgs } from "@/views/character-creator/creatorSubmission";
 import { collectProficiencyChoiceEffectsFromEffects } from "@/domain/character/parseFeatureEffects";
 import { useUiTranslation } from "@beholden/shared/i18n";
@@ -19,13 +19,14 @@ import {
 import type { BgDetail, ClassDetail, RaceDetail } from "@/views/character-creator/utils/CharacterCreatorTypes";
 import type { FormState } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
 
-function creationTokenForDraft(isEditing: boolean): string {
+/** The token stays in the URL, so a refresh after a lost reply still can't create a second character. */
+function creationTokenForDraft(isEditing: boolean, startOver = false): string {
   if (isEditing) return "";
   const generated = globalThis.crypto?.randomUUID?.() ?? `character-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   if (typeof window === "undefined") return generated;
   const url = new URL(window.location.href);
   const existing = url.searchParams.get("creationToken");
-  if (existing && existing.length >= 16 && existing.length <= 128) return existing;
+  if (!startOver && existing && existing.length >= 16 && existing.length <= 128) return existing;
   url.searchParams.set("creationToken", generated);
   window.history.replaceState(window.history.state, "", url);
   return generated;
@@ -108,7 +109,14 @@ export function useCharacterCreatorSubmit(args: Omit<CreatorSubmissionArgs, "api
   const completedFollowUpsRef = React.useRef<{ unassigned: Set<string>; assigned: boolean; portrait: boolean }>({
     unassigned: new Set(), assigned: false, portrait: false,
   });
-  const creationTokenRef = React.useRef(creationTokenForDraft(args.isEditing));
+  // Worked out once: repeating it on each render would add a token to whatever page is open next.
+  const [initialCreationToken] = React.useState(() => creationTokenForDraft(args.isEditing));
+  const creationTokenRef = React.useRef(initialCreationToken);
+  const onPage = React.useRef(true);
+  React.useEffect(() => {
+    onPage.current = true;
+    return () => { onPage.current = false; };
+  }, []);
 
   const handleSubmit = React.useCallback(async () => {
     if (submitting.current) return false;
@@ -210,9 +218,14 @@ export function useCharacterCreatorSubmit(args: Omit<CreatorSubmissionArgs, "api
       const savedCharacter = savedCharacterRef.current;
       let charId = savedCharacter?.id ?? "";
       if (savedCharacter && savedCharacter.form !== form) {
+        // A new character's details include its starting inventory, and follow-up work may have changed
+        // the saved copy, so the server needs the current revision of both.
+        const latest = isEditing ? null : await fetchMyCharacter(savedCharacter.id);
+        const revision = latest?.updatedAt ?? savedCharacter.revision;
         const saved = await api<{ updatedAt?: number }>(`/api/me/characters/${savedCharacter.id}`, jsonInit("PUT", {
           ...body,
-          ...(savedCharacter.revision != null ? { expectedCharacterRevision: savedCharacter.revision } : {}),
+          ...(revision != null ? { expectedCharacterRevision: revision } : {}),
+          ...(latest?.inventoryRev ? { expectedInventoryRev: latest.inventoryRev } : {}),
         }));
         savedCharacterRef.current = { id: savedCharacter.id, form, revision: saved.updatedAt };
         completedFollowUpsRef.current = { unassigned: new Set(), assigned: false, portrait: false };
@@ -261,9 +274,12 @@ export function useCharacterCreatorSubmit(args: Omit<CreatorSubmissionArgs, "api
         completedFollowUpsRef.current.portrait = true;
       }
 
-      navigate(`/characters/${charId}`, { replace: true });
+      // The save finished after the player moved on, so leave them where they are.
+      if (onPage.current) navigate(`/characters/${charId}`, { replace: true });
       return true;
     } catch (e: any) {
+      // That character is already in use, so the next attempt should make a separate one.
+      if (e?.code === "creation-token-used") creationTokenRef.current = creationTokenForDraft(isEditing, true);
       setError(savedCharacterRef.current
         ? t("Character saved, but a campaign assignment or portrait update failed. Retry to finish those updates.", {
             defaultValue: `Character saved, but a campaign assignment or portrait update failed: ${e?.message ?? "Unknown error"}`,

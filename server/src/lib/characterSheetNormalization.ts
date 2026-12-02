@@ -1,4 +1,5 @@
 import type { StoredCharacterSheetState } from "../server/userData.js";
+import { projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 import {
   characterLevelFromClasses,
   normalizeCharacterClassEntries,
@@ -39,7 +40,7 @@ export function normalizeCharacterSheetForStorage(
   sheet: StoredCharacterSheetState,
   characterData: Record<string, unknown> | null,
 ): { sheet: StoredCharacterSheetState; characterData: Record<string, unknown> | null } {
-  const normalizedCharacterData = normalizeClassData(characterData);
+  const normalizedCharacterData = characterData?.characterBuild ? projectCharacterBuild(characterData) : normalizeClassData(characterData);
   const selectedClass = primaryClass(normalizedCharacterData);
   const className = sheet.className && sheet.className !== sheet.name
     ? sheet.className

@@ -1,7 +1,5 @@
 type MetaEnv = ImportMeta & { env?: Record<string, unknown> };
 
-const maybeServerPort = (globalThis as { __SERVER_PORT__?: unknown }).__SERVER_PORT__;
-const SERVER_PORT_FALLBACK = typeof maybeServerPort === "number" ? maybeServerPort : 5174;
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, "");
@@ -42,23 +40,6 @@ export function resolveAssetUrl(pathOrUrl: string | null | undefined): string | 
   if (API_ORIGIN && pathOrUrl.startsWith("/")) return `${API_ORIGIN}${pathOrUrl}`;
   return pathOrUrl;
 }
-
-function directServerUrl(path: string) {
-  const loc = window.location;
-  return `${loc.protocol}//${loc.hostname}:${SERVER_PORT_FALLBACK}${path}`;
-}
-
-// Resolve once at module load whether same-origin and direct-port are actually different.
-// In production (single-port), they are identical so fallback retries are unnecessary.
-const SAME_ORIGIN_IS_DIRECT_PORT = (() => {
-  try {
-    const direct = new URL(directServerUrl("/"));
-    const origin = new URL(window.location.href);
-    return direct.host === origin.host;
-  } catch {
-    return false;
-  }
-})();
 
 /** An `Error` from a non-OK API response, carrying the HTTP status and any `code` from the body. */
 interface ApiError extends Error {
@@ -125,10 +106,6 @@ function mergeInit(init?: RequestInit): RequestInit {
   };
 }
 
-function isAbortError(error: unknown): boolean {
-  return error instanceof DOMException && error.name === "AbortError";
-}
-
 /** Raw fetch helper without auth header injection. Used by AuthContext for login/me. */
 export async function apiRaw<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(resolveApiPath(path), { credentials: "include", ...init });
@@ -150,16 +127,13 @@ export async function apiRaw<T>(path: string, init?: RequestInit): Promise<T> {
 
 async function fetchApi(path: string, init?: RequestInit): Promise<Response> {
   const merged = mergeInit(init);
-  const safeRead = ["GET", "HEAD"].includes((init?.method ?? "GET").toUpperCase());
-  const fallback = path.startsWith("/api") && !API_ORIGIN && !SAME_ORIGIN_IS_DIRECT_PORT && safeRead;
+  // Stay on the configured installation. A failed read must not probe another local service.
   let response: Response;
-  try {
-    response = await fetch(resolveApiPath(path), merged);
-  } catch (error) {
-    if (!fallback || isAbortError(error)) throw error;
-    response = await fetch(directServerUrl(path), merged);
+  try { response = await fetch(resolveApiPath(path), merged); }
+  catch (cause) {
+    if (merged.signal?.aborted || ["GET", "HEAD", "OPTIONS"].includes((merged.method ?? "GET").toUpperCase())) throw cause;
+    throw Object.assign(new Error("The server's reply was lost. Your change may have saved. Reload and check before trying again.", { cause }), { code: "save-outcome-unknown" });
   }
-  if (response.status >= 500 && fallback) response = await fetch(directServerUrl(path), merged);
   if (!response.ok) {
     if (response.status === 401 && typeof window.dispatchEvent === "function") {
       window.dispatchEvent(new Event(AUTH_INVALID_EVENT));

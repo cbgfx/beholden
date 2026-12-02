@@ -7,8 +7,9 @@ import { rowToTreasure, TREASURE_COLS } from "../../lib/db.js";
 import { toTreasureDto } from "../../lib/apiCollections.js";
 import { dmOrAdmin } from "../../middleware/campaignAuth.js";
 import { parseStoredPresentationEntry } from "../../services/compendium/storedCompendium.js";
-import { hydrateTreasureEntry } from "./core.js";
+import { hydrateTreasureEntry, treasureRuleset } from "./core.js";
 import { currencyCodeForName } from "@beholden/shared/domain/items";
+import { readPartyCurrency } from "../partyInventory.js";
 import { inventoryValidationProblem } from "../../services/inventoryValidation.js";
 
 const TreasureAwardBody = z.object({
@@ -40,8 +41,8 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
       let itemDetail: Record<string, unknown> = {};
       if (treasure.itemId) {
         const itemRow = db
-          .prepare("SELECT data_json FROM compendium_items WHERE id = ?")
-          .get(treasure.itemId) as { data_json: string } | undefined;
+          .prepare("SELECT data_json FROM compendium_items WHERE id = ? AND ruleset = ?")
+          .get(treasure.itemId, treasureRuleset(db, treasure.campaignId)) as { data_json: string } | undefined;
         if (itemRow) {
           try {
             // Route through the same canonical projection every other item consumer uses, rather
@@ -73,7 +74,17 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
       let characterId: string | null = null;
       let partyItemId: string | null = null;
 
-      if (isPartyStash) {
+      const currency = currencyCodeForName(treasure.name);
+      if (isPartyStash && currency) {
+        const balance = readPartyCurrency(db, treasure.campaignId);
+        // The party purse has no electrum column: credit its exact silver value.
+        const code = currency === "EP" ? "SP" : currency;
+        const amount = quantity * (currency === "EP" ? 5 : 1);
+        if (!Number.isSafeInteger(balance[code] + amount) || balance[code] + amount > 999_999_999)
+          return { error: { status: 400, message: "This award would exceed the party currency limit." } } as const;
+        balance[code] += amount;
+        db.prepare("UPDATE campaigns SET party_currency_json=? WHERE id=?").run(JSON.stringify(balance), treasure.campaignId);
+      } else if (isPartyStash) {
         const id = uid();
         const t = now();
         const maxSort = (db.prepare(
@@ -146,7 +157,7 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
         } else {
           inventory.push({
             id: uid(),
-            name: treasure.name,
+            name: currency ?? treasure.name,
             quantity,
             equipped: false,
             equipState: "backpack",
@@ -207,7 +218,9 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
       treasureId,
       ...(result.treasureDto ? { treasure: result.treasureDto } : {}),
     });
-    if (result.partyItemId) {
+    if (isPartyStash && currencyCodeForName(result.treasure.name)) {
+      ctx.broadcast("partyCurrency:delta", { campaignId: result.treasure.campaignId });
+    } else if (result.partyItemId) {
       ctx.broadcast("partyInventory:delta", {
         campaignId: result.treasure.campaignId,
         action: "upsert",

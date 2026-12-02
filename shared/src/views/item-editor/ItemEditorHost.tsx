@@ -46,11 +46,11 @@ const uiTheme = {
 };
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <SharedInput {...props} theme={uiTheme} />;
+  return <SharedInput {...props} style={{ minWidth: 0, boxSizing: "border-box", ...props.style }} theme={uiTheme} />;
 }
 
 export function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <SharedTextArea {...props} theme={uiTheme} />;
+  return <SharedTextArea {...props} style={{ minWidth: 0, boxSizing: "border-box", ...props.style }} theme={uiTheme} />;
 }
 
 export function Button({ variant = "primary", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" }) {

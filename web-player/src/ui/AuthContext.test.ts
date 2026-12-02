@@ -33,8 +33,26 @@ it("a late verification cannot restore a logged-out user", async () => {
   const request = deferred<unknown>(); harness.raw.mockReturnValue(request.promise);
   const auth = await renderAuth();
   act(() => auth.result.logout());
-  await act(async () => { request.resolve(user); });
+  await act(async () => { request.resolve({ ...user, csrfToken: "stale-proof" }); });
   expect(auth.result.user).toBeNull(); expect(localStorage.getItem("beholden_token")).toBeNull();
+  expect(localStorage.getItem("beholden_csrf")).toBeNull();
+});
+
+it("a current verification establishes both the user and its session proof", async () => {
+  harness.raw.mockResolvedValue({ ...user, csrfToken: "current-proof" });
+  const auth = await renderAuth();
+  expect(auth.result.user).toMatchObject(user);
+  expect(localStorage.getItem("beholden_csrf")).toBe("current-proof");
+  expect(auth.result.isLoading).toBe(false);
+});
+
+it("an older verification cannot overwrite a newer session proof", async () => {
+  const request = deferred<unknown>(); harness.raw.mockReturnValue(request.promise);
+  const auth = await renderAuth();
+  act(() => auth.result.updateUser(user, "new-proof"));
+  await act(async () => { request.resolve({ ...user, name: "Old profile", csrfToken: "old-proof" }); });
+  expect(auth.result.user).toEqual(user);
+  expect(localStorage.getItem("beholden_csrf")).toBe("new-proof");
 });
 it("a stale authorization error cannot discard a newer profile/token", async () => {
   const request = deferred<unknown>(); harness.raw.mockReturnValue(request.promise);

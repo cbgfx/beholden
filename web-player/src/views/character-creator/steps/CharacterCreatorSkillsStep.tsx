@@ -1,3 +1,4 @@
+import { skillOverlapMessage, type SkillOverlap } from "../utils/skillOverlaps";
 import { translateUi } from "@/i18n";
 import { UiText } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
@@ -29,11 +30,11 @@ interface ClassToolProficiencyLike {
 }
 
 interface CreatorFormLike {
+  classFeatConflicts?: Record<string, string[]>;
   chosenSkills: string[];
   chosenClassTools: string[];
   chosenBgLanguages: string[];
   chosenRaceLanguages: string[];
-  chosenClassLanguages: string[];
   chosenClassFeatIds: Record<string, string>;
   chosenFeatOptions: Record<string, string[]>;
   chosenWeaponMasteries: string[];
@@ -87,13 +88,15 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
   classToolProficiency?: ClassToolProficiencyLike | null;
   bgLangChoice: { fixed: string[]; choose: number; from: string[] | null };
   coreLanguageChoice: Step5LanguageChoiceLike | null;
-  classLanguageChoice: Step5LanguageChoiceLike | null;
+  classLanguages: { fixed: string[]; source: string } | null;
+  skillOverlaps: SkillOverlap[];
   classFeatChoices: Step5ClassFeatChoiceLike[];
   classExpertiseChoices: Step5ClassExpertiseChoiceLike[];
   classSelectedFeatChoices: Step5EntryWithChoice[];
   selectedClassFeatEntries: SelectedClassFeatEntryLike[];
   bgFeatChoices: Step5EntryWithChoice[];
   raceFeatChoices: Step5EntryWithChoice[];
+  levelUpFeatChoices?: Step5EntryWithChoice[];
   classFeatureProficiencyChoices: ClassFeatureProficiencyChoiceLike[];
   chosenFeatureChoices: Record<string, string[]>;
   setChosenFeatureChoices: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
@@ -105,7 +108,6 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
     | "missingClassExpertiseChoices"
     | "missingFeatOptionSelections"
     | "missingCoreLanguages"
-    | "missingClassLanguages"
     | "missingWeaponMasteries"
     | "missingClassToolChoices"
     | "hasAnything"
@@ -117,12 +119,10 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
   getClassFeatChoiceLabel: (featGroup: string) => string;
   getClassFeatOptionLabel: (optionName: string, featGroup: string) => string;
   sideSummary: React.ReactNode;
-  onBack: () => void;
-  onNext: () => void;
 }): StepResult {
-  const { form, setForm, classDetailName, bgDetailName, skillList, numSkills, classToolProficiency, bgLangChoice, coreLanguageChoice, classLanguageChoice, classFeatChoices, classExpertiseChoices, classSelectedFeatChoices, selectedClassFeatEntries, bgFeatChoices, raceFeatChoices, weaponMasteryChoice, weaponOptions, choiceState, getClassFeatChoiceLabel, getClassFeatOptionLabel, sideSummary, onBack, onNext } = args;
+  const { form, setForm, classDetailName, bgDetailName, skillList, numSkills, classToolProficiency, bgLangChoice, coreLanguageChoice, classLanguages, skillOverlaps, classFeatChoices, classExpertiseChoices, classSelectedFeatChoices, selectedClassFeatEntries, bgFeatChoices, raceFeatChoices, weaponMasteryChoice, weaponOptions, choiceState, getClassFeatChoiceLabel, getClassFeatOptionLabel, sideSummary } = args;
   const { classFeatureProficiencyChoices, chosenFeatureChoices, setChosenFeatureChoices } = args;
-  const { missingClassFeatChoices, missingClassExpertiseChoices, missingFeatOptionSelections, missingCoreLanguages, missingClassLanguages, missingWeaponMasteries, missingClassToolChoices, hasAnything, takenSkillKeys, takenToolKeys, takenLanguageKeys, takenExpertiseKeys } = choiceState;
+  const { missingClassFeatChoices, missingClassExpertiseChoices, missingFeatOptionSelections, missingCoreLanguages, missingWeaponMasteries, missingClassToolChoices, hasAnything, takenSkillKeys, takenToolKeys, takenLanguageKeys, takenExpertiseKeys } = choiceState;
 
   const takenFeatureSkillKeys = new Set(
     classFeatureProficiencyChoices
@@ -166,7 +166,7 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
     });
   }
 
-  function toggleList(key: "chosenBgLanguages" | "chosenRaceLanguages" | "chosenClassLanguages" | "chosenWeaponMasteries" | "chosenSkills", value: string, max: number) {
+  function toggleList(key: "chosenBgLanguages" | "chosenRaceLanguages" | "chosenWeaponMasteries" | "chosenSkills", value: string, max: number) {
     setForm((prev) => {
       const current = prev[key];
       const selected = current.includes(value);
@@ -218,6 +218,12 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
     <div>
       <h2 style={headingStyle}>{<UiText text={"Skills & Proficiencies"} namespace="playerUi" />}</h2>
 
+      {skillOverlaps.length > 0 && (
+        <div role="alert" style={{ marginBottom: 20, padding: "10px 12px", borderRadius: 8, border: `1px solid ${C.colorGold}`, color: C.text }}>
+          {skillOverlaps.map((overlap) => <div key={`${overlap.pickId}:${overlap.skill}`}>{skillOverlapMessage(overlap)}</div>)}
+        </div>
+      )}
+
       {numSkills > 0 && skillList.length > 0 && (
         <div style={{ marginBottom: 24 }}>
           <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10 }}>
@@ -233,8 +239,10 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
               const selected = form.chosenSkills.includes(skill);
               const duplicate = duplicateLocked("skill", skill, selected);
               const locked = (!selected && form.chosenSkills.length >= numSkills) || duplicate;
+              // An outline, so the skill to replace stands out while still looking selected.
+              const overlaps = skillOverlaps.some((overlap) => overlap.pickId === "class" && overlap.skill === skill);
               return (
-                <button key={skill} type="button" disabled={locked} onClick={() => toggleList("chosenSkills", skill, numSkills)} style={choiceButtonStyle(selected, locked, duplicate)}>
+                <button key={skill} type="button" disabled={locked} onClick={() => toggleList("chosenSkills", skill, numSkills)} style={{ ...choiceButtonStyle(selected, locked, duplicate), ...(overlaps ? { outline: `2px solid ${C.colorGold}` } : {}) }}>
                   {skill}
                 </button>
               );
@@ -330,31 +338,24 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
         </div>
       )}
 
-      {classLanguageChoice && (
+      {classLanguages && (
         <div style={{ marginBottom: 24 }}>
-          <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }}>
-            <div style={{ ...labelStyle, margin: 0 }}>
-              {<UiText text={"Languages"} namespace="playerUi" />} {String(classLanguageChoice.source ?? "").trim() ? <span style={sourceTagStyle}>{classLanguageChoice.source}</span> : null}
-            </div>
-            {classLanguageChoice.choose > 0 && <span style={{ fontSize: "var(--fs-small)", color: form.chosenClassLanguages.length >= classLanguageChoice.choose ? C.accentHl : C.muted }}>{form.chosenClassLanguages.length} / {classLanguageChoice.choose}</span>}
+          <div style={{ ...labelStyle, margin: "0 0 10px" }}>
+            {<UiText text={"Languages"} namespace="playerUi" />} <span style={sourceTagStyle}>{classLanguages.source}</span>
           </div>
-          {classLanguageChoice.fixed.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: classLanguageChoice.choose > 0 ? 10 : 0 }}>{classLanguageChoice.fixed.map((language) => <span key={language} style={profChipStyle}>{language}</span>)}</div>}
-          {classLanguageChoice.choose > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{(classLanguageChoice.from ?? ALL_LANGUAGES).map((language) => {
-            const selected = form.chosenClassLanguages.includes(language);
-            const duplicate = duplicateLocked("language", language, selected);
-            const locked = (!selected && form.chosenClassLanguages.length >= classLanguageChoice.choose) || duplicate;
-            return <button key={language} type="button" disabled={locked} onClick={() => toggleList("chosenClassLanguages", language, classLanguageChoice.choose)} style={choiceButtonStyle(selected, locked, duplicate)}>{language}</button>;
-          })}</div>}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{classLanguages.fixed.map((language) => <span key={language} style={profChipStyle}>{language}</span>)}</div>
         </div>
       )}
 
-      {classFeatChoices.map((choice) => renderClassFeatSingleChoicePanel({
+      {classFeatChoices.map((choice) => <React.Fragment key={choice.featureName}>
+        {form.classFeatConflicts?.[choice.featureName]?.length ? <p role="alert">Multiple feats were saved for this choice. Choose which one to keep.</p> : null}
+        {renderClassFeatSingleChoicePanel({
         choice,
         selectedId: form.chosenClassFeatIds[choice.featureName] ?? "",
         getChoiceLabel: getClassFeatChoiceLabel,
         getOptionLabel: getClassFeatOptionLabel,
         onSelect: (id) => setForm((prev) => ({ ...prev, chosenClassFeatIds: { ...prev.chosenClassFeatIds, [choice.featureName]: id } })),
-      }))}
+      })}</React.Fragment>)}
 
       {renderFeatGroup(bgFeatChoices, bgDetailName ?? undefined)}
       {renderFeatGroup(raceFeatChoices, undefined, { ...sourceTagStyle, background: "rgba(251,146,60,0.15)", border: "1px solid rgba(251,146,60,0.4)", color: C.colorOrange })}
@@ -375,6 +376,7 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
       })}
 
       {renderFeatGroup(classSelectedFeatChoices)}
+      {renderFeatGroup(args.levelUpFeatChoices ?? [])}
 
       {classFeatureProficiencyChoices.map((choice) => {
         const selected = chosenFeatureChoices[choice.key] ?? [];
@@ -426,17 +428,14 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
 
       {!hasAnything && classFeatureProficiencyChoices.length === 0 && <p style={{ color: C.muted, fontSize: "var(--fs-medium)" }}>{<UiText text={"There are no skill, language, mastery, or expertise choices at this level."} namespace="playerUi" />}</p>}
       <NavButtons
-        step={7}
-        onBack={onBack}
-        onNext={onNext}
         nextDisabled={
           missingClassFeatChoices
           || missingClassExpertiseChoices
           || missingFeatOptionSelections
           || missingCoreLanguages
-          || missingClassLanguages
           || missingWeaponMasteries
           || missingClassToolChoices
+          || skillOverlaps.length > 0
           || classFeatureProficiencyChoices.some((choice) => (chosenFeatureChoices[choice.key] ?? []).length < choice.count)
         }
       />
@@ -470,13 +469,15 @@ export function renderSkillsFromContext(ctx: CharacterCreatorStepRenderContext):
     classToolProficiency: ctx.step5ClassToolProficiency,
     bgLangChoice: ctx.step5BgLangChoice,
     coreLanguageChoice: ctx.step5CoreLanguageChoice,
-    classLanguageChoice: ctx.step5ClassLanguageChoice,
+    classLanguages: ctx.step5ClassLanguages,
+    skillOverlaps: ctx.skillOverlaps.filter((overlap) => overlap.step === ctx.step),
     classFeatChoices: ctx.step5ClassFeatChoices,
     classExpertiseChoices: ctx.step5ClassExpertiseChoices,
     classSelectedFeatChoices: ctx.step5ChoiceState.classSelectedFeatChoices,
     selectedClassFeatEntries: ctx.step5ChoiceState.selectedClassFeatEntries,
     bgFeatChoices: ctx.step5ChoiceState.bgFeatChoices,
     raceFeatChoices: ctx.step5ChoiceState.raceFeatChoices,
+    levelUpFeatChoices: ctx.step5ChoiceState.levelUpFeatChoices,
     classFeatureProficiencyChoices: ctx.selectedClassFeatureProficiencyChoices.map((choice) => ({
       key: `classfeature:${choice.choiceId ?? choice.id}`,
       sourceLabel: choice.source.name,
@@ -497,7 +498,6 @@ export function renderSkillsFromContext(ctx: CharacterCreatorStepRenderContext):
       missingClassExpertiseChoices: ctx.step5ChoiceState.missingClassExpertiseChoices,
       missingFeatOptionSelections: ctx.step5ChoiceState.missingFeatOptionSelections,
       missingCoreLanguages: ctx.step5ChoiceState.missingCoreLanguages,
-      missingClassLanguages: ctx.step5ChoiceState.missingClassLanguages,
       missingWeaponMasteries: ctx.step5ChoiceState.missingWeaponMasteries,
       missingClassToolChoices: ctx.step5ChoiceState.missingClassToolChoices ?? false,
       hasAnything: ctx.step5ChoiceState.hasAnything,
@@ -509,7 +509,5 @@ export function renderSkillsFromContext(ctx: CharacterCreatorStepRenderContext):
     getClassFeatChoiceLabel: ctx.getClassFeatChoiceLabel,
     getClassFeatOptionLabel: ctx.getClassFeatOptionLabel,
     sideSummary: ctx.sideSummary,
-    onBack: () => ctx.setStep(6),
-    onNext: () => ctx.setStep(8),
   });
 }

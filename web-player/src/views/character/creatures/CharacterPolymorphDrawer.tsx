@@ -4,6 +4,7 @@ import { formatCr } from "@beholden/shared/domain/monsters";
 import type { CompendiumMonsterRow } from "@beholden/shared/domain/compendium/monsterPicker";
 import { formatMonsterTypeLabel } from "@beholden/shared/domain";
 import { RightDrawer } from "@/ui/RightDrawer";
+import { Select } from "@/ui/Select";
 
 export function CharacterPolymorphDrawer(props: {
   open: boolean;
@@ -57,26 +58,18 @@ export function CharacterPolymorphDrawer(props: {
               boxSizing: "border-box",
             }}
           />
-          <select
+          <Select
             value={props.polymorphTypeFilter}
             onChange={(e) => props.onTypeFilterChange(e.target.value)}
-            style={{
-              background: C.bg,
-              color: C.text,
-              border: `1px solid ${C.panelBorder}`,
-              borderRadius: 8,
-              padding: "8px 10px",
-              fontSize: "var(--fs-subtitle)",
-              outline: "none",
-              width: "100%",
-            }}
+            style={{ width: "100%" }}
+            triggerStyle={{ padding: "8px 10px", fontSize: "var(--fs-subtitle)" }}
           >
             {props.polymorphTypeOptions.map((type) => (
               <option key={type} value={type}>
                 {type === "all" ? translateUi("All types") : formatMonsterTypeLabel(type)}
               </option>
             ))}
-          </select>
+          </Select>
           <input
             value={props.polymorphCrMax}
             onChange={(e) => props.onCrMaxChange(e.target.value)}

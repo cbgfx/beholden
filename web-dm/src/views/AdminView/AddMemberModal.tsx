@@ -4,6 +4,7 @@ import type React from "react";
 import { api } from "@/services/api";
 import { theme } from "@/theme/theme";
 import { Button } from "@/ui/Button";
+import { Select } from "@/ui/Select";
 import type { User } from "./adminTypes";
 
 interface Props {
@@ -83,18 +84,12 @@ export function AddMemberModal({ campaignId: _campaignId, campaignName, existing
         <form onSubmit={handleAdd}>
           <div style={{ marginBottom: 14 }}>
             <label style={labelStyle}>{translateUi("User")}</label>
-            <select
+            <Select
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
               disabled={saving}
-              style={{
-                width: "100%", padding: "10px 12px",
-                borderRadius: theme.radius.control,
-                border: `1px solid ${theme.colors.panelBorder}`,
-                background: theme.colors.inputBg,
-                color: theme.colors.text,
-                outline: "none",
-              }}
+              style={{ width: "100%" }}
+              triggerStyle={{ padding: "10px 12px" }}
             >
               <option value="">{translateUi("Select a user…")}</option>
               {users.map((u) => (
@@ -102,7 +97,7 @@ export function AddMemberModal({ campaignId: _campaignId, campaignName, existing
                   {u.name} (@{u.username})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div style={{ marginBottom: 20 }}>

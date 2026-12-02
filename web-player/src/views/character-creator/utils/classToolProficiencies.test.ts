@@ -116,7 +116,7 @@ function makeStep5FormArgs(classToolProficiency: ClassToolProficiencyLike | null
     classFeatDetails: {},
     raceFeatDetail: null,
     levelUpFeatDetails: [],
-    classLanguageChoice: null,
+    classLanguages: null,
     coreLanguageChoice: null,
     classExpertiseChoices: [],
     weaponMasteryChoice: null,

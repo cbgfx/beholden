@@ -23,9 +23,22 @@ export function LevelDownClassSection(props: {
   const [classEntryId, setClassEntryId] = React.useState(classes.at(-1)?.id ?? classes[0]?.id ?? "");
   const [saving, setSaving] = React.useState(false);
   const selected = classes.find((entry) => entry.id === classEntryId);
+  const isWarlock = /warlock/i.test(selected?.className ?? props.classDetails[classEntryId]?.name ?? "");
+  const [invocationDetails, setInvocationDetails] = React.useState<Array<{ id: string; prerequisite?: { level?: number; talent?: string } | null }> | null>(null);
+  const [invocationError, setInvocationError] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!isWarlock) return;
+    let cancelled = false;
+    setInvocationDetails(null); setInvocationError(null);
+    api<Array<{ id: string; prerequisite?: { level?: number; talent?: string } | null }>>(`/api/class-talents/search?kind=invocation&limit=150&includeText=1&ruleset=${encodeURIComponent(props.char.ruleset ?? "5.5e")}`)
+      .then((entries) => { if (!cancelled) setInvocationDetails(entries); })
+      .catch(() => { if (!cancelled) setInvocationError("Could not check invocation requirements. Reopen level reduction to retry."); });
+    return () => { cancelled = true; };
+  }, [isWarlock, props.char.ruleset]);
   const transition = buildClassLevelReduction({
     classEntryId, classes, characterData: props.char.characterData ?? {}, level: props.char.level,
     hpMax: props.char.hpMax, hpCurrent: props.char.hpCurrent,
+    invocationDetails: invocationDetails ?? undefined,
     abilityScores: { str: props.char.strScore, dex: props.char.dexScore, con: props.char.conScore, int: props.char.intScore, wis: props.char.wisScore, cha: props.char.chaScore },
   });
 
@@ -72,7 +85,7 @@ export function LevelDownClassSection(props: {
   }, [props.char, props.classDetails, selected, transition]);
 
   const confirm = async () => {
-    if (!selected || "error" in transition || saving) return;
+    if (!selected || "error" in transition || saving || (isWarlock && !invocationDetails)) return;
     if (!window.confirm(preview ? formatLevelDownPreview(preview) : `Reduce ${selected.className ?? "this class"}?`)) return;
     setSaving(true);
     try {
@@ -82,7 +95,8 @@ export function LevelDownClassSection(props: {
         level: transition.level, hpMax: transition.hpMax, hpCurrent: transition.hpCurrent,
         ...(transition.className ? { className: transition.className } : {}),
         ...Object.fromEntries(Object.entries(transition.abilityScores).map(([ability, score]) => [`${ability}Score`, score])),
-        characterData: transition.characterData,
+        // Inventory is unrelated to progression and is merged from the latest stored sheet.
+        characterData: Object.fromEntries(Object.entries(transition.characterData).filter(([key]) => key !== "inventory" && key !== "inventoryContainers")),
       }));
       props.onDone();
     } catch (error) {
@@ -100,6 +114,7 @@ export function LevelDownClassSection(props: {
         </ChoiceBtn>)}
       </div>
       {"error" in transition && <p role="alert" style={{ color: C.red }}>{transition.error}</p>}
+      {isWarlock && !invocationDetails && <p role={invocationError ? "alert" : "status"}>{invocationError ?? "Checking invocation requirements…"}</p>}
       {!("error" in transition) && selected && <div style={{ marginTop: 14, color: C.muted }}>
         Character level {props.char.level} → {transition.level} · HP Max {props.char.hpMax} → {transition.hpMax}
       </div>}
@@ -112,7 +127,7 @@ export function LevelDownClassSection(props: {
     </Section>
     <div style={{ display: "flex", gap: 10 }}>
       <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>
-      <Button onClick={confirm} disabled={saving || "error" in transition}>{saving ? "Saving…" : selected?.level === 1 ? "Remove class" : "Reduce level"}</Button>
+      <Button onClick={confirm} disabled={saving || "error" in transition || (isWarlock && !invocationDetails)}>{saving ? "Saving…" : selected?.level === 1 ? "Remove class" : "Reduce level"}</Button>
     </div>
   </>;
 }

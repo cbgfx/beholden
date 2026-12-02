@@ -1,9 +1,14 @@
+import { api } from "@/services/api";
+import { Select } from "@/ui/Select";
+import { readClassSpellSelection } from "@/domain/character/classSpellSelections";
+import { LevelUpFlow } from "./LevelUpFlow";
+import { LevelUpSelectionReview } from "./LevelUpSelectionReview";
 import { levelUpConstitutionHp } from "@beholden/shared/domain/progressionHp";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React, { useState } from "react";
 import { useInvocationGrantedFeatChoices } from "@/views/shared/useInvocationGrantedFeatChoices";
 import { useNavigate, useParams } from "react-router-dom";
-import { C, withAlpha } from "@/lib/theme";
+import { C } from "@/lib/theme";
 import { Button } from "@/ui/Button";
 import { normalizeSpellTrackingKey } from "@/views/character/CharacterSheetUtils";
 import type {
@@ -12,8 +17,8 @@ import type {
 } from "@/views/level-up/LevelUpTypes";
 import { AsiAbilityGrid, BackBtn, ChoiceBtn, ExclusiveChoiceReplacementSection, ExpertiseReplacementSection, ExpertiseSelectionSection, FeatSelectionSection, LevelUpHpSection, Section, Wrap } from "@/views/level-up/LevelUpParts";
 import { LevelUpChoicesSection, LevelUpFeaturesSection, LevelUpSpellSlotsSection, LevelUpSubclassSection } from "@/views/level-up/LevelUpSections";
-import { deriveFeatAbilityBonuses, deriveHpGain, deriveLevelUpValidation, type LevelUpBlockerKey } from "@/views/level-up/LevelUpUtils";
-import { deriveFeatHitPointMaxBonus } from "@/domain/character/featEffects";
+import { deriveFeatAbilityMaximums, deriveFeatAbilityBonuses, deriveHpGain, deriveLevelUpValidation, type LevelUpBlockerKey } from "@/views/level-up/LevelUpUtils";
+import { deriveFeatHitPointMaxBonus, recordedFeatHpBonus, withMissingFeatHpEffects } from "@/domain/character/featEffects";
 import { useLevelUpInitialData } from "@/views/level-up/useLevelUpInitialData";
 import { useLevelUpDerivedState } from "@/views/level-up/useLevelUpDerivedState";
 import { useLevelUpChoiceSelections } from "@/views/level-up/useLevelUpChoiceSelections";
@@ -46,6 +51,7 @@ export function LevelUpView() {
     targetClassKey,
     setTargetClassKey,
     targetClassId,
+    targetClassEntryId,
     selectedClassEntry,
     isAddingClass,
     subclass,
@@ -69,6 +75,11 @@ export function LevelUpView() {
     classInvocations,
     classSpellOptionsLoaded,
   } = useLevelUpInitialData(id);
+
+  const [invocationReplacementIndex, setInvocationReplacementIndex] = useState<number | null>(null);
+  const [cantripReplacementIndex, setCantripReplacementIndex] = useState<number | null>(null);
+  React.useEffect(() => setCantripReplacementIndex(null), [targetClassKey]);
+  React.useEffect(() => setInvocationReplacementIndex(null), [targetClassKey]);
 
   // HP
   const [hpChoice, setHpChoice] = useState<HpChoice>(null);
@@ -199,6 +210,7 @@ export function LevelUpView() {
     () => deriveFeatAbilityBonuses({ chosenFeatDetail, chosenFeatOptions, featChoiceEntries, nextLevel }),
     [chosenFeatDetail, chosenFeatOptions, featChoiceEntries, nextLevel]
   );
+  const featAbilityMaximums = deriveFeatAbilityMaximums({ chosenFeatDetail, chosenFeatOptions, featChoiceEntries, nextLevel });
   const featHpBonus = asiMode === "feat"
     ? deriveFeatHitPointMaxBonus([chosenFeatDetail], nextLevel)
     : 0;
@@ -237,6 +249,7 @@ export function LevelUpView() {
     globallyChosenSpellChoiceIds,
     globallyChosenSpellChoiceNames,
   } = useLevelUpChoiceSelections({
+    invocationReplacementIndex,
     targetClassKey,
     char,
     nextLevel,
@@ -268,6 +281,7 @@ export function LevelUpView() {
     cantripCount,
     cantripReplacementCount,
     maxSpellLevel,
+    cantripReplacementIndex,
     usesFlexiblePreparedSpellsModel,
     prepCount,
     allowedInvocationIds,
@@ -283,6 +297,27 @@ export function LevelUpView() {
     (choice) => (chosenFeatOptions[choice.key] ?? []).length === choice.count,
   );
   const allExtraSelectionsValid = extraFeatSpellSelectionsValid && invocationFeatSelectionsValid && invocationGrantedFeatChoices.valid;
+  const [existingExtraFeatDetails, setExistingExtraFeatDetails] = useState<import("./LevelUpTypes").LevelUpFeatDetail[]>([]);
+  const existingExtraFeatKey = JSON.stringify(char?.characterData?.extraFeatIds ?? []);
+  const extraFeatRuleset = char?.ruleset;
+  React.useEffect(() => {
+    setExistingExtraFeatDetails([]);
+    const ids: string[] = JSON.parse(existingExtraFeatKey);
+    if (!ids.length || !extraFeatRuleset) return;
+    let active = true;
+    api<{ rows: Array<{ id: string; feat: import("./LevelUpTypes").LevelUpFeatDetail | null }> }>("/api/compendium/feats/lookup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, ruleset: extraFeatRuleset }) })
+      .then(result => { if (active) setExistingExtraFeatDetails(result.rows.flatMap(row => row.feat ? [{ ...row.feat, id: row.id }] : [])); })
+      .catch(() => { /* Submission retries required definitions before it can save. */ });
+    return () => { active = false; };
+  }, [existingExtraFeatKey, extraFeatRuleset]);
+  const existingHpEffects = withMissingFeatHpEffects(
+    Array.isArray(char?.characterData?.progressionHpEffects) ? char.characterData.progressionHpEffects : [],
+    existingExtraFeatDetails,
+  );
+  const existingFeatIds = new Set([...(char?.characterData?.extraFeatIds ?? []),
+    ...(char?.characterData?.chosenLevelUpFeats ?? []).flatMap((entry) => entry.featId ? [entry.featId] : []),
+    char?.characterData?.chosenRaceFeatId, char?.characterData?.chosenBgOriginFeatId].filter(Boolean));
+  const newGrantedFeatHp = deriveFeatHitPointMaxBonus(invocationGrantedFeatChoices.details.filter((feat) => !existingFeatIds.has(feat.id)), nextLevel);
 
   const { filteredFeatSummaries, featPrereqsMet, featRepeatableValid, canConfirm: baseCanConfirm, blockers: baseBlockers } = React.useMemo(
     () =>
@@ -377,18 +412,19 @@ export function LevelUpView() {
   const multiclassToolCount = isAddingClass ? (classDetail?.multiclass?.tools?.choices ?? []).reduce((sum, choice) => sum + choice.count, 0) : 0;
   const multiclassChoicesComplete = chosenMulticlassSkills.length === multiclassSkillCount && chosenMulticlassTools.length === multiclassToolCount;
   const classChoicesComplete = classChoiceGroups.every((group) => group.options.some((option) => option.id === chosenFeatureChoices[group.key]?.[0]));
-  const canConfirm = Boolean(classDetail) && classSpellOptionsLoaded && baseCanConfirm && multiclassEligible && multiclassChoicesComplete && classChoicesComplete;
+  const ownedClassesReady = classEntries.every((entry) => Boolean(ownedClassDetails[entry.id]));
+  const canConfirm = Boolean(classDetail) && classSpellOptionsLoaded && ownedClassesReady && baseCanConfirm && multiclassEligible && multiclassChoicesComplete && classChoicesComplete;
 
   // The gates the view owns, appended to the ones the validation helper found.
   const blockers = React.useMemo<LevelUpBlockerKey[]>(() => {
     const all = [...baseBlockers];
-    if (!classDetail || !classSpellOptionsLoaded) all.push("optionsLoading");
+    if (!classDetail || !classSpellOptionsLoaded || !ownedClassesReady) all.push("optionsLoading");
     if (!multiclassEligible) all.push("multiclassRequirements");
     if (!multiclassChoicesComplete) all.push("multiclassChoices");
     if (!classChoicesComplete) all.push("classChoices");
     if (!allExtraSelectionsValid) all.push("extraChoices");
     return all;
-  }, [classDetail, classSpellOptionsLoaded, allExtraSelectionsValid, baseBlockers, classChoicesComplete, multiclassChoicesComplete, multiclassEligible]);
+  }, [classDetail, classSpellOptionsLoaded, ownedClassesReady, allExtraSelectionsValid, baseBlockers, classChoicesComplete, multiclassChoicesComplete, multiclassEligible]);
 
   const blockerMessages: Record<LevelUpBlockerKey, string> = {
     optionsLoading: translateUi("Level-up options must finish loading before you can continue."),
@@ -445,11 +481,12 @@ export function LevelUpView() {
     char,
     canConfirm,
     extraFeatSpellSelectionsValid: allExtraSelectionsValid,
+    grantedFeatDetails: [...invocationGrantedFeatChoices.details, ...existingExtraFeatDetails.filter(feat => !invocationGrantedFeatChoices.details.some(other => other.id === feat.id))],
     navigate,
     setError,
     nextLevel,
     nextClassLevel,
-    targetClassEntryId: selectedClassEntry?.id ?? `class_${String(targetClassId ?? classDetail?.id ?? "new").replace(/^c_/, "")}`,
+    targetClassEntryId,
     targetClassId: targetClassId ?? classDetail?.id ?? null,
     isAddingClass,
     multiclassProficiencies: {
@@ -482,9 +519,11 @@ export function LevelUpView() {
     newFeatures,
     usesFlexiblePreparedSpellsModel,
     classDetailName: classDetail?.name,
+    classDetail,
     classCantrips,
     classSpells,
     classInvocations,
+    ownedClassDetails,
     effectiveChosenCantrips,
     effectiveChosenSpells,
     effectiveChosenInvocations,
@@ -504,6 +543,15 @@ export function LevelUpView() {
 
   if (loading) return <Wrap><p style={{ color: C.muted }}>{translateUi("Loading…")}</p></Wrap>;
   if (!char) return <Wrap><p style={{ color: C.red }}>{error ?? "Character not found."}</p></Wrap>;
+  if (!char.characterData?.characterBuild) return <Wrap>
+    <p role="alert">This beta character uses the old save format. Rebuild it or convert its export before changing levels.</p>
+    <BackBtn onClick={() => navigate(`/characters/${char.id}`)} />
+  </Wrap>;
+  if ((Array.isArray(char.characterData?.unresolvedClassOptionNames) && char.characterData.unresolvedClassOptionNames.length > 0) || Object.keys(char.characterData?.classOptionChoiceConflicts ?? {}).length > 0) return <Wrap>
+    <p role="alert">Choose which class owns your unresolved class options in the character editor before changing levels.</p>
+    <Button onClick={() => navigate(`/characters/${char.id}/edit`)}>Edit character</Button>
+    <BackBtn onClick={() => navigate(`/characters/${char.id}`)} />
+  </Wrap>;
   if (reducingLevel) return <Wrap>
     {error && <p role="alert" style={{ color: C.red }}>{error}</p>}
     <LevelDownClassSection
@@ -525,6 +573,7 @@ export function LevelUpView() {
   }
 
   const accentColor = C.accentHl;
+  const previousSpells = readClassSpellSelection(char.characterData, targetClassKey);
 
   return (
     <Wrap>
@@ -547,282 +596,320 @@ export function LevelUpView() {
         </div>
       </div>
 
-      {/* ── HP gain ── */}
-      <Section title={translateUi("Class level")} accent={accentColor}>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {classEntries.map((entry) => <ChoiceBtn key={entry.id} active={targetClassKey === entry.id} onClick={() => setTargetClassKey(entry.id)} accent={accentColor}>{entry.className ?? ownedClassDetails[entry.id]?.name ?? "Class"} {entry.level} → {entry.level + 1}</ChoiceBtn>)}
-          {classCatalog.filter((option) => !classEntries.some((entry) => entry.classId === option.id)).map((option) => <ChoiceBtn key={option.id} active={targetClassKey === `new:${option.id}`} onClick={() => setTargetClassKey(`new:${option.id}`)} accent={accentColor}>{translateUi("Add")} {option.name}</ChoiceBtn>)}
-        </div>
-        {char.level > 1 && <div style={{ marginTop: 14 }}><Button variant="ghost" onClick={() => setReducingLevel(true)}>{translateUi("Reduce a class level")}</Button></div>}
-        {isAddingClass && <div style={{ marginTop: 12, display: "grid", gap: 8, fontSize: "var(--fs-small)" }}>
-          {multiclassRequirements.map((requirement) => <div key={`${requirement.name}:${requirement.label}`} style={{ color: requirement.met ? C.green : C.red }}>{requirement.met ? "✓" : "✕"} {requirement.name}: {requirement.label}</div>)}
-          {multiclassSkillCount > 0 && <div><div style={{ color: C.muted, marginBottom: 6 }}>{translateUi("Choose")} {multiclassSkillCount} {translateUi("skill proficiency")}</div><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{(classDetail?.multiclass?.skills?.from ?? []).map((name) => <ChoiceBtn key={name} active={chosenMulticlassSkills.includes(name)} onClick={() => setChosenMulticlassSkills((current) => current.includes(name) ? current.filter((value) => value !== name) : current.length < multiclassSkillCount ? [...current, name] : current)}>{name}</ChoiceBtn>)}</div></div>}
-          {multiclassToolCount > 0 && <div><div style={{ color: C.muted, marginBottom: 6 }}>{translateUi("Choose")} {multiclassToolCount} {translateUi("tool proficiency")}</div><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{Array.from(new Set((classDetail?.multiclass?.tools?.choices ?? []).flatMap((choice) => choice.from))).map((name) => <ChoiceBtn key={name} active={chosenMulticlassTools.includes(name)} onClick={() => setChosenMulticlassTools((current) => current.includes(name) ? current.filter((value) => value !== name) : current.length < multiclassToolCount ? [...current, name] : current)}>{name}</ChoiceBtn>)}</div></div>}
-        </div>}
-      </Section>
+      <LevelUpFlow
+        classReady={Boolean(classDetail) && classSpellOptionsLoaded && multiclassEligible && multiclassChoicesComplete}
+        blockers={blockers.map((blocker) => blockerMessages[blocker])}
+        saving={saving}
+        onConfirm={() => { void confirm(); }}
+        onCancel={() => navigate(`/characters/${char.id}`)}
+        confirmLabel={translateUi("⬆ Level Up to {{value1}}", { value1: nextLevel })}
+        classStep={<>
+          <Section title={translateUi("Class level")} accent={accentColor}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {classEntries.map((entry) => <ChoiceBtn key={entry.id} active={targetClassKey === entry.id} onClick={() => setTargetClassKey(entry.id)} accent={accentColor}>{entry.className ?? ownedClassDetails[entry.id]?.name ?? "Class"} {entry.level} → {entry.level + 1}</ChoiceBtn>)}
+              {classCatalog.filter((option) => !classEntries.some((entry) => entry.classId === option.id)).map((option) => <ChoiceBtn key={option.id} active={targetClassKey === `new:${option.id}`} onClick={() => setTargetClassKey(`new:${option.id}`)} accent={accentColor}>{translateUi("Add")} {option.name}</ChoiceBtn>)}
+            </div>
+            {char.level > 1 && <div style={{ marginTop: 14 }}><Button variant="ghost" onClick={() => setReducingLevel(true)}>{translateUi("Reduce a class level")}</Button></div>}
+            {isAddingClass && <div style={{ marginTop: 12, display: "grid", gap: 8, fontSize: "var(--fs-small)" }}>
+              {multiclassRequirements.map((requirement) => <div key={`${requirement.name}:${requirement.label}`} style={{ color: requirement.met ? C.green : C.red }}>{requirement.met ? "✓" : "✕"} {requirement.name}: {requirement.label}</div>)}
+              {multiclassSkillCount > 0 && <div><div style={{ color: C.muted, marginBottom: 6 }}>{translateUi("Choose")} {multiclassSkillCount} {translateUi("skill proficiency")}</div><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{(classDetail?.multiclass?.skills?.from ?? []).map((name) => <ChoiceBtn key={name} active={chosenMulticlassSkills.includes(name)} onClick={() => setChosenMulticlassSkills((current) => current.includes(name) ? current.filter((value) => value !== name) : current.length < multiclassSkillCount ? [...current, name] : current)}>{name}</ChoiceBtn>)}</div></div>}
+              {multiclassToolCount > 0 && <div><div style={{ color: C.muted, marginBottom: 6 }}>{translateUi("Choose")} {multiclassToolCount} {translateUi("tool proficiency")}</div><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{Array.from(new Set((classDetail?.multiclass?.tools?.choices ?? []).flatMap((choice) => choice.from))).map((name) => <ChoiceBtn key={name} active={chosenMulticlassTools.includes(name)} onClick={() => setChosenMulticlassTools((current) => current.includes(name) ? current.filter((value) => value !== name) : current.length < multiclassToolCount ? [...current, name] : current)}>{name}</ChoiceBtn>)}</div></div>}
+            </div>}
+          </Section>
 
-      <LevelUpHpSection
-        nextLevel={nextLevel}
-        hd={hd}
-        conMod={conMod}
-        hpChoice={hpChoice}
-        hpAverage={hpAverage}
-        physicalDieResult={physicalDieResult}
-        manualHp={manualHp}
-        constitutionHpAdjustment={levelUpConstitutionHp({ constitution: char.conScore ?? 10, nextLevel, mode: asiMode, asi: asiStats, feat: featAbilityBonuses }).adjustment}
-        hpGain={hpGain}
-        featHpBonus={featHpBonus}
-        hpMax={char.hpMax}
-        accentColor={accentColor}
-        onChooseAverage={resetHpToAverage}
-        onChooseRoll={rollHp}
-        onChooseManual={chooseHpManual}
-        onManualChange={setManualHp}
-        onPhysicalDieChange={(value) => {
-          const die = value === "" ? null : Number(value);
-          const valid = die != null && Number.isInteger(die) && die >= 1 && die <= hd ? die : null;
-          setPhysicalDieResult(valid);
-          if (valid != null) setManualHp(String(Math.max(1, valid + conMod)));
-        }}
-      />
+        </>}
+        choicesStep={<>
+          <LevelUpHpSection
+            nextLevel={nextLevel}
+            hd={hd}
+            conMod={conMod}
+            hpChoice={hpChoice}
+            hpAverage={hpAverage}
+            physicalDieResult={physicalDieResult}
+            manualHp={manualHp}
+            constitutionHpAdjustment={levelUpConstitutionHp({ constitution: char.conScore ?? 10, nextLevel, mode: asiMode, asi: asiStats, feat: featAbilityBonuses, featMaximum: featAbilityMaximums.con }).adjustment}
+            hpGain={hpGain}
+            featHpBonus={featHpBonus}
+            hpMax={char.hpMax}
+            accentColor={accentColor}
+            onChooseAverage={resetHpToAverage}
+            onChooseRoll={rollHp}
+            onChooseManual={chooseHpManual}
+            onManualChange={setManualHp}
+            onPhysicalDieChange={(value) => {
+              const die = value === "" ? null : Number(value);
+              const valid = die != null && Number.isInteger(die) && die >= 1 && die <= hd ? die : null;
+              setPhysicalDieResult(valid);
+              if (valid != null) setManualHp(String(Math.max(1, valid + conMod)));
+            }}
+          />
 
-      {/* ── ASI ── */}
-      {isAsiLevel && (
-        <Section title={translateUi("Ability Score Improvement")} accent={accentColor}>
-          <div style={{ fontSize: "var(--fs-small)", color: C.muted, marginBottom: 12 }}>
-            {translateUi("+2 to one ability score, +1 to two different scores, or take a feat.")}
-          </div>
+          {/* ── ASI ── */}
+          {isAsiLevel && (
+            <Section title={translateUi("Ability Score Improvement")} accent={accentColor}>
+              <div style={{ fontSize: "var(--fs-small)", color: C.muted, marginBottom: 12 }}>
+                {translateUi("+2 to one ability score, +1 to two different scores, or take a feat.")}
+              </div>
 
-          {/* Mode selection */}
-          <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
-            {(["asi", "feat"] as const).map((m) => (
-              <ChoiceBtn
-                key={m}
-                active={asiMode === m}
-                onClick={() => { clearAsi(); setAsiMode(m); }}
-              >
-                {m === "asi" ? translateUi("Improve Abilities") : translateUi("Take a Feat")}
-              </ChoiceBtn>
-            ))}
-          </div>
+              {/* Mode selection */}
+              <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
+                {(["asi", "feat"] as const).map((m) => (
+                  <ChoiceBtn
+                    key={m}
+                    active={asiMode === m}
+                    onClick={() => { clearAsi(); setAsiMode(m); }}
+                  >
+                    {m === "asi" ? translateUi("Improve Abilities") : translateUi("Take a Feat")}
+                  </ChoiceBtn>
+                ))}
+              </div>
 
-          {asiMode && asiMode !== "feat" && (
-            <AsiAbilityGrid
-              baseScores={baseScores}
-              asiStats={asiStats}
-              accentColor={accentColor}
-              onToggle={(key) => toggleAsiPoint(key, asiMode)}
-            />
+              {asiMode && asiMode !== "feat" && (
+                <AsiAbilityGrid
+                  baseScores={baseScores}
+                  asiStats={asiStats}
+                  accentColor={accentColor}
+                  onToggle={(key) => toggleAsiPoint(key, asiMode)}
+                />
+              )}
+
+              {asiMode === "feat" && (
+                <FeatSelectionSection
+                  accentColor={accentColor}
+                  featSearch={featSearch}
+                  onFeatSearchChange={setFeatSearch}
+                  chosenFeatId={chosenFeatId}
+                  filteredFeatSummaries={filteredFeatSummaries}
+                  onChooseFeat={(featId) => {
+                    setChosenFeatId(featId);
+                    setChosenFeatOptions((previous) => Object.fromEntries(Object.entries(previous).filter(([key]) => !key.startsWith(`levelupfeat:${nextLevel}:${chosenFeatId}:`))));
+                  }}
+                  chosenFeatDetail={chosenFeatDetail}
+                  featPrereqsMet={featPrereqsMet}
+                  featRepeatableValid={featRepeatableValid}
+                  featChoiceEntries={featChoiceEntries}
+                  featChoiceOptionsByKey={featChoiceOptionsByKey}
+                  featSpellChoiceOptions={featSpellChoiceOptions}
+                  chosenFeatOptions={chosenFeatOptions}
+                  nextLevel={nextLevel}
+                  onToggleFeatOption={(choiceKey, option, count) =>
+                    toggleMultiChoice(choiceKey, option, count, setChosenFeatOptions)
+                  }
+                />
+              )}
+            </Section>
           )}
 
-          {asiMode === "feat" && (
-            <FeatSelectionSection
-              accentColor={accentColor}
-              featSearch={featSearch}
-              onFeatSearchChange={setFeatSearch}
-              chosenFeatId={chosenFeatId}
-              filteredFeatSummaries={filteredFeatSummaries}
-              onChooseFeat={(featId) => {
-                setChosenFeatId(featId);
-                setChosenFeatOptions({});
-              }}
-              chosenFeatDetail={chosenFeatDetail}
-              featPrereqsMet={featPrereqsMet}
-              featRepeatableValid={featRepeatableValid}
-              featChoiceEntries={featChoiceEntries}
-              featChoiceOptionsByKey={featChoiceOptionsByKey}
-              featSpellChoiceOptions={featSpellChoiceOptions}
-              chosenFeatOptions={chosenFeatOptions}
-              nextLevel={nextLevel}
-              onToggleFeatOption={(choiceKey, option, count) =>
-                toggleMultiChoice(choiceKey, option, count, setChosenFeatOptions)
-              }
-            />
+          {expertiseChoices.length > 0 && (
+            <Section title={translateUi("Expertise at Level {{value1}}", { value1: nextLevel })} accent={accentColor}>
+              <ExpertiseSelectionSection
+                accentColor={accentColor}
+                expertiseChoices={expertiseChoices}
+                chosenExpertise={chosenExpertise}
+                proficientSkills={proficientSkills}
+                existingExpertise={existingExpertise}
+                onToggleExpertise={(choiceKey, skill, count) =>
+                  toggleMultiChoice(choiceKey, skill, count, setChosenExpertise)
+                }
+              />
+            </Section>
           )}
-        </Section>
-      )}
 
-      {expertiseChoices.length > 0 && (
-        <Section title={translateUi("Expertise at Level {{value1}}", { value1: nextLevel })} accent={accentColor}>
-          <ExpertiseSelectionSection
+          {expertiseReplacementChoices.length > 0 && (
+            <Section title={translateUi("Expertise Replacement at Level {{value1}}", { value1: nextLevel })} accent={accentColor}>
+              <ExpertiseReplacementSection
+                accentColor={accentColor}
+                replacementChoices={expertiseReplacementChoices}
+                chosenExpertise={chosenExpertise}
+                proficientSkills={proficientSkills}
+                existingExpertise={existingExpertise}
+                onToggleExpertise={(choiceKey, skill, count) =>
+                  toggleMultiChoice(choiceKey, skill, count, setChosenExpertise)
+                }
+              />
+            </Section>
+          )}
+
+          {(fightingStyleReplacementChoice || pactBoonReplacementChoice) && <details style={{ marginBottom: 20 }}>
+            <summary style={{ cursor: "pointer", marginBottom: 12 }}>{translateUi("Optional replacements")}</summary>
+          {fightingStyleReplacementChoice && fightingStyleReplacementChoice.options.length > 0 && (
+            <Section title={translateUi("Fighting Style at Level {{value1}}", { value1: nextLevel })} accent={accentColor}>
+              <ExclusiveChoiceReplacementSection
+                accentColor={accentColor}
+                title={translateUi("Optionally replace your Fighting Style")}
+                choice={fightingStyleReplacementChoice}
+                chosenFeatureChoices={chosenFeatureChoices}
+                onSelect={(choiceKey, optionId) => setChosenFeatureChoices((prev) => ({ ...prev, [choiceKey]: [optionId] }))}
+              />
+            </Section>
+          )}
+
+          {pactBoonReplacementChoice && pactBoonReplacementChoice.options.length > 0 && (
+            <Section title={translateUi("Pact Boon at Level {{value1}}", { value1: nextLevel })} accent={accentColor}>
+              <ExclusiveChoiceReplacementSection
+                accentColor={accentColor}
+                title={translateUi("Optionally replace your Pact Boon")}
+                choice={pactBoonReplacementChoice}
+                chosenFeatureChoices={chosenFeatureChoices}
+                onSelect={(choiceKey, optionId) => setChosenFeatureChoices((prev) => ({ ...prev, [choiceKey]: [optionId] }))}
+              />
+            </Section>
+          )}
+
+          </details>}
+
+          <LevelUpSubclassSection
+            show={showSubclassChoice}
+            nextLevel={nextLevel}
             accentColor={accentColor}
-            expertiseChoices={expertiseChoices}
-            chosenExpertise={chosenExpertise}
-            proficientSkills={proficientSkills}
-            existingExpertise={existingExpertise}
-            onToggleExpertise={(choiceKey, skill, count) =>
-              toggleMultiChoice(choiceKey, skill, count, setChosenExpertise)
+            subclass={subclass}
+            subclassOptions={subclassOptions}
+            subclassOverview={subclassOverview}
+            selectedSubclassFeatures={selectedSubclassFeatures}
+            onSelectSubclass={setSubclass}
+          />
+
+          {(readClassSpellSelection(char.characterData, targetClassKey).chosenInvocations ?? []).length > 0 && <div style={{ marginBottom: 16 }}>
+            <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>Replace an invocation (optional)
+              <Select style={{ minHeight: 44, width: "100%", maxWidth: 480 }} aria-label="Replace an invocation (optional)" value={invocationReplacementIndex ?? ""} onChange={(event) => {
+                const index = event.target.value === "" ? null : Number(event.target.value);
+                setInvocationReplacementIndex(index);
+                const saved = readClassSpellSelection(char.characterData, targetClassKey).chosenInvocations ?? [];
+                setChosenInvocations(saved.filter((_, position) => position !== index));
+              }}>
+                <option value="">Keep existing invocations</option>
+                {(readClassSpellSelection(char.characterData, targetClassKey).chosenInvocations ?? []).map((value, index) => <option key={index} value={index}>{classInvocations.find((entry) => entry.id === value)?.name ?? value}</option>)}
+              </Select>
+            </label>
+          </div>}
+          {cantripReplacementCount > 0 && <label style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
+            Replace a cantrip (optional)
+            <Select aria-label="Replace a cantrip (optional)" style={{ minHeight: 44, width: "100%", maxWidth: 480 }} value={cantripReplacementIndex ?? ""} onChange={(event) => {
+              const index = event.target.value === "" ? null : Number(event.target.value);
+              setCantripReplacementIndex(index);
+              const saved = readClassSpellSelection(char.characterData, targetClassKey).chosenCantrips ?? [];
+              setChosenCantrips(saved.filter((_, position) => position !== index));
+            }}>
+              <option value="">Keep existing cantrips</option>
+              {(readClassSpellSelection(char.characterData, targetClassKey).chosenCantrips ?? []).map((value, index) => <option key={index} value={index}>{classCantrips.find(entry => entry.id === value)?.name ?? value}</option>)}
+            </Select>
+          </label>}
+          <LevelUpChoicesSection
+            show={classChoiceGroups.length > 0 || cantripCount > 0 || prepCount > 0 || invocCount > 0 || featSpellListChoices.length > 0 || featResolvedSpellChoices.length > 0 || classFeatureResolvedSpellChoices.length > 0 || classFeatureProficiencyChoices.length > 0 || invocationResolvedSpellChoices.length > 0 || invocationFeatChoices.length > 0 || maneuverChoiceEntries.length > 0 || planChoiceEntries.length > 0 || progressionTableChoiceEntries.length > 0}
+            nextLevel={nextLevel}
+            accentColor={accentColor}
+            progressionTableChoiceEntries={progressionTableChoiceEntries}
+            classChoiceGroups={classChoiceGroups}
+            classFeatureProficiencyChoices={classFeatureProficiencyChoices}
+            chosenFeatureChoices={chosenFeatureChoices}
+            existingSkillKeys={classFeatureSkillKeys}
+            existingToolKeys={classFeatureToolKeys}
+            existingLanguageKeys={classFeatureLanguageKeys}
+            existingSaveKeys={classFeatureSaveKeys}
+            cantripChoiceCount={cantripChoiceCount}
+            availableCantripChoices={availableCantripChoices}
+            displayedChosenCantrips={displayedChosenCantrips}
+            globallyChosenSpellChoiceIds={globallyChosenSpellChoiceIds}
+            globallyChosenSpellChoiceNames={globallyChosenSpellChoiceNames}
+            lockedCantripIds={lockedCantripIds}
+            classCantrips={classCantrips}
+            preparedSpellProgressionGrantedKeys={preparedSpellProgressionGrantedKeys}
+            spellcaster={spellcaster}
+            spellChoiceCount={spellChoiceCount}
+            usesFlexiblePreparedSpellsModel={usesFlexiblePreparedSpellsModel}
+            prepCount={prepCount}
+            maxSpellLevel={maxSpellLevel}
+            availableSpellChoices={availableSpellChoices}
+            displayedChosenSpells={displayedChosenSpells}
+            lockedSpellIds={lockedSpellIds}
+            classSpells={classSpells}
+            invocCount={invocCount}
+            invocationChoiceCount={invocationChoiceCount}
+            availableInvocationChoices={availableInvocationChoices}
+            displayedChosenInvocations={displayedChosenInvocations}
+            lockedInvocationIds={lockedInvocationIds}
+            lockedInvocationSelectionIds={lockedInvocationSelectionIds}
+            allowedInvocationIds={allowedInvocationIds}
+            maneuverChoiceEntries={maneuverChoiceEntries}
+            planChoiceEntries={planChoiceEntries}
+            growthOptionEntriesByKey={growthOptionEntriesByKey}
+            featSpellListChoices={featSpellListChoices}
+            featResolvedSpellChoices={featResolvedSpellChoices}
+            classFeatureResolvedSpellChoices={classFeatureResolvedSpellChoices}
+            invocationResolvedSpellChoices={invocationResolvedSpellChoices}
+            invocationFeatChoices={invocationFeatChoices}
+            invocationGrantedFeatChoices={invocationGrantedFeatChoices}
+            featSpellChoiceOptions={featSpellChoiceOptions}
+            classFeatureSpellChoiceOptions={classFeatureSpellChoiceOptions}
+            invocationSpellChoiceOptions={invocationSpellChoiceOptions}
+            chosenFeatOptions={chosenFeatOptions}
+            normalizeSpellTrackingKey={normalizeSpellTrackingKey}
+            toggleSelection={toggleSelection}
+            setChosenCantrips={setChosenCantrips}
+            setChosenSpells={setChosenSpells}
+            setChosenInvocations={setChosenInvocations}
+            setChosenFeatureChoices={setChosenFeatureChoices}
+            setChosenFeatOptions={setChosenFeatOptions}
+            extraFeatSpellSelectionsValid={allExtraSelectionsValid}
+          />
+
+        </>}
+        reviewStep={<>
+          <Section title={translateUi("Changes to apply")} accent={accentColor}>
+            <p>{classDetail?.name}: {selectedClassEntry?.level ?? 0} → {nextClassLevel} · {translateUi("Level")} {char.level} → {nextLevel}</p>
+            <p>{translateUi("HP Max")}: {char.hpMax + recordedFeatHpBonus(existingHpEffects,char.level)} → {hpGain === null ? "—" : char.hpMax + hpGain + recordedFeatHpBonus(existingHpEffects,nextLevel) + featHpBonus + newGrantedFeatHp + levelUpConstitutionHp({ constitution: char.conScore ?? 10, nextLevel, mode: asiMode, asi: asiStats, feat: featAbilityBonuses, featMaximum: featAbilityMaximums.con }).adjustment}</p>
+            {subclass && <p>{translateUi("Subclass")}: {subclass}</p>}
+            {chosenFeatDetail && <p>{translateUi("Feat")}: {chosenFeatDetail.name}</p>}
+            {Object.entries(asiMode === "asi" ? asiStats : featAbilityBonuses).filter(([, bonus]) => bonus > 0).map(([ability, bonus]) => <p key={ability}>{ability.toUpperCase()}: {baseScores[ability]} → {Math.max(baseScores[ability], Math.min(asiMode === "feat" ? featAbilityMaximums[ability] ?? 20 : 20, baseScores[ability] + bonus))}</p>)}
+            <LevelUpSelectionReview groups={[
+              ...classChoiceGroups.map((group) => ({ title: group.name, selected: chosenFeatureChoices[group.key] ?? [], options: group.options })),
+              ...classFeatureProficiencyChoices.map((choice) => ({ title: choice.sourceLabel, selected: chosenFeatureChoices[choice.key] ?? [] })),
+              ...expertiseChoices.map((choice) => ({ title: choice.source, selected: chosenExpertise[choice.key] ?? [] })),
+              ...expertiseReplacementChoices.map((choice) => ({ title: choice.source, selected: chosenExpertise[choice.key] ?? [], previous: chosenExpertise[`${choice.key}:target`] ?? [] })),
+              ...[fightingStyleReplacementChoice, pactBoonReplacementChoice].flatMap((choice) => choice && chosenFeatureChoices[choice.key]?.length ? [{ title: choice.groupName, selected: chosenFeatureChoices[choice.key] ?? [], previous: choice.currentOptionId ? [choice.currentOptionId] : [], options: choice.options }] : []),
+              ...growthChoiceDefinitions.map((choice) => ({ title: choice.title, selected: chosenFeatureChoices[choice.key] ?? [], options: growthOptionEntriesByKey[choice.key] })),
+              ...progressionTableChoiceEntries.map((entry) => ({ title: entry.definition.prompt, selected: entry.chosen })),
+              { title: translateUi("Cantrips"), selected: effectiveChosenCantrips, previous: previousSpells.chosenCantrips, options: classCantrips },
+              { title: translateUi("Spells"), selected: effectiveChosenSpells, previous: previousSpells.chosenSpells, options: classSpells },
+              { title: translateUi("Invocations"), selected: effectiveChosenInvocations, previous: previousSpells.chosenInvocations, options: classInvocations },
+              { title: translateUi("Skills"), selected: chosenMulticlassSkills },
+              { title: translateUi("Tools"), selected: chosenMulticlassTools },
+              ...featChoiceEntries.filter((choice) => choice.type !== "spell" && choice.type !== "spell_list").map((choice) => {
+                const key = `levelupfeat:${nextLevel}:${chosenFeatDetail?.id ?? ""}:${choice.id}`;
+                return { title: chosenFeatDetail?.name ?? translateUi("Feat"), selected: chosenFeatOptions[key] ?? [] };
+              }),
+              ...invocationFeatChoices.map((choice) => ({ title: choice.sourceLabel, selected: chosenFeatOptions[choice.key] ?? [], options: choice.options })),
+              ...invocationGrantedFeatChoices.groups.map((choice) => ({ title: choice.sourceLabel, selected: chosenFeatOptions[choice.key] ?? [] })),
+              ...invocationGrantedFeatChoices.spellChoices.map((choice) => ({ title: choice.title, selected: chosenFeatOptions[choice.key] ?? [], options: invocationGrantedFeatChoices.spellOptions[choice.key] })),
+              ...growthChoiceDefinitions.flatMap((choice) => choice.abilityChoice ? [{ title: choice.title, selected: chosenFeatureChoices[choice.abilityChoice.key] ?? [] }] : []),
+              ...featSpellListChoices.map((choice) => ({ title: choice.title, selected: chosenFeatOptions[choice.key] ?? [] })),
+              ...featResolvedSpellChoices.map((choice) => ({ title: choice.title, selected: chosenFeatOptions[choice.key] ?? [], options: featSpellChoiceOptions[choice.key] })),
+              ...classFeatureResolvedSpellChoices.map((choice) => ({ title: choice.title, selected: chosenFeatOptions[choice.key] ?? [], options: classFeatureSpellChoiceOptions[choice.key] })),
+              ...invocationResolvedSpellChoices.map((choice) => ({ title: choice.title, selected: chosenFeatOptions[choice.key] ?? [], options: invocationSpellChoiceOptions[choice.key] })),
+            ]} />
+          </Section>
+          <p style={{ color: C.muted }}>{translateUi("New features and spell slots are applied automatically.")}</p>
+
+          <LevelUpFeaturesSection
+            nextLevel={nextLevel}
+            accentColor={accentColor}
+            newFeatures={newFeatures.filter((feature) => !feature.hidden)}
+            expandedFeatures={expandedFeatures}
+            onToggleFeature={(key) =>
+              setExpandedFeatures((prev) =>
+                prev.includes(key) ? prev.filter((entry) => entry !== key) : [...prev, key]
+              )
             }
           />
-        </Section>
-      )}
 
-      {expertiseReplacementChoices.length > 0 && (
-        <Section title={translateUi("Expertise Replacement at Level {{value1}}", { value1: nextLevel })} accent={accentColor}>
-          <ExpertiseReplacementSection
+          <LevelUpSpellSlotsSection
+            nextLevel={nextLevel}
             accentColor={accentColor}
-            replacementChoices={expertiseReplacementChoices}
-            chosenExpertise={chosenExpertise}
-            proficientSkills={proficientSkills}
-            existingExpertise={existingExpertise}
-            onToggleExpertise={(choiceKey, skill, count) =>
-              toggleMultiChoice(choiceKey, skill, count, setChosenExpertise)
-            }
+            newSlots={newSlots}
           />
-        </Section>
-      )}
 
-      {fightingStyleReplacementChoice && fightingStyleReplacementChoice.options.length > 0 && (
-        <Section title={translateUi("Fighting Style at Level {{value1}}", { value1: nextLevel })} accent={accentColor}>
-          <ExclusiveChoiceReplacementSection
-            accentColor={accentColor}
-            title={translateUi("Optionally replace your Fighting Style")}
-            choice={fightingStyleReplacementChoice}
-            chosenFeatureChoices={chosenFeatureChoices}
-            onSelect={(choiceKey, optionId) => setChosenFeatureChoices((prev) => ({ ...prev, [choiceKey]: [optionId] }))}
-          />
-        </Section>
-      )}
-
-      {pactBoonReplacementChoice && pactBoonReplacementChoice.options.length > 0 && (
-        <Section title={translateUi("Pact Boon at Level {{value1}}", { value1: nextLevel })} accent={accentColor}>
-          <ExclusiveChoiceReplacementSection
-            accentColor={accentColor}
-            title={translateUi("Optionally replace your Pact Boon")}
-            choice={pactBoonReplacementChoice}
-            chosenFeatureChoices={chosenFeatureChoices}
-            onSelect={(choiceKey, optionId) => setChosenFeatureChoices((prev) => ({ ...prev, [choiceKey]: [optionId] }))}
-          />
-        </Section>
-      )}
-
-      <LevelUpSubclassSection
-        show={showSubclassChoice}
-        nextLevel={nextLevel}
-        accentColor={accentColor}
-        subclass={subclass}
-        subclassOptions={subclassOptions}
-        subclassOverview={subclassOverview}
-        selectedSubclassFeatures={selectedSubclassFeatures}
-        onSelectSubclass={setSubclass}
+        </>}
       />
-
-      <LevelUpChoicesSection
-        show={classChoiceGroups.length > 0 || cantripCount > 0 || prepCount > 0 || invocCount > 0 || featSpellListChoices.length > 0 || featResolvedSpellChoices.length > 0 || classFeatureResolvedSpellChoices.length > 0 || classFeatureProficiencyChoices.length > 0 || invocationResolvedSpellChoices.length > 0 || maneuverChoiceEntries.length > 0 || planChoiceEntries.length > 0 || progressionTableChoiceEntries.length > 0}
-        nextLevel={nextLevel}
-        accentColor={accentColor}
-        progressionTableChoiceEntries={progressionTableChoiceEntries}
-        classChoiceGroups={classChoiceGroups}
-        classFeatureProficiencyChoices={classFeatureProficiencyChoices}
-        chosenFeatureChoices={chosenFeatureChoices}
-        existingSkillKeys={classFeatureSkillKeys}
-        existingToolKeys={classFeatureToolKeys}
-        existingLanguageKeys={classFeatureLanguageKeys}
-        existingSaveKeys={classFeatureSaveKeys}
-        cantripChoiceCount={cantripChoiceCount}
-        availableCantripChoices={availableCantripChoices}
-        displayedChosenCantrips={displayedChosenCantrips}
-        globallyChosenSpellChoiceIds={globallyChosenSpellChoiceIds}
-        globallyChosenSpellChoiceNames={globallyChosenSpellChoiceNames}
-        lockedCantripIds={lockedCantripIds}
-        classCantrips={classCantrips}
-        preparedSpellProgressionGrantedKeys={preparedSpellProgressionGrantedKeys}
-        spellcaster={spellcaster}
-        spellChoiceCount={spellChoiceCount}
-        usesFlexiblePreparedSpellsModel={usesFlexiblePreparedSpellsModel}
-        prepCount={prepCount}
-        maxSpellLevel={maxSpellLevel}
-        availableSpellChoices={availableSpellChoices}
-        displayedChosenSpells={displayedChosenSpells}
-        lockedSpellIds={lockedSpellIds}
-        classSpells={classSpells}
-        invocCount={invocCount}
-        invocationChoiceCount={invocationChoiceCount}
-        availableInvocationChoices={availableInvocationChoices}
-        displayedChosenInvocations={displayedChosenInvocations}
-        lockedInvocationIds={lockedInvocationIds}
-        lockedInvocationSelectionIds={lockedInvocationSelectionIds}
-        allowedInvocationIds={allowedInvocationIds}
-        maneuverChoiceEntries={maneuverChoiceEntries}
-        planChoiceEntries={planChoiceEntries}
-        growthOptionEntriesByKey={growthOptionEntriesByKey}
-        featSpellListChoices={featSpellListChoices}
-        featResolvedSpellChoices={featResolvedSpellChoices}
-        classFeatureResolvedSpellChoices={classFeatureResolvedSpellChoices}
-        invocationResolvedSpellChoices={invocationResolvedSpellChoices}
-        invocationFeatChoices={invocationFeatChoices}
-        invocationGrantedFeatChoices={invocationGrantedFeatChoices}
-        featSpellChoiceOptions={featSpellChoiceOptions}
-        classFeatureSpellChoiceOptions={classFeatureSpellChoiceOptions}
-        invocationSpellChoiceOptions={invocationSpellChoiceOptions}
-        chosenFeatOptions={chosenFeatOptions}
-        normalizeSpellTrackingKey={normalizeSpellTrackingKey}
-        toggleSelection={toggleSelection}
-        setChosenCantrips={setChosenCantrips}
-        setChosenSpells={setChosenSpells}
-        setChosenInvocations={setChosenInvocations}
-        setChosenFeatureChoices={setChosenFeatureChoices}
-        setChosenFeatOptions={setChosenFeatOptions}
-        extraFeatSpellSelectionsValid={allExtraSelectionsValid}
-      />
-
-      {/* ── New features ── */}
-
-      <LevelUpFeaturesSection
-        nextLevel={nextLevel}
-        accentColor={accentColor}
-        newFeatures={newFeatures.filter((feature) => !feature.hidden)}
-        expandedFeatures={expandedFeatures}
-        onToggleFeature={(key) =>
-          setExpandedFeatures((prev) =>
-            prev.includes(key) ? prev.filter((entry) => entry !== key) : [...prev, key]
-          )
-        }
-      />
-
-      <LevelUpSpellSlotsSection
-        nextLevel={nextLevel}
-        accentColor={accentColor}
-        newSlots={newSlots}
-      />
-
-      {/* ── Confirm ── */}
-      {blockers.length > 0 ? (
-        <div
-          role="status"
-          style={{
-            marginTop: 8,
-            padding: "10px 12px",
-            borderRadius: 10,
-            border: `1px solid ${withAlpha(C.colorGold, 0.35)}`,
-            background: withAlpha(C.colorGold, 0.08),
-            color: C.text,
-            fontSize: "var(--fs-small)",
-          }}
-        >
-          <div style={{ fontWeight: 700, marginBottom: 4 }}>
-            {translateUi("Before you can level up:")}
-          </div>
-          <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 2 }}>
-            {blockers.map((blocker) => <li key={blocker}>{blockerMessages[blocker]}</li>)}
-          </ul>
-        </div>
-      ) : null}
-
-      <div style={{ marginTop: 8, display: "flex", gap: 10 }}>
-        <Button type="button" variant="ghost" onClick={() => navigate(`/characters/${char.id}`)}>
-          {translateUi("Cancel")}
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          onClick={confirm}
-          disabled={!canConfirm || !allExtraSelectionsValid || saving}
-          style={{ flex: 1 }}
-        >
-          {saving ? translateUi("Saving…") : translateUi("⬆ Level Up to {{value1}}", { value1: nextLevel })}
-        </Button>
-      </div>
     </Wrap>
   );
 }

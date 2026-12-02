@@ -11,6 +11,9 @@ import {
   type ParseFeatureEffectsInput,
 } from "@/domain/character/parseFeatureEffects";
 import type { SpellChoiceEffect } from "@/domain/character/featureEffects";
+import { collectTaggedGrantsFromEffects } from "@/domain/character/parseFeatureEffectsDerived";
+import { ALL_SKILLS } from "@/views/character-creator/constants/CharacterCreatorConstants";
+import { findSkillOverlaps, type GrantedSkill } from "@/views/character-creator/utils/skillOverlaps";
 import { buildAppliedCharacterFeatures, buildPreparedSpellProgressionChoiceDefinitions } from "@/domain/character/characterFeatures";
 import {
   getMaxSlotLevel,
@@ -42,6 +45,8 @@ import { getFeatChoiceOptionsForStep5 } from "@/views/character-creator/utils/Ch
 import { parseAppliedClassFeatureEffects } from "@/views/character-creator/utils/CharacterCreatorProficiencyUtils";
 import { parseAppliedSpeciesTraitEffects } from "@/views/character-creator/utils/CharacterCreatorClassFeatureUtils";
 import {
+  deriveCreatorAbilityProgression,
+  deriveCreatorFeatAbilityMaximums,
   deriveFeatGrantedAbilityBonuses,
   deriveTotalFeatAbilityBonuses,
   type FormState,
@@ -211,9 +216,36 @@ export function useCharacterCreatorDerivedState(args: {
       chosenFeatOptions: form.chosenFeatOptions,
     });
   }, [resolvedBgOriginFeatDetail, resolvedRaceFeatDetail, classFeatDetails, form.chosenFeatOptions, levelUpFeatDetails]);
+  const selectedFeatAbilityMaximums = React.useMemo(() => deriveCreatorFeatAbilityMaximums({
+    bgOriginFeatDetail: resolvedBgOriginFeatDetail, raceFeatDetail: resolvedRaceFeatDetail,
+    classFeatDetails, levelUpFeatDetails, chosenFeatOptions: form.chosenFeatOptions,
+  }), [resolvedBgOriginFeatDetail, resolvedRaceFeatDetail, classFeatDetails, levelUpFeatDetails, form.chosenFeatOptions]);
+  const selectedFeatAbilityProgression = React.useMemo(() => deriveCreatorAbilityProgression(form, {
+    bgOriginFeatDetail: resolvedBgOriginFeatDetail, raceFeatDetail: resolvedRaceFeatDetail,
+    classFeatDetails, levelUpFeatDetails, chosenFeatOptions: form.chosenFeatOptions,
+  }), [form, resolvedBgOriginFeatDetail, resolvedRaceFeatDetail, classFeatDetails, levelUpFeatDetails]);
   const selectedFeatAbilityBonuses = React.useMemo(() => {
     return deriveTotalFeatAbilityBonuses(selectedFeatGrantedAbilityBonuses, form.chosenLevelUpFeats);
   }, [form.chosenLevelUpFeats, selectedFeatGrantedAbilityBonuses]);
+
+  // Skills the character gets without choosing them.
+  const grantedSkills = React.useMemo<GrantedSkill[]>(() => {
+    const fromEffects = [
+      ...collectTaggedGrantsFromEffects(selectedClassFeatureEffects).skills,
+      ...(raceDetail ? collectTaggedGrantsFromEffects(parseAppliedSpeciesTraitEffects(raceDetail, form.chosenFeatureChoices)).skills : []),
+    ];
+    // A background's fixed feat is also its selected Origin Feat, but both give the same skills.
+    const feats = [
+      ...(bgDetail?.proficiencies?.feats ?? []), resolvedBgOriginFeatDetail, resolvedRaceFeatDetail,
+      ...Object.values(classFeatDetails), ...levelUpFeatDetails.map((entry) => entry.feat),
+    ].filter((feat): feat is BackgroundFeat => Boolean(feat));
+    return [
+      ...(bgDetail?.proficiencies?.skills.fixed ?? []).map((name) => ({ name, source: bgDetail!.name })),
+      ...fromEffects.map(({ name, source }) => ({ name, source })),
+      ...feats.flatMap((feat) => feat.parsed.grants.skills.map((name) => ({ name, source: feat.name }))),
+    ];
+  }, [bgDetail, classFeatDetails, form.chosenFeatureChoices, levelUpFeatDetails, raceDetail, resolvedBgOriginFeatDetail, resolvedRaceFeatDetail, selectedClassFeatureEffects]);
+  const grantedSkillNames = React.useMemo(() => grantedSkills.map((skill) => skill.name), [grantedSkills]);
 
   const {
     step5SkillList,
@@ -221,7 +253,7 @@ export function useCharacterCreatorDerivedState(args: {
     step5BgLangChoice,
     step5CoreLanguageChoice,
     step5ClassFeatChoices,
-    step5ClassLanguageChoice,
+    step5ClassLanguages,
     step5ClassExpertiseChoices,
     step5ClassToolProficiency,
     step5WeaponMasteryChoice,
@@ -237,7 +269,28 @@ export function useCharacterCreatorDerivedState(args: {
     classFeatDetails,
     levelUpFeatDetails,
     featSummaries,
+    otherGrantedSkills: grantedSkillNames,
   });
+
+  const skillOverlaps = React.useMemo(() => {
+    const allSkills = ALL_SKILLS.map((skill) => skill.name);
+    const skillKeys = new Set(allSkills.map(normalizeChoiceKey));
+    // Later picks are the ones asked to change, so feats, which usually offer the most, come last.
+    return findSkillOverlaps(grantedSkills, [
+      { id: "species", source: raceDetail?.name ?? "your species", step: 3, selected: form.chosenRaceSkills, options: raceDetail?.parsedChoices?.skillChoice?.from ?? allSkills },
+      { id: "background", source: bgDetail?.name ?? "your background", step: 4, selected: form.chosenBgSkills, options: bgDetail?.proficiencies?.skills.from ?? allSkills },
+      { id: "class", source: classDetail?.name ?? "your class", step: 7, selected: form.chosenSkills, options: step5SkillList },
+      ...selectedClassFeatureProficiencyChoices.filter((choice) => choice.choice?.optionCategory === "skill").map((choice) => {
+        const id = `classfeature:${choice.choiceId ?? choice.id}`;
+        return { id, source: choice.source.name, step: 7, selected: form.chosenFeatureChoices[id] ?? [], options: choice.choice?.options?.length ? choice.choice.options : allSkills };
+      }),
+      ...step5ChoiceState.allFeatChoices.filter(({ choice }) => choice.type === "proficiency").map(({ key, featName, choice }) => ({
+        id: key, source: featName, step: 7,
+        selected: (form.chosenFeatOptions[key] ?? []).filter((value) => skillKeys.has(normalizeChoiceKey(value))),
+        options: getFeatChoiceOptionsForStep5(choice),
+      })),
+    ]);
+  }, [bgDetail, classDetail?.name, form.chosenBgSkills, form.chosenFeatOptions, form.chosenFeatureChoices, form.chosenRaceSkills, form.chosenSkills, grantedSkills, raceDetail, selectedClassFeatureProficiencyChoices, step5ChoiceState, step5SkillList]);
 
   const step6FeatSpellListChoices = React.useMemo<CreatorSpellListChoiceEntry[]>(
     () => step5ChoiceState.allFeatChoices
@@ -406,8 +459,8 @@ export function useCharacterCreatorDerivedState(args: {
     [classDetail, form.level]
   );
   const availableLevelUpFeats = React.useMemo(
-    () => featSummaries.filter((feat) => form.ruleset !== "5.5e" || form.level >= 19 || !/^boon of\b/i.test(feat.name)),
-    [featSummaries, form.level, form.ruleset]
+    () => featSummaries,
+    [featSummaries]
   );
   const levelUpFeatConflict = React.useMemo(() => {
     const counts = new Map<string, number>();
@@ -453,17 +506,20 @@ export function useCharacterCreatorDerivedState(args: {
     selectedClassFeatureProficiencyChoices,
     selectedFeatGrantedAbilityBonuses,
     selectedFeatAbilityBonuses,
+    selectedFeatAbilityMaximums,
+    selectedFeatAbilityProgression,
     step5SkillList,
     step5NumSkills,
     step5BgLangChoice,
     step5CoreLanguageChoice,
     step5ClassFeatChoices,
-    step5ClassLanguageChoice,
+    step5ClassLanguages,
     step5ClassExpertiseChoices,
     step5ClassToolProficiency,
     step5WeaponMasteryChoice,
     step5WeaponOptions,
     step5ChoiceState,
+    skillOverlaps,
     step6SpellListChoices,
     step6ResolvedSpellChoices,
     selectedFeatSpellcastingAbilityChoices,

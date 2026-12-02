@@ -21,7 +21,7 @@ const normalizeCurrency = (value: unknown): PartyCurrencyMap => {
   return { PP: amount("PP"), GP: amount("GP"), SP: amount("SP"), CP: amount("CP") };
 };
 
-function readPartyCurrency(db: Db, campaignId: string): PartyCurrencyMap {
+export function readPartyCurrency(db: Db, campaignId: string): PartyCurrencyMap {
   const row = db.prepare("SELECT party_currency_json FROM campaigns WHERE id = ?").get(campaignId) as
     | { party_currency_json: string | null }
     | undefined;

@@ -1,0 +1,5 @@
+`characterChoices.json` contains mechanical excerpts from the project's 2014 and 2024 compendium files: Ranger feature alternatives and selections, Fighter style grants, and subclass spellcasting progression. Descriptions and unrelated records are omitted. These fixtures exercise the real class projection, creator controls, save builders, and server checks without requiring the external compendium directory in CI. They are test inputs, not shipped compendium data.
+
+`classOptionGroups.json` contains mechanical class-option group excerpts for every class with explicit groups in both editions (12 groups across six class/edition combinations). Lifecycle tests carry Level Up selections through the real editor projection and serializer before reducing. Descriptions and unrelated data are omitted.
+
+`subclassOptionProgression.json` preserves raw server Fighter subclass IDs/object-valued entries and Cleric multi-level Blessed Strikes options. It is used before player projection in server save/migration tests, so ID/name mismatches and first-grant timing remain observable. Descriptive prose is omitted.

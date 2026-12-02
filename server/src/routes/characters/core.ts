@@ -51,6 +51,8 @@ import {
 import { registerCharacterFieldPatchRoutes } from "./fieldPatchRoutes.js";
 import { ensureLinkedBinderMortalForCharacter } from "../../services/binders/linkedPlayerIdentity.js";
 import { characterProgressionEligibilityProblem } from "../../services/characterProgressionEligibility.js";
+import { characterBuildAuthoredSignature, characterBuildDefinitionProblem, createCharacterBuildData, resolveCharacterBuildWrite } from "../../services/characterBuildService.js";
+import { BUILD_VIEW_FIELDS, stripCharacterBuildViews } from "@beholden/shared/domain/characterBuild";
 import { inventoryValidationProblem } from "../../services/inventoryValidation.js";
 import { spellStateValidationProblem } from "../../services/spellStateValidation.js";
 import { foldLegacyPreparedSpells } from "@beholden/shared/domain/spellPreparation";
@@ -322,23 +324,34 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
   app.post("/api/me/characters", requireAuth, (req, res) => {
     const userId = req.user!.userId;
     const ownerName = accountNameFor(userId);
-      const p = parseBody(CharacterCreateBody, req);
-      if (p.creationToken) {
-        const prior = db.prepare(`SELECT ${CHARACTER_SHEET_COLS} FROM user_characters WHERE user_id = ? AND creation_token = ?`)
-          .get(userId, p.creationToken) as Record<string, unknown> | undefined;
-        if (prior) {
-          const priorSheet = rowToCharacterSheet(prior);
-          const assignments = getAssignments(db, priorSheet.id);
-          return res.json(withAbsoluteImageUrl(req, toCharacterSheetDto(
-            toCharacterSheetDtoInput(priorSheet, toCharacterCampaignAssignmentDto(assignmentsToJson(assignments))),
-          )));
-        }
-      }
+    const p = parseBody(CharacterCreateBody, req);
+    if (p.restoreFromExport && !p.characterData?.characterBuild) return res.status(409).json({ ok: false, code: "character-rebuild-required", message: "This beta export needs conversion or rebuilding before it can be imported." });
+    // The same token means the creator is retrying: an earlier attempt was saved, but its reply may
+    // have been lost. The retry updates that character rather than making a second one, so edits
+    // made in between are kept - unless it has been used since, when overwriting it would lose play.
+    const prior = p.creationToken
+      ? db.prepare("SELECT id, name, created_at, updated_at FROM user_characters WHERE user_id = ? AND creation_token = ?")
+        .get(userId, p.creationToken) as { id: string; name: string; created_at: number; updated_at: number } | undefined
+      : undefined;
+    if (prior && prior.updated_at !== prior.created_at) {
+      return res.status(409).json({
+        ok: false,
+        code: "creation-token-used",
+        characterId: prior.id,
+        message: `"${prior.name}" was already created and has changed since, so it was not replaced. Open it from your characters, or choose Create Character again to make a separate one.`,
+      });
+    }
     const progressionProblems = classProgressionRequirements(p.characterData?.classes, p.level);
     if (progressionProblems.length) return res.status(400).json({ ok: false, code: "invalid-progression", message: progressionProblems[0]!.message, requirements: progressionProblems });
     const identityError = identityRequirementError(p.characterData);
     if (identityError) return res.status(400).json({ ok: false, message: identityError });
-    const id = uid();
+    if (p.characterData) {
+      try { p.characterData = createCharacterBuildData(db, p.characterData, p.ruleset); }
+      catch (error) { return res.status(400).json({ ok: false, code: "invalid-character-build", message: (error as Error).message }); }
+      const problems = classProgressionRequirements(p.characterData.classes, p.level);
+      if (problems.length) return res.status(400).json({ ok: false, code: "invalid-progression", message: problems[0]!.message, requirements: problems });
+    }
+    const id = prior?.id ?? uid();
     const t = now();
     // The creator sends its worked-out HP maximum (and possibly AC or speed) in the data: those, and
     // any live state, belong in their columns (lib/sheetLiveColumns.ts), not the blob.
@@ -364,12 +377,28 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
       color: p.color ?? null,
       ...(p.deathSaves ? { deathSaves: p.deathSaves } : {}),
     }, createColumns ? createColumns.data : incomingData);
+    if (normalized.characterData) normalized.characterData = resolveCharacterBuildWrite(db, normalized.characterData, p.ruleset);
+    if (normalized.characterData?.characterBuild) {
+      const problem = characterBuildDefinitionProblem(db, normalized.characterData, p.ruleset);
+      if (problem) return res.status(400).json({ ok: false, code: "invalid-character-build", message: problem });
+    }
+    if (!p.restoreFromExport && (Object.keys(normalized.characterData?.classFeatChoiceConflicts ?? {}).length || Object.keys(normalized.characterData?.classOptionChoiceConflicts ?? {}).length)) return res.status(400).json({ ok: false, code: "class-feat-choice-conflict", message: "Conflicting class choices must be resolved in the character editor." });
     const inventoryError = inventoryValidationProblem(normalized.characterData);
     if (inventoryError) return res.status(400).json({ ok: false, ...inventoryError });
     const spellStateError = spellStateValidationProblem(normalized.characterData);
     if (spellStateError) return res.status(400).json({ ok: false, ...spellStateError });
     const hpHistoryError = hpProgressionHistoryProblem(normalized.characterData, normalized.sheet.level, normalized.sheet.hpMax);
     if (hpHistoryError) return res.status(400).json({ ok: false, code: "invalid-hp-progression", message: hpHistoryError });
+    const eligibilityError = characterProgressionEligibilityProblem(db, {
+      ruleset: p.ruleset ?? "5.5e", level: normalized.sheet.level,
+      scores: { str: normalized.sheet.strScore, dex: normalized.sheet.dexScore, con: normalized.sheet.conScore, int: normalized.sheet.intScore, wis: normalized.sheet.wisScore, cha: normalized.sheet.chaScore },
+      characterData: p.restoreFromExport && Array.isArray(normalized.characterData?.progressionRepairIssues)
+        && normalized.characterData.progressionRepairIssues.length > 0
+        ? { ...normalized.characterData, progressionSchemaVersion: 1 }
+        : { ...normalized.characterData, progressionSchemaVersion: 3 },
+      restoringFromExport: p.restoreFromExport === true,
+    });
+    if (eligibilityError) return res.status(400).json({ ok: false, code: "invalid-progression-eligibility", message: eligibilityError });
     const sheetCols = characterSheetDbColumns(normalized.sheet);
 
     db.prepare(`
@@ -378,12 +407,22 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
          str_score, dex_score, con_score, int_score, wis_score, cha_score, color, death_saves_success, death_saves_fail,
          image_url, character_data_json, live_json, derived_hp_max, derived_speed, shared_notes, is_active, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        name=excluded.name, player_name=excluded.player_name, ruleset=excluded.ruleset, class_name=excluded.class_name,
+        species=excluded.species, level=excluded.level, hp_max=excluded.hp_max, hp_current=excluded.hp_current,
+        ac=excluded.ac, speed=excluded.speed, str_score=excluded.str_score, dex_score=excluded.dex_score,
+        con_score=excluded.con_score, int_score=excluded.int_score, wis_score=excluded.wis_score, cha_score=excluded.cha_score,
+        color=excluded.color, death_saves_success=excluded.death_saves_success, death_saves_fail=excluded.death_saves_fail,
+        character_data_json=excluded.character_data_json, live_json=excluded.live_json,
+        derived_hp_max=excluded.derived_hp_max, derived_speed=excluded.derived_speed,
+        shared_notes=excluded.shared_notes, is_active=excluded.is_active,
+        created_at=excluded.created_at, updated_at=excluded.updated_at
     `).run(
         id, userId, p.creationToken ?? null, sheetCols.name, sheetCols.playerName, sheetCols.ruleset, sheetCols.className, sheetCols.species, sheetCols.level,
       sheetCols.hpMax, sheetCols.hpCurrent, sheetCols.ac, sheetCols.speed,
       sheetCols.strScore, sheetCols.dexScore, sheetCols.conScore, sheetCols.intScore, sheetCols.wisScore, sheetCols.chaScore,
       sheetCols.color, sheetCols.deathSavesSuccess, sheetCols.deathSavesFail,
-      normalized.characterData ? JSON.stringify(normalized.characterData) : null,
+      normalized.characterData ? JSON.stringify(stripCharacterBuildViews(normalized.characterData)) : null,
       mergeLiveJson(
         mergeLiveJson("{}", createColumns?.values.live),
         p.overrides || p.conditions
@@ -398,7 +437,15 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
     );
 
     const row = db.prepare(`SELECT ${CHARACTER_SHEET_COLS} FROM user_characters WHERE id = ?`).get(id) as Record<string, unknown>;
-    res.json(withAbsoluteImageUrl(req, toCharacterSheetDto({ ...rowToCharacterSheet(row), campaigns: [] })));
+    const sheet = rowToCharacterSheet(row);
+    if (!prior) return res.json(withAbsoluteImageUrl(req, toCharacterSheetDto({ ...sheet, campaigns: [] })));
+    // The earlier attempt may already have joined campaigns, so tell them about the new details.
+    syncLinkedMortalNameFromCharacter(db, id, sheetCols.name, ctx.helpers.normalizeKey(sheetCols.name), t);
+    syncLinkedMortalAgeFromCharacter(db, id, normalized.characterData, t);
+    syncAssignedPlayerRows(db, ctx.broadcast, id);
+    res.json(withAbsoluteImageUrl(req, toCharacterSheetDto(
+      toCharacterSheetDtoInput(sheet, toCharacterCampaignAssignmentDto(assignmentsToJson(getAssignments(db, id)))),
+    )));
   });
 
   // Update a user-owned character
@@ -415,8 +462,16 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
     if (!existing) return res.status(404).json({ ok: false, message: "Not found" });
 
     const p = parseBody(CharacterUpdateBody, req);
-    const t = now();
     const ex = rowToCharacterSheet(existing);
+    const authoredClasses = (p.characterData?.characterBuildCommand as any)?.edits?.classes
+      ?? p.characterData?.classes ?? (p.characterData?.characterBuild as any)?.classes;
+    const authoredProblems = classProgressionRequirements(authoredClasses, p.level);
+    if (authoredProblems.length) return res.status(400).json({ ok: false, code: "invalid-progression", message: authoredProblems[0]!.message, requirements: authoredProblems });
+    // Derived mirrors are caches, not authored edits. Updating them must not invalidate
+    // the revision held by the sheet that just calculated these values.
+    const derivedOnly = Object.keys(p).some((key) => ["syncedAc", "syncedHpMax", "syncedSpeed"].includes(key))
+      && Object.keys(p).every((key) => ["syncedAc", "syncedHpMax", "syncedSpeed", "expectedCharacterRevision"].includes(key));
+    const t = derivedOnly ? Number(ex.updatedAt) : now();
 
     if (p.progressionClassEntryId && p.expectedCharacterRevision === undefined) {
       return res.status(428).json({
@@ -429,7 +484,7 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
       return res.status(409).json({
         ok: false,
         code: "stale-character",
-        message: "This character changed in another tab. Reload and review the progression choices before saving again.",
+        message: "The saved character has changed, possibly because a previous save succeeded without a reply. Reload and review it before saving again.",
         currentRevision: ex.updatedAt,
       });
     }
@@ -468,10 +523,25 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
       return res.status(409).json({ ok: false, code: "stale-spell-state", message: "Spell state changed on another device. The latest character must be reloaded before retrying." });
     }
 
-    const patchedCharacterData =
+    let patchedCharacterData =
       p.characterData !== undefined
         ? (p.characterData === null ? null : { ...(ex.characterData ?? {}), ...p.characterData })
         : ex.characterData;
+    if (patchedCharacterData?.characterBuild) {
+      if (p.characterData && !p.characterData.characterBuild && Object.keys(p.characterData).some((key) => BUILD_VIEW_FIELDS.has(key))) {
+        patchedCharacterData = { ...patchedCharacterData, characterBuildCommand: { type: "edit-view", edits: Object.fromEntries(Object.entries(p.characterData).filter(([key]) => BUILD_VIEW_FIELDS.has(key))) } };
+      }
+      try { patchedCharacterData = resolveCharacterBuildWrite(db, patchedCharacterData, ex.ruleset); }
+      catch (error) { return res.status(400).json({ ok: false, code: "invalid-character-build", message: (error as Error).message }); }
+      const authored = characterBuildAuthoredSignature(patchedCharacterData.characterBuild) !== characterBuildAuthoredSignature(ex.characterData?.characterBuild);
+      if (authored && p.expectedCharacterRevision === undefined) return res.status(428).json({ ok: false, code: "character-revision-required", message: "Reload this character before changing its build." });
+      if (spellStateRevOf(patchedCharacterData) !== spellStateRevOf(ex.characterData) && p.expectedCharacterRevision === undefined && p.expectedSpellStateRev === undefined)
+        return res.status(428).json({ ok: false, code: "spell-state-revision-required", message: "Reload this character before changing its spells." });
+      if (p.expectedSpellStateRev !== undefined && p.expectedSpellStateRev !== spellStateRevOf(ex.characterData))
+        return res.status(409).json({ ok: false, code: "stale-spell-state", message: "Spell state changed on another device. Reload before retrying." });
+    } else if (p.level !== undefined || p.characterData && Object.keys(p.characterData).some((key) => BUILD_VIEW_FIELDS.has(key))) {
+      return res.status(409).json({ ok: false, code: "character-rebuild-required", message: "Rebuild this beta character's choices before changing its build." });
+    }
     // Prepared spells live on the spell entries. A client still sending the old name lists (an
     // older tab) has them folded onto the entries here, so the lists are never stored again.
     const withPreparedFlags = patchedCharacterData
@@ -485,7 +555,7 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
     // Live state and app-worked stats have their own columns (lib/sheetLiveColumns.ts); an older
     // tab or the creator still sending them in the data has them taken out and put there.
     const columnKeys = withHitDice ? takeSheetColumnKeys(withHitDice) : null;
-    const requestedCharacterData = columnKeys ? columnKeys.data : withHitDice;
+    let requestedCharacterData = columnKeys ? columnKeys.data : withHitDice;
     const appDerivedHpMax = p.syncedHpMax ?? columnKeys?.values.derivedHpMax;
     const appDerivedAc = p.syncedAc ?? columnKeys?.values.derivedAc ?? undefined;
     const appDerivedSpeed = p.syncedSpeed ?? columnKeys?.values.derivedSpeed;
@@ -493,23 +563,26 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
     if (inventoryError) return res.status(400).json({ ok: false, ...inventoryError });
     const spellStateError = spellStateValidationProblem(requestedCharacterData);
     if (spellStateError) return res.status(400).json({ ok: false, ...spellStateError });
-    const touchesProgression = p.level !== undefined || (p.characterData != null && Object.prototype.hasOwnProperty.call(p.characterData, "classes"));
+    const touchesProgression = p.level !== undefined || (p.characterData != null
+      && ["characterBuild", "characterBuildCommand", "classes", "chosenLevelUpFeats", "chosenFeatOptions", "chosenClassFeatIds", "chosenRaceFeatId", "chosenBgOriginFeatId"]
+        .some((key) => Object.prototype.hasOwnProperty.call(p.characterData, key)));
     if (touchesProgression) {
       const progressionProblems = classProgressionRequirements(requestedCharacterData?.classes, p.level);
       if (progressionProblems.length) return res.status(400).json({ ok: false, code: "invalid-progression", message: progressionProblems[0]!.message, requirements: progressionProblems });
+      if (requestedCharacterData) requestedCharacterData = resolveCharacterBuildWrite(db, requestedCharacterData, ex.ruleset);
       const ownershipError = progressionOwnershipProblem(requestedCharacterData);
       if (ownershipError) return res.status(400).json({ ok: false, code: "invalid-progression-ownership", message: ownershipError });
     }
     const identityError = identityRequirementError(requestedCharacterData);
     if (identityError) return res.status(400).json({ ok: false, message: identityError });
-    const levelSafeCharacterData = preserveProficienciesOnLevelUp(
+    const levelSafeCharacterData = requestedCharacterData?.characterBuild ? requestedCharacterData : preserveProficienciesOnLevelUp(
       ex.characterData,
       requestedCharacterData,
       (Array.isArray(requestedCharacterData?.classes) && requestedCharacterData.classes.length > 0
         ? characterLevelFromClasses(requestedCharacterData.classes)
         : p.level ?? ex.level) > ex.level,
     );
-    const mergedCharacterData = preserveForeignClassProficiencies(
+    const mergedCharacterData = levelSafeCharacterData?.characterBuild ? levelSafeCharacterData : preserveForeignClassProficiencies(
       ex.characterData,
       levelSafeCharacterData,
       p.progressionClassEntryId,
@@ -548,11 +621,17 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
     if (Number(normalized.sheet.hpCurrent) <= 0 && characterDataForStorage?.concentrationSpell) {
       characterDataForStorage = { ...characterDataForStorage, concentrationSpell: null };
     }
+    if (characterDataForStorage) characterDataForStorage = resolveCharacterBuildWrite(db, characterDataForStorage, ex.ruleset);
     const finalNormalized = normalizeCharacterSheetForStorage(
       normalized.sheet,
       characterDataForStorage,
     );
     if (touchesProgression) {
+      if (finalNormalized.characterData?.characterBuild) {
+        const problem = characterBuildDefinitionProblem(db, finalNormalized.characterData, ex.ruleset);
+        if (problem) return res.status(400).json({ ok: false, code: "invalid-character-build", message: problem });
+      }
+      if (Object.keys(finalNormalized.characterData?.classFeatChoiceConflicts ?? {}).length || Object.keys(finalNormalized.characterData?.classOptionChoiceConflicts ?? {}).length) return res.status(400).json({ ok: false, code: "class-feat-choice-conflict", message: "Conflicting class choices must be resolved in the character editor." });
       const eligibilityError = characterProgressionEligibilityProblem(db, {
         ruleset: ex.ruleset,
         level: finalNormalized.sheet.level,
@@ -584,7 +663,7 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
       sheetCols.name, sheetCols.playerName, sheetCols.className, sheetCols.species, sheetCols.level, sheetCols.hpMax, sheetCols.hpCurrent,
       sheetCols.ac, sheetCols.speed, sheetCols.strScore, sheetCols.dexScore, sheetCols.conScore, sheetCols.intScore, sheetCols.wisScore,
       sheetCols.chaScore, sheetCols.color, sheetCols.deathSavesSuccess, sheetCols.deathSavesFail,
-      characterDataForStorage ? JSON.stringify(characterDataForStorage) : null,
+      characterDataForStorage ? JSON.stringify(stripCharacterBuildViews(characterDataForStorage)) : null,
       appDerivedHpMax !== undefined ? 1 : 0, appDerivedHpMax ?? null,
       appDerivedSpeed !== undefined ? 1 : 0, appDerivedSpeed ?? null,
       columnKeys?.values.live ? mergeLiveJson(existingLive, columnKeys.values.live) : (existingLive ?? "{}"),

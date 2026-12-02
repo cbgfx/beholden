@@ -1,3 +1,4 @@
+import { currencyCodeForName } from "@beholden/shared/domain/items";
 import {
   getEquipState,
   isCurrencyItem,
@@ -30,8 +31,8 @@ export function deriveInventoryDisplayState({
 }) {
   const equipped = items.filter((item) => getEquipState(item) !== "backpack");
   const currencyTotals = items.reduce<Record<CurrencyCode, number>>((totals, item) => {
-    const code = String(item.name ?? "").trim().toUpperCase();
-    if (code in totals) {
+    const code = currencyCodeForName(item.name);
+    if (code && code in totals) {
       totals[code as CurrencyCode] += Math.max(0, item.quantity || 0);
     }
     return totals;

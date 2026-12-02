@@ -80,7 +80,7 @@ function latestProgressionValue<T>(
 export function getSpellcastingClassName(cls: CreatorClassDetailLike | null, _level: number, selectedSubclass?: string | null): string | null {
   if (!cls) return null;
   const subclassSpellcasting = getSubclassSpellcasting(cls, selectedSubclass);
-  if (subclassSpellcasting) return cls.spellLists?.[subclassSpellcasting.list] ?? null;
+  if (subclassSpellcasting) return cls.spellLists?.[subclassSpellcasting.list] ?? subclassSpellcasting.list;
   return cls.spellcastingList ? (cls.spellLists?.[cls.spellcastingList] ?? cls.spellcastingList) : null;
 }
 

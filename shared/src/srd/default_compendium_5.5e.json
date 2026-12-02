@@ -73556,7 +73556,8 @@
       "access": [
         "sl_warlock"
       ],
-      "check": "attack"
+      "check": "attack",
+      "rolls": [{ "formula": "1d10", "level": 0, "effect": "force" }]
     },
     {
       "id": "s_elementalism",
@@ -82283,6 +82284,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "features": [
             {
               "id": "level_19_feature_1",
@@ -82818,6 +82820,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 4,
           "spellsPrepared": 21,
           "spellSlots": {
@@ -83509,6 +83512,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 5,
           "spellsPrepared": 21,
           "spellSlots": {
@@ -84413,6 +84417,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 4,
           "spellsPrepared": 21,
           "spellSlots": {
@@ -84835,6 +84840,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 0,
           "features": [
             {
@@ -85458,6 +85464,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 0,
           "features": [
             {
@@ -86221,6 +86228,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 0,
           "spellsPrepared": 15,
           "spellSlots": {
@@ -86830,6 +86838,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 0,
           "spellsPrepared": 15,
           "spellSlots": {
@@ -87259,6 +87268,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 0,
           "features": [
             {
@@ -87839,6 +87849,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 6,
           "spellsPrepared": 21,
           "spellSlots": {
@@ -88456,6 +88467,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 4,
           "spellsPrepared": 15,
           "spellSlots": {
@@ -88903,6 +88915,7 @@
         },
         {
           "level": 19,
+          "abilityScoreImprovement": true,
           "cantripsKnown": 5,
           "spellsPrepared": 24,
           "spellSlots": {

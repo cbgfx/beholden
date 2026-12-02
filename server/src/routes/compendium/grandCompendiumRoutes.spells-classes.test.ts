@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CANONICAL_SPELL, CANONICAL_CLASS_TALENT, CANONICAL_BACKGROUND, CANONICAL_CLASS, request, grandEntry } from './grandCompendiumRoutes.fixtures.js';
+import { CANONICAL_SPELL, CANONICAL_CLASS_TALENT, CANONICAL_BACKGROUND, CANONICAL_CLASS, request, grandEntry, saveGrandEdit } from './grandCompendiumRoutes.fixtures.js';
 
 describe("GET /api/class-talents/search", () => {
     it("returns canonical talents independently from spells", async () => {
@@ -53,10 +53,8 @@ describe("GET /api/class-talents/search", () => {
   describe("PUT /api/spells/:spellId", () => {
     it("returns 200 for a valid edit", async () => {
       const grand = await grandEntry(`/api/spells/${CANONICAL_SPELL.id}`);
-      const { status, body } = await request(
-        "PUT",
-        `/api/spells/${CANONICAL_SPELL.id}`,
-        { ...grand, name: "Compat Fireball", level: 3, school: "Evocation" },
+      const { status, body } = await saveGrandEdit(`/api/spells/${CANONICAL_SPELL.id}`,
+        { ...grand, name: "Compat Fireball (edited)", level: 3, school: "Evocation" },
       ) as { status: number; body: Record<string, unknown> };
       assert.equal(status, 200);
       assert.equal(body.ok, true);
@@ -64,9 +62,9 @@ describe("GET /api/class-talents/search", () => {
 
     it("source survives an edit via native export", async () => {
       const grand = await grandEntry(`/api/spells/${CANONICAL_SPELL.id}`);
-      await request("PUT", `/api/spells/${CANONICAL_SPELL.id}`, {
+      await saveGrandEdit(`/api/spells/${CANONICAL_SPELL.id}`, {
         ...grand,
-        name: "Compat Fireball",
+        name: "Compat Fireball (edited)",
       });
       const { status, body } = await request(
         "GET",
@@ -81,9 +79,9 @@ describe("GET /api/class-talents/search", () => {
 
     it("canonical rolls survive an edit via native export", async () => {
       const grand = await grandEntry(`/api/spells/${CANONICAL_SPELL.id}`);
-      await request("PUT", `/api/spells/${CANONICAL_SPELL.id}`, {
+      await saveGrandEdit(`/api/spells/${CANONICAL_SPELL.id}`, {
         ...grand,
-        name: "Compat Fireball",
+        name: "Compat Fireball (edited)",
         description: ["Each creature in a 20-foot-radius sphere must make a Dexterity saving throw."],
       });
       const { body } = await request(
@@ -94,7 +92,7 @@ describe("GET /api/class-talents/search", () => {
       const exported = entries.find((e) => e.id === CANONICAL_SPELL.id);
       assert.ok(exported, "exported spell entry must exist");
       const rolls = exported.rolls as unknown[];
-      assert.ok(Array.isArray(rolls) && rolls.length > 0, "rolls must survive PUT");
+      assert.deepEqual(rolls, CANONICAL_SPELL.rolls, "every roll must survive PUT unchanged");
     });
   });
 

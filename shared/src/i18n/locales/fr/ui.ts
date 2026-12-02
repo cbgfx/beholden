@@ -607,5 +607,6 @@ export default {
   "Spell not found in compendium.": "Sort introuvable dans le compendium.",
   "Select a monster to preview its stats.": "Sélectionnez un monstre pour consulter ses statistiques.",
   "To Hit": "Pour toucher",
-  "Type": "Type"
+  "Type": "Type",
+  "Use these details": "Utiliser ces d?tails"
 };

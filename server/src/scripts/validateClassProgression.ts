@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { compactClassEntry } from "../services/compendium/classCompaction.js";
 
 type JsonRecord = Record<string, unknown>;
 type Level = { level: number; spellSlots?: Record<string, number>; abilityScoreImprovement?: true; features?: Array<{ id: string; name: string }> };
@@ -9,16 +10,17 @@ const defaultCompendium = path.resolve("../compendium/WotC_2024_only.json");
 const optionIndex = process.argv.indexOf("--compendium");
 const compendiumPath = path.resolve(optionIndex >= 0 ? process.argv[optionIndex + 1] ?? "" : defaultCompendium);
 const document = JSON.parse(fs.readFileSync(compendiumPath, "utf8")) as { classes?: ClassEntry[] };
-const classes = document.classes ?? [];
+// Converted the way an import does, so packs that only describe the Epic Boon still pass.
+const classes = (document.classes ?? []).map((entry) => compactClassEntry(entry) as ClassEntry);
 const issues: string[] = [];
 
 const expectedHitDice: Record<string, number> = {
   Artificer: 8, Barbarian: 12, Bard: 8, Cleric: 8, Druid: 8, Fighter: 10, Monk: 8,
   Paladin: 10, Ranger: 10, Rogue: 8, Sorcerer: 6, Warlock: 8, Wizard: 6,
 };
-const expectedAsi: Record<string, number[]> = Object.fromEntries(Object.keys(expectedHitDice).map((name) => [name, [4, 8, 12, 16]]));
-expectedAsi.Fighter = [4, 6, 8, 12, 14, 16];
-expectedAsi.Rogue = [4, 8, 10, 12, 16];
+const expectedAsi: Record<string, number[]> = Object.fromEntries(Object.keys(expectedHitDice).map((name) => [name, [4, 8, 12, 16, 19]]));
+expectedAsi.Fighter = [4, 6, 8, 12, 14, 16, 19];
+expectedAsi.Rogue = [4, 8, 10, 12, 16, 19];
 const expectedSkillChoices: Record<string, number> = {
   Artificer: 2, Barbarian: 2, Bard: 3, Cleric: 2, Druid: 2, Fighter: 2, Monk: 2,
   Paladin: 2, Ranger: 3, Rogue: 4, Sorcerer: 2, Warlock: 2, Wizard: 2,

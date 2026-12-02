@@ -18,6 +18,7 @@ export function useBinderActions(dispatch: Dispatch<Action>, confirm: ConfirmFn)
   const translateMessage = useUiMessages("dmUi");
   const [binders, setBinders] = useState<BinderSummary[]>([]);
   const [bindersLoaded, setBindersLoaded] = useState(false);
+  const [campaignsLoaded, setCampaignsLoaded] = useState(false);
   const [binderModal, setBinderModal] = useState<BinderModalState>(null);
   const refreshAllInFlight = useRef<Promise<void> | null>(null);
 
@@ -30,6 +31,7 @@ export function useBinderActions(dispatch: Dispatch<Action>, confirm: ConfirmFn)
         api<Campaign[]>("/api/campaigns").then((campaigns) => {
           dispatch({ type: "setCampaigns", campaigns });
           dispatch({ type: "autoSelectFirstCampaign", campaigns });
+          setCampaignsLoaded(true);
         }),
         fetchBinders().then((rows) => {
           setBinders(rows);
@@ -74,6 +76,7 @@ export function useBinderActions(dispatch: Dispatch<Action>, confirm: ConfirmFn)
   return {
     binders,
     bindersLoaded,
+    campaignsLoaded,
     binderModal,
     setBinderModal,
     refreshAll,

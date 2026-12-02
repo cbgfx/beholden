@@ -16,8 +16,6 @@ function renderIdentityStep({
   portraitPreview,
   setPortraitFile,
   setPortraitPreview,
-  onBack,
-  onNext,
   side,
 }: {
   form: Record<string, unknown> & { [key: string]: unknown };
@@ -27,8 +25,6 @@ function renderIdentityStep({
   portraitPreview: string | null;
   setPortraitFile: (file: File | null) => void;
   setPortraitPreview: (value: string | null) => void;
-  onBack: () => void;
-  onNext: () => void;
   side: React.ReactNode;
 }): { main: React.ReactNode; side: React.ReactNode } {
   const colors = [C.accentHl, C.green, C.accent, C.red, C.colorMagic, C.colorOrange, "#e879f9", "#94a3b8"];
@@ -180,9 +176,6 @@ function renderIdentityStep({
         </div>
       </div>
       <NavButtons
-        step={10}
-        onBack={onBack}
-        onNext={onNext}
         nextDisabled={
           !String(form.characterName ?? "").trim()
           || (requiresGenderAge && (!String(form.gender ?? "") || !Number.isInteger(Number(form.age)) || Number(form.age) <= 0))
@@ -203,8 +196,6 @@ export function renderIdentityFromContext(ctx: CharacterCreatorStepRenderContext
     portraitPreview: ctx.portraitPreview,
     setPortraitFile: ctx.setPortraitFile,
     setPortraitPreview: ctx.setPortraitPreview,
-    onBack: () => ctx.setStep(9),
-    onNext: () => ctx.setStep(11),
     side: ctx.sideSummary,
   });
 }

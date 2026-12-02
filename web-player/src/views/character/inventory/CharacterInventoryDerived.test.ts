@@ -51,3 +51,8 @@ describe("deriveInventoryDisplayState", () => {
     expect(result.overCapacity).toBe(false);
   });
 });
+
+it('B2: counts older named coin awards together with ordinary GP stacks',()=>{
+ const result=deriveInventoryDisplayState({items:[item({name:'GP',quantity:11}),item({id:'award',name:'Gold Piece (GP)',quantity:25})],containers:[],strengthScore:10,selectedItemId:null});
+ expect(result.currencyTotals.GP).toBe(36);expect([...result.itemsByContainer.values()].flat()).toEqual([]);
+});

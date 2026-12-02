@@ -116,7 +116,7 @@ export function registerAuthRoutes(app: Express, ctx: ServerContext) {
     // Credential changes require proof of the current password.
     if (body.username !== undefined || body.newPassword !== undefined) {
       if (!body.currentPassword || !await verifyPasswordAsync(body.currentPassword, row.passhash as string)) {
-        return res.status(401).json({ ok: false, message: "Current password is incorrect" });
+        return res.status(422).json({ ok: false, message: "Current password is incorrect" });
       }
     }
 

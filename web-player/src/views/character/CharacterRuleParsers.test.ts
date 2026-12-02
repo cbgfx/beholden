@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { getClassLanguageChoice } from "@/views/character/CharacterRuleParsers";
+import { getClassLanguages } from "@/views/character/CharacterRuleParsers";
 
-describe("getClassLanguageChoice", () => {
-  const ALL_LANGUAGES = ["Common", "Dwarvish", "Elvish", "Thieves' Cant"];
-
+describe("getClassLanguages", () => {
   const classDetail = {
     name: "Rogue",
     autolevels: [
@@ -13,6 +11,8 @@ describe("getClassLanguageChoice", () => {
           {
             name: "Master of Intrigue",
             subclass: "sc_rogue_mastermind",
+            effects: [{ type: "proficiency_grant", category: "language", grants: ["Thieves' Cant"] }],
+            // Chosen under the feature itself, so it must not be offered a second time here.
             choices: [{ kind: "proficiency", category: "language", count: 2 }],
           },
           {
@@ -25,17 +25,17 @@ describe("getClassLanguageChoice", () => {
   };
 
   it("only offers a subclass's language grant when that subclass is actually selected", () => {
-    const mastermind = getClassLanguageChoice(classDetail, 9, ALL_LANGUAGES, "sc_rogue_mastermind");
-    expect(mastermind).toEqual({ fixed: [], choose: 2, from: ALL_LANGUAGES, source: "Master of Intrigue" });
+    const mastermind = getClassLanguages(classDetail, 9, "sc_rogue_mastermind");
+    expect(mastermind).toEqual({ fixed: ["Thieves' Cant"], source: "Master of Intrigue" });
   });
 
   it("does not offer another subclass's language grant (e.g. Mastermind's while playing Swashbuckler)", () => {
-    const swashbuckler = getClassLanguageChoice(classDetail, 9, ALL_LANGUAGES, "sc_rogue_swashbuckler");
+    const swashbuckler = getClassLanguages(classDetail, 9, "sc_rogue_swashbuckler");
     expect(swashbuckler).toBeNull();
   });
 
   it("does not offer any subclass language grant before a subclass is chosen", () => {
-    const none = getClassLanguageChoice(classDetail, 9, ALL_LANGUAGES, null);
+    const none = getClassLanguages(classDetail, 9, null);
     expect(none).toBeNull();
   });
 });

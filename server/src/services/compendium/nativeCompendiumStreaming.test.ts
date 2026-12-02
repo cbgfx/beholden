@@ -15,6 +15,7 @@ test("production category exporter reads SQLite incrementally and preserves the 
   const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8")) as NativeCompendiumBundle;
   assert.equal(parsed.format, BEHOLDEN_COMPENDIUM_FORMAT); assert.equal(parsed.schema, BEHOLDEN_COMPENDIUM_SCHEMA); assert.equal(parsed.version, 2);
   assert.ok(Number.isFinite(Date.parse(parsed.exportedAt)));
+  assert.equal(parsed.monsters?.length, entries.length, "no duplicate or missing entries");
   assert.deepEqual(new Set(parsed.monsters?.map(entry => JSON.stringify(entry))), new Set(entries.map(entry => JSON.stringify(entry))));
   assert(Math.max(...chunks.map(chunk => chunk.length)) < 2_000); assert(chunks.length > 100);
 });

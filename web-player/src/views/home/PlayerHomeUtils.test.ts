@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTER_EXPORT_VERSION, buildCharacterCreatePayload, buildExportFilename, normalizeCharacterTransfer } from "./PlayerHomeUtils";
 import { buildCharacterExportV2 } from "@beholden/shared/domain/characterExport";
+import { buildInitialHpProgressionHistory } from "@beholden/shared/domain/progressionHp";
 
 const completeV2Character = (overrides: Record<string, unknown> = {}) => ({
   name: "Darius Blackmont",
@@ -26,6 +27,21 @@ const completeV2Character = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("normalizeCharacterTransfer", () => {
+  it("recovers a previously inflated export from validated HP history", () => {
+    const history = buildInitialHpProgressionHistory({ level: 5, hitDie: 12, constitution: 10, hpMax: 30, hpMethod: "manual", classEntryId: "barbarian" });
+    const exported = buildCharacterExportV2(completeV2Character({ level: 5, hpMax: 50, hpCurrent: 20, conScore: 10,
+      characterData: { hd: 12, classes: [{ id: "barbarian", level: 5 }], hpProgressionHistory: history } }));
+    const restored = buildCharacterCreatePayload(exported);
+    expect(restored.hpMax).toBe(30); expect(restored.hpCurrent).toBe(20);
+    const malformed = structuredClone(exported); malformed.character.characterData!.hpProgressionHistory = [{ ...history[0], baseHpMaxAfter: -50 }];
+    expect(buildCharacterCreatePayload(malformed).hpMax).toBe(50);
+  });
+  it.each([[5, 30, [{ id: "barbarian", level: 5 }]], [5, 22, [{ id: "barbarian", level: 5 }]], [18, 164, [{ id: "barbarian", level: 15 }, { id: "fighter", level: 3 }]]])("preserves authored HP at level %i with maximum %i", (level, hpMax, classes) => {
+    const original = completeV2Character({ level, hpMax, hpCurrent: Number(hpMax) - 10, conScore: 10, characterData: { hd: 12, classes } });
+    const portable = normalizeCharacterTransfer(original);
+    const restored = buildCharacterCreatePayload(buildCharacterExportV2(portable));
+    expect(portable.hpMax).toBe(hpMax); expect(restored.hpMax).toBe(hpMax); expect(restored.hpCurrent).toBe(Number(hpMax) - 10);
+  });
   it("preserves stored AC and Speed and is idempotent", () => {
     const character = {
       name: "Facts Only",
@@ -73,6 +89,7 @@ describe("buildCharacterCreatePayload", () => {
   it("strictly validates v2 documents instead of coercing malformed sheet values", () => {
     const document = buildCharacterExportV2(completeV2Character());
     expect(buildCharacterCreatePayload(document).level).toBe(12);
+    expect(buildCharacterCreatePayload(document).restoreFromExport).toBe(true);
     expect(() => buildCharacterCreatePayload({
       ...document,
       character: { ...document.character, level: "12" },

@@ -1,5 +1,5 @@
 import React from "react";
-import { Button as SharedButton } from "@beholden/shared/ui";
+import { Button as SharedButton } from "@beholden/shared/ui/Button";
 import { dmSharedButtonTheme } from "@/ui/sharedUiTheme";
 
 type Props = React.ComponentProps<typeof SharedButton>;

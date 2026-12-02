@@ -1,3 +1,4 @@
+import type { CreatorFeatureLike } from "./CharacterCreatorClassCoreUtils";
 import {
   buildEquipmentItems as buildEquipmentItemsFromUtils,
   mergeCurrencyItems,
@@ -40,7 +41,7 @@ export function parseAppliedClassFeatureEffects(
       if (!featureMatchesSubclass(feature, selectedSubclass) || isSubclassChoiceFeature(feature)) continue;
       const isSubclassFeature = Boolean(getFeatureSubclassName(feature));
       if (feature.optional && !isSubclassFeature && !selected.has(feature.name)) continue;
-      if (!String(feature.text ?? "").trim() && !(feature.effects?.length)) continue;
+      if (!String(feature.text ?? "").trim() && !(feature.effects?.length) && !(feature.choices?.length)) continue;
       parsed.push(parseFeatureEffects({
         source: {
           id: `creator-class-feature:${autolevel.level}:${feature.name}`,
@@ -122,7 +123,7 @@ export function buildStartingInventory(
 }
 
 export function getWeaponMasteryChoice(
-  classDetail: CreatorClassDetailLike | null,
+  classDetail: { autolevels: Array<{ level: number | null; features: CreatorFeatureLike[] }> } | null,
   level: number,
 ): CreatorWeaponMasteryChoice | null {
   if (!classDetail) return null;
@@ -145,9 +146,9 @@ export function getWeaponMasteryChoice(
           id: `creator-class-feature:${autolevel.level}:${feature.name}`,
           kind: "class",
           name: feature.name,
-          text: feature.text,
+          text: feature.text ?? "",
         },
-        text: feature.text,
+        text: feature.text ?? "",
         classEffects: feature.effects,
         classChoices: feature.choices,
       });

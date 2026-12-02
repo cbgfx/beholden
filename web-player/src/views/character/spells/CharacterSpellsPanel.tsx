@@ -719,8 +719,7 @@ export function RichSpellsPanel({
             onRemove={
               selectedSpell.removable && onRemoveSpell
                 ? () => {
-                    void onRemoveSpell(selectedSpell.rawName);
-                    setSelectedSpell(null);
+                    void runSpellSave(async () => { await onRemoveSpell(selectedSpell.rawName); setSelectedSpell(null); });
                   }
                 : undefined
             }
@@ -729,6 +728,7 @@ export function RichSpellsPanel({
       </CollapsiblePanel>
       {addSpellOpen && (
         <AddSpellDrawer
+          saveError={spellSaveError}
           accentColor={accentColor}
           entries={entries}
           knownSpellKeys={knownSpellKeys}
@@ -740,8 +740,8 @@ export function RichSpellsPanel({
           onSpellSearchChange={setSpellSearch}
           spellSearchLoading={spellSearchLoading}
           spellSearchResults={spellSearchResults}
-          onAddSpell={onAddSpell}
-          onRemoveSpell={onRemoveSpell}
+          onAddSpell={onAddSpell ? async (spell) => { await runSpellSave(async () => { await onAddSpell(spell); }); } : undefined}
+          onRemoveSpell={onRemoveSpell ? async (name) => { await runSpellSave(async () => { await onRemoveSpell(name); }); } : undefined}
           onClose={() => {
             setAddSpellOpen(false);
             setSpellSearch("");

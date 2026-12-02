@@ -1,3 +1,5 @@
+import { requireAnyDm } from "../../middleware/auth.js";
+import { saveGrandEntry } from "../../services/compendium/grandEditor.js";
 import { binderBacklinks } from "../../services/binders/backlinks.js";
 import type { Express } from "express";
 import { z } from "zod";
@@ -20,12 +22,18 @@ const association = z.object({
   description: optionalText(2_000),
 }).strict();
 
+const CompendiumDraft = z.object({
+  mode: z.enum(["create", "update"]),
+  entry: z.record(z.string(), z.unknown()),
+}).strict();
+
 const ItemBody = z.object({
   name: EntityNameSchema,
   description: optionalText(),
   dmNotes: optionalText(),
   compendiumItemId: nullableId,
   compendiumItemRuleset: z.enum(["5e", "5.5e"]).nullable().optional(),
+  compendiumDraft: CompendiumDraft.optional(),
   holderMortalId: nullableId,
   locationRecordId: nullableId,
 }).strict();
@@ -82,6 +90,21 @@ function routeFor(type: string, binderId: string, id: string) {
 export function registerBinderLoreRoutes(app: Express, ctx: ServerContext) {
   const reader = binderReaderOrAdmin(ctx.db);
   const owner = binderEditorOrAdmin(ctx.db);
+  const compendiumAccess: import("express").RequestHandler = (req, res, next) => {
+    if (req.body?.compendiumDraft !== undefined) return requireAnyDm(ctx.db)(req, res, next);
+    next();
+  };
+  const saveCompendiumDraft = (body: z.infer<typeof ItemPatch>, linkedId: unknown, linkedRuleset: unknown) => {
+    if (!body.compendiumDraft) return { id: linkedId, ruleset: linkedRuleset };
+    const { mode, entry } = body.compendiumDraft;
+    if (mode === "update" && (!linkedId || entry.ruleset !== linkedRuleset)) {
+      throw Object.assign(new Error("The linked item and its ruleset must match the compendium update."), { status: 400 });
+    }
+    const id = mode === "create" ? `i_homebrew_${ctx.helpers.uid()}` : String(linkedId);
+    const saved = saveGrandEntry(ctx.db, "items", entry, id);
+    return { id, ruleset: saved.ruleset };
+  };
+
 
   // MARK: - GET /api/binders/:binderId/records
   app.get("/api/binders/:binderId/records", reader, (req, res) => {
@@ -210,7 +233,7 @@ export function registerBinderLoreRoutes(app: Express, ctx: ServerContext) {
   });
 
   // MARK: - POST /api/binders/:binderId/items
-  app.post("/api/binders/:binderId/items", owner, (req, res) => {
+  app.post("/api/binders/:binderId/items", owner, compendiumAccess, (req, res) => {
     const binderId = requireParam(req, res, "binderId"); if (!binderId) return;
     const body = parseBody(ItemBody, req);
     requireBinderRecord(ctx.db, binderId, body.holderMortalId, ["mortal"]);
@@ -220,18 +243,22 @@ export function registerBinderLoreRoutes(app: Express, ctx: ServerContext) {
     }
     const id = ctx.helpers.uid(); const t = ctx.helpers.now();
     ctx.db.transaction(() => {
+      const link = saveCompendiumDraft(body, body.compendiumItemId ?? null, body.compendiumItemRuleset ?? null);
       ctx.db.prepare("INSERT INTO binder_records (id,binder_id,record_type,name,name_key,visibility,created_at,updated_at) VALUES (?,?,?,?,?,'dm',?,?)")
         .run(id, binderId, "item", body.name, ctx.helpers.normalizeKey(body.name), t, t);
       ctx.db.prepare("INSERT INTO binder_items (id,description,dm_notes,compendium_item_id,compendium_item_ruleset,holder_mortal_id,location_record_id,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
-        .run(id, body.description ?? null, body.dmNotes ?? null, body.compendiumItemId ?? null, body.compendiumItemId ? body.compendiumItemRuleset : null, body.holderMortalId ?? null, body.locationRecordId ?? null, t, t);
+        .run(id, body.description ?? null, body.dmNotes ?? null, link.id, link.id ? link.ruleset : null, body.holderMortalId ?? null, body.locationRecordId ?? null, t, t);
       syncMentionField(ctx, binderId, id, "description", body.description);
       syncMentionField(ctx, binderId, id, "dm_notes", body.dmNotes);
     })();
-    res.status(201).json(ctx.db.prepare(`${ITEM_SELECT} WHERE br.id = ?`).get(id));
+    const savedItem = ctx.db.prepare(`${ITEM_SELECT} WHERE br.id = ?`).get(id) as { compendium_item_id: string };
+    if (body.compendiumDraft) ctx.broadcast("compendium:changed", body.compendiumDraft.mode === "create"
+      ? { itemCreated: savedItem.compendium_item_id } : { itemUpdated: savedItem.compendium_item_id });
+    res.status(201).json(savedItem);
   });
 
   // MARK: - PATCH /api/binders/:binderId/items/:recordId
-  app.patch("/api/binders/:binderId/items/:recordId", owner, (req, res) => {
+  app.patch("/api/binders/:binderId/items/:recordId", owner, compendiumAccess, (req, res) => {
     const binderId = requireParam(req, res, "binderId"); const id = requireParam(req, res, "recordId");
     if (!binderId || !id) return;
     const body = parseBody(ItemPatch, req);
@@ -246,18 +273,22 @@ export function registerBinderLoreRoutes(app: Express, ctx: ServerContext) {
     }
     const t = ctx.helpers.now();
     ctx.db.transaction(() => {
+      const link = saveCompendiumDraft(body, nextCompendiumItemId, nextCompendiumItemRuleset);
       const name = body.name ?? String(old.name);
       ctx.db.prepare("UPDATE binder_records SET name=?,name_key=?,updated_at=? WHERE id=?")
         .run(name, ctx.helpers.normalizeKey(name), t, id);
       ctx.db.prepare(`UPDATE binder_items SET description=?,dm_notes=?,compendium_item_id=?,compendium_item_ruleset=?,holder_mortal_id=?,location_record_id=?,updated_at=? WHERE id=?`)
         .run(body.description !== undefined ? body.description : old.description, body.dmNotes !== undefined ? body.dmNotes : old.dm_notes,
-          nextCompendiumItemId, nextCompendiumItemId ? nextCompendiumItemRuleset : null,
+          link.id, link.id ? link.ruleset : null,
           body.holderMortalId !== undefined ? body.holderMortalId : old.holder_mortal_id,
           body.locationRecordId !== undefined ? body.locationRecordId : old.location_record_id, t, id);
       syncMentionField(ctx, binderId, id, "description", body.description !== undefined ? body.description : old.description as string | null);
       syncMentionField(ctx, binderId, id, "dm_notes", body.dmNotes !== undefined ? body.dmNotes : old.dm_notes as string | null);
     })();
-    res.json(ctx.db.prepare(`${ITEM_SELECT} WHERE br.id = ?`).get(id));
+    const savedItem = ctx.db.prepare(`${ITEM_SELECT} WHERE br.id = ?`).get(id) as { compendium_item_id: string };
+    if (body.compendiumDraft) ctx.broadcast("compendium:changed", body.compendiumDraft.mode === "create"
+      ? { itemCreated: savedItem.compendium_item_id } : { itemUpdated: savedItem.compendium_item_id });
+    res.json(savedItem);
   });
 
   // MARK: - DELETE /api/binders/:binderId/items/:recordId

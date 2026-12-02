@@ -1,3 +1,4 @@
+import { projectBuildClassForm } from "@beholden/shared/domain/characterBuildForms";
 import type { ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
 import { fetchLevelUpSpellOptions } from "@/views/level-up/fetchLevelUpSpellOptions";
 import React from "react";
@@ -24,7 +25,7 @@ export function useCreatorSelectedCompendium(args: {
   const [loads, setLoads] = React.useState<Record<string, { key: string; state: "loading" | "failed" | "complete" }>>({});
   const mark = React.useCallback((id: string, key: string, state: "loading" | "failed" | "complete") =>
     setLoads((previous) => ({ ...previous, [id]: { key, state } })), []);
-  const classKey = JSON.stringify([form.ruleset, form.classId, retryKey]);
+  const classKey = JSON.stringify([form.ruleset, form.classId, form.classes, retryKey]);
   const raceKey = JSON.stringify([form.ruleset, form.raceId, retryKey]);
   const bgKey = JSON.stringify([form.ruleset, form.bgId, retryKey]);
   const spellsKey = JSON.stringify([classKey, form.level, form.subclass]);
@@ -42,34 +43,38 @@ export function useCreatorSelectedCompendium(args: {
   const classReady = loads.class?.key === classKey && loads.class.state === "complete";
   const classSpellOptionsLoaded = loads["class-options"]?.key === spellsKey && loads["class-options"].state === "complete";
   const retryOptions = () => setRetryKey((key) => key + 1);
-  const previousClassId = React.useRef<string | null>(null);
-  const previousRaceId = React.useRef<string | null>(null);
-  const previousBackgroundId = React.useRef<string | null>(null);
+  // Whose languages `chosenRaceLanguages` holds. Before a species is picked they are the core-rules
+  // ones; when editing, the saved character's are kept until its species changes.
+  const loadedSpecies = React.useRef<{ key: string; coreLanguages: boolean } | null>(isEditing ? null : { key: "", coreLanguages: true });
 
   React.useEffect(() => {
     if (!form.classId) {
-      previousClassId.current = null;
       setClassDetail(null);
       return;
-    }
-    const previous = previousClassId.current;
-    previousClassId.current = form.classId;
-    if (previous !== form.classId && (!isEditing || previous !== null)) {
-      setForm((current) => ({
-        ...current,
-        chosenClassFeatIds: {}, chosenClassLanguages: [], chosenClassEquipmentOption: null,
-        chosenFeatOptions: Object.fromEntries(Object.entries(current.chosenFeatOptions).filter(([key]) => !key.startsWith("classfeat:"))),
-      }));
     }
     setClassDetail(null);
     if (!form.ruleset) return;
     let cancelled = false;
     mark("class", classKey, "loading");
-    fetchGrandClassDetail<ClassDetail>(form.classId, form.ruleset)
-      .then((detail) => { if (!cancelled) { setClassDetail(detail); mark("class", classKey, "complete"); } })
+    const ruleset = form.ruleset;
+    Promise.all([
+      fetchGrandClassDetail<ClassDetail>(form.classId, ruleset),
+      Promise.all((form.classes ?? []).filter((entry) => entry.id !== form.classEntryId && entry.classId).map(async (entry) => ({
+        detail: await fetchGrandClassDetail<ClassDetail>(entry.classId!, ruleset), owner: entry.id, level: entry.level,
+      }))),
+    ]).then(([detail, otherClasses]) => { if (!cancelled) {
+        if (otherClasses.some((entry) => !entry.detail)) throw new Error("Could not load all character classes");
+        setClassDetail(detail);
+        if (detail) setForm((previous) => {
+          const owner = previous.classEntryId ?? `class_${previous.classId}`;
+          const contexts = [{ detail, owner, level: previous.level }, ...otherClasses.filter((entry) => entry.detail).map((entry) => ({ ...entry, detail: entry.detail! }))];
+          return projectBuildClassForm({ ...previous, classOptionContexts: contexts }, detail, owner, previous.level) as FormState;
+        });
+        mark("class", classKey, "complete");
+      } })
       .catch(() => { if (!cancelled) mark("class", classKey, "failed"); });
     return () => { cancelled = true; };
-  }, [form.classId, form.ruleset, isEditing, setForm, classKey, mark]);
+  }, [form.classId, form.classEntryId, form.classes, form.ruleset, classKey, mark, setForm]);
 
   React.useEffect(() => {
     if (!classDetail || !classReady) {
@@ -101,40 +106,30 @@ export function useCreatorSelectedCompendium(args: {
   }, [classDetail, classReady, form.level, form.ruleset, form.subclass, spellsKey, mark]);
 
   React.useEffect(() => {
-    if (!form.raceId) { previousRaceId.current = null; setRaceDetail(null); return; }
-    const previous = previousRaceId.current;
-    previousRaceId.current = form.raceId;
-    if (previous !== form.raceId && (!isEditing || previous !== null)) {
-      setForm((current) => ({
-        ...current,
-        chosenRaceSkills: [], chosenRaceLanguages: [], chosenRaceTools: [], chosenRaceFeatId: null,
-        chosenRaceSize: null, chosenRaceAbilityChoices: [], raceAbilityMode: "split", raceAbilityBonuses: {},
-        chosenClassLanguages: [],
-        chosenFeatOptions: Object.fromEntries(Object.entries(current.chosenFeatOptions).filter(([key]) => !key.startsWith("race:"))),
-      }));
-    }
+    if (!form.raceId) { setRaceDetail(null); return; }
     setRaceDetail(null);
     if (!form.ruleset) return;
     let cancelled = false;
     mark("species", raceKey, "loading");
     fetchGrandSpeciesDetail<RaceDetail>(form.raceId, form.ruleset)
-      .then((detail) => { if (!cancelled) { setRaceDetail(detail); mark("species", raceKey, "complete"); } })
+      .then((detail) => {
+        if (cancelled) return;
+        // Core-rules languages don't depend on species, so they survive a change between two species
+        // that both use them. Otherwise the languages belonged to the old species.
+        const loaded = { key: JSON.stringify([form.ruleset, form.raceId]), coreLanguages: detail?.parsedChoices?.languageChoice == null };
+        const previous = loadedSpecies.current;
+        loadedSpecies.current = loaded;
+        if (previous && previous.key !== loaded.key && !(previous.coreLanguages && loaded.coreLanguages)) {
+          setForm((current) => current.chosenRaceLanguages.length === 0 ? current : { ...current, chosenRaceLanguages: [] });
+        }
+        setRaceDetail(detail); mark("species", raceKey, "complete");
+      })
       .catch(() => { if (!cancelled) mark("species", raceKey, "failed"); });
     return () => { cancelled = true; };
-  }, [form.raceId, form.ruleset, isEditing, setForm, raceKey, mark]);
+  }, [form.raceId, form.ruleset, setForm, raceKey, mark]);
 
   React.useEffect(() => {
-    if (!form.bgId) { previousBackgroundId.current = null; setBgDetail(null); return; }
-    const previous = previousBackgroundId.current;
-    previousBackgroundId.current = form.bgId;
-    if (previous !== form.bgId && (!isEditing || previous !== null)) {
-      setForm((current) => ({
-        ...current,
-        chosenBgTools: [], chosenBgLanguages: [], chosenBgOriginFeatId: null,
-        chosenBgEquipmentOption: null, bgAbilityMode: "split", bgAbilityBonuses: {},
-        chosenFeatOptions: Object.fromEntries(Object.entries(current.chosenFeatOptions).filter(([key]) => !key.startsWith("bg:"))),
-      }));
-    }
+    if (!form.bgId) { setBgDetail(null); return; }
     setBgDetail(null);
     if (!form.ruleset) return;
     let cancelled = false;
@@ -143,7 +138,7 @@ export function useCreatorSelectedCompendium(args: {
       .then((detail) => { if (!cancelled) { setBgDetail(detail); mark("background", bgKey, "complete"); } })
       .catch(() => { if (!cancelled) mark("background", bgKey, "failed"); });
     return () => { cancelled = true; };
-  }, [form.bgId, form.ruleset, isEditing, setForm, bgKey, mark]);
+  }, [form.bgId, form.ruleset, bgKey, mark]);
 
   return { retryKey, loadRequirements, classSpellOptionsLoaded, retryOptions, classDetail, setClassDetail, raceDetail, setRaceDetail, bgDetail, setBgDetail, classCantrips, classSpells, classInvocations };
 }

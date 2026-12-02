@@ -50,7 +50,7 @@ function findMentionTrigger(editor: HTMLElement): MentionTrigger | null {
 
 /** Owns the whole "@ mention" feature for WysiwygNoteEditor: trigger detection as the user types,
  * the filtered dropdown, keyboard navigation, and insertion (both from the inline dropdown and
- * from the toolbar's mention <select>). The editor component only needs to wire these handlers
+ * from the toolbar's mention picker). The editor component only needs to wire these handlers
  * into its contentEditable's event props and render the returned dropdown state. */
 export function useMentionAutocomplete(args: {
   editorRef: React.RefObject<HTMLDivElement | null>;
@@ -82,7 +82,7 @@ export function useMentionAutocomplete(args: {
   }, [mentionTrigger, mentions]);
 
   /** Call from the editor's general selection-changing handlers (mouseup/keyup) so a saved range
-   * is available for the toolbar's mention <select>, which steals focus/selection on open. */
+   * is available for the toolbar's mention picker, which steals focus/selection on open. */
   const saveSelection = React.useCallback(() => {
     const editor = editorRef.current;
     const range = editor ? selectionRangeInEditor(editor) : null;
@@ -111,17 +111,17 @@ export function useMentionAutocomplete(args: {
       anchor.after(spacer);
       range.setStart(spacer, spacer.length);
       range.collapse(true);
+      editor.focus();
       selection.removeAllRanges();
       selection.addRange(range);
       savedRangeRef.current = range.cloneRange();
       setMentionTrigger(null);
       emitChange();
-      editor.focus();
     },
     [editorRef, emitChange],
   );
 
-  /** Insert from the toolbar's mention <select> (uses the last saved selection, not a live trigger). */
+  /** Insert from the toolbar's mention picker (uses the last saved selection, not a live trigger). */
   const insertMention = React.useCallback(
     (id: string) => {
       const mention = mentions?.find((option) => option.id === id);

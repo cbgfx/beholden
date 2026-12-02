@@ -1,3 +1,4 @@
+import { selectClass } from "../utils/creatorFoundationChanges";
 import { translateUi } from "@/i18n";
 import { UiText } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
@@ -52,22 +53,16 @@ function renderClassStep({
   setClassSearch,
   form,
   onSelectClass,
-  onBack,
-  onNext,
   classDetail,
   abilityLabels,
-  isEditing,
 }: {
   classes: ClassSummaryLike[];
   classSearch: string;
   setClassSearch: (value: string) => void;
   form: { classId: string };
   onSelectClass: (id: string) => void;
-  onBack: () => void;
-  onNext: () => void;
   classDetail: ClassDetailLike | null;
   abilityLabels: Record<string, string>;
-  isEditing?: boolean;
 }): { main: React.ReactNode; side: React.ReactNode } {
   const classPreparedSpellProgression = classDetail
     ? collectPreparedSpellProgressionTables(
@@ -138,7 +133,7 @@ function renderClassStep({
         </>
       )}
 
-      <NavButtons step={isEditing ? 1 : 2} onBack={onBack} onNext={onNext} nextDisabled={!form.classId} />
+      <NavButtons nextDisabled={!form.classId} />
     </div>
   );
 
@@ -214,32 +209,8 @@ export function renderClassFromContext(ctx: CharacterCreatorStepRenderContext): 
     classSearch: ctx.classSearch,
     setClassSearch: ctx.setClassSearch,
     form: ctx.form,
-    onSelectClass: (classId) => ctx.setForm((f) => ({
-      ...f,
-      classId,
-      raceId: "",
-      bgId: "",
-      chosenRaceSkills: [],
-      chosenRaceLanguages: [],
-      chosenRaceTools: [],
-      chosenRaceFeatId: null,
-      chosenRaceSize: null,
-      chosenRaceSpellAbility: null,
-      chosenBgSkills: [],
-      chosenBgOriginFeatId: null,
-      chosenBgTools: [],
-      chosenBgLanguages: [],
-      chosenBgEquipmentOption: null,
-      chosenClassTools: [],
-      chosenFeatOptions: {},
-      chosenFeatureChoices: {},
-      bgAbilityMode: "split",
-      bgAbilityBonuses: {},
-    })),
-    onBack: () => ctx.setStep(1),
-    onNext: () => ctx.setStep(3),
+    onSelectClass: (classId) => ctx.setForm((form) => selectClass(form, classId)),
     classDetail: ctx.classDetail,
     abilityLabels: ABILITY_LABELS,
-    isEditing: ctx.isEditing,
   });
 }

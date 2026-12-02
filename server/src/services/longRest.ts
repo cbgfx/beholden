@@ -4,13 +4,15 @@
 import type Database from "better-sqlite3";
 import type { SharedCombatOverrides } from "@beholden/shared/domain/actors";
 import { characterDataAfterLongRest } from "@beholden/shared/domain/longRest";
+import { projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 
 function speciesGrantsHeroicInspiration(
   db: Database.Database,
   data: Record<string, unknown>,
   ruleset: string,
 ): boolean {
-  const raceId = typeof data.raceId === "string" ? data.raceId : null;
+  const view = projectCharacterBuild(data);
+  const raceId = typeof view.raceId === "string" ? view.raceId : null;
   if (!raceId) return false;
   const row = db.prepare("SELECT data_json FROM compendium_races WHERE id = ? AND ruleset = ?")
     .get(raceId, ruleset) as { data_json: string } | undefined;

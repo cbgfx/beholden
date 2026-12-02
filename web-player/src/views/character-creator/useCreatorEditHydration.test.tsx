@@ -3,7 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { useCreatorEditHydration } from "./useCreatorEditHydration";
-import { initForm, type FormState } from "./utils/CharacterCreatorFormUtils";
+import { initForm, resolvedScores, withPreservedAbilityBonuses, type FormState } from "./utils/CharacterCreatorFormUtils";
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), identity: vi.fn() }));
 vi.mock("@/services/actorApi", () => ({ fetchMyCharacter: mocks.fetch }));
@@ -54,6 +54,7 @@ it.each([
     expect(form.biography).toBe(biography);
     expect(form.chosenSpells).toEqual(["bless"]);
     expect(form.chosenCantrips).toEqual([]);
+    expect(form.classes).toEqual([{ id: "imported", classId: "cleric", level: 8 }, { id: "secondary", classId: "wizard", level: 2 }]);
     expect(form.chosenLevelUpFeats).toEqual([expect.objectContaining({ level: 8, classEntryId: "imported", characterLevel: 10 })]);
     // The fixture's primary record is an ASI, so an unrelated key is retained as inert data.
     expect(form.chosenFeatOptions["levelupfeat:10:primary-feat:choice"]).toEqual(["primary-option"]);
@@ -72,4 +73,52 @@ it.each([
     await act(async () => root.unmount());
     vi.unstubAllGlobals();
   }
+});
+
+it.each([
+  { label: "saved", saved: { chosenBgSkills: ["Insight"], chosenBgTools: ["Drum"], chosenBgLanguages: [] }, unsaved: false },
+  { label: "from before they were stored", saved: {}, unsaved: true },
+])("reloads background picks and the original species and background ($label)", async ({ saved, unsaved }) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  mocks.identity.mockReset().mockRejectedValue({ status: 404 });
+  mocks.fetch.mockResolvedValue({ id: "hero", name: "Hero", className: "Cleric", level: 1, characterData: { raceId: "orc", bgId: "custom", ...saved } });
+  const hydrated = vi.fn();
+  const root = createRoot(document.createElement("div"));
+  let form!: FormState;
+  function Harness() {
+    const [value, setForm] = React.useState(() => initForm(null, new URLSearchParams()));
+    const [, setLoading] = React.useState(true);
+    const initialCampaignIdsRef = React.useRef<string[]>([]);
+    form = value;
+    useCreatorEditHydration({ editId: "hero", setForm, setEditLoading: setLoading, initialCampaignIdsRef, onHydrated: hydrated });
+    return null;
+  }
+  try {
+    await act(async () => root.render(<Harness />));
+    expect(form).toMatchObject({ chosenBgSkills: [], chosenBgTools: [], chosenBgLanguages: [], ...saved });
+    expect(hydrated).toHaveBeenCalledWith(expect.objectContaining({ original: { raceId: "orc", bgId: "custom" }, backgroundChoicesUnsaved: unsaved }));
+  } finally {
+    await act(async () => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});
+
+it("O12: secondary-class Constitution is present in the hydrated editor's HP review key", async () => {
+  mocks.identity.mockRejectedValue({ status: 404 });
+  mocks.fetch.mockResolvedValue({ id: "hero", name: "Multiclass", className: "Fighter", level: 8, hpMax: 64, hpCurrent: 60, strScore: 14, dexScore: 12, conScore: 16, intScore: 10, wisScore: 10, chaScore: 10, characterData: { classes: [{ id: "fighter", classId: "fighter", level: 4 }, { id: "barbarian", classId: "barbarian", level: 4 }], abilityMethod: "rolled", rolledScores: { str: 14, dex: 12, con: 15, int: 10, wis: 10, cha: 10 }, chosenLevelUpFeats: [{ type: "asi", level: 4, classEntryId: "barbarian", classLevel: 4, characterLevel: 8, abilityBonuses: { con: 1, dex: 1 } }] } });
+  const hydrated = vi.fn(), root = createRoot(document.createElement("div")); let form!: FormState;
+  function Harness() {
+    const [value, setForm] = React.useState(() => initForm(null, new URLSearchParams())); form = value;
+    const initialCampaignIdsRef = React.useRef<string[]>([]);
+    const [, setLoading] = React.useState(true);
+    useCreatorEditHydration({ editId: "hero", setForm, setEditLoading: setLoading, initialCampaignIdsRef, onHydrated: hydrated }); return null;
+  }
+  try {
+    await act(async () => root.render(<Harness />));
+    const summary = hydrated.mock.calls.at(-1)![0];
+    const bonuses = withPreservedAbilityBonuses({}, summary.preservedLevelUpFeats);
+    const scores = resolvedScores(form, bonuses, {}, {}, []);
+    expect(scores.con).toBe(16);
+    expect(JSON.stringify([form.classId, form.level, scores.con])).toBe(summary.hpBuildKey);
+  } finally { await act(async () => root.unmount()); }
 });

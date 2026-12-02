@@ -224,11 +224,13 @@ export function registerItemRoutes(app: Express, ctx: ServerContext, anyDm: Requ
     }
     const whereSql = whereParts.length > 0 ? ` WHERE ${whereParts.join(" AND ")}` : "";
     const useCompact = compact && !includeStats;
+    const orderSql = q ? "CASE WHEN lower(name)=? THEN 0 WHEN lower(name) LIKE ? THEN 1 ELSE 2 END, name COLLATE NOCASE" : "name COLLATE NOCASE";
+    const orderedParams = q ? [...whereParams, q, `${q}%`] : whereParams;
 
     if (useCompact) {
-      const baseSql = `SELECT id, ruleset, name, rarity, type, type_key, attunement, magic FROM compendium_items${whereSql} ORDER BY name COLLATE NOCASE`;
+      const baseSql = `SELECT id, ruleset, name, rarity, type, type_key, attunement, magic FROM compendium_items${whereSql} ORDER BY ${orderSql}`;
       const paginatedSql = limit != null ? `${baseSql} LIMIT ${limit} OFFSET ${offset}` : baseSql;
-      const rows = db.prepare(paginatedSql).all(...whereParams) as {
+      const rows = db.prepare(paginatedSql).all(...orderedParams) as {
         id: string;
         ruleset: "5e" | "5.5e";
         name: string;
@@ -259,9 +261,9 @@ export function registerItemRoutes(app: Express, ctx: ServerContext, anyDm: Requ
 
     const baseSql =
       `SELECT id, name, rarity, type, type_key, attunement, magic, data_json ` +
-      `FROM compendium_items${whereSql} ORDER BY name COLLATE NOCASE`;
+      `FROM compendium_items${whereSql} ORDER BY ${orderSql}`;
     const paginatedSql = limit != null ? `${baseSql} LIMIT ${limit} OFFSET ${offset}` : baseSql;
-    const rawRows = db.prepare(paginatedSql).all(...whereParams) as {
+    const rawRows = db.prepare(paginatedSql).all(...orderedParams) as {
       id: string;
       name: string;
       rarity: string | null;

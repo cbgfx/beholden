@@ -68,13 +68,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // A bearer token left by a pre-session build is useless now (the server stopped accepting them),
     // so it is dropped rather than migrated. Its owner simply signs in again.
     localStorage.removeItem(TOKEN_KEY);
-    const establish = async () => {
-      const current = await apiRaw<AuthUser & { csrfToken?: string }>("/api/auth/me");
-      if (current.csrfToken) localStorage.setItem(CSRF_STORAGE_KEY, current.csrfToken);
-      return current;
-    };
-    establish()
-      .then((u) => { if (isCurrent()) setUser(u); })
+    apiRaw<AuthUser & { csrfToken?: string }>("/api/auth/me")
+      .then((u) => {
+        if (!isCurrent()) return;
+        if (u.csrfToken) localStorage.setItem(CSRF_STORAGE_KEY, u.csrfToken);
+        setUser(u);
+      })
       .catch((e: unknown) => {
         if (!isCurrent()) return;
         const status = typeof e === "object" && e !== null && "status" in e

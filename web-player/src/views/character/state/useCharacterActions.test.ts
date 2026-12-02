@@ -29,3 +29,10 @@ it("updates the revision together with an inventory save", async () => {
   expect(current().characterData.inventory).toEqual([]);
   expect(mocks.update).toHaveBeenLastCalledWith("hero", expect.objectContaining({ expectedInventoryRev: "old" }));
 });
+
+it("carries the read revision when saving feat origins", async () => {
+  mocks.update.mockResolvedValue({ updatedAt: 11 });
+  const { actions } = await setup();
+  await act(async () => { await actions.saveCharacterData({ extraFeatIds: ["alert"], progressionSelectionOccurrences: [] }, { expectedCharacterRevision: 10 }); });
+  expect(mocks.update).toHaveBeenLastCalledWith("hero", expect.objectContaining({ expectedCharacterRevision: 10, characterData: expect.objectContaining({ extraFeatIds: ["alert"] }) }));
+});

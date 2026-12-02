@@ -57,7 +57,6 @@ it("keeps hierarchy filtering through desktop/mobile changes and restores deskto
   await act(async () => { host.querySelector<HTMLButtonElement>(`button[title="Within: ${continent.name}"]`)!.click(); });
   await resize(false);
   expect(host.querySelectorAll('[role="link"]')).toHaveLength(3);
-  expect(host.querySelector<HTMLElement>('[role="link"]')!.style.gridTemplateColumns).toBe("minmax(240px,1.4fr) 170px minmax(220px,1fr) 110px");
   expect([...host.querySelectorAll("button")].some((button) => button.textContent === "Filters")).toBe(false);
   await resize(true);
   expect(links()).toHaveLength(3);

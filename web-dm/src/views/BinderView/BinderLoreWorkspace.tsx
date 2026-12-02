@@ -1,6 +1,8 @@
 import { ReferencedMarkdown as MarkdownRichText } from "@beholden/shared/ui/ReferencedMarkdown";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ItemFormModal, type ItemForEdit } from "@beholden/shared/views/item-editor/ItemFormModal";
+import { itemToForm } from "@beholden/shared/views/item-editor/ItemFormModel";
 import { useNavigate } from "react-router-dom";
 import { api } from "@/services/api";
 import {
@@ -31,8 +33,8 @@ function Field(props: { label: string; children: React.ReactNode }) {
   </label>;
 }
 
-function Select(props: { value: string; onChange: (value: string) => void; options: Array<{ id: string; name: string; icon?: string | null }>; none?: string }) {
-  return <SearchableSelect value={props.value} onChange={props.onChange} options={props.options} noneLabel={props.none} placeholder={props.none} />;
+function Select(props: { value: string; onChange: (value: string) => void; options: Array<{ id: string; name: string; icon?: string | null }>; none?: string; onQueryChange?: (query: string) => void }) {
+  return <SearchableSelect value={props.value} onChange={props.onChange} options={props.options} onQueryChange={props.onQueryChange} noneLabel={props.none} placeholder={props.none} />;
 }
 
 function MultiRecords(props: {
@@ -64,7 +66,7 @@ function MultiRecords(props: {
 function Drawer(props: { title: string; onClose: () => void; children: React.ReactNode }) {
   const translateUi = useUiTranslation("dmUi");
   return <div style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(0,0,0,.68)" }} onMouseDown={(event) => { if (event.target === event.currentTarget) props.onClose(); }}>
-    <aside style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "min(720px, 95vw)", overflowY: "auto", padding: 22, background: "#0d1729", borderLeft: `1px solid ${theme.colors.panelBorder}`, boxShadow: "-18px 0 50px rgba(0,0,0,.45)" }}>
+    <aside style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "min(720px, 95vw)", boxSizing: "border-box", overflowY: "auto", padding: 22, background: "#0d1729", borderLeft: `1px solid ${theme.colors.panelBorder}`, boxShadow: "-18px 0 50px rgba(0,0,0,.45)" }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 22 }}>
         <h2 style={{ margin: 0 }}>{props.title}</h2><Button variant="ghost" onClick={props.onClose}>{translateUi("Close")}</Button>
       </header>
@@ -73,7 +75,7 @@ function Drawer(props: { title: string; onClose: () => void; children: React.Rea
   </div>;
 }
 
-function ItemEditor(props: {
+export function ItemEditor(props: {
   binderId: string; item?: BinderItem; records: BinderRecordOption[]; compendium: CompendiumOption[];
   onSaved: () => Promise<void>; onClose: () => void;
 }) {
@@ -89,27 +91,116 @@ function ItemEditor(props: {
   const [holderMortalId, setHolderMortalId] = useState(props.item?.holder_mortal_id ?? "");
   const [locationRecordId, setLocationRecordId] = useState(props.item?.location_record_id ?? "");
   const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
+  const savedId = useRef(props.item?.id);
+  const committed = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ mode: "create" | "update"; entry: Record<string, unknown> } | null>(null);
+  const [compendiumEditor, setCompendiumEditor] = useState<{ mode: "create" | "update"; item: ItemForEdit | null } | null>(null);
+  const [savedOption, setSavedOption] = useState<CompendiumOption | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchOptions, setSearchOptions] = useState<CompendiumOption[]>([]);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!error) return;
+    errorRef.current?.focus({ preventScroll: true });
+    errorRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [error]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setSearchError(null);
+      void api<Array<{ id: string; ruleset: "5e" | "5.5e"; name: string }>>(`/api/compendium/items?compact=true&limit=250&q=${encodeURIComponent(searchQuery.trim())}`, { signal: controller.signal })
+        .then((rows) => {
+          if (controller.signal.aborted || !Array.isArray(rows)) return;
+          setSearchOptions((previous) => [...new Map([...previous, ...rows.map((row) => ({ id: compendiumOptionId(row.id, row.ruleset), itemId: row.id, ruleset: row.ruleset, name: `${row.name} (${row.ruleset})` }))].map((row) => [row.id, row])).values()]);
+        })
+        .catch((reason) => { if (!controller.signal.aborted) setSearchError(reason instanceof Error ? reason.message : String(reason)); });
+    }, 200);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [searchQuery]);
+  const options = [...new Map([...props.compendium, ...searchOptions].map((row) => [row.id, row])).values()];
+  if (props.item?.compendium_item_id && props.item.compendium_item_ruleset) {
+    const id = compendiumOptionId(props.item.compendium_item_id, props.item.compendium_item_ruleset);
+    if (!options.some((option) => option.id === id)) options.push({ id, itemId: props.item.compendium_item_id, ruleset: props.item.compendium_item_ruleset, name: props.item.compendium_item_name ?? props.item.compendium_item_id });
+  }
+  if (savedOption && !options.some((option) => option.id === savedOption.id)) options.push(savedOption);
+  if (draft?.mode === "create") options.push({ id: "pending", itemId: "", ruleset: draft.entry.ruleset as "5e" | "5.5e", name: `${String(draft.entry.name)} (${translateUi("New")})` });
+  const selectedCompendium = options.find((option) => option.id === compendiumSelection);
+  const close = async () => {
+    if (busy.current) return;
+    busy.current = true; setSaving(true);
+    try {
+      if (committed.current) await props.onSaved();
+      props.onClose();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { busy.current = false; setSaving(false); }
+  };
+  async function openCompendium(mode: "create" | "update") {
+    if (busy.current) return;
+    busy.current = true; setSaving(true); setError(null);
+    try {
+      const item = selectedCompendium?.itemId
+        ? await api<ItemForEdit>(`/api/compendium/items/${encodeURIComponent(selectedCompendium.itemId)}?view=grand&ruleset=${encodeURIComponent(selectedCompendium.ruleset)}`)
+        : null;
+      setCompendiumEditor({ mode, item });
+    } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+    finally { busy.current = false; setSaving(false); }
+  }
   const mortals = props.records.filter((row) => row.type === "mortal");
   const places = props.records.filter((row) => ["continent", "country", "location", "poi"].includes(row.type));
   const mentions = props.records.map((row) => ({ id: row.id, label: row.name, href: row.route, type: row.type }));
-  return <Drawer title={props.item ? translateUi("Edit Item") : translateUi("New Item")} onClose={props.onClose}>
+  if (compendiumEditor) return <ItemFormModal
+    item={compendiumEditor.mode === "update" ? compendiumEditor.item : null} request={api} createOnly={compendiumEditor.mode === "create"}
+    initialValues={draft?.mode === compendiumEditor.mode
+      ? itemToForm({ ...draft.entry, id: "draft" } as ItemForEdit)
+      : compendiumEditor.mode === "create" && compendiumEditor.item
+        ? { ...itemToForm(compendiumEditor.item), ...(name.trim() ? { name } : {}), ...(description.trim() ? { description } : {}) }
+        : { name, description, source: compendiumEditor.item?.source ?? "Homebrew" }}
+    submitLabel="Use these details"
+    onClose={() => setCompendiumEditor(null)} onSaved={() => {}}
+    onSubmit={async (entry) => {
+      setDraft({ mode: compendiumEditor.mode, entry: compendiumEditor.mode === "create" ? { ...compendiumEditor.item, ...entry } : entry });
+      if (compendiumEditor.mode === "create") setCompendiumSelection("pending");
+      setCompendiumEditor(null);
+    }}
+  />;
+  return <Drawer title={props.item ? translateUi("Edit Item") : translateUi("New Item")} onClose={close}>
     <div style={{ display: "grid", gap: 14 }}>
+      {error ? <div ref={errorRef} tabIndex={-1} role="alert" style={{ color: theme.colors.colorPinkRed }}>{error}</div> : null}
       <Field label={translateUi("Name")}><Input autoFocus value={name} onChange={(event) => setName(event.target.value)} /></Field>
-      <Field label={translateUi("Compendium item")}><Select value={compendiumSelection} onChange={setCompendiumSelection} options={props.compendium} /></Field>
+      <Field label={translateUi("Compendium item")}><Select value={compendiumSelection} onChange={(value) => { setCompendiumSelection(value); setDraft(null); }} options={options} onQueryChange={setSearchQuery} /></Field>
+      {searchError ? <div role="alert">{searchError}</div> : null}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {draft ? <Button variant="ghost" disabled={saving} onClick={() => void openCompendium(draft.mode)}>{translateUi("Edit compendium details")}</Button> : null}
+        <Button variant="ghost" disabled={saving || (!name.trim() && !selectedCompendium?.itemId)} onClick={() => void openCompendium("create")}>{translateUi(selectedCompendium?.itemId ? "Duplicate Item" : "Add to compendium")}</Button>
+        {selectedCompendium?.itemId ? <Button variant="ghost" disabled={saving} onClick={() => void openCompendium("update")}>{translateUi("Update compendium entry")}</Button> : null}
+      </div>
+      {draft ? <div role="status">{translateUi("Compendium changes will be saved with this Binder item.")}</div> : null}
       <Field label={translateUi("Current holder")}><Select value={holderMortalId} onChange={setHolderMortalId} options={mortals} /></Field>
       <Field label={translateUi("Location")}><Select value={locationRecordId} onChange={setLocationRecordId} options={places} /></Field>
       <div><strong>{translateUi("Description")}</strong><WysiwygNoteEditor value={description} onChange={setDescription} mentions={mentions} minHeight={180} theme={{ radius: theme.radius.control, panelBorder: theme.colors.panelBorder, inputBg: theme.colors.inputBg, text: theme.colors.text }} /></div>
       <div><strong>{translateUi("DM Notes")}</strong><WysiwygNoteEditor value={dmNotes} onChange={setDmNotes} mentions={mentions} minHeight={130} theme={{ radius: theme.radius.control, panelBorder: theme.colors.panelBorder, inputBg: theme.colors.inputBg, text: theme.colors.text }} /></div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-        <Button variant="ghost" onClick={props.onClose}>{translateUi("Cancel")}</Button>
+        <Button variant="ghost" onClick={close} disabled={saving}>{translateUi("Cancel")}</Button>
         <Button disabled={saving || !name.trim()} onClick={async () => {
-          setSaving(true);
+          if (busy.current) return;
+          busy.current = true; setSaving(true); setError(null);
           try {
-            const selectedCompendium = props.compendium.find((option) => option.id === compendiumSelection);
-            const input = { name, description: description || null, dmNotes: dmNotes || null, compendiumItemId: selectedCompendium?.itemId ?? null, compendiumItemRuleset: selectedCompendium?.ruleset ?? null, holderMortalId: holderMortalId || null, locationRecordId: locationRecordId || null };
-            if (props.item) await updateBinderItem(props.binderId, props.item.id, input); else await createBinderItem(props.binderId, input);
+            const input = { name, description: description || null, dmNotes: dmNotes || null, compendiumItemId: selectedCompendium?.itemId || null, compendiumItemRuleset: selectedCompendium?.itemId ? selectedCompendium.ruleset : null, holderMortalId: holderMortalId || null, locationRecordId: locationRecordId || null, ...(draft ? { compendiumDraft: draft } : {}) };
+            const result = savedId.current ? await updateBinderItem(props.binderId, savedId.current, input) : await createBinderItem(props.binderId, input);
+            savedId.current = result.id;
+            committed.current = true;
+            setDraft(null);
+            if (result.compendium_item_id && result.compendium_item_ruleset) {
+              const id = compendiumOptionId(result.compendium_item_id, result.compendium_item_ruleset);
+              setSavedOption({ id, itemId: result.compendium_item_id, ruleset: result.compendium_item_ruleset, name: result.compendium_item_name ?? result.compendium_item_id });
+              setCompendiumSelection(id);
+            }
             await props.onSaved(); props.onClose();
-          } finally { setSaving(false); }
+          } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
+          finally { busy.current = false; setSaving(false); }
         }}>{translateUi("Save Item")}</Button>
       </div>
     </div>
@@ -186,11 +277,17 @@ export function BinderLoreWorkspace(props: {
     if (props.type !== "items") return;
     void api<unknown>("/api/compendium/items?compact=true&limit=250").then((raw) => {
       const rows = Array.isArray(raw) ? raw : (raw as { items?: unknown[] }).items ?? [];
-      setCompendium((rows as Array<{ id: string; ruleset: "5e" | "5.5e"; name: string }>).map(({ id, ruleset, name }) => ({
+      const catalog = (rows as Array<{ id: string; ruleset: "5e" | "5.5e"; name: string }>).map(({ id, ruleset, name }) => ({
         id: compendiumOptionId(id, ruleset), itemId: id, ruleset, name: `${name} (${ruleset})`,
-      })));
+      }));
+      for (const item of items) {
+        if (!item.compendium_item_id || !item.compendium_item_ruleset) continue;
+        const id = compendiumOptionId(item.compendium_item_id, item.compendium_item_ruleset);
+        if (!catalog.some((option) => option.id === id)) catalog.push({ id, itemId: item.compendium_item_id, ruleset: item.compendium_item_ruleset, name: `${item.compendium_item_name ?? item.name} (${item.compendium_item_ruleset})` });
+      }
+      setCompendium(catalog);
     });
-  }, [props.type]);
+  }, [props.type, items]);
   const selected = props.type === "items"
     ? items.find((row) => row.id === props.recordId)
     : events.find((row) => row.id === props.recordId);

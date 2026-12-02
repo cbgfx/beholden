@@ -1,5 +1,6 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useMemo } from "react";
+import { addSheetFeat, removeSheetFeat } from "@beholden/shared/domain/featOrigins";
 import { useParams } from "react-router-dom";
 import { C } from "@/lib/theme";
 import { Wrap } from "@/views/character/CharacterViewParts";
@@ -145,23 +146,18 @@ export function CharacterView() {
   });
 
   const handleAddFeat = async (feat: { id: string; name: string }, abilityChoices: string[]) => {
-    const current = Array.isArray(currentData.extraFeatIds) ? currentData.extraFeatIds : [];
-    if (current.includes(feat.id)) return;
-    const choices = { ...(currentData.extraFeatAbilityChoices ?? {}) };
-    if (abilityChoices.length > 0) choices[feat.id] = abilityChoices;
-    await notes.saveCharacterData({
-      extraFeatIds: [...current, feat.id],
-      extraFeatAbilityChoices: choices,
-    });
+    const next = addSheetFeat(currentData, feat.id, abilityChoices, char.level);
+    if (next === currentData) return;
+    await notes.saveCharacterData({ extraFeatIds: next.extraFeatIds, extraFeatAbilityChoices: next.extraFeatAbilityChoices,
+      progressionSelectionOccurrences: next.progressionSelectionOccurrences, ...(next.characterBuild ? { characterBuild: next.characterBuild } : {}) },
+      char.updatedAt !== undefined ? { expectedCharacterRevision: char.updatedAt } : {});
   };
   const handleRemoveExtraFeat = async (featId: string) => {
-    const current = Array.isArray(currentData.extraFeatIds) ? currentData.extraFeatIds : [];
-    const choices = { ...(currentData.extraFeatAbilityChoices ?? {}) };
-    delete choices[featId];
-    await notes.saveCharacterData({
-      extraFeatIds: current.filter((entry) => entry !== featId),
-      extraFeatAbilityChoices: choices,
-    });
+    const next = removeSheetFeat(currentData, featId);
+    if (next === currentData) return;
+    await notes.saveCharacterData({ extraFeatIds: next.extraFeatIds, extraFeatAbilityChoices: next.extraFeatAbilityChoices,
+      progressionSelectionOccurrences: next.progressionSelectionOccurrences, ...(next.characterBuild ? { characterBuild: next.characterBuild } : {}) },
+      char.updatedAt !== undefined ? { expectedCharacterRevision: char.updatedAt } : {});
   };
 
   const exhaustion = currentData.exhaustion ?? 0;

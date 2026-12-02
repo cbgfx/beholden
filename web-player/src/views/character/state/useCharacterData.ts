@@ -1,4 +1,5 @@
 import React from "react";
+import { projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 import { api } from "@/services/api";
 import { useCharacterSnapshot } from "./useCharacterSnapshot";
 import {
@@ -43,7 +44,7 @@ export function useCharacterData(id: string | undefined) {
   const [extraFeatDetails, setExtraFeatDetails] = React.useState<FeatFeatureDetail[]>([]);
   const [invocationDetails, setInvocationDetails] = React.useState<InvocationFeatureDetail[]>([]);
 
-  const characterData = char?.characterData;
+  const characterData = React.useMemo(() => char?.characterData ? projectCharacterBuild(char.characterData) : undefined, [char?.characterData]);
   const primaryClassEntry = getPrimaryCharacterClassEntry(characterData);
   const classEntries = React.useMemo(() => normalizeCharacterClasses(characterData), [characterData]);
 

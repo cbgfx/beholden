@@ -414,7 +414,7 @@ export function registerBinderRoutes(app: Express, ctx: ServerContext) {
     if (!existing) return res.status(404).json({ ok: false, message: "Binder not found" });
     const name = body.name ?? existing.name;
     const color = body.color ?? existing.color;
-    const description = body.description ?? existing.description;
+    const description = body.description !== undefined ? body.description : existing.description;
     const currentDateText = body.currentDateText !== undefined
       ? body.currentDateText
       : existing.current_date_text;

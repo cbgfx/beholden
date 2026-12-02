@@ -9,8 +9,9 @@ import { Button } from "@/ui/Button";
 import { filterPlaces, placeFilterOptions, reconcilePlaceFilters, emptyPlaceFilters, PLACE_FILTER_FIELDS, type PlaceFilters } from "./placeFilters";
 import { SearchableMultiFilter } from "@/components/SearchableSelect";
 import { Input } from "@/ui/Input";
+import { Select } from "@/ui/Select";
 import { theme, withAlpha } from "@/theme/theme";
-import { createBinderReference, fetchBinderReferences, type BinderReferenceInput, type BinderReferenceRecord, type BinderReferenceType } from "@/services/binderReferenceApi";
+import { fetchBinderReferences, type BinderReferenceRecord } from "@/services/binderReferenceApi";
 import { ReferenceRecordModal } from "./ReferenceRecordModal";
 
 const PLACE_TYPES = ["continents", "countries", "locations", "points-of-interest"] as const;
@@ -110,12 +111,6 @@ export function PlacesWorkspace(props: { binderId: string; accent: string; canEd
   const allowedParents = newType === "countries" ? ["continents"] : newType === "locations" ? ["countries"] : newType === "points-of-interest" ? ["countries", "locations", "points-of-interest"] : [];
   const parentOptions = rows.filter((row) => allowedParents.includes(row.referenceType)).map((row) => ({ id: row.id, name: row.name, type: LABELS[row.referenceType].recordType, icon: row.icon }));
 
-  async function create(input: BinderReferenceInput) {
-    await createBinderReference(props.binderId, newType as BinderReferenceType, input);
-    await reload();
-    await props.onRecordsChanged();
-  }
-
   return (
     <>
       <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
@@ -131,26 +126,18 @@ export function PlacesWorkspace(props: { binderId: string; accent: string; canEd
           </div>
           {props.canEdit ? (
             <div style={{ display: "flex", gap: 8, ...(isCompact ? { flexWrap: "wrap", maxWidth: "100%" } : {}) }}>
-              <select
+              <Select
                 value={newType}
                 onChange={(event) => setNewType(event.target.value as PlaceType)}
-                style={{
-                  minWidth: 170,
-                  ...(isCompact ? { maxWidth: "100%", minHeight: 44 } : {}),
-                  padding: "9px 11px",
-                  borderRadius: theme.radius.control,
-                  border: `1px solid ${theme.colors.panelBorder}`,
-                  background: theme.colors.inputBg,
-                  color: theme.colors.text,
-                  font: "inherit",
-                }}
+                // On desktop, fill the row so the dropdown is as tall as the New Place button.
+                style={{ minWidth: 170, ...(isCompact ? { maxWidth: "100%", minHeight: 44 } : { minHeight: "100%" }) }}
               >
                 {PLACE_TYPES.map((type) => (
                   <option key={type} value={type}>
                     {LABELS[type].singular}
                   </option>
                 ))}
-              </select>
+              </Select>
               <Button onClick={() => setCreating(true)}>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
                   <IconPlus size={14} /> {translateUi("New Place")}
@@ -179,7 +166,7 @@ export function PlacesWorkspace(props: { binderId: string; accent: string; canEd
           {!isCompact && <div
             style={{
               display: "grid",
-              gridTemplateColumns: "minmax(240px,1.4fr) 170px minmax(220px,1fr) 110px",
+              gridTemplateColumns: "minmax(0,1.4fr) minmax(0,0.7fr) minmax(0,1fr) 80px",
               gap: 10,
               padding: "8px 12px",
               background: withAlpha(props.accent, 0.08),
@@ -208,7 +195,7 @@ export function PlacesWorkspace(props: { binderId: string; accent: string; canEd
                 style={{
                   width: "100%",
                   display: "grid",
-                  gridTemplateColumns: "minmax(240px,1.4fr) 170px minmax(220px,1fr) 110px",
+                  gridTemplateColumns: "minmax(0,1.4fr) minmax(0,0.7fr) minmax(0,1fr) 80px",
                   gap: 10,
                   alignItems: "center",
                   padding: "7px 12px",
@@ -250,7 +237,8 @@ export function PlacesWorkspace(props: { binderId: string; accent: string; canEd
       <ReferenceRecordModal
         isOpen={creating}
         singularLabel={LABELS[newType].singular}
-        record={null}
+        binderId={props.binderId}
+        type={newType}
         accent={props.accent}
         showDescription
         showIcon={newType === "points-of-interest"}
@@ -258,7 +246,7 @@ export function PlacesWorkspace(props: { binderId: string; accent: string; canEd
         parentLabel={parentLabel}
         parentOptions={parentOptions}
         onClose={() => setCreating(false)}
-        onSave={create}
+        onCreated={async () => { await reload(); await props.onRecordsChanged(); }}
       />
     </>
   );

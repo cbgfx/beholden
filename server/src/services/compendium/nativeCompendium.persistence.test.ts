@@ -587,6 +587,23 @@ test("invalid native bundles make no partial writes", () => {
   }
 });
 
+test("a database failure in a later valid category rolls back earlier category writes", () => {
+  const db = new Database(":memory:"); db.exec(SCHEMA_SQL);
+  try {
+    importNativeCompendiumBatch(db, batch("items"));
+    const original = exportNativeCompendiumBatch(db, "items").entries;
+    importNativeCompendiumBatch(db, batch("classes"));
+    db.exec("CREATE TRIGGER reject_spell BEFORE INSERT ON compendium_spells BEGIN SELECT RAISE(ABORT, 'audit write failure'); END");
+    const document = {
+      format: "beholden.compendium", schema: "grand", exportedAt: "2026-06-28T00:00:00.000Z",
+      items: [{ ...samples.items[0]!, name: "Must be rolled back" }], spells: samples.spells,
+    };
+    assert.throws(() => importNativeCompendiumDocument(db, document), /audit write failure/u);
+    assert.deepEqual(exportNativeCompendiumBatch(db, "items").entries, original, "the earlier replacement must be rolled back");
+    assert.equal(exportNativeCompendiumBatch(db, "spells").entries.length, 0);
+  } finally { db.close(); }
+});
+
 
 test("Grand monster spell references use id for adventure dependencies", () => {
   const ids = collectGrandMonsterSpellIds([{

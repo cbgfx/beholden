@@ -23,6 +23,8 @@ import { ABILITY_KEYS, ABILITY_LABELS, ALL_LANGUAGES, ALL_SKILLS, ALL_TOOLS } fr
 import type { CharacterCreatorStepRenderContext, StepRenderResult } from "./CharacterCreatorStepContext";
 import { collectSpeciesTraitChoiceBundles } from "@/domain/character/speciesTraitChoices";
 import { CharacterCreatorCatalogPicker } from "./CharacterCreatorCatalogPicker";
+import { selectSpecies } from "../utils/creatorFoundationChanges";
+import { speciesProblems } from "../utils/creatorStepProblems";
 
 interface RaceSummaryLike {
   id: string;
@@ -61,6 +63,7 @@ function renderSpeciesStep({
   setRaceSearch,
   selectedRaceId,
   selectRace,
+  nextDisabled,
   raceDetail,
   raceChoices,
   chosenRaceSize,
@@ -88,8 +91,6 @@ function renderSpeciesStep({
   raceFeatDetail,
   chosenFeatureChoices,
   selectTraitChoice,
-  onBack,
-  onNext,
 }: {
   availableRaces: RaceSummaryLike[];
   filteredRaces: RaceSummaryLike[];
@@ -97,6 +98,7 @@ function renderSpeciesStep({
   setRaceSearch: (value: string) => void;
   selectedRaceId: string;
   selectRace: (id: string) => void;
+  nextDisabled: boolean;
   raceDetail: RaceDetailLike | null;
   raceChoices: RaceChoiceSetLike | null;
   chosenRaceSize: string | null;
@@ -124,30 +126,16 @@ function renderSpeciesStep({
   raceFeatDetail: { name: string; text?: string | null } | null;
   chosenFeatureChoices: Record<string, string[]>;
   selectTraitChoice: (key: string, optionId: string) => void;
-  onBack: () => void;
-  onNext: () => void;
 }): { main: React.ReactNode; side: React.ReactNode } {
   const skillChoice = raceChoices?.skillChoice ?? null;
   const toolChoice = raceChoices?.toolChoice ?? null;
   const languageChoice = raceChoices?.languageChoice ?? null;
   const spellAbilityChoice = raceChoices?.spellcastingAbilityChoice ?? null;
-  const missingRaceSize = Boolean(raceChoices?.hasChosenSize && !chosenRaceSize);
-  const missingRaceSkills = Boolean(skillChoice && chosenRaceSkills.length < skillChoice.count);
-  const missingRaceTools = Boolean(toolChoice && chosenRaceTools.length < toolChoice.count);
-  const missingRaceLanguages = Boolean(languageChoice && chosenRaceLanguages.length < languageChoice.count);
-  const missingRaceFeat = Boolean(raceChoices?.hasFeatChoice && !chosenRaceFeatId);
-  const missingRaceSpellAbility = Boolean(spellAbilityChoice && !chosenRaceSpellAbility);
   const abilityChoice = raceChoices?.abilityScoreChoice ?? null;
   const abilityEvenTarget = abilityChoice?.flexible
     ? Math.min((abilityChoice.from ?? ABILITY_KEYS).length, Math.max(1, abilityChoice.count))
     : abilityChoice?.count ?? 0;
-  const missingRaceAbilityChoice = abilityChoice
-    ? abilityChoice.flexible
-      ? (raceAbilityMode === "split" ? Object.keys(raceAbilityBonuses).length !== 2 : Object.keys(raceAbilityBonuses).length !== abilityEvenTarget)
-      : chosenRaceAbilityChoices.length < abilityChoice.count
-    : false;
   const traitChoiceBundles = collectSpeciesTraitChoiceBundles(raceDetail);
-  const missingTraitChoice = traitChoiceBundles.some((bundle) => !chosenFeatureChoices[bundle.key]?.[0]);
   // Derived from the species' own trait effects, not a separately-authored vision/resistances
   // field: one fact, one home.
   const raceTraitEffects = raceDetail ? parseAppliedSpeciesTraitEffects(raceDetail, chosenFeatureChoices) : [];
@@ -156,17 +144,6 @@ function renderSpeciesStep({
   // Languages the species already grants for free (e.g. 2014 Human's fixed Common) -- excluded
   // from the language choice picker below so they can't be picked again, wasting the real choice.
   const fixedRaceLanguages = collectTaggedGrantsFromEffects(raceTraitEffects).languages.map((entry) => entry.name);
-  const nextDisabled =
-    !selectedRaceId
-    || missingRaceSize
-    || missingRaceAbilityChoice
-    || missingRaceSkills
-    || missingRaceTools
-    || missingRaceLanguages
-    || missingRaceFeat
-    || missingRaceSpellAbility
-    || missingTraitChoice;
-
   const main = (
     <div>
       <h2 style={headingStyle}>{<UiText text={"Choose a Species"} namespace="playerUi" />}</h2>
@@ -548,7 +525,7 @@ function renderSpeciesStep({
         </div>
       )}
 
-      <NavButtons step={3} onBack={onBack} onNext={onNext} nextDisabled={nextDisabled} />
+      <NavButtons nextDisabled={nextDisabled} />
     </div>
   );
 
@@ -638,13 +615,8 @@ export function renderSpeciesFromContext(ctx: CharacterCreatorStepRenderContext)
     raceSearch: ctx.raceSearch,
     setRaceSearch: ctx.setRaceSearch,
     selectedRaceId: ctx.form.raceId,
-    selectRace: (id) => ctx.setForm((form) => ({
-      ...form,
-      raceId: id,
-      chosenFeatureChoices: Object.fromEntries(
-        Object.entries(form.chosenFeatureChoices).filter(([key]) => !key.startsWith("species:"))
-      ),
-    })),
+    selectRace: (id) => ctx.setForm((form) => selectSpecies(form, id)),
+    nextDisabled: !ctx.form.raceId || speciesProblems(ctx.form, ctx.raceDetail).length > 0,
     raceDetail: ctx.raceDetail,
     raceChoices,
     chosenRaceSize: ctx.form.chosenRaceSize,
@@ -687,7 +659,5 @@ export function renderSpeciesFromContext(ctx: CharacterCreatorStepRenderContext)
       ...form,
       chosenFeatureChoices: { ...form.chosenFeatureChoices, [key]: [optionId] },
     })),
-    onBack: () => ctx.setStep(2),
-    onNext: () => ctx.setStep(4),
   });
 }

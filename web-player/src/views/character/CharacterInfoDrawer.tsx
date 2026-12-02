@@ -8,6 +8,7 @@ import { api, jsonInit } from "@/services/api";
 import type { EditableSheetOverrideField, SheetOverrides } from "@/views/character/CharacterViewHelpers";
 import type { AbilKey } from "@/views/character/CharacterSheetTypes";
 import { Button } from "@/ui/Button";
+import { Select } from "@/ui/Select";
 import { useUiTranslation } from "@beholden/shared/i18n";
 
 const identityInputStyle = {
@@ -193,15 +194,16 @@ export function CharacterInfoDrawer(props: {
                 <div style={{ display: "grid", gridTemplateColumns: phone ? "minmax(0, 1fr)" : "1fr 1fr", gap: 10 }}>
                   <label style={{ display: "grid", gap: 5, color: C.muted }}>
                     {t("Gender")}
-                    <select
+                    <Select
                       value={linkedDraft.gender}
                       onChange={(event) => setLinkedDraft((value) => ({ ...value, gender: event.target.value }))}
-                      style={identityInputStyle}
+                      style={{ width: "100%" }}
+                      triggerStyle={identityInputStyle}
                     >
                       <option value="">{t("Select gender")}</option>
                       <option value="male">{t("Male")}</option>
                       <option value="female">{t("Female")}</option>
-                    </select>
+                    </Select>
                   </label>
                   <label style={{ display: "grid", gap: 5, color: C.muted }}>
                     {t("Age")}

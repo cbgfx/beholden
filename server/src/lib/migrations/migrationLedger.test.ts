@@ -119,3 +119,22 @@ test("a whole-database restore carries the ledger with the data", () => {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+test("recognizes retired choice ledgers without running another character repair", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "beholden-choice-ledger-"));
+  const filename = path.join(directory, "beholden.db");
+  const initial = openDb(filename);
+  initial.prepare("INSERT INTO schema_migrations (id,applied_at) VALUES ('classFeatChoiceFormat.v1',1)").run();
+  initial.prepare("INSERT INTO schema_migrations (id,applied_at) VALUES ('classFeatChoiceFormat.v5',1)").run();
+  initial.close();
+  const upgraded = openDb(filename);
+  try {
+    assert.ok(recordedIds(upgraded).includes("classFeatChoiceFormat.v1"));
+    assert.ok(recordedIds(upgraded).includes("classFeatChoiceFormat.v5"));
+    assert.deepEqual(recordedIds(upgraded), [...Object.values(ONE_TIME_MIGRATIONS), "classFeatChoiceFormat.v1", "classFeatChoiceFormat.v5"].sort());
+  } finally {
+    upgraded.close();
+    assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
+    assert.ok(path.basename(directory).startsWith("beholden-choice-ledger-"));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});

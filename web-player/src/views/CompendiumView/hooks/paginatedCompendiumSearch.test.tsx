@@ -9,7 +9,7 @@
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePaginatedCompendiumSearch } from "@beholden/shared/domain/compendium/usePaginatedCompendiumSearch";
 
 type Row = { id: number };
@@ -42,7 +42,7 @@ function Probe(props: { requestPage: RequestPage; refreshKey: number }) {
 /** Let the debounce timer fire and any resolved promises settle. */
 async function flush() {
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await vi.advanceTimersByTimeAsync(0);
   });
 }
 
@@ -65,6 +65,7 @@ function makeSource(total: number) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers();
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
@@ -73,6 +74,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  vi.useRealTimers();
 });
 
 describe("usePaginatedCompendiumSearch", () => {
@@ -148,7 +150,7 @@ describe("usePaginatedCompendiumSearch", () => {
 
     await act(async () => {
       releaseFirst?.();
-      await new Promise((resolve) => setTimeout(resolve, 5));
+      await vi.advanceTimersByTimeAsync(0);
     });
 
     expect(latest.rows.map((row) => row.id)).toEqual([0, 1, 2]);

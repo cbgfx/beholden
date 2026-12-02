@@ -111,6 +111,23 @@ describe("Binder routes", () => {
     });
     assert.equal(hidden.status, 404);
 
+    // Retrying a creation whose reply was lost returns the same record instead of adding another.
+    const createDeity = async (body: Record<string, unknown>, inBinder = binder.id) => {
+      const response = await fetch(`${base}/api/binders/${inBinder}/reference/deities`, {
+        method: "POST", headers: { "content-type": "application/json", "x-test-user": "owner" }, body: JSON.stringify(body),
+      });
+      return { status: response.status, body: await response.json() as { id: string; name: string } };
+    };
+    const token = "binder-form-attempt-0001";
+    const pelor = await createDeity({ name: "Pelor", creationToken: token });
+    const pelorAgain = await createDeity({ name: "Pelor", creationToken: token });
+    const otherForm = await createDeity({ name: "Pelor", creationToken: "binder-form-attempt-0002" });
+    const noToken = await createDeity({ name: "Pelor" });
+    assert.deepEqual([pelor.status, pelorAgain.status, otherForm.status, noToken.status], [201, 200, 201, 201]);
+    assert.equal(pelorAgain.body.id, pelor.body.id);
+    assert.equal(new Set([pelor.body.id, otherForm.body.id, noToken.body.id]).size, 3, "separate forms still make separate records");
+    db.prepare("DELETE FROM binder_records WHERE id IN (?, ?, ?)").run(pelor.body.id, otherForm.body.id, noToken.body.id);
+
     const assigned = await fetch(`${base}/api/campaigns/campaign/binder`, {
       method: "PUT",
       headers: { "content-type": "application/json", "x-test-user": "owner" },

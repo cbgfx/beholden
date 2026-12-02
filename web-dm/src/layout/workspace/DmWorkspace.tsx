@@ -5,6 +5,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/services/api";
 import { Button } from "@/ui/Button";
+import { Select } from "@/ui/Select";
 import { LayoutEditorToolbar } from "@beholden/shared/ui/LayoutEditorToolbar";
 import {
   defaultPreferences,
@@ -329,7 +330,8 @@ function WorkspaceEditor({
       {!fixedLayout && (
         <div className={`dm-workspace-toolbar${editing ? " is-editing" : ""}`}>
           {!editing && (
-            <select
+            <Select
+              style={{ maxWidth: 180 }}
               aria-label={t("Layout")}
               value={view.id}
               disabled={!loaded || saving}
@@ -344,7 +346,7 @@ function WorkspaceEditor({
                   {v.id === "default" ? t(v.name) : v.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           {!editing && allowLayoutEditing && !compact ? (
             <>

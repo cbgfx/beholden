@@ -98,6 +98,7 @@ interface CharacterInvocationDetailLike {
 }
 
 export interface AppliedCharacterFeatureEntry extends ClassFeatureEntry {
+  compendiumId?: string;
   kind: FeatureSourceKind;
   classEffects?: unknown[];
   classChoices?: unknown[];
@@ -255,7 +256,12 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
         unarmoredDefenseClaimed = true;
       }
       const appliedFeature: AppliedCharacterFeatureEntry = {
+        selections: (feature.choices ?? []).flatMap((raw) => {
+          const choice = raw as { id?: string; kind: string; label?: string };
+          return choice.kind === "selection" && choice.id ? (chosenFeatureChoices[`classfeature:${choice.id}`] ?? []).map((value) => `${choice.label ?? name}: ${value}`) : [];
+        }),
         id: `class:${selection.entry.id}:${selection.detail.id}:${name}`,
+        compendiumId: feature.id,
         kind: "class",
         name,
         text,
@@ -410,7 +416,8 @@ export function buildDisplayPlayerFeatures(args: BuildDisplayPlayerFeaturesArgs)
       // without a resolution label (homebrew) is shown, not filtered by keyword.
       || feature.resolution !== "manual"
     )
-    .map(({ id, name, text, progressionLevel, scalingRolls, preparedSpellProgression }) => ({
+    .map(({ id, name, text, selections, progressionLevel, scalingRolls, preparedSpellProgression }) => ({
+      selections,
       id,
       name,
       text,

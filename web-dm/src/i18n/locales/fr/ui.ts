@@ -1,5 +1,7 @@
 // Interface copy only; saved content and canonical rule values remain unchanged.
 export default {
+  "Common monster types": "Types de monstres courants",
+  "Common types": "Types courants",
   "Dead Players": "Personnages morts",
   "Mark as Dead": "Marquer comme mort",
   "Revive": "Ressusciter",
@@ -1031,5 +1033,16 @@ export default {
   "Failed to load item.": "Impossible de charger l’objet.",
   "Failed to load monster.": "Impossible de charger le monstre.",
   "Loading more...": "Chargement…",
-  "The Mortal was created, but could not be added as an Important NPC. You can retry from Import from Binder.": "Le mortel a été créé, mais n’a pas pu être ajouté comme PNJ important. Vous pouvez réessayer depuis Importer du classeur."
+  "The Mortal was created, but could not be added as an Important NPC. You can retry from Import from Binder.": "Le mortel a été créé, mais n’a pas pu être ajouté comme PNJ important. Vous pouvez réessayer depuis Importer du classeur.",
+  "Visibility": "Visibilité",
+  "Private": "Privé",
+  "Public": "Public",
+  "Location Map": "Carte du lieu",
+  "Could not load relationship options.": "Impossible de charger les options de relation.",
+  "A change is still being saved. Please try again.": "Une modification est en cours d’enregistrement. Veuillez réessayer.",
+  "Duplicate Item": "Dupliquer l\u2019objet",
+  "Add to compendium": "Ajouter au compendium",
+  "Update compendium entry": "Mettre ? jour l?entr?e du compendium",
+  "Edit compendium details": "Modifier les d?tails du compendium",
+  "Compendium changes will be saved with this Binder item.": "Les modifications du compendium seront enregistr?es avec cet objet du classeur."
 };

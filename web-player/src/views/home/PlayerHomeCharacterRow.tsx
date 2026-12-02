@@ -1,8 +1,9 @@
+import { encodeCharacterPortrait } from "./characterPortraitTransfer";
 import { CharacterRequirementsBadge } from "@/ui/CharacterRequirementsBadge";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React, { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, resolveAssetUrl } from "@/services/api";
+import { api, apiBlob, resolveAssetUrl } from "@/services/api";
 import { imageUploadForm } from "@beholden/shared/api/imageUpload";
 import { fetchMyCharacter } from "@/services/actorApi";
 import { C } from "@/lib/theme";
@@ -43,6 +44,15 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
   const hpPct = displayedHpMax > 0 ? Math.max(0, Math.min(100, Math.round((ch.hpCurrent / displayedHpMax) * 100))) : 0;
   const hpColor = hpPct <= 0 ? "#6b7280" : hpPct < 25 ? C.colorPinkRed : hpPct < 50 ? C.colorOrange : hpPct < 75 ? C.colorGold : "#4ade80";
   const hpLabel = hpPct <= 0 ? "Down" : hpPct < 25 ? "Critical" : hpPct < 50 ? "Bloodied" : hpPct < 75 ? "Bloody" : "Healthy";
+  const actionStyle: React.CSSProperties = {
+    flex: "1 0 auto",
+    padding: "8px",
+    fontSize: "var(--fs-small)",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    whiteSpace: "nowrap",
+  };
 
   async function handleImageSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -82,6 +92,7 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
       const character = await fetchMyCharacter(ch.id);
       const normalizedCharacter = normalizeCharacterTransfer(character as unknown as Record<string, unknown>) as unknown as FlatCharacterSheetDto;
       const payload = buildCharacterExportV2(normalizedCharacter);
+      if (character.imageUrl) payload.portrait = await encodeCharacterPortrait(await apiBlob(resolveAssetUrl(character.imageUrl) ?? character.imageUrl));
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -121,6 +132,7 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
       background: `linear-gradient(145deg, color-mix(in srgb, ${color} 5%, transparent) 0%, rgba(255,255,255,0.045) 42%, rgba(255,255,255,0.025) 100%)`,
       border: `1px solid ${confirmDelete ? "rgba(248,113,113,0.35)" : `color-mix(in srgb, ${color} ${isHovered ? 40 : 20}%, transparent)`}`,
       borderRadius: 14,
+      minWidth: 0,
       padding: 16,
       display: "flex",
       flexDirection: "column",
@@ -219,7 +231,7 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
 
       {/* Actions */}
       {confirmDelete ? (
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginTop: "auto" }}>
           <span style={{ fontSize: "var(--fs-small)", color: C.colorPinkRed, flex: 1 }}>{translateUi("Delete this character?")}</span>
           <Button variant="danger" disabled={deleting} onClick={handleDelete} style={{ flexShrink: 0 }}>
             {deleting ? "…" : translateUi("Yes, delete")}
@@ -227,21 +239,22 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
           <Button variant="ghost" onClick={() => setConfirmDelete(false)} style={{ flexShrink: 0 }}>{translateUi("Cancel")}</Button>
         </div>
       ) : (
-        <div style={{ display: "flex", gap: 6 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>
           <IconButton
             title={translateUi("Export character")}
             onClick={() => void handleExport()}
             disabled={exporting}
+            style={{ flexShrink: 0 }}
           >
             <IconDownload size={17} />
           </IconButton>
-          <Button variant="ghost" style={{ flex: 1, flexShrink: 0 }} onClick={() => navigate(`/characters/${ch.id}/edit`)}>
+          <Button variant="ghost" style={actionStyle} onClick={() => navigate(`/characters/${ch.id}/edit`)}>
             {translateUi("Edit")}<CharacterRequirementsBadge characterId={ch.id} />
           </Button>
 
           <Button
             variant="ghost"
-            style={{ flexShrink: 0 }}
+            style={actionStyle}
             onClick={() => void setActive(!ch.isActive)}
           >
             {ch.isActive ? translateUi("Archive") : translateUi("Restore")}
@@ -249,7 +262,7 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
 
           <Button
             variant="danger"
-            style={{ flex: 1, flexShrink: 0 }}
+            style={actionStyle}
             onClick={() => setConfirmDelete(true)}
           >
             {translateUi("Delete")}

@@ -15,6 +15,7 @@ export interface LevelUpClassDetail {
   name: string;
   hd: number | null;
   spellLists?: Record<string, string>;
+  proficiencies?: { weapons?: string[] };
   choices?: Array<{ id: string; name: string; options: Array<{ id: string; name: string; features: string[] }> }>;
   autolevels: AutoLevel[];
   multiclass?: {
@@ -46,6 +47,7 @@ export interface LevelUpFeatSummary {
   id: string;
   name: string;
   category?: string | null;
+  repeatable?: boolean;
 }
 
 

@@ -69,6 +69,7 @@ export function buildSpellStepChoiceState(args: {
   }));
 
   const extraSpellChoices = step6ResolvedSpellChoices.map((entry) => ({
+    grantsSpell: entry.grantsSpell,
     key: entry.key,
     title: entry.title,
     sourceLabel: entry.sourceLabel,
@@ -166,7 +167,7 @@ export function buildSpellStepChoiceState(args: {
     title: definition.prompt,
     sourceLabel: definition.sourceName,
     options: definition.options.map((option) => titleCase(option)),
-    chosen: form.chosenFeatureChoices[definition.key] ?? [],
+    chosen: (form.chosenFeatureChoices[definition.key] ?? []).map((option) => titleCase(option)),
     max: 1,
     note: t("This determines which ongoing prepared-spell progression applies to this feature."),
     emptyMsg: t("No progression tables found."),

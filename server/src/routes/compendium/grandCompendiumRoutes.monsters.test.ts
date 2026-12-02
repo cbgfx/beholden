@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { importNativeCompendiumBatch } from "../../services/compendium/nativeCompendium.js";
-import { CANONICAL_MONSTER, makeTestBatch, db, request, grandEntry } from './grandCompendiumRoutes.fixtures.js';
+import { CANONICAL_MONSTER, makeTestBatch, db, request, grandEntry, saveGrandEdit } from './grandCompendiumRoutes.fixtures.js';
 
 // ---------------------------------------------------------------------------
   // Monster — GET detail
@@ -31,7 +31,7 @@ import { CANONICAL_MONSTER, makeTestBatch, db, request, grandEntry } from './gra
       const { body } = await request("GET", `/api/compendium/monsters/${CANONICAL_MONSTER.id}`) as { body: Record<string, unknown> };
       const spells = body.spells as unknown[];
       assert.ok(Array.isArray(spells), "spells should be an array");
-      assert.ok(spells.length > 0, "canonical spells should be present");
+      assert.deepEqual(spells, [{ spellId: "s_compat_fireball", name: "Compat Fireball" }]);
     });
 
     it("returns 404 for an unknown monster id", async () => {
@@ -48,9 +48,7 @@ import { CANONICAL_MONSTER, makeTestBatch, db, request, grandEntry } from './gra
   describe("PUT /api/compendium/monsters/:id", () => {
     it("returns 200 for a valid edit", async () => {
       const grand = await grandEntry(`/api/compendium/monsters/${CANONICAL_MONSTER.id}`);
-      const { status, body } = await request(
-        "PUT",
-        `/api/compendium/monsters/${CANONICAL_MONSTER.id}`,
+      const { status, body } = await saveGrandEdit(`/api/compendium/monsters/${CANONICAL_MONSTER.id}`,
         { ...grand, name: "Cave Bear (updated)" },
       ) as { status: number; body: Record<string, unknown> };
       assert.equal(status, 200);
@@ -60,9 +58,9 @@ import { CANONICAL_MONSTER, makeTestBatch, db, request, grandEntry } from './gra
     it("source from Grand metadata survives an edit", async () => {
       const grand = await grandEntry(`/api/compendium/monsters/${CANONICAL_MONSTER.id}`);
       // Include actions so the canonical action data is never zeroed by the PUT
-      await request("PUT", `/api/compendium/monsters/${CANONICAL_MONSTER.id}`, {
+      await saveGrandEdit(`/api/compendium/monsters/${CANONICAL_MONSTER.id}`, {
         ...grand,
-        name: "Cave Bear",
+        name: "Cave Bear (edited)",
       });
       const { body } = await request("GET", `/api/compendium/monsters/${CANONICAL_MONSTER.id}`) as { body: Record<string, unknown> };
       assert.equal(body.source, "PHB", "source must survive PUT");
@@ -71,9 +69,9 @@ import { CANONICAL_MONSTER, makeTestBatch, db, request, grandEntry } from './gra
     it("spellcasting and spells survive an edit via native export", async () => {
       const grand = await grandEntry(`/api/compendium/monsters/${CANONICAL_MONSTER.id}`);
       // Include actions so the canonical action data is never zeroed by the PUT
-      await request("PUT", `/api/compendium/monsters/${CANONICAL_MONSTER.id}`, {
+      await saveGrandEdit(`/api/compendium/monsters/${CANONICAL_MONSTER.id}`, {
         ...grand,
-        name: "Cave Bear",
+        name: "Cave Bear (edited)",
         hitPoints: { formula: "5d10+15" },
       });
       const { status, body } = await request(
@@ -86,22 +84,22 @@ import { CANONICAL_MONSTER, makeTestBatch, db, request, grandEntry } from './gra
       assert.ok(exported, "exported monster entry must exist");
       const spellcasting = exported.spellcasting as unknown[];
       const spells = exported.spells as unknown[];
-      assert.ok(Array.isArray(spellcasting) && spellcasting.length > 0, "spellcasting must survive PUT");
-      assert.ok(Array.isArray(spells) && spells.length > 0, "spells must survive PUT");
+      assert.deepEqual(spellcasting, CANONICAL_MONSTER.spellcasting, "all casting facts must survive PUT");
+      assert.deepEqual(spells, CANONICAL_MONSTER.spells, "all spell references must survive PUT");
     });
 
     it("action recharge survives an edit via native export", async () => {
-      // Re-seed so previous tests in this suite don't affect the canonical action state.
+      // Start from the canonical action state.
       importNativeCompendiumBatch(
         db,
         makeTestBatch("monsters", [CANONICAL_MONSTER]) as Parameters<typeof importNativeCompendiumBatch>[1],
       );
       const grand = await grandEntry(`/api/compendium/monsters/${CANONICAL_MONSTER.id}`);
-      // PUT with both actions but no explicit recharge — mergeGrandCompendiumEdit should
-      // merge the canonical recharge object from the stored Bite action into the result.
-      await request("PUT", `/api/compendium/monsters/${CANONICAL_MONSTER.id}`, {
+      // PUT with both actions and their explicit recharge — mergeGrandCompendiumEdit should
+      // preserve the canonical recharge object on the Bite action.
+      await saveGrandEdit(`/api/compendium/monsters/${CANONICAL_MONSTER.id}`, {
         ...grand,
-        name: "Cave Bear",
+        name: "Cave Bear (edited)",
       });
       const { body } = await request(
         "GET",

@@ -51,7 +51,7 @@ function AppInner() {
   const importAdventureFileRef = useRef<HTMLInputElement>(null);
   const restoredAdventureCampaignRef = useRef<string | null>(null);
   const {
-    binders, bindersLoaded, binderModal, setBinderModal,
+    binders, bindersLoaded, campaignsLoaded, binderModal, setBinderModal,
     refreshAll, handleCreateBinder, handleEditBinder, handleDeleteBinder,
   } = useBinderActions(dispatch, confirm);
   const { refreshCampaign, refreshAdventure, refreshEncounter } = useCampaignDataRefresh(dispatch, JSON.stringify([state.selectedCampaignId, state.selectedAdventureId, state.selectedEncounterId]));
@@ -247,7 +247,7 @@ function AppInner() {
         <Route
           path="/campaign/:campaignId"
           element={
-            !hasCampaigns ? (
+            !campaignsLoaded ? null : !hasCampaigns ? (
               <Navigate to="/" replace />
             ) : (
               <CampaignView

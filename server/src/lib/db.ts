@@ -4,6 +4,8 @@ import { SCHEMA_SQL } from "./dbSchema.js";
 import { syncCharacterDerivedColumns } from "./dbCharacterSync.js";
 import { normalizeLegacyCompendiumEffectKinds } from "./migrations/compendiumLegacyKindMigration.js";
 import { extractMonsterTreasureTraits } from "./migrations/monsterTreasureMigration.js";
+import { grantEpicBoonFeats } from "./migrations/epicBoonFeatMigration.js";
+import { migrateSpellFactCorrections } from "../services/compendium/spellFactCorrections.js";
 import { ensureTreasureEncounterColumn } from "./migrations/treasureEncounterColumnMigration.js";
 import { ensureEncounterXpAwardedColumn } from "./migrations/encounterXpAwardedMigration.js";
 import { ensureTreasureFollowsEncounterDelete } from "./migrations/treasureEncounterCascadeMigration.js";
@@ -17,7 +19,6 @@ import { displayNoteTitle } from "./dbConverters.js";
 import { ensureCompendiumRulesetColumns } from "./migrations/compendiumRulesetColumnMigration.js";
 import { ensureCharacterRulesetColumn } from "./migrations/characterRulesetColumnMigration.js";
 import { ensureCharacterCreationTokenColumn } from "./migrations/characterCreationTokenMigration.js";
-import { migrateCharacterProgression } from "./migrations/characterProgressionMigration.js";
 import { ensureCampaignRulesetColumn } from "./migrations/campaignRulesetMigration.js";
 import { removeLegacyBinderNpcMonsterForeignKey } from "./migrations/binderNpcMonsterForeignKeyMigration.js";
 import { ensureCompendiumCompositePrimaryKey } from "./migrations/compendiumPrimaryKeyMigration.js";
@@ -38,7 +39,6 @@ import { migrateSheetLiveColumns } from "./migrations/sheetLiveColumnsMigration.
 import { ensureSheetLiveColumns } from "./sheetLiveColumns.js";
 import { migrateProfileToSheet } from "./migrations/profileHomeMigration.js";
 import { ensurePlayerRowsView } from "./playerRowsView.js";
-import { migrateCanonicalCharacterProgression } from "./migrations/characterProgressionCanonicalMigration.js";
 import { reconcileLinkedCharacterIdentities } from "../services/binders/linkedCharacterSync.js";
 import {
   ensureBinderCampaignColumns,
@@ -107,9 +107,7 @@ export function openDb(dbPath: string): Db {
   db.exec(BINDER_SCHEMA_SQL);
   ensureCharacterRulesetColumn(db);
   ensureCharacterCreationTokenColumn(db);
-  migrateCharacterProgression(db);
   migratePreparedSpellFlags(db);
-  migrateCanonicalCharacterProgression(db);
   migrateHitDiceSpent(db);
   migrateInventoryIntegrity(db);
   ensureCampaignRulesetColumn(db);
@@ -135,6 +133,8 @@ export function openDb(dbPath: string): Db {
   syncCharacterDerivedColumns(db);
   runOnce(db, ONE_TIME_MIGRATIONS.compendiumLegacyEffectKinds, normalizeLegacyCompendiumEffectKinds);
   runOnce(db, ONE_TIME_MIGRATIONS.monsterTreasureField, extractMonsterTreasureTraits);
+  runOnce(db, ONE_TIME_MIGRATIONS.epicBoonFeat, grantEpicBoonFeats);
+  runOnce(db, ONE_TIME_MIGRATIONS.spellFactCorrections, migrateSpellFactCorrections);
   fillMissingBastionFacilitySizes(db);
   grantOwnerlessBastionFacilities(db);
   fillBastionFacilityInstanceSizes(db);

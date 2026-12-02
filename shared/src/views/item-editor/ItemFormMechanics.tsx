@@ -18,7 +18,7 @@ export function ItemMechanicsView({ form, set }: { form: ItemFormData; set: Item
   const translateUi = useUiTranslation("sharedUi");
   const hasSpecific = form.isWeapon || form.isArmor;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(360px,.8fr)", gap: 12, alignItems: "start" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 12, alignItems: "start" }}>
       <ItemColumn>
         {form.isWeapon ? <WeaponSection form={form} set={set} /> : null}
         {form.isArmor ? <ArmorSection form={form} set={set} /> : null}
@@ -46,7 +46,7 @@ function WeaponSection({ form, set }: { form: ItemFormData; set: ItemFormSetter 
   return (
     <section style={itemSectionStyle}>
       <h3 style={itemSectionTitle}>{translateUi("Weapon")}</h3>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,140px),1fr))", gap: 10 }}>
         <ItemField label={translateUi("Base weapon / proficiency")}>
           <Input value={form.proficiency} onChange={(e) => set("proficiency", e.target.value)} placeholder={translateUi("martial, longsword")} />
         </ItemField>
@@ -99,7 +99,7 @@ function ArmorSection({ form, set }: { form: ItemFormData; set: ItemFormSetter }
   return (
     <section style={itemSectionStyle}>
       <h3 style={itemSectionTitle}>{translateUi("Armor")}</h3>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,140px),1fr))", gap: 10 }}>
         <ItemField label={shield ? translateUi("AC bonus") : translateUi("Armor AC")}>
           <Input type="number" min={0} value={form.armorAc} onChange={(e) => set("armorAc", e.target.value)} placeholder={shield ? "2" : "11"} />
         </ItemField>
@@ -130,7 +130,7 @@ function UsesSection({ form, set }: { form: ItemFormData; set: ItemFormSetter })
       </div>
       {form.usesEnabled ? (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,140px),1fr))", gap: 10 }}>
             <ItemField label={translateUi("Maximum")}>
               <Input value={form.usesMax} onChange={(e) => set("usesMax", e.target.value)} placeholder={translateUi("10 or 1d6+1")} />
             </ItemField>
@@ -169,7 +169,7 @@ function ModifiersSection({ form, set }: { form: ItemFormData; set: ItemFormSett
       {form.modifiers.map((row, index) => (
         <div
           key={index}
-          style={{ display: "grid", gridTemplateColumns: "1fr 90px minmax(150px,1fr) auto auto 30px", gap: 6, marginBottom: 6, alignItems: "center" }}
+          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,140px),1fr))", gap: 6, marginBottom: 6, alignItems: "center" }}
         >
           <SpellChoiceMenu
             ariaLabel={translateMessage("Modifier target")}
@@ -228,7 +228,7 @@ function RollsSection({ form, set }: { form: ItemFormData; set: ItemFormSetter }
         </Button>
       </div>
       {form.rolls.map((row, index) => (
-        <div key={index} style={{ display: "grid", gridTemplateColumns: "130px 1fr 30px", gap: 6, marginBottom: 6 }}>
+        <div key={index} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,140px),1fr))", gap: 6, marginBottom: 6 }}>
           <Input
             value={row.formula}
             onChange={(e) =>

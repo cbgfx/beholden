@@ -8,6 +8,7 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import net from "node:net";
 import WebSocket from "ws";
+import { verifyPlayerHome } from "./production-browser.mjs";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const directory = await mkdtemp(path.join(tmpdir(), "beholden-production-"));
@@ -80,6 +81,7 @@ try {
   const cookie = login.headers.get("set-cookie")?.split(";")[0];
   assert.ok(cookie, "Login must set a session cookie");
   assert.equal((await login.json()).user.isAdmin, true);
+  await verifyPlayerHome(origin, cookie);
   socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { cookie, origin }, handshakeTimeout: 5_000 });
   await once(socket, "open");
   socket.close();

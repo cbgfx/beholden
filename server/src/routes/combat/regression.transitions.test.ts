@@ -154,12 +154,15 @@ it("list and detail reads return the same merged player and monster state", asyn
   describe("behavior 11 — broadcast sufficiency for an already-open DM combat view", () => {
     it("DM-originated PUT broadcasts a full combatant DTO inline (no follow-up fetch needed)", async () => {
       broadcasts.length = 0;
-      await dmRequest(
+      const response = await dmRequest(
         "PUT", `/api/encounters/${encounterId}/combatants/${monsterCombatantId}`, { hpCurrent: 3 },
       );
+      assert.equal(response.status, 200);
       const delta = broadcasts.find((b) => b.type === "encounter:combatantsDelta");
       assert.ok(delta, "expected an encounter:combatantsDelta broadcast");
       assert.ok(delta!.payload.combatant, "DM path should inline the full combatant DTO");
+      assert.equal((delta!.payload.combatant as Record<string, unknown>).id, monsterCombatantId);
+      assert.equal(liveOf(delta!.payload.combatant as Record<string, unknown>).hpCurrent, 3);
     });
 
     it(

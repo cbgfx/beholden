@@ -13,6 +13,8 @@ interface CharacterCreatorSideSummaryProps {
   raceDetail: RaceDetail | null;
   bgDetail: BgDetail | null;
   featAbilityBonuses: Record<string, number>;
+  featAbilityMaximums?: Record<string, number>;
+  featAbilityProgression?: import("../utils/CharacterCreatorFormUtils").CreatorAbilityStep[];
   fallbackClassName?: string;
   fallbackClassHd?: number | null;
   fallbackRaceName?: string;
@@ -26,6 +28,8 @@ export function CharacterCreatorSideSummary({
   raceDetail,
   bgDetail,
   featAbilityBonuses,
+  featAbilityMaximums,
+  featAbilityProgression,
   fallbackClassName,
   fallbackClassHd,
   fallbackRaceName,
@@ -34,7 +38,7 @@ export function CharacterCreatorSideSummary({
 }: CharacterCreatorSideSummaryProps) {
   const translateUi = useUiTranslation("playerUi");
   const raceAbilityBonuses = deriveRaceAbilityBonuses(raceDetail, raceDetail?.parsedChoices?.abilityScoreChoice, form);
-  const scores = resolvedScores(form, featAbilityBonuses, raceAbilityBonuses);
+  const scores = resolvedScores(form, featAbilityBonuses, raceAbilityBonuses, featAbilityMaximums, featAbilityProgression);
   const className = classDetail?.name ?? fallbackClassName;
   const classHd = classDetail?.hd ?? fallbackClassHd ?? null;
   const raceName = raceDetail?.name ?? fallbackRaceName;

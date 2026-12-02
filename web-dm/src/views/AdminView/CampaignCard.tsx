@@ -3,6 +3,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { api, jsonInit } from "@/services/api";
 import { theme } from "@/theme/theme";
 import { Button } from "@/ui/Button";
+import { Select } from "@/ui/Select";
 import type { Campaign, Member } from "./adminTypes";
 import { AddMemberModal } from "./AddMemberModal";
 
@@ -29,22 +30,21 @@ function MemberRow({ member, onChangeRole, onRemove }: {
         </span>
       </td>
       <td style={tdStyle}>
-        <select
+        <Select
           value={member.role}
           onChange={(e) => onChangeRole(member.id, e.target.value as "dm" | "player")}
-          style={{
+          style={{ minWidth: 160 }}
+          triggerStyle={{
             padding: "4px 8px",
-            borderRadius: theme.radius.control,
             border: `1px solid ${ROLE_COLORS[member.role]}55`,
             background: `${ROLE_COLORS[member.role]}18`,
             color: ROLE_COLORS[member.role],
             fontWeight: 700, fontSize: "var(--fs-small)",
-            cursor: "pointer", outline: "none",
           }}
         >
           <option value="dm">{translateUi("Dungeon Master")}</option>
           <option value="player">{translateUi("Player")}</option>
-        </select>
+        </Select>
       </td>
       <td style={{ ...tdStyle, textAlign: "right" }}>
         <Button

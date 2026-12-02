@@ -282,6 +282,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
     classFeaturesProps: {
       accentColor: derived.accentColor,
       classFeaturesList: derived.classFeaturesList,
+      characterData: currentData,
       classPresentation: derived.classPresentation,
       acquisitionLevels: derived.acquisitionLevels,
       expandedClassFeatureIds: ui.expandedClassFeatureIds,

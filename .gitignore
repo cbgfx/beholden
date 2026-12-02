@@ -43,6 +43,10 @@ coverage/
 # ===== Working plans (local only) =====
 /docs/plans/
 
+# ===== Chrome retest screenshots (local only) =====
+# Disposable diagnostic captures; keep current results in docs/testing/release-checklist.md.
+/docs/testing/chrome-retest-*/
+
 # ===== Misc =====
 *.zip
 .eslintcache

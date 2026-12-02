@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Express } from "express";
 import { z } from "zod";
 import type { ServerContext } from "../../server/context.js";
@@ -92,7 +93,7 @@ const optionalDescription = z.string().max(200_000).nullable().optional().transf
 
 const DEITY_RANKS = ["Demi God", "Lesser God", "Greater God", "Overpower"] as const;
 
-const ReferenceCreateBody = z.object({
+const ReferenceFields = z.object({
   name: EntityNameSchema,
   visibility: z.enum(["dm", "public"]).optional(),
   description: optionalDescription,
@@ -106,7 +107,12 @@ const ReferenceCreateBody = z.object({
   rank: z.enum(DEITY_RANKS).nullable().optional(),
 }).strict();
 
-const ReferencePatchBody = ReferenceCreateBody.partial().refine(
+const ReferenceCreateBody = ReferenceFields.extend({
+  /** Identifies one filled-in form, so retrying after a lost reply can't add the record twice. */
+  creationToken: z.string().trim().min(16).max(128).optional(),
+}).strict();
+
+const ReferencePatchBody = ReferenceFields.partial().refine(
   (body) => Object.keys(body).length > 0,
   { message: "At least one field is required" },
 );
@@ -173,7 +179,9 @@ export function registerBinderReferenceRoutes(app: Express, ctx: ServerContext) 
         SELECT 1 FROM binder_memberships bm
         WHERE bm.binder_id=b.id AND bm.user_id=uc.user_id AND bm.role='collaborator'
       )) AND NOT EXISTS (
-        SELECT 1 FROM binder_player_characters pc WHERE pc.character_id=uc.id
+        SELECT 1 FROM binder_player_characters pc
+        JOIN binder_records linked ON linked.id=pc.mortal_id
+        WHERE pc.character_id=uc.id AND linked.binder_id<>b.id
       )
     `).get(binderId, characterId);
     if (!eligible) return res.status(400).json({ ok: false, message: "Character is unavailable or already linked to a Binder" });
@@ -275,13 +283,21 @@ export function registerBinderReferenceRoutes(app: Express, ctx: ServerContext) 
     const typeResult = ReferenceType.safeParse(req.params.referenceType);
     if (!typeResult.success) return res.status(404).json({ ok: false, message: "Reference type not found" });
     const body = parseBody(ReferenceCreateBody, req);
+    // The id is worked out from the token, so a retry lands on the record the first attempt made.
+    const id = body.creationToken
+      ? createHash("sha256").update(JSON.stringify([binderId, typeResult.data, body.creationToken])).digest("hex").slice(0, 32)
+      : ctx.helpers.uid();
+    const readRecord = () => db.prepare(`
+      ${referenceSelectSql(typeResult.data, config[typeResult.data], ICON_ENABLED_TYPES.has(typeResult.data))} WHERE r.id = ?
+    `).get(id) as ReferenceRow | undefined;
+    const earlier = body.creationToken ? readRecord() : undefined;
+    if (earlier) return res.json(dtoWithLinks(typeResult.data, earlier));
     const entry = config[typeResult.data];
     const parent = resolveReferenceParent(db, binderId, typeResult.data, body.parentId);
     const leaderId = typeResult.data === "organizations" ? resolveOrganizationLeader(db, binderId, body.leaderId) : null;
     const icon = ICON_ENABLED_TYPES.has(typeResult.data) ? body.icon ?? null : null;
     const rank = typeResult.data === "deities" ? body.rank ?? null : null;
     const defaultVisibility = ["continents", "countries", "locations"].includes(typeResult.data) ? "public" : "dm";
-    const id = ctx.helpers.uid();
     const t = ctx.helpers.now();
     db.transaction(() => {
       db.prepare(`
@@ -293,8 +309,7 @@ export function registerBinderReferenceRoutes(app: Express, ctx: ServerContext) 
       syncMentionField(ctx, binderId, id, "description", body.description);
       if (typeResult.data === "deities") syncMentionField(ctx, binderId, id, "dm_notes", body.dmNotes);
     })();
-    const row = db.prepare(`${referenceSelectSql(typeResult.data, config[typeResult.data], ICON_ENABLED_TYPES.has(typeResult.data))} WHERE r.id = ?`).get(id) as ReferenceRow;
-    res.status(201).json(dtoWithLinks(typeResult.data, row));
+    res.status(201).json(dtoWithLinks(typeResult.data, readRecord()!));
   });
 
   // MARK: - PATCH /api/binders/:binderId/reference/:referenceType/:recordId

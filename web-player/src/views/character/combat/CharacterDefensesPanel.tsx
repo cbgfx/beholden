@@ -1,6 +1,7 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useState } from "react";
 import { C } from "@/lib/theme";
+import { Select } from "@/ui/Select";
 import { CollapsiblePanel } from "@/views/character/CharacterViewParts";
 import { PANEL_IDS } from "@/views/character/layout/panelRegistry";
 
@@ -48,17 +49,10 @@ function DefenseRow({ label, color, items, customItems, options, onAdd, onRemove
       </div>
       {adding && (
         <div style={{ marginBottom: 6 }}>
-          <select
+          <Select
             autoFocus
-            style={{
-              background: "rgba(255,255,255,0.06)",
-              border: "1px solid rgba(255,255,255,0.15)",
-              borderRadius: 6,
-              color: C.text,
-              fontSize: "var(--fs-small)",
-              padding: "3px 6px",
-              cursor: "pointer",
-            }}
+            style={{ minWidth: 160 }}
+            triggerStyle={{ fontSize: "var(--fs-small)", padding: "3px 6px" }}
             defaultValue=""
             onChange={(e) => {
               const val = e.target.value;
@@ -70,7 +64,7 @@ function DefenseRow({ label, color, items, customItems, options, onAdd, onRemove
             {remaining.map((opt) => (
               <option key={opt} value={opt}>{opt}</option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
       {allItems.length === 0 ? (

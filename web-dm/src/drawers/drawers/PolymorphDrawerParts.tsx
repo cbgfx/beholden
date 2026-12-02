@@ -1,21 +1,11 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { Button } from "@/ui/Button";
+import { Select } from "@/ui/Select";
 import { theme } from "@/theme/theme";
 import type { CompendiumMonsterRow } from "@/views/CampaignView/monsterPicker/types";
 import { formatCr } from "@beholden/shared/domain/monsters";
 import { titleCase } from "@beholden/shared/domain/text/titleCase";
-
-const selectStyle: React.CSSProperties = {
-  background: theme.colors.panelBg,
-  color: theme.colors.text,
-  border: `1px solid ${theme.colors.panelBorder}`,
-  borderRadius: 8,
-  padding: "6px 8px",
-  fontSize: "var(--fs-medium)",
-  outline: "none",
-  width: "100%",
-};
 
 export const inputStyle: React.CSSProperties = {
   background: theme.colors.panelBg,
@@ -91,24 +81,24 @@ export function PolymorphCreatureList(props: {
           placeholder={translateUi("Search beasts...")}
           style={inputStyle}
         />
-        <select value={props.crMax} onChange={(event) => props.onCrMaxChange(event.target.value)} style={selectStyle}>
+        <Select value={props.crMax} onChange={(event) => props.onCrMaxChange(event.target.value)} style={{ width: "100%" }}>
           <option value="">{translateUi("Challenge rating")}</option>
           {CR_OPTIONS.filter(Boolean).map((cr) => (
             <option key={cr} value={cr}>
               {translateUi("CR")} {"<="} {cr}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 8 }}>
-        <select value={props.typeFilter} onChange={(event) => props.onTypeFilterChange(event.target.value)} style={selectStyle}>
+        <Select value={props.typeFilter} onChange={(event) => props.onTypeFilterChange(event.target.value)} style={{ width: "100%" }}>
           {props.typeOptions.map((type) => (
             <option key={type} value={type}>
               {type === "all" ? translateUi("All types") : titleCase(type)}
             </option>
           ))}
-        </select>
+        </Select>
         <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", alignSelf: "center", paddingLeft: 4 }}>
           {props.rows.length} {translateUi("creature")}{props.rows.length !== 1 ? "s" : ""}
         </div>

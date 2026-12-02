@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  ALL_LANGUAGES,
   STANDARD_55E_LANGUAGES,
   getEligibleWeaponMasteryKinds,
 } from "@/views/character-creator/constants/CharacterCreatorConstants";
@@ -12,7 +11,7 @@ import { getStep5ChoiceState } from "@/views/character-creator/utils/CharacterCr
 import { getWeaponMasteryChoice as getWeaponMasteryChoiceFromUtils } from "@/views/character-creator/utils/CharacterCreatorProficiencyUtils";
 import { getClassFeatChoices, type FormState } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
 import {
-  getClassLanguageChoice as getClassLanguageChoiceFromRules,
+  getClassLanguages,
   getCoreLanguageChoice as getCoreLanguageChoiceFromRules,
 } from "@/views/character/CharacterRuleParsers";
 import type { ParsedFeatDetailLike as BackgroundFeat } from "@/views/character-creator/utils/FeatChoiceTypes";
@@ -42,6 +41,8 @@ export function useCreatorProficiencyChoices(args: {
   classFeatDetails: Record<string, BackgroundFeat>;
   levelUpFeatDetails: LevelUpFeatDetail[];
   featSummaries: Array<{ id: string; name: string }>;
+  /** Skills every chosen source always grants, so they can't be picked a second time. */
+  otherGrantedSkills: string[];
 }) {
   const {
     form,
@@ -53,6 +54,7 @@ export function useCreatorProficiencyChoices(args: {
     classFeatDetails,
     levelUpFeatDetails,
     featSummaries,
+    otherGrantedSkills,
   } = args;
 
   const step5SkillList = React.useMemo(
@@ -89,11 +91,12 @@ export function useCreatorProficiencyChoices(args: {
     [raceDetail]
   );
   const step5ClassFeatChoices = React.useMemo(
-    () => getClassFeatChoices(classDetail, form.level, featSummaries, form.subclass),
-    [classDetail, form.level, featSummaries, form.subclass]
+    () => getClassFeatChoices(classDetail, form.level, featSummaries, form.subclass).map((group) => ({ ...group,
+      options: group.options.filter((option) => !Object.entries(form.chosenClassFeatIds).some(([feature, id]) => feature !== group.featureName && id === option.id)) })),
+    [classDetail, form.level, featSummaries, form.subclass, form.chosenClassFeatIds]
   );
-  const step5ClassLanguageChoice = React.useMemo(
-    () => getClassLanguageChoiceFromRules(classDetail, form.level, ALL_LANGUAGES, form.subclass),
+  const step5ClassLanguages = React.useMemo(
+    () => getClassLanguages(classDetail, form.level, form.subclass),
     [classDetail, form.level, form.subclass]
   );
   const step5ClassExpertiseChoices = React.useMemo(
@@ -122,7 +125,8 @@ export function useCreatorProficiencyChoices(args: {
     classFeatDetails,
     raceFeatDetail: resolvedRaceFeatDetail,
     levelUpFeatDetails,
-    classLanguageChoice: step5ClassLanguageChoice,
+    classLanguages: step5ClassLanguages,
+    otherGrantedSkills,
     coreLanguageChoice: step5CoreLanguageChoice,
     classExpertiseChoices: step5ClassExpertiseChoices,
     weaponMasteryChoice: step5WeaponMasteryChoice,
@@ -140,10 +144,11 @@ export function useCreatorProficiencyChoices(args: {
     step5ClassToolProficiency,
     step5ClassExpertiseChoices,
     step5ClassFeatChoices,
-    step5ClassLanguageChoice,
+    step5ClassLanguages,
     step5CoreLanguageChoice,
     step5WeaponMasteryChoice,
     step5WeaponOptions,
+    otherGrantedSkills,
   ]);
 
   return {
@@ -152,7 +157,7 @@ export function useCreatorProficiencyChoices(args: {
     step5BgLangChoice,
     step5CoreLanguageChoice,
     step5ClassFeatChoices,
-    step5ClassLanguageChoice,
+    step5ClassLanguages,
     step5ClassExpertiseChoices,
     step5ClassToolProficiency,
     step5WeaponMasteryChoice,

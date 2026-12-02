@@ -1,6 +1,6 @@
 import { useUiMessages, useUiTranslation } from "../../i18n/useUiTranslation";
 import React from "react";
-import { Input, theme, useSpellSearch } from "./ItemEditorHost";
+import { Input, theme, useItemEditorRequest, useSpellSearch } from "./ItemEditorHost";
 import { SpellChoiceMenu } from "./SpellFormControls";
 import type { ItemFormData, ItemSpellRow } from "./ItemFormModel";
 import { ItemEmpty, ItemField, ItemPills, itemRemoveStyle, itemSectionStyle, itemSectionTitle, type ItemFormSetter } from "./ItemFormCommon";
@@ -9,6 +9,21 @@ export function ItemSpellsView({ form, set }: { form: ItemFormData; set: ItemFor
   const translateMessage = useUiMessages("sharedUi");
   const translateUi = useUiTranslation("sharedUi");
   const { q, setQ, rows, busy, rulesetFilter, setRulesetFilter } = useSpellSearch();
+  const request = useItemEditorRequest();
+  const [spellNames, setSpellNames] = React.useState<Record<string, string>>({});
+  const missingSpellIds = JSON.stringify(form.spells.filter((spell) => !spell.name).map((spell) => spell.id));
+  React.useEffect(() => {
+    const ids = JSON.parse(missingSpellIds) as string[];
+    if (!ids.length) return;
+    const controller = new AbortController();
+    void request<{ rows: Array<{ match: { id: string; name: string } | null }> }>("/api/spells/lookup", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, ruleset: form.ruleset }), signal: controller.signal,
+    }).then((result) => {
+      if (controller.signal.aborted) return;
+      setSpellNames((previous) => ({ ...previous, ...Object.fromEntries((result.rows ?? []).flatMap(({ match }) => match ? [[`${form.ruleset}:${match.id}`, match.name]] : [])) }));
+    }).catch(() => { /* Missing or unavailable references retain their id as a fallback. */ });
+    return () => controller.abort();
+  }, [request, missingSpellIds, form.ruleset]);
   // The item's own ruleset is the implicit ruleset for spells it grants -- names are stored
   // at add-time (below), so this only needs to scope the search picker, not a live lookup.
   React.useEffect(() => {
@@ -18,7 +33,7 @@ export function ItemSpellsView({ form, set }: { form: ItemFormData; set: ItemFor
   const results = rows.filter((row) => !selected.has(row.id)).slice(0, 12);
   const update = (index: number, patch: Partial<ItemSpellRow>) => set("spells", form.spells.map((row, i) => i === index ? { ...row, ...patch } : row));
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(360px,.72fr) minmax(0,1fr)", gap: 12, alignItems: "start" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 12, alignItems: "start" }}>
       <section style={itemSectionStyle}>
         <h3 style={itemSectionTitle}>{translateUi("Add spells")}</h3>
         <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", lineHeight: 1.5, marginBottom: 10 }}>
@@ -91,7 +106,7 @@ export function ItemSpellsView({ form, set }: { form: ItemFormData; set: ItemFor
             />
           </ItemField>
           {form.spellcasting === "fixed" ? (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,140px),1fr))", gap: 8, marginTop: 8 }}>
               <ItemField label={translateUi("Save DC")}>
                 <Input type="number" min={0} value={form.spellDc} onChange={(e) => set("spellDc", e.target.value)} />
               </ItemField>
@@ -109,7 +124,7 @@ export function ItemSpellsView({ form, set }: { form: ItemFormData; set: ItemFor
             {form.spells.map((spell, index) => (
               <div key={spell.id} style={{ border: `1px solid ${theme.colors.panelBorder}`, borderRadius: 9, padding: 9 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-                  <strong>{spell.name ?? spell.id}</strong>
+                  <strong>{spell.name ?? spellNames[`${form.ruleset}:${spell.id}`] ?? spell.id}</strong>
                   <button
                     type="button"
                     style={itemRemoveStyle}
@@ -123,7 +138,7 @@ export function ItemSpellsView({ form, set }: { form: ItemFormData; set: ItemFor
                     ×
                   </button>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6, marginTop: 7 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,140px),1fr))", gap: 6, marginTop: 7 }}>
                   <ItemField label={translateUi("Charge cost")}>
                     <Input value={spell.cost} onChange={(e) => update(index, { cost: e.target.value })} placeholder={translateUi("0 or level")} />
                   </ItemField>

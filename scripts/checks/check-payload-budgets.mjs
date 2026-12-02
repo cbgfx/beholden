@@ -1,114 +1,64 @@
 #!/usr/bin/env node
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import Database from "better-sqlite3";
+import express from "express";
+import { register } from "tsx/esm/api";
 
-function sizeOf(value) {
-  return Buffer.byteLength(JSON.stringify(value), "utf8");
+// Exercise the source routes and serializers used by the server, with disposable data.
+const unregister = register();
+const [{ SCHEMA_SQL }, { displayNoteTitle }, { registerNoteRoutes }, { registerTreasureRoutes }, { sendWsEvent }] = await Promise.all([
+  import("../../server/src/lib/dbSchema.ts"), import("../../server/src/lib/dbConverters.ts"),
+  import("../../server/src/routes/notes.ts"), import("../../server/src/routes/treasure/core.ts"), import("../../server/src/server/ws.ts"),
+]);
+const db = new Database(":memory:");
+db.exec(SCHEMA_SQL);
+db.function("note_display_title", { deterministic: true }, displayNoteTitle);
+const timestamp = 1_700_000_000_000;
+db.prepare("INSERT INTO campaigns (id, name, created_at, updated_at) VALUES ('c_1', 'Campaign', ?, ?)").run(timestamp, timestamp);
+db.prepare("INSERT INTO notes (id, campaign_id, title, text, created_at, updated_at) VALUES ('n_1', 'c_1', 'Important Note', ?, ?, ?)").run("x".repeat(1200), timestamp, timestamp);
+db.prepare("INSERT INTO treasure (id, campaign_id, name, text, created_at, updated_at) VALUES ('t_1', 'c_1', 'Treasure', ?, ?, ?)").run("x".repeat(1600), timestamp, timestamp);
+const app = express();
+app.use((req, _res, next) => { req.user = { userId: "budget-admin", username: "budget-admin", isAdmin: true }; next(); });
+const ctx = { db, helpers: { now: () => timestamp, uid: () => "unused" }, broadcast: () => {} };
+registerNoteRoutes(app, ctx);
+registerTreasureRoutes(app, ctx);
+const server = createServer(app);
+try {
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const read = async (route) => {
+    const response = await fetch(origin + route);
+    assert.equal(response.status, 200, route);
+    const text = await response.text();
+    const rows = JSON.parse(text);
+    assert.equal(rows.length, 1, "the budget must measure a real row, not an empty list");
+    return { row: rows[0], bytes: Buffer.byteLength(text, "utf8") };
+  };
+  const [noteFull, noteList, treasureFull, treasureList] = await Promise.all([
+    read("/api/campaigns/c_1/notes"), read("/api/campaigns/c_1/notes?view=list"),
+    read("/api/campaigns/c_1/treasure"), read("/api/campaigns/c_1/treasure?view=list"),
+  ]);
+  assert.equal(noteFull.row.content.text.length, 1200);
+  assert.equal(noteList.row.id, "n_1");
+  assert.equal(noteList.row.content.text, "");
+  assert.equal(treasureFull.row.entry.text.length, 1600);
+  assert.equal(treasureList.row.id, "t_1");
+  assert.equal(treasureList.row.name, "Treasure");
+  assert(noteList.bytes <= noteFull.bytes * 0.35, `notes list budget exceeded: ${noteList.bytes}B / ${noteFull.bytes}B`);
+  assert(treasureList.bytes <= treasureFull.bytes * 0.30, `treasure list budget exceeded: ${treasureList.bytes}B / ${treasureFull.bytes}B`);
+  const messages = [];
+  sendWsEvent({ readyState: 1, OPEN: 1, send: (message) => messages.push(message) }, "encounter:combatantsDelta", { encounterId: "e_1", action: "refresh" });
+  assert.equal(messages.length, 1);
+  assert.deepEqual(JSON.parse(messages[0]), { type: "encounter:combatantsDelta", payload: { encounterId: "e_1", action: "refresh" } });
+  const refreshBytes = Buffer.byteLength(messages[0], "utf8");
+  assert(refreshBytes <= 120, `combatants refresh budget exceeded: ${refreshBytes}B > 120B`);
+  console.log(`ok: actual notes list ${noteList.bytes}B (full ${noteFull.bytes}B)`);
+  console.log(`ok: actual treasure list ${treasureList.bytes}B (full ${treasureFull.bytes}B)`);
+  console.log(`ok: production WebSocket refresh serialization ${refreshBytes}B`);
+} finally {
+  server.closeAllConnections();
+  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  db.close();
+  await unregister();
 }
-
-function assert(condition, message) {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function makeText(length) {
-  return "x".repeat(length);
-}
-
-function run() {
-  const noteFull = {
-    id: "n_1",
-    scope: { campaignId: "c_1", adventureId: null },
-    content: { title: "Important Note", text: makeText(1200) },
-    meta: { sort: 12, createdAt: 1_700_000_000_000, updatedAt: 1_700_000_100_000 },
-  };
-  // Mirrors what the server actually sends for a list view (toNoteSummaryDto): the same shape as a
-  // whole note, with the text left out. It used to be a flat object of its own, and this fixture
-  // kept describing that long after the server stopped sending it - so the check was measuring a
-  // payload nothing produced.
-  const noteList = {
-    id: "n_1",
-    scope: { campaignId: "c_1", adventureId: null },
-    content: { title: "Important Note", text: "", titleIsDerived: false },
-    meta: { sort: 12, updatedAt: 1_700_000_100_000 },
-  };
-
-  const treasureFull = {
-    id: "t_1",
-    scope: { campaignId: "c_1", adventureId: null },
-    entry: {
-      source: "compendium",
-      itemId: "itm_1",
-      name: "Vorpal Sword",
-      rarity: "legendary",
-      type: "weapon",
-      typeKey: "weapon",
-      attunement: true,
-      magic: true,
-      text: makeText(1600),
-      qty: 2,
-    },
-    meta: { sort: 9, createdAt: 1_700_000_000_000, updatedAt: 1_700_000_100_000 },
-  };
-  const treasureList = {
-    id: "t_1",
-    campaignId: "c_1",
-    adventureId: null,
-    itemId: "itm_1",
-    name: "Vorpal Sword",
-    qty: 2,
-    rarity: "legendary",
-    type: "weapon",
-    attunement: true,
-    magic: true,
-    sort: 9,
-    updatedAt: 1_700_000_100_000,
-  };
-
-  const combatantsDeltaRefresh = {
-    type: "encounter:combatantsDelta",
-    payload: { encounterId: "e_1", action: "refresh" },
-  };
-
-  const wsScopeMessage = {
-    type: "ws:scope",
-    payload: { campaignId: "c_1", adventureId: "a_1", encounterId: "e_1" },
-  };
-
-  const noteFullBytes = sizeOf(noteFull);
-  const noteListBytes = sizeOf(noteList);
-  const treasureFullBytes = sizeOf(treasureFull);
-  const treasureListBytes = sizeOf(treasureList);
-  const combatantsDeltaRefreshBytes = sizeOf(combatantsDeltaRefresh);
-  const wsScopeBytes = sizeOf(wsScopeMessage);
-
-  // Keep list projections materially smaller than full DTOs.
-  assert(
-    noteListBytes <= Math.floor(noteFullBytes * 0.35),
-    `notes list payload budget exceeded: ${noteListBytes}B > 35% of full ${noteFullBytes}B`,
-  );
-  assert(
-    treasureListBytes <= Math.floor(treasureFullBytes * 0.30),
-    `treasure list payload budget exceeded: ${treasureListBytes}B > 30% of full ${treasureFullBytes}B`,
-  );
-
-  // Guard against accidental payload bloat in high-frequency websocket messages.
-  assert(
-    combatantsDeltaRefreshBytes <= 120,
-    `encounter:combatantsDelta(refresh) too large: ${combatantsDeltaRefreshBytes}B > 120B`,
-  );
-  assert(
-    wsScopeBytes <= 120,
-    `ws:scope message too large: ${wsScopeBytes}B > 120B`,
-  );
-
-  console.log(
-    [
-      `ok: note list ${noteListBytes}B (full ${noteFullBytes}B)`,
-      `ok: treasure list ${treasureListBytes}B (full ${treasureFullBytes}B)`,
-      `ok: combatants refresh ${combatantsDeltaRefreshBytes}B`,
-      `ok: ws scope ${wsScopeBytes}B`,
-    ].join("\n"),
-  );
-}
-
-run();

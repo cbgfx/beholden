@@ -23,16 +23,20 @@ it("does not replay a committed write after an ambiguous network failure", async
   const fetch = vi.fn(async () => { writes++; throw new TypeError("Response connection lost"); });
   vi.stubGlobal("fetch", fetch);
   const { api } = await import("@beholden/shared/api/browserClient");
-  await expect(api("/api/test", { method: "POST" })).rejects.toThrow("Response connection lost");
+  await expect(api("/api/test", { method: "POST" })).rejects.toThrow("Your change may have saved. Reload and check before trying again.");
   expect(writes).toBe(1);
 });
 
-it("retries safe reads on proxy failure but never retries aborts", async () => {
-  const fetch = vi.fn().mockResolvedValueOnce(new Response("proxy", { status: 502 })).mockResolvedValueOnce(new Response('{"ok":true}', { headers: { "content-type": "application/json" } }));
+it("does not send failed reads to another local server", async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response("proxy", { status: 502 }));
   vi.stubGlobal("fetch", fetch);
   const { api } = await import("@beholden/shared/api/browserClient");
-  await expect(api("/api/test")).resolves.toEqual({ ok: true });
-  expect(fetch.mock.calls[1]?.[0]).toBe("http://localhost:5174/api/test");
+  await expect(api("/api/test")).rejects.toMatchObject({ status: 502 });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch.mock.calls[0]?.[0]).toBe("/api/test");
+  fetch.mockReset().mockRejectedValue(new TypeError("Network failed"));
+  await expect(api("/api/test")).rejects.toThrow("Network failed");
+  expect(fetch).toHaveBeenCalledTimes(1);
   fetch.mockReset().mockRejectedValue(new DOMException("Aborted", "AbortError"));
   await expect(api("/api/test")).rejects.toMatchObject({ name: "AbortError" });
   expect(fetch).toHaveBeenCalledTimes(1);

@@ -77,11 +77,9 @@ export function InventoryPanel({
   const [deleteItemId, setDeleteItemId] = useState<string | null>(null);
   const deletingRef = useRef(false);
   const sync = useCharacterInventorySync({
-    inventoryRev,
     inventory: charData?.inventory,
     inventoryContainers: charData?.inventoryContainers,
     campaignId,
-    onSave,
   });
   const containerActions = useCharacterInventoryContainers({ sync, campaignId, characterId, inventoryRev, onSave, onReload });
   const itemActions = useCharacterInventoryItems({

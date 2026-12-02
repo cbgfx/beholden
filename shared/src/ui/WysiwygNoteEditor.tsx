@@ -1,3 +1,5 @@
+import { Select } from "./Select";
+import { PALETTE, withAlpha } from "./colors";
 import { createPortal } from "react-dom";
 import React from "react";
 import { editToggleParagraph } from "./toggleEditing";
@@ -199,6 +201,8 @@ export function WysiwygNoteEditor(props: {
         borderRadius: props.theme.radius,
         background: props.theme.inputBg,
         overflow: "hidden",
+        minWidth: 0,
+        maxWidth: "100%",
         position: "relative",
         ...(props.style ?? {}),
       }}
@@ -284,17 +288,19 @@ export function WysiwygNoteEditor(props: {
           -
         </button>
         {props.mentions?.length ? (
-          <select
+          <Select
+            theme={{ ...props.theme, bg: PALETTE.bg, textDark: PALETTE.textDark, accentHighlight: PALETTE.accentHighlight, withAlpha }}
             aria-label={t("wysiwygEditor.mentionBinderRecord")}
             title={t("wysiwygEditor.mentionBinderRecord")}
-            defaultValue=""
+            value=""
+            onFocus={mention.saveSelection}
             onMouseDown={mention.saveSelection}
             onChange={(event) => {
               const id = event.target.value;
-              event.target.value = "";
               if (id) mention.insertMention(id);
             }}
-            style={{ ...buttonStyle, minWidth: 116, padding: "0 6px" }}
+            style={{ minWidth: 0, width: "min(100%,360px)", maxWidth: "100%", flex: "1 1 160px" }}
+            triggerStyle={{ ...buttonStyle, width: "100%", minWidth: 0, padding: "0 6px" }}
           >
             <option value="">{t("wysiwygEditor.mentionOptionLabel")}</option>
             {props.mentions.map((option) => (
@@ -303,7 +309,7 @@ export function WysiwygNoteEditor(props: {
                 {option.type ? ` · ${option.type}` : ""}
               </option>
             ))}
-          </select>
+          </Select>
         ) : null}
       </div>
       <style>{`.beholden-note-editor details > :not(summary) { margin-left: 26px; } .beholden-note-editor summary { cursor: pointer; }`}</style>

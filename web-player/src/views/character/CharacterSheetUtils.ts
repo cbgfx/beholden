@@ -188,6 +188,7 @@ export function isLikelyTrackedSpellName(name: string): boolean {
 export function dedupeTaggedItems(
   list: TaggedItem[] | null | undefined,
   normalizeName?: (name: string) => string,
+  preserveGrantSources = false,
 ): TaggedItem[] {
   // Normalize the name before dedup so the *displayed* name on the kept entry is consistent too,
   // not just the dedup key.
@@ -195,7 +196,9 @@ export function dedupeTaggedItems(
     const name = (normalizeName ? normalizeName(item.name) : String(item.name ?? "").trim()).trim();
     return name ? [{ ...item, name }] : [];
   });
-  return dedupeTaggedEntriesByKey(normalized, (item) => item.name.toLowerCase());
+  return dedupeTaggedEntriesByKey(normalized, (item) => preserveGrantSources
+    ? JSON.stringify([item.name.toLowerCase(), item.classEntryId, item.featureId, item.featId, item.invocationId, item.sourceKind, item.sourceKey, item.source])
+    : item.name.toLowerCase());
 }
 
 export function normalizeResourceKey(name: string): string {

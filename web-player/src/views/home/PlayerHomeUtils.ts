@@ -4,6 +4,7 @@ import {
   CHARACTER_EXPORT_VERSION,
   CharacterExportV2Schema,
 } from "@beholden/shared/domain/characterExport";
+import { hpProgressionHistoryProblem } from "@beholden/shared/domain/progressionHp";
 
 const LS_KEY = "beholden:lastOpened";
 export { CHARACTER_EXPORT_FORMAT, CHARACTER_EXPORT_VERSION };
@@ -185,9 +186,7 @@ export function normalizeCharacterTransfer(
     && importedHpMax === Math.floor(storedDerivedHpMax);
   const hpMax = isLegacyDerivedHpPromotion
     ? inferredBaseHp
-    : importedHpMax > 0 && importedHpMax < inferredBaseHp
-      ? inferredBaseHp
-      : importedHpMax;
+    : importedHpMax;
   const effectiveHpMax = Number.isFinite(storedDerivedHpMax) && storedDerivedHpMax >= 1
     ? Math.floor(storedDerivedHpMax)
     : hpMax;
@@ -241,12 +240,19 @@ export function buildCharacterCreatePayload(raw: unknown): Record<string, unknow
   const name = optionalString(candidate.name);
   if (!name) throw new Error("Import file is missing `name`.");
 
-  const hpMax = Math.max(0, intOrFallback(candidate.hpMax, 0));
+  let hpMax = Math.max(0, intOrFallback(candidate.hpMax, 0));
   const level = clamp(intOrFallback(candidate.level, 1), 1, 20);
+  // Older v2 exports sometimes replaced authored HP with an average calculation.
+  // Restore from the complete, validated progression history, never from a hit-die guess.
+  const transferData = parseCharacterData(candidate.characterData);
+  const history = transferData?.hpProgressionHistory;
+  const recordedHp = Array.isArray(history) ? Number(history.at(-1)?.baseHpMaxAfter) : NaN;
+  if (Number.isInteger(recordedHp) && recordedHp > 0 && hpProgressionHistoryProblem(transferData, level, recordedHp) === null) hpMax = recordedHp;
   const hpCurrent = Math.max(0, intOrFallback(candidate.hpCurrent, hpMax));
 
   return {
     name,
+    restoreFromExport: true,
     ruleset: normalizeRuleset(candidate.ruleset),
     playerName: optionalString(candidate.playerName),
     className: optionalString(candidate.className),

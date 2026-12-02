@@ -1,4 +1,5 @@
-import { ReferencedMarkdown as MarkdownRichText } from "@beholden/shared/ui/ReferencedMarkdown";
+import { SearchableSelect } from "@/components/SearchableSelect";
+
 import { LocationMap } from "@beholden/shared/ui/LocationMap";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
@@ -6,14 +7,14 @@ import { BinderCompactCard } from "@beholden/shared/ui/BinderCompactCard";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { resolveAssetUrl } from "@/services/api";
-import { IconPencil, IconPlus } from "@/icons";
+import { IconPlus } from "@/icons";
 import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Input";
+import { Select } from "@/ui/Select";
 import { useConfirm } from "@/confirm/ConfirmContext";
 import { theme, withAlpha } from "@/theme/theme";
 import { BinderListEmpty, BinderListError, BinderListHeader, BinderListLoading, BinderRecordThumbnail, compareValues, useBinderListSort } from "@/components/BinderListTable";
 import {
-  createBinderReference,
   deleteBinderReference,
   DEITY_RANK_COLORS,
   DEITY_RANKS,
@@ -27,7 +28,7 @@ import {
   type BinderReferenceType,
 } from "@/services/binderReferenceApi";
 import { ReferenceRecordModal } from "@/views/BinderView/ReferenceRecordModal";
-import { WysiwygNoteEditor } from "@beholden/shared/ui";
+import { BinderRichTextField } from "./BinderRichTextField";
 import { fetchBinderRecordOptions, syncBinderMentions, type BinderRecordOption } from "@/services/binderLoreApi";
 import { EntityIcon, IconPicker, getDefaultEntityIcon, ICON_ENABLED_REFERENCE_TYPES } from "@/components/iconPicker";
 import { BacklinksPanel } from "./BacklinksPanel";
@@ -83,6 +84,7 @@ export function ReferenceWorkspace(props: {
   const { isDeities, showDescription, showLeader, showIcon } = REFERENCE_VIEW_CONFIG[props.type];
   const showDescriptionColumn = showDescription && !isDeities && !showLeader;
   const hasMiddleColumn = showDescription || showLeader;
+  const gridTemplateColumns = hasMiddleColumn ? "minmax(0, 1fr) minmax(0, 2fr) 160px" : "minmax(0, 1fr) 160px";
   const navigate = useNavigate();
   const confirm = useConfirm();
   const [records, setRecords] = useState<BinderReferenceRecord[]>([]);
@@ -92,7 +94,7 @@ export function ReferenceWorkspace(props: {
   const [query, setQuery] = useState(() => localStorage.getItem(storageKey) ?? "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [modalRecord, setModalRecord] = useState<BinderReferenceRecord | "new" | null>(null);
+  const [creating, setCreating] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const { sortKey, sortDir, toggleSort } = useBinderListSort<ReferenceSortKey>("name");
   const rankOrder = useMemo(() => new Map(DEITY_RANKS.map((rank, index) => [rank, index])), []);
@@ -111,11 +113,9 @@ export function ReferenceWorkspace(props: {
     return [...records].sort((a, b) => compareValues(sortValue(a), sortValue(b), sortDir));
   }, [records, sortKey, sortDir, isDeities, showDescriptionColumn, showLeader, rankOrder]);
   const [inlineName, setInlineName] = useState("");
-  const [inlineDescription, setInlineDescription] = useState("");
-  const [inlineDmNotes, setInlineDmNotes] = useState("");
-  const [editingDescription, setEditingDescription] = useState(false);
-  const [editingDmNotes, setEditingDmNotes] = useState(false);
   const [inlineSaving, setInlineSaving] = useState(false);
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const inlineSavePending = useRef(false);
   const portraitInputRef = useRef<HTMLInputElement>(null);
   const hasLoadedRef = useRef(false);
 
@@ -185,26 +185,25 @@ export function ReferenceWorkspace(props: {
   useEffect(() => {
     if (!selected) return;
     setInlineName(selected.name);
-    setInlineDescription(selected.description ?? "");
-    setInlineDmNotes(selected.dmNotes ?? "");
-    setEditingDescription(false);
-    setEditingDmNotes(false);
-  }, [selected]);
+    setInlineError(null);  }, [selected]);
 
   async function saveInline(changes: Partial<BinderReferenceInput>) {
-    if (!selected || inlineSaving) return;
-    const name = (changes.name ?? inlineName).trim();
+    if (!selected || inlineSavePending.current) throw new Error(translateUi("A change is still being saved. Please try again."));
+    const name = (changes.name ?? selected.name).trim();
     if (!name) {
       setInlineName(selected.name);
       return;
     }
+    inlineSavePending.current = true;
     setInlineSaving(true);
+    setInlineError(null);
     try {
       await updateBinderReference(props.binderId, props.type, selected.id, {
         name,
         description: changes.description !== undefined
           ? changes.description?.trim() || null
           : selected.description,
+        ...(changes.parentId !== undefined ? { parentId: changes.parentId } : {}),
         ...(changes.icon !== undefined ? { icon: changes.icon } : {}),
         ...(changes.rank !== undefined ? { rank: changes.rank } : {}),
         ...(changes.dmNotes !== undefined ? { dmNotes: changes.dmNotes?.trim() || null } : {}),
@@ -217,21 +216,12 @@ export function ReferenceWorkspace(props: {
         await syncBinderMentions(props.binderId, selected.id, "dm_notes", changes.dmNotes?.trim() || null);
       }
       await reload();
+    } catch (cause) {
+      setInlineError(cause instanceof Error ? cause.message : `Unable to save ${labels.singular}.`);
+      throw cause;
     } finally {
+      inlineSavePending.current = false;
       setInlineSaving(false);
-    }
-  }
-
-  async function save(input: BinderReferenceInput) {
-    if (modalRecord === "new") {
-      await createBinderReference(props.binderId, props.type, input);
-      await reload();
-      await props.onRecordsChanged();
-      return;
-    }
-    if (modalRecord) {
-      await updateBinderReference(props.binderId, props.type, modalRecord.id, input);
-      await reload();
     }
   }
 
@@ -323,7 +313,7 @@ export function ReferenceWorkspace(props: {
                   disabled: inlineSaving,
                   onChange: setInlineName,
                   onCommit: () => {
-                    if (inlineName.trim() !== selected.name) void saveInline({ name: inlineName });
+                    if (inlineName.trim() !== selected.name) void saveInline({ name: inlineName }).catch(() => {});
                   },
                   onCancel: () => setInlineName(selected.name),
                 }
@@ -332,14 +322,14 @@ export function ReferenceWorkspace(props: {
           canEdit={props.canEdit}
           recordLabel={labels.singular}
           visibilityPublic={selected.visibility === "public"}
-          onVisibilityChange={() => void saveInline({ visibility: selected.visibility === "public" ? "dm" : "public" })}
+          onVisibilityChange={() => void saveInline({ visibility: selected.visibility === "public" ? "dm" : "public" }).catch(() => {})}
           visibilityBusy={inlineSaving}
-          onEdit={() => setModalRecord(selected)}
           onDelete={() => void remove(selected)}
         >
+          {inlineError ? <div role="alert" style={{ color: theme.colors.red }}>{inlineError}</div> : null}
           {showIcon ? (
             props.canEdit ? (
-              <IconPicker value={selected.icon} onChange={(icon) => void saveInline({ icon })} label={translateUi("Icon")} />
+              <IconPicker value={selected.icon} onChange={(icon) => void saveInline({ icon }).catch(() => {})} label={translateUi("Icon")} />
             ) : (
               <section>
                 <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: "0.06em" }}>
@@ -357,23 +347,13 @@ export function ReferenceWorkspace(props: {
                 {translateUi("Rank")}
               </div>
               {props.canEdit ? (
-                <select
+                <div style={{ marginTop: 7 }}><Select
                   aria-label={translateUi("Deity rank")}
                   value={selected.rank ?? ""}
                   disabled={inlineSaving}
-                  onChange={(event) => void saveInline({ rank: event.target.value ? (event.target.value as typeof selected.rank) : null })}
-                  style={{
-                    width: "min(280px, 100%)",
-                    marginTop: 7,
-                    padding: "9px 11px",
-                    borderRadius: theme.radius.control,
-                    border: `1px solid ${theme.colors.panelBorder}`,
-                    background: theme.colors.inputBg,
-                    color: selected.rank ? DEITY_RANK_COLORS[selected.rank] : theme.colors.muted,
-                    font: "inherit",
-                    fontWeight: 800,
-                    cursor: inlineSaving ? "default" : "pointer",
-                  }}
+                  onChange={(event) => void saveInline({ rank: event.target.value ? (event.target.value as typeof selected.rank) : null }).catch(() => {})}
+                  style={{ width: "min(280px, 100%)" }}
+                  triggerStyle={{ padding: "9px 11px", color: selected.rank ? DEITY_RANK_COLORS[selected.rank] : theme.colors.muted, fontWeight: 800 }}
                 >
                   <option value="">{translateUi("None")}</option>
                   {DEITY_RANKS.map((rank) => (
@@ -381,7 +361,7 @@ export function ReferenceWorkspace(props: {
                       {rank}
                     </option>
                   ))}
-                </select>
+                </Select></div>
               ) : (
                 <div style={{ marginTop: 7, fontWeight: 800, color: selected.rank ? DEITY_RANK_COLORS[selected.rank] : theme.colors.muted }}>
                   {selected.rank ?? "None"}
@@ -397,190 +377,12 @@ export function ReferenceWorkspace(props: {
             onUpload={props.canEdit ? async (file) => { await uploadLocationMap(props.binderId, selected.id, file); await reload(); } : undefined}
             onRemove={props.canEdit ? async () => { await removeLocationMap(props.binderId, selected.id); await reload(); } : undefined}
           /> : null}
-          {showDescription ? (
-            <section>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                  {translateUi("Description")}
-                </div>
-                {props.canEdit && !editingDescription ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditingDescription(true)}
-                    title={translateUi("Edit description")}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 5,
-                      border: 0,
-                      background: "transparent",
-                      color: theme.colors.muted,
-                      cursor: "pointer",
-                      padding: "2px 4px",
-                      font: "inherit",
-                      fontSize: "var(--fs-small)",
-                      fontWeight: 750,
-                    }}
-                  >
-                    <IconPencil size={13} /> {translateUi("Edit")}
-                  </button>
-                ) : null}
-              </div>
-              {editingDescription && props.canEdit ? (
-                <div style={{ display: "grid", gap: 9, marginTop: 7 }}>
-                  <WysiwygNoteEditor
-                    value={inlineDescription}
-                    onChange={setInlineDescription}
-                    mentions={mentions}
-                    placeholder={translateUi("Add a description…")}
-                    minHeight={240}
-                    theme={{ radius: theme.radius.control, panelBorder: theme.colors.panelBorder, inputBg: theme.colors.inputBg, text: theme.colors.text }}
-                  />
-                  <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setInlineDescription(selected.description ?? "");
-                        setEditingDescription(false);
-                      }}
-                    >
-                      {translateUi("Cancel")}
-                    </Button>
-                    <Button
-                      disabled={inlineSaving}
-                      onClick={async () => {
-                        await saveInline({ description: inlineDescription });
-                        setEditingDescription(false);
-                      }}
-                    >
-                      {translateUi("Save")}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  style={{
-                    minHeight: 72,
-                    marginTop: 7,
-                    padding: "8px 9px",
-                    color: selected.description ? theme.colors.text : theme.colors.muted,
-                    fontSize: "var(--fs-body)",
-                    lineHeight: 1.55,
-                  }}
-                >
-                  {selected.description ? (
-                    <MarkdownRichText sourceField="description" text={selected.description} validMentionIds={validMentionIds} binderId={props.binderId} />
-                  ) : (
-                    translateUi("No description yet.")
-                  )}
-                </div>
-              )}
-            </section>
-          ) : null}
-          {isDeities || selected.dmNotes ? (
-            <section>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                  {translateUi("DM Notes")}
-                </div>
-                {props.canEdit && isDeities && !editingDmNotes ? (
-                  <button
-                    type="button"
-                    onClick={() => setEditingDmNotes(true)}
-                    title={translateUi("Edit DM notes")}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 5,
-                      border: 0,
-                      background: "transparent",
-                      color: theme.colors.muted,
-                      cursor: "pointer",
-                      padding: "2px 4px",
-                      font: "inherit",
-                      fontSize: "var(--fs-small)",
-                      fontWeight: 750,
-                    }}
-                  >
-                    <IconPencil size={13} /> {translateUi("Edit")}
-                  </button>
-                ) : null}
-              </div>
-              {editingDmNotes && props.canEdit ? (
-                <div style={{ display: "grid", gap: 9, marginTop: 7 }}>
-                  <WysiwygNoteEditor
-                    value={inlineDmNotes}
-                    onChange={setInlineDmNotes}
-                    mentions={mentions}
-                    placeholder={translateUi("Add notes that are always hidden from players…")}
-                    minHeight={180}
-                    theme={{ radius: theme.radius.control, panelBorder: theme.colors.panelBorder, inputBg: theme.colors.inputBg, text: theme.colors.text }}
-                  />
-                  <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                    <Button
-                      variant="ghost"
-                      onClick={() => {
-                        setInlineDmNotes(selected.dmNotes ?? "");
-                        setEditingDmNotes(false);
-                      }}
-                    >
-                      {translateUi("Cancel")}
-                    </Button>
-                    <Button
-                      disabled={inlineSaving}
-                      onClick={async () => {
-                        await saveInline({ dmNotes: inlineDmNotes });
-                        setEditingDmNotes(false);
-                      }}
-                    >
-                      {translateUi("Save")}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  style={{
-                    minHeight: 54,
-                    marginTop: 7,
-                    padding: "8px 9px",
-                    color: selected.dmNotes ? theme.colors.text : theme.colors.muted,
-                    lineHeight: 1.55,
-                  }}
-                >
-                  {selected.dmNotes ? (
-                    <MarkdownRichText sourceField="dm_notes" text={selected.dmNotes} validMentionIds={validMentionIds} binderId={props.binderId} />
-                  ) : (
-                    translateUi("No DM notes yet.")
-                  )}
-                </div>
-              )}
-            </section>
-          ) : null}
+          {showDescription ? <BinderRichTextField key={selected.id + ":description"} binderId={props.binderId} sourceField="description" label={translateUi("Description")} value={selected.description} canEdit={props.canEdit} mentions={mentions} validMentionIds={validMentionIds} onSave={(value) => saveInline({ description: value })} /> : null}
+          {isDeities || selected.dmNotes ? <BinderRichTextField key={selected.id + ":dmNotes"} binderId={props.binderId} sourceField="dm_notes" label={translateUi("DM Notes")} value={selected.dmNotes} canEdit={props.canEdit && isDeities} mentions={mentions} validMentionIds={validMentionIds} onSave={(value) => saveInline({ dmNotes: value })} /> : null}
           {parentLabel ? (
             <section>
-              <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                {parentLabel}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (props.canEdit) setModalRecord(selected);
-                }}
-                style={{
-                  marginTop: 7,
-                  padding: "6px 9px",
-                  border: "1px solid transparent",
-                  borderRadius: theme.radius.control,
-                  background: "transparent",
-                  color: selected.parent ? theme.colors.text : theme.colors.muted,
-                  cursor: props.canEdit ? "pointer" : "default",
-                  font: "inherit",
-                  fontSize: "var(--fs-body)",
-                  textAlign: "left",
-                }}
-              >
-                {selected.parent?.name ?? "None"}
-              </button>
+              <label htmlFor="binder-reference-parent" style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: "0.06em" }}>{parentLabel}</label>
+              <SearchableSelect id="binder-reference-parent" value={selected.parent?.id ?? ""} options={parentOptions} disabled={!props.canEdit || inlineSaving} onChange={(parentId) => void saveInline({ parentId: parentId || null }).catch(() => {})} />
             </section>
           ) : null}
           {showLeader ? (
@@ -609,21 +411,7 @@ export function ReferenceWorkspace(props: {
           <RelatedRecordsPanel binderId={props.binderId} recordId={selected.id} />
           <BacklinksPanel binderId={props.binderId} recordId={selected.id} />
         </BinderRecordDetailShell>
-        <ReferenceRecordModal
-          isOpen={modalRecord !== null}
-          singularLabel={labels.singular}
-          record={modalRecord === "new" ? null : modalRecord}
-          accent={props.accent}
-          showDescription={showDescription}
-          showIcon={showIcon}
-          showRank={isDeities}
-          showDmNotes={isDeities}
-          useDrawer={["continents", "countries", "locations", "points-of-interest"].includes(props.type)}
-          parentLabel={parentLabel}
-          parentOptions={parentOptions}
-          onClose={() => setModalRecord(null)}
-          onSave={save}
-        />
+
       </>
     );
   }
@@ -639,7 +427,7 @@ export function ReferenceWorkspace(props: {
             style={{ width: compact ? "100%" : "min(360px, 100%)" }}
           />
           {props.canEdit ? (
-            <Button onClick={() => setModalRecord("new")}>
+            <Button onClick={() => setCreating(true)}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
                 <IconPlus size={14} /> {translateUi("New")} {labels.singular}
               </span>
@@ -660,7 +448,8 @@ export function ReferenceWorkspace(props: {
                     : []),
               { key: "usage", label: isDeities ? "Rank" : labels.usage, sortable: true },
             ]}
-            gridTemplateColumns={hasMiddleColumn ? "minmax(190px, 1fr) minmax(260px, 2fr) 140px" : "minmax(240px, 1fr) 160px"}
+            gridTemplateColumns={gridTemplateColumns}
+            minWidth={0}
             accent={props.accent}
             sortKey={sortKey}
             sortDir={sortDir}
@@ -689,7 +478,8 @@ export function ReferenceWorkspace(props: {
                   style={{
                     width: "100%",
                     display: "grid",
-                    gridTemplateColumns: hasMiddleColumn ? "minmax(190px, 1fr) minmax(260px, 2fr) 140px" : "minmax(240px, 1fr) 160px",
+                    gridTemplateColumns,
+                    boxSizing: "border-box",
                     gap: 10,
                     padding: "7px 12px",
                     border: 0,
@@ -768,9 +558,10 @@ export function ReferenceWorkspace(props: {
         </div>
       </div>
       <ReferenceRecordModal
-        isOpen={modalRecord !== null}
+        isOpen={creating}
         singularLabel={labels.singular}
-        record={modalRecord === "new" ? null : modalRecord}
+        binderId={props.binderId}
+        type={props.type}
         accent={props.accent}
         showDescription={showDescription}
         showIcon={showIcon}
@@ -779,8 +570,8 @@ export function ReferenceWorkspace(props: {
         useDrawer={["continents", "countries", "locations", "points-of-interest"].includes(props.type)}
         parentLabel={parentLabel}
         parentOptions={parentOptions}
-        onClose={() => setModalRecord(null)}
-        onSave={save}
+        onClose={() => setCreating(false)}
+        onCreated={async () => { await reload(); await props.onRecordsChanged(); }}
       />
     </>
   );

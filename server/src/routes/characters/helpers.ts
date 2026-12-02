@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 import type { Response } from "express";
 import type { CharacterCampaignAssignmentDto } from "@beholden/shared/api";
 import type { Db } from "../../lib/db.js";
@@ -25,6 +26,7 @@ export function inventoryRevOf(characterData: Record<string, unknown> | null | u
 
 /** Opaque revision for whole-value spell fields that must not overwrite another device's change. */
 export function spellStateRevOf(characterData: Record<string, unknown> | null | undefined): string {
+  if (characterData?.characterBuild) characterData = projectCharacterBuild(characterData);
   const state = {
     usedSpellSlots: characterData?.usedSpellSlots ?? {},
     classSpellSelections: characterData?.classSpellSelections ?? {},
@@ -99,6 +101,7 @@ export const CharacterCreateBody = CharacterBodyBase.extend({
   name: z.string().trim().min(1),
   ruleset: z.enum(["5e", "5.5e"]),
   creationToken: z.string().trim().min(16).max(128).optional(),
+  restoreFromExport: z.boolean().optional(),
   conditions: z.array(ConditionInstanceSchema).max(100).optional(),
   overrides: CharacterTransferOverrides.optional(),
   deathSaves: z.object({

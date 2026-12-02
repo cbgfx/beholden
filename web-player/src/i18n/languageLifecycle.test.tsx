@@ -101,7 +101,10 @@ it("switches rendered copy without remounting inputs, fetching application data,
 
 it("falls back safely when browser storage cannot be read", () => {
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
-  expect(() => instance()).not.toThrow();
+  vi.spyOn(navigator, "language", "get").mockReturnValue("zz-ZZ");
+  const app = instance();
+  expect(app.language).toBe("en");
+  expect(app.t("ready")).toBe("Ready");
 });
 
 it("keeps request callbacks stable while their messages use the newly selected language", async () => {

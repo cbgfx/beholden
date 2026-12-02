@@ -90,6 +90,7 @@ it("currency writes retire older reads and reject overlapping submissions", asyn
   expect(io.setCurrency).not.toHaveBeenCalled();
   write.resolve(balance); expect(await save).toBe(true);
   expect(io.patchCurrency).toHaveBeenCalledExactlyOnceWith({ GP: 42 });
+  expect(io.setCurrency).toHaveBeenCalledWith(balance);
   expect(io.setCurrency.mock.calls.every(([value]) => value.GP === 42)).toBe(true);
   expect(io.currency).toHaveBeenCalledTimes(2);
 });

@@ -14,7 +14,6 @@ import {
 import type { LevelUpFeatSelection } from "@/views/character-creator/utils/CharacterCreatorTypes";
 import type { ProficiencyMap } from "@/views/character/CharacterSheetTypes";
 import type { ProgressionReplacementEvent, ProgressionSelectionOccurrence } from "@beholden/shared/domain/progressionOwnership";
-import { resetAmbiguousProgressionBaseline } from "@beholden/shared/domain/progressionRepair";
 
 type CreatorCharacterData = Record<string, unknown> & {
   classes?: Array<{ id?: string; classId?: string | null; className?: string | null; level?: number; subclass?: string | null }>;
@@ -36,6 +35,9 @@ type CreatorCharacterData = Record<string, unknown> & {
   raceAbilityMode?: "split" | "even";
   raceAbilityBonuses?: Record<string, number>;
   chosenSkills?: string[];
+  chosenBgSkills?: string[];
+  chosenBgTools?: string[];
+  chosenBgLanguages?: string[];
   chosenBgOriginFeatId?: string | null;
   chosenClassLanguages?: string[];
   chosenClassTools?: string[];
@@ -102,8 +104,11 @@ export function useCreatorEditHydration(args: {
     existingProficiencies: Partial<ProficiencyMap>;
     progressionSelectionOccurrences: ProgressionSelectionOccurrence[];
     progressionReplacementEvents: ProgressionReplacementEvent[];
-    progressionRepairData: Record<string, unknown>;
     progressionHpEffects: Array<{ sourceKey: string; multiplier: number; classEntryId?: string; classLevel?: number }>;
+    /** The saved species and background, to tell whether the player changed either one. */
+    original: { raceId: string; bgId: string };
+    /** True for characters saved before background picks were stored. */
+    backgroundChoicesUnsaved: boolean;
   }) => void;
 }) {
   const { editId, setForm, setEditLoading, initialCampaignIdsRef, onHydrated } = args;
@@ -187,8 +192,9 @@ export function useCreatorEditHydration(args: {
           existingProficiencies: cd.proficiencies ?? {},
           progressionSelectionOccurrences: Array.isArray(cd.progressionSelectionOccurrences) ? cd.progressionSelectionOccurrences : [],
           progressionReplacementEvents: Array.isArray(cd.progressionReplacementEvents) ? cd.progressionReplacementEvents : [],
-          progressionRepairData: resetAmbiguousProgressionBaseline({ characterData: cd, level: ch.level, hpMax: ch.hpMax, constitution: ch.conScore ?? 10 }),
           progressionHpEffects: Array.isArray(cd.progressionHpEffects) ? cd.progressionHpEffects : [],
+          original: { raceId: cd.raceId ?? "", bgId: cd.bgId ?? "" },
+          backgroundChoicesUnsaved: cd.chosenBgSkills === undefined,
         });
         const recordedBgBonuses =
           cd.bgAbilityBonuses && typeof cd.bgAbilityBonuses === "object" ? cd.bgAbilityBonuses : {};
@@ -257,7 +263,12 @@ export function useCreatorEditHydration(args: {
           level: Number(primaryClassEntry?.level) || ch.level || 1,
           subclass: typeof primaryClassEntry?.subclass === "string" ? primaryClassEntry.subclass : "",
           chosenOptionals: cd.chosenOptionals ?? [],
+          unresolvedClassOptionNames: Array.isArray(cd.unresolvedClassOptionNames) ? cd.unresolvedClassOptionNames.filter((value): value is string => typeof value === "string") : [],
           chosenClassFeatIds: cd.chosenClassFeatIds ?? {},
+          classEntryId: primaryEntryId,
+          classes: cd.classes?.flatMap((entry) => entry.id && entry.level ? [{ id: entry.id, classId: entry.classId, level: entry.level }] : []),
+          classOptionOwnershipReview: Array.isArray(cd.unresolvedClassOptionNames) && cd.unresolvedClassOptionNames.length > 0,
+          characterBuild: cd.characterBuild as FormState["characterBuild"],
           chosenLevelUpFeats: Array.isArray(cd.chosenLevelUpFeats)
             ? storedLevelUpFeats.filter(belongsToPrimary).map(toFeatSelection)
                 .filter((entry) => entry.level > 0 && entry.type) as LevelUpFeatSelection[]
@@ -274,6 +285,9 @@ export function useCreatorEditHydration(args: {
           raceAbilityMode: cd.raceAbilityMode === "even" ? "even" : "split",
           raceAbilityBonuses: recordedRaceAbilityBonuses,
           chosenSkills: cd.chosenSkills ?? [],
+          chosenBgSkills: cd.chosenBgSkills ?? [],
+          chosenBgTools: cd.chosenBgTools ?? [],
+          chosenBgLanguages: cd.chosenBgLanguages ?? [],
           chosenBgOriginFeatId: cd.chosenBgOriginFeatId ?? null,
           chosenClassLanguages: cd.chosenClassLanguages ?? [],
           chosenClassTools: Array.isArray(cd.chosenClassTools)

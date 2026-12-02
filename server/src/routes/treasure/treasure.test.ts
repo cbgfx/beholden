@@ -113,7 +113,7 @@ async function withServer(db: Database.Database, run: (call: (actor: typeof DM) 
 
 const inventoryOf = (db: Database.Database) =>
   (JSON.parse((db.prepare("SELECT character_data_json AS j FROM user_characters WHERE id = 'char-1'").get() as { j: string }).j)
-    .inventory as Array<{ name: string; quantity: number }>);
+    .inventory as Array<{ name: string; quantity: number; itemId?: string; weight?: number; description?: string }>);
 
 const custom = (name: string, qty: number) => ({ source: "custom", qty, custom: { name } });
 
@@ -181,7 +181,7 @@ test("loot for the party goes to the stash", async () => {
     const dm = call(DM);
     const tent = (await dm("POST", "/api/campaigns/camp-1/treasure", custom("Tent", 1))).body;
     assert.equal((await dm("POST", `/api/treasure/${tent.id}/award`, { playerId: "party", quantity: 1 })).status, 200);
-    const stash = db.prepare("SELECT name, quantity FROM party_inventory WHERE campaign_id = 'camp-1'").all() as Array<{ name: string; quantity: number }>;
+    const stash = db.prepare("SELECT name, quantity FROM party_inventory WHERE campaign_id = 'camp-1'").all() as Array<{ name: string; quantity: number; itemId?: string; weight?: number; description?: string }>;
     assert.deepEqual(stash, [{ name: "Tent", quantity: 1 }]);
   });
   db.close();
@@ -251,4 +251,38 @@ test("an encounter's loot goes when the encounter does, on an upgraded database 
   // Running it again is harmless.
   ensureTreasureFollowsEncounterDelete(db);
   db.close();
+});
+
+test("B2: named gold-piece awards merge into the character's existing currency", async () => {
+  const db = seedDb();
+  try {
+    await withServer(db, async (call) => {
+      const dm = call(DM);
+      const hoard = (await dm('POST', '/api/adventures/adv-1/treasure', custom('Gold Piece (GP)', 25))).body;
+      assert.equal((await dm('POST', `/api/treasure/${hoard.id}/award`, { playerId: 'p-1', quantity: 25 })).status, 200);
+      const inventory = inventoryOf(db);
+      assert.equal(inventory.find(item => item.name === 'GP')?.quantity, 65);
+      assert.equal(inventory.some(item => item.name === 'Gold Piece (GP)'), false);
+    });
+  } finally { db.close(); }
+});
+
+test('B5: treasure creation, listing and awards use the campaign edition',async()=>{
+ const db=seedDb();try{
+  db.prepare("UPDATE campaigns SET ruleset='5e' WHERE id='camp-1'").run();
+  for(const edition of ['5.5e','5e'])db.prepare('INSERT INTO compendium_items (id,ruleset,name,data_json) VALUES (?,?,?,?)').run('costume',edition,'Costume '+edition,JSON.stringify({id:'costume',ruleset:edition,name:'Costume '+edition,source:'Regression fixture',description:edition,type:'Adventuring Gear',rarity:'common',weight:edition==='5e'?4:9}));
+  await withServer(db,async(call)=>{
+   const dm=call(DM),created=await dm('POST','/api/campaigns/camp-1/treasure',{source:'compendium',itemId:'costume',qty:1});assert.equal(created.status,200);assert.equal(created.body.entry.name,'Costume 5e');
+   const listed=await dm('GET','/api/campaigns/camp-1/treasure');assert.equal(listed.body.length,1);
+   assert.equal((await dm('POST',`/api/treasure/${created.body.id}/award`,{playerId:'p-1',quantity:1})).status,200);
+   const item=inventoryOf(db).find(i=>i.itemId==='costume')!;assert.equal(item.weight,4);assert.equal(item.description,'5e');
+  });
+ }finally{db.close();}
+});
+
+test('B2: party coin awards credit the purse atomically rather than creating inventory items',async()=>{
+ const db=seedDb();try{await withServer(db,async(call)=>{
+  const dm=call(DM);for(const amount of [6,4]){const hoard=(await dm('POST','/api/campaigns/camp-1/treasure',custom('Gold Piece (GP)',amount))).body;assert.equal((await dm('POST',`/api/treasure/${hoard.id}/award`,{playerId:'party',quantity:amount})).status,200);}
+  const row=db.prepare("SELECT party_currency_json FROM campaigns WHERE id='camp-1'").get() as {party_currency_json:string};assert.equal(JSON.parse(row.party_currency_json).GP,10);assert.equal((db.prepare("SELECT COUNT(*) as n FROM party_inventory WHERE campaign_id='camp-1'").get() as {n:number}).n,0);
+ });}finally{db.close();}
 });

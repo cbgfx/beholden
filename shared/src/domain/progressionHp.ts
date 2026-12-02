@@ -5,9 +5,10 @@ export function levelUpConstitutionHp(args: {
   mode: "asi" | "feat" | null;
   asi: Record<string, number>;
   feat: Record<string, number>;
+  featMaximum?: number;
 }): { constitutionAfter: number; adjustment: number } {
   const bonus = args.mode === "asi" ? args.asi.con ?? 0 : args.mode === "feat" ? args.feat.con ?? 0 : 0;
-  const constitutionAfter = Math.max(args.constitution, Math.min(20, args.constitution + bonus));
+  const constitutionAfter = Math.max(args.constitution, Math.min(args.mode === "feat" ? args.featMaximum ?? 20 : 20, args.constitution + bonus));
   const modifierChange = Math.floor((constitutionAfter - 10) / 2) - Math.floor((args.constitution - 10) / 2);
   return { constitutionAfter, adjustment: modifierChange * args.nextLevel };
 }
@@ -43,6 +44,7 @@ export function buildInitialHpProgressionHistory(args: {
   classEntryId: string;
   hpMethod?: "average" | "physical" | "manual";
   physicalRolls?: Record<string, string | number>;
+  constitutionIncreases?: Array<{ level: number; amount: number }>;
 }): HpProgressionEntry[] {
   const level = Math.max(1, Math.trunc(args.level));
   const conMod = Math.floor((args.constitution - 10) / 2);
@@ -52,26 +54,38 @@ export function buildInitialHpProgressionHistory(args: {
     ? args.hitDie + conMod
     : physicalIsComplete ? physicalResults[index - 1]! + conMod : Math.floor(args.hitDie / 2) + 1 + conMod));
   const automaticTotal = gains.reduce((sum, gain) => sum + gain, 0);
-  if (args.hpMethod === "manual" || automaticTotal !== args.hpMax) return [{
+  const baseline: HpProgressionEntry[] = [{
     characterLevelBefore: 0, characterLevelAfter: level,
     classEntryId: args.classEntryId, classLevelAfter: level,
     baseHpMaxBefore: 0, baseHpMaxAfter: args.hpMax, levelHpGain: args.hpMax,
     hpMethod: "manual", hitDieResult: null,
     constitutionBefore: args.constitution, constitutionAfter: args.constitution, constitutionHpAdjustment: 0,
   }];
+  if (args.hpMethod === "manual" || automaticTotal !== args.hpMax) return baseline;
   let hpBefore = 0;
-  return gains.map((gain, index) => {
+  const history = gains.map((gain, index) => {
+    const future = (args.constitutionIncreases ?? []).filter((change) => change.level > index + 1).reduce((sum, change) => sum + change.amount, 0);
+    const current = (args.constitutionIncreases ?? []).filter((change) => change.level === index + 1).reduce((sum, change) => sum + change.amount, 0);
+    const constitutionAfter = args.constitution - future;
+    const constitutionBefore = constitutionAfter - current;
+    const beforeModifier = Math.floor((constitutionBefore - 10) / 2);
+    const afterModifier = Math.floor((constitutionAfter - 10) / 2);
+    const levelGain = Math.max(1, gain + beforeModifier - conMod);
+    const adjustment = (afterModifier - beforeModifier) * (index + 1);
     const entry: HpProgressionEntry = {
       characterLevelBefore: index, characterLevelAfter: index + 1,
       classEntryId: args.classEntryId, classLevelAfter: index + 1,
-      baseHpMaxBefore: hpBefore, baseHpMaxAfter: hpBefore + gain, levelHpGain: gain,
+      baseHpMaxBefore: hpBefore, baseHpMaxAfter: hpBefore + levelGain + adjustment, levelHpGain: levelGain,
       hpMethod: index === 0 || !physicalIsComplete ? "average" : "roll",
       hitDieResult: index === 0 || !physicalIsComplete ? null : physicalResults[index - 1]!,
-      constitutionBefore: args.constitution, constitutionAfter: args.constitution, constitutionHpAdjustment: 0,
+      constitutionBefore, constitutionAfter, constitutionHpAdjustment: adjustment,
     };
-    hpBefore += gain;
+    hpBefore = entry.baseHpMaxAfter;
     return entry;
   });
+  // Very low CON can interact with the one-HP minimum. Keep the authored total
+  // as an aggregate rather than inventing a history that does not add up.
+  return hpBefore === args.hpMax ? history : baseline;
 }
 
 export function hpProgressionHistoryProblem(

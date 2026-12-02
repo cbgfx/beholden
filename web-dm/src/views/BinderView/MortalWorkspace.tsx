@@ -1,14 +1,13 @@
 import { BinderCompactCard } from "@beholden/shared/ui/BinderCompactCard";
 import { BinderLifeStatus } from "@beholden/shared/ui/BinderLifeStatus";
 import { BinderFilterChips } from "@beholden/shared/ui/BinderFilterChips";
-import { ReferencedMarkdown as MarkdownRichText } from "@beholden/shared/ui/ReferencedMarkdown";
 import { useWs } from "@/services/ws";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import { useRichTextDraft } from "./useRichTextDraft";
+import { BinderRichTextField } from "./BinderRichTextField";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { resolveAssetUrl } from "@/services/api";
-import { IconCamera, IconGender, IconPencil, IconPlayer, IconPlus, IconShield, IconTrash } from "@/icons";
+import { IconCamera, IconGender, IconPlayer, IconPlus, IconShield, IconTrash } from "@/icons";
 import { IconCakeSlice, IconDna1, IconOrganigram, IconVillage } from "@/views/BinderView/binderIcons";
 import { EntityIcon } from "@/components/iconPicker/EntityIcon";
 import { Button } from "@/ui/Button";
@@ -20,7 +19,7 @@ import { SearchableMultiFilter, SearchableSelect } from "@/components/Searchable
 import { createBinderMortal, deleteBinderMortal, fetchBinderMortals, fetchMortalOptions, updateBinderMortal, uploadBinderMortalImage, type BinderMortal, type BinderMortalInput, type MortalOptions } from "@/services/binderMortalApi";
 import { BINDER_MORTAL_COLUMNS, BinderDataTableRow, ImageLightbox } from "@beholden/shared/ui";
 import { MortalRecordModal } from "@/views/BinderView/MortalRecordModal";
-import { WysiwygNoteEditor } from "@beholden/shared/ui";
+
 import { fetchBinderRecordOptions, syncBinderMentions, type BinderRecordOption } from "@/services/binderLoreApi";
 import { BacklinksPanel } from "./BacklinksPanel";
 import { useValidMentionIds } from "./useValidMentionIds";
@@ -51,38 +50,6 @@ function addFilterValue(filters: MortalFilters, key: keyof MortalFilters, value:
 
 function removeFilterValue(filters: MortalFilters, key: keyof MortalFilters, value: string): MortalFilters {
   return { ...filters, [key]: filters[key].filter((item) => item !== value) };
-}
-
-function InlineRichTextField(props: {
-  sourceField: string;
-  label: string;
-  value: string | null;
-  canEdit: boolean;
-  onSave: (value: string | null) => Promise<void>;
-  mentions?: Array<{ id: string; label: string; href: string; type?: string }>;
-  validMentionIds?: Set<string>;
-  binderId: string;
-}) {
-  const translateUi = useUiTranslation("dmUi");
-  const { editing, draft, saving, error, setDraft, startEditing, cancel, save } = useRichTextDraft(props.value, props.onSave);
-  return <section>
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-      <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase" }}>{props.label}</div>
-      {props.canEdit && !editing ? <button type="button" onClick={startEditing} title={translateUi("Edit {{value1}}", { value1: props.label.toLocaleLowerCase() })} style={{ display: "inline-flex", alignItems: "center", gap: 5, border: 0, background: "transparent", color: theme.colors.muted, cursor: "pointer", padding: "2px 4px", font: "inherit", fontSize: "var(--fs-small)", fontWeight: 750 }}>
-        <IconPencil size={13} /> {translateUi("Edit")}
-      </button> : null}
-    </div>
-    {editing ? <div style={{ display: "grid", gap: 9, marginTop: 7 }}>
-      <WysiwygNoteEditor value={draft} onChange={setDraft} mentions={props.mentions} placeholder={translateUi("Add {{value1}}…", { value1: props.label.toLocaleLowerCase() })} minHeight={220} theme={{ radius: theme.radius.control, panelBorder: theme.colors.panelBorder, inputBg: theme.colors.inputBg, text: theme.colors.text }} />
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-        <Button variant="ghost" disabled={saving} onClick={cancel}>{translateUi("Cancel")}</Button>
-            <Button disabled={saving} onClick={save}>{saving ? translateUi("Saving…") : translateUi("Save")}</Button>
-            {error ? <div role="alert">{error}</div> : null}
-      </div>
-    </div> : <div style={{ minHeight: 54, marginTop: 7, padding: "7px 8px", color: props.value ? theme.colors.text : theme.colors.muted, lineHeight: 1.55 }}>
-      {props.value ? <MarkdownRichText sourceField={props.sourceField} text={props.value} validMentionIds={props.validMentionIds} binderId={props.binderId} /> : translateUi("No {{value1}} yet.", { value1: props.label.toLocaleLowerCase() })}
-    </div>}
-  </section>;
 }
 
 /**
@@ -465,7 +432,7 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
                   </div>
                 ))}
               </div>
-              <InlineRichTextField
+              <BinderRichTextField
                 key={`${props.binderId}:${selected.id}:notes`}
                 binderId={props.binderId}
                 sourceField="description"
@@ -480,7 +447,7 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
                   await reload();
                 }}
               />
-              <InlineRichTextField
+              <BinderRichTextField
                 key={`${props.binderId}:${selected.id}:dm-notes`}
                 binderId={props.binderId}
                 sourceField="dm_notes"

@@ -1,5 +1,15 @@
 // Interface copy only; saved content and canonical rule values remain unchanged.
 export default {
+  "Level-up progress": "Progression de niveau",
+  "Choices": "Choix",
+  "Review": "Vérification",
+  "Ready to review and apply.": "Prêt à vérifier et à appliquer.",
+  "{{value1}} requirements remaining": "{{value1}} conditions restantes",
+  "Review changes": "Vérifier les changements",
+  "Changes to apply": "Changements à appliquer",
+  "Optional replacements": "Remplacements facultatifs",
+  "Previously": "Avant",
+  "New features and spell slots are applied automatically.": "Les nouvelles aptitudes et les emplacements de sorts sont appliqués automatiquement.",
   "No panels in this column.": "Aucun panneau dans cette colonne.",
   "Character actions": "Actions du personnage",
   "Retry": "R?essayer",
@@ -862,5 +872,8 @@ export default {
   "Your modifier:": "Votre modificateur :",
   "Your preparation capacity at level": "Votre capacité de préparation au niveau",
   "Your Proficiencies": "Vos maîtrises",
-  "Your Turn": "Votre tour"
+  "Your Turn": "Votre tour",
+  "Class Feat": "Don de classe",
+  "Fighting Style": "Style de combat",
+  "No eligible feats found.": "Aucun don admissible."
 };

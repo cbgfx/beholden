@@ -45,6 +45,7 @@ export interface ClassDetail {
     level: number; scoreImprovement: boolean; spellsPrepared?: number | null;
     slots: number[] | null;
     features: { id?: string; name: string; text: string; optional: boolean; subclass?: string | null; effects?: unknown[]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: Array<
+      | { id: string; kind: "selection"; label?: string; count: number; options: string[] }
       | { kind: "feat"; category: "F"; count?: number; replace?: true }
       | { kind: "weapon_mastery"; known: Record<string, number>; melee?: true }
       | { kind: "expertise"; known: Record<string, number>; from?: string[] }

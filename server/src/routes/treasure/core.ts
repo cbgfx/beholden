@@ -8,6 +8,7 @@ import { rowToTreasure, nextSortFor, TREASURE_COLS } from "../../lib/db.js";
 import { toTreasureDto } from "../../lib/apiCollections.js";
 import { dmOrAdmin, memberOrAdmin } from "../../middleware/campaignAuth.js";
 import type { StoredTreasureState } from "../../server/userData.js";
+import { parseStoredPresentationEntry } from "../../services/compendium/storedCompendium.js";
 import { registerTreasureAwardRoute } from "./award.js";
 
 const TreasureQtyBody = z.object({
@@ -34,11 +35,15 @@ const TreasureCreateBody = z.discriminatedUnion("source", [
   }),
 ]);
 
+export function treasureRuleset(db: Database.Database, campaignId: string): string {
+  return (db.prepare("SELECT ruleset FROM campaigns WHERE id=?").get(campaignId) as { ruleset: string } | undefined)?.ruleset ?? "5.5e";
+}
+
 export function hydrateTreasureEntry(db: Database.Database, entry: ReturnType<typeof rowToTreasure>) {
   if (!entry.itemId) return entry;
   const itemRow = db
-    .prepare("SELECT name, rarity, type, type_key, attunement, magic, data_json FROM compendium_items WHERE id = ?")
-    .get(entry.itemId) as
+    .prepare("SELECT name, rarity, type, type_key, attunement, magic, data_json FROM compendium_items WHERE id = ? AND ruleset = ?")
+    .get(entry.itemId, treasureRuleset(db, entry.campaignId)) as
       | {
           name: string;
           rarity: string | null;
@@ -50,7 +55,7 @@ export function hydrateTreasureEntry(db: Database.Database, entry: ReturnType<ty
         }
       | undefined;
   if (!itemRow) return entry;
-  const itemData = JSON.parse(itemRow.data_json ?? "{}");
+  const itemData = parseStoredPresentationEntry("items", itemRow.data_json);
   const itemText = Array.isArray(itemData.text) ? itemData.text.join("\n\n") : (itemData.text ?? "");
   const hasPlaceholderName = !String(entry.name ?? "").trim() || entry.name === "New Item";
   return {
@@ -115,7 +120,7 @@ export function registerTreasureRoutes(app: Express, ctx: ServerContext) {
         CASE WHEN ci.id IS NULL THEN t.magic ELSE ci.magic END AS resolved_magic,
         t.qty, t.sort, t.updated_at
       FROM treasure t
-      LEFT JOIN compendium_items ci ON ci.id = t.item_id
+      LEFT JOIN compendium_items ci ON ci.id = t.item_id AND ci.ruleset = (SELECT ruleset FROM campaigns WHERE id = t.campaign_id)
       WHERE ${where}
       ORDER BY COALESCE(t.sort, 9999) ASC, t.updated_at DESC
     `).all(scopeId) as Array<Record<string, unknown>>;
@@ -382,21 +387,21 @@ export function registerTreasureRoutes(app: Express, ctx: ServerContext) {
 
     if (source === "compendium") {
       const itRow = db
-        .prepare("SELECT name, data_json FROM compendium_items WHERE id = ?")
-        .get(String(itemId ?? "")) as { name: string; data_json: string } | undefined;
+        .prepare("SELECT name, data_json FROM compendium_items WHERE id = ? AND ruleset = ?")
+        .get(String(itemId ?? ""), treasureRuleset(db, campaignId)) as { name: string; data_json: string } | undefined;
       if (!itRow)
         return { error: { status: 404, message: "Item not found in compendium" } };
-      const it = JSON.parse(itRow.data_json);
+      const it = parseStoredPresentationEntry("items", itRow.data_json);
       entry = {
         source,
         itemId: String(itemId ?? ""),
         name: String(itRow.name ?? "").trim() || "New Item",
-        rarity: it.rarity ?? null,
-        type: it.type ?? null,
-        type_key: it.typeKey ?? it.type_key ?? null,
+        rarity: typeof it.rarity === "string" ? it.rarity : null,
+        type: typeof it.type === "string" ? it.type : null,
+        type_key: typeof (it.typeKey ?? it.type_key) === "string" ? String(it.typeKey ?? it.type_key) : null,
         attunement: Boolean(it.attunement),
         magic: Boolean(it.magic),
-        text: Array.isArray(it.text) ? it.text.join("\n\n") : (it.text ?? ""),
+        text: Array.isArray(it.text) ? it.text.join("\n\n") : String(it.text ?? ""),
         qty,
       };
     } else {

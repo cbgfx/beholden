@@ -41,8 +41,7 @@ function renderSpellsStep<T extends { id: string; name: string; level: number | 
   extraSpellChoices,
   extraChoiceGroups = [],
   extraItemChoices = [],
-  onBack,
-  onNext,
+
   nextDisabled = false,
   side,
   t,
@@ -76,6 +75,7 @@ function renderSpellsStep<T extends { id: string; name: string; level: number | 
     getOptionLabel?: (value: string) => string;
   }>;
   extraSpellChoices: Array<{
+    grantsSpell?: boolean;
     key: string;
     title: string;
     sourceLabel?: string | null;
@@ -88,6 +88,7 @@ function renderSpellsStep<T extends { id: string; name: string; level: number | 
     onToggle: (id: string) => void;
   }>;
   extraChoiceGroups?: Array<{
+    getOptionLabel?: (value: string) => string;
     key: string;
     title: string;
     sourceLabel?: string | null;
@@ -110,8 +111,6 @@ function renderSpellsStep<T extends { id: string; name: string; level: number | 
     emptyMsg: string;
     onToggle: (id: string) => void;
   }>;
-  onBack: () => void;
-  onNext: () => void;
   nextDisabled?: boolean;
   side: React.ReactNode;
   t: import("@beholden/shared/i18n").UiTranslator;
@@ -212,10 +211,10 @@ function renderSpellsStep<T extends { id: string; name: string; level: number | 
             sourceLabel={entry.sourceLabel}
             spells={entry.spells}
             chosen={entry.chosen}
-            disabledIds={Array.from(allChosenSpellIds).filter(
+            disabledIds={entry.grantsSpell === false ? [] : Array.from(allChosenSpellIds).filter(
               (id) => !entry.chosen.map(normalizeSpellId).includes(id)
             )}
-            disabledNames={Array.from(allChosenSpellNames).filter(
+            disabledNames={entry.grantsSpell === false ? [] : Array.from(allChosenSpellNames).filter(
               (name) => !(entry.chosenNames ?? []).map(normalizeSpellName).includes(name)
             )}
             max={entry.max}
@@ -237,6 +236,7 @@ function renderSpellsStep<T extends { id: string; name: string; level: number | 
             selectedCount: entry.chosen.length,
             maxCount: entry.max,
             options: entry.options,
+            getOptionLabel: entry.getOptionLabel,
             isSelected: (option) => entry.chosen.includes(option),
             isLocked: (_option, isSelected) => !isSelected && entry.chosen.length >= entry.max,
             onToggle: entry.onToggle,
@@ -269,7 +269,7 @@ function renderSpellsStep<T extends { id: string; name: string; level: number | 
         </div>
       ))}
       {!hasAnything && <p style={{ color: C.muted, fontSize: "var(--fs-medium)" }}>{t("This class has no spellcasting choices at this level.")}</p>}
-      <NavButtons step={8} onBack={onBack} onNext={onNext} nextDisabled={nextDisabled} />
+      <NavButtons nextDisabled={nextDisabled} />
     </div>
   );
   return { main, side };
@@ -283,7 +283,7 @@ export function renderSpellsFromContext(ctx: CharacterCreatorStepRenderContext):
   const invocTable = ctx.classDetail ? getClassFeatureTable(ctx.classDetail, "Invocation", ctx.form.level, ctx.form.subclass) : [];
   const invocCount = invocTable.length > 0 ? tableValueAtLevel(invocTable, ctx.form.level) : 0;
   const raceAbilityBonusesForSpells = deriveRaceAbilityBonuses(ctx.raceDetail, ctx.raceDetail?.parsedChoices?.abilityScoreChoice, ctx.form);
-  const creatorScores = resolvedScores(ctx.form, ctx.selectedFeatAbilityBonuses, raceAbilityBonusesForSpells);
+  const creatorScores = resolvedScores(ctx.form, ctx.selectedFeatAbilityBonuses, raceAbilityBonusesForSpells, ctx.selectedFeatAbilityMaximums, ctx.selectedFeatAbilityProgression);
   const spellAbility = String(ctx.classDetail?.spellAbility ?? "").toLowerCase();
   const prepCount = ctx.classDetail ? getPreparedSpellCount(ctx.classDetail, ctx.form.level, ctx.form.subclass, creatorScores[spellAbility]) : 0;
   const {
@@ -407,8 +407,6 @@ export function renderSpellsFromContext(ctx: CharacterCreatorStepRenderContext):
     extraSpellChoices: [...extraSpellChoices, ...nestedInvocationFeatSpells, ...maneuverSpellChoices],
     extraChoiceGroups: [...featSpellcastingAbilityChoices, ...invocationFeatChoices, ...nestedInvocationFeatGroups, ...maneuverAbilityChoices, ...progressionTableChoices],
     extraItemChoices: planItemChoices,
-    onBack: () => ctx.setStep(7),
-    onNext: () => ctx.setStep(9),
     nextDisabled: missingExtraSpellSelections || missingSpellcastingAbilitySelections || missingInvocationFeatSelections || !ctx.invocationGrantedFeatChoices.valid || (invocCount > 0 && ctx.form.chosenInvocations.length < invocCount),
     side: ctx.sideSummary,
     t,

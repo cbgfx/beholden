@@ -2,7 +2,6 @@ import { collectFeatTaggedEntries } from "./FeatGrantUtils";
 import { buildAcquisitionLevelIndex, tagAcquisitionLevel } from "@/domain/character/spellAcquisition";
 import {
   ABILITY_SCORE_NAMES,
-  ALL_LANGUAGES,
   STANDARD_55E_LANGUAGES,
 } from "../constants/CharacterCreatorConstants";
 import {
@@ -18,7 +17,7 @@ import {
   normalizeWeaponProficiencyName,
 } from "@/views/character/CharacterSheetUtils";
 import {
-  getClassLanguageChoice,
+  getClassLanguages,
   getCoreLanguageChoice,
 } from "@/views/character/CharacterRuleParsers";
 import {
@@ -79,6 +78,7 @@ function isProficiencyNoiseToken(value: string): boolean {
 }
 
 export function buildProficiencyMap(args: {
+  preserveGrantSources?: boolean;
   form: CreatorFormLike;
   classDetail: CreatorClassDetailLike | null;
   raceDetail: CreatorRaceDetailLike | null;
@@ -108,6 +108,7 @@ export function buildProficiencyMap(args: {
   existingProficiencies?: Partial<ProficiencyMap>;
   primaryClassEntryId?: string;
 }): ProficiencyMap {
+  const dedupe = (items: TaggedItem[], normalize?: (name: string) => string) => dedupeTaggedItems(items, normalize, args.preserveGrantSources);
   const {
     form,
     classDetail,
@@ -131,6 +132,7 @@ export function buildProficiencyMap(args: {
   } = args;
 
   const className = classDetail?.name ?? "";
+  const classMetadata = primaryClassEntryId ? { classEntryId: primaryClassEntryId } : {};
   const raceName = raceDetail?.name ?? "";
   const bgName = bgDetail?.name ?? "";
 
@@ -147,18 +149,23 @@ export function buildProficiencyMap(args: {
   const metamagic: TaggedItem[] = [];
   const infusions: TaggedItem[] = [];
   const plans: TaggedItem[] = [];
+  const grantLists = [skills, expertise, saves, armor, weapons, tools, languages, spells, invocations, maneuvers, metamagic, infusions, plans];
+  const startGrants = () => grantLists.map((entries) => entries.length);
+  const stampGrants = (start: number[], metadata: Partial<TaggedItem>) => grantLists.forEach((entries, index) => {
+    for (const entry of entries.slice(start[index])) Object.assign(entry, metadata);
+  });
 
-  const pushArmor = (name: string, source: string) => {
+  const pushArmor = (name: string, source: string, metadata: Partial<TaggedItem> = {}) => {
     splitArmorProficiencyNames(name).forEach((formatted) => {
-      if (formatted) armor.push({ name: formatted, source });
+      if (formatted) armor.push({ ...metadata, name: formatted, source });
     });
   };
-  const pushWeapon = (name: string, source: string) => {
+  const pushWeapon = (name: string, source: string, metadata: Partial<TaggedItem> = {}) => {
     splitWeaponProficiencyNames(name).forEach((formatted) => {
-      if (formatted) weapons.push({ name: formatted, source });
+      if (formatted) weapons.push({ ...metadata, name: formatted, source });
     });
   };
-  const pushTool = (name: string, source: string) => {
+  const pushTool = (name: string, source: string, metadata: Partial<TaggedItem> = {}) => {
     const formatted = String(name ?? "").trim();
     if (!formatted) return;
     if (
@@ -166,26 +173,26 @@ export function buildProficiencyMap(args: {
       || /^(?:\d+|one|two|three|four|five|six)\s+musical instruments?$/i.test(formatted)
       || isProficiencyNoiseToken(formatted)
     ) return;
-    tools.push({ name: formatted, source });
+    tools.push({ ...metadata, name: formatted, source });
   };
-  const pushLanguage = (name: string, source: string) => {
+  const pushLanguage = (name: string, source: string, metadata: Partial<TaggedItem> = {}) => {
     const formatted = normalizeLanguageName(name);
     if (!formatted || isProficiencyNoiseToken(formatted)) return;
-    languages.push({ name: formatted, source });
+    languages.push({ ...metadata, name: formatted, source });
   };
-  const pushExpertise = (name: string, source: string) => {
+  const pushExpertise = (name: string, source: string, metadata: Partial<TaggedItem> = {}) => {
     const formatted = String(name ?? "").trim();
     if (!formatted || isProficiencyNoiseToken(formatted)) return;
-    expertise.push({ name: formatted, source });
+    expertise.push({ ...metadata, name: formatted, source });
   };
   const applyFeatGrants = (grants: ReturnType<typeof collectFeatTaggedEntries>) => {
     grants.skills.forEach((entry) => skills.push(entry));
-    grants.tools.forEach((entry) => pushTool(entry.name, entry.source));
-    grants.languages.forEach((entry) => pushLanguage(entry.name, entry.source));
-    grants.armor.forEach((entry) => pushArmor(entry.name, entry.source));
-    grants.weapons.forEach((entry) => pushWeapon(entry.name, entry.source));
+    grants.tools.forEach((entry) => pushTool(entry.name, entry.source, entry));
+    grants.languages.forEach((entry) => pushLanguage(entry.name, entry.source, entry));
+    grants.armor.forEach((entry) => pushArmor(entry.name, entry.source, entry));
+    grants.weapons.forEach((entry) => pushWeapon(entry.name, entry.source, entry));
     grants.saves.forEach((entry) => saves.push(entry));
-    grants.expertise.forEach((entry) => pushExpertise(entry.name, entry.source));
+    grants.expertise.forEach((entry) => pushExpertise(entry.name, entry.source, entry));
     grants.maneuvers.forEach((entry) => maneuvers.push(entry));
   };
 
@@ -208,9 +215,8 @@ export function buildProficiencyMap(args: {
       .forEach((name) => saves.push({ name, source: className }));
 
     form.chosenSkills.forEach((name) => skills.push({ name, source: className }));
-    const classLanguageChoice = getClassLanguageChoice(classDetail as never, form.level, ALL_LANGUAGES, form.subclass);
-    classLanguageChoice?.fixed.forEach((name) => pushLanguage(name, classLanguageChoice.source));
-    form.chosenClassLanguages.forEach((name) => pushLanguage(name, classLanguageChoice?.source ?? className));
+    const classLanguages = getClassLanguages(classDetail, form.level, form.subclass);
+    classLanguages?.fixed.forEach((name) => pushLanguage(name, classLanguages.source));
     const masteryChoice = getWeaponMasteryChoice(classDetail, form.level);
     if (masteryChoice) {
       form.chosenWeaponMasteries.forEach((name) => weapons.push({ name, source: masteryChoice.source }));
@@ -218,24 +224,25 @@ export function buildProficiencyMap(args: {
 
     const parsedClassFeatures = parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass ?? null, form.chosenOptionals);
     const classFeatureGrants = collectTaggedGrantsFromEffects(parsedClassFeatures);
-    classFeatureGrants.armor.forEach((entry) => pushArmor(entry.name, entry.source));
+    classFeatureGrants.armor.forEach((entry) => pushArmor(entry.name, entry.source, entry));
     classFeatureGrants.weapons.forEach((entry) => weapons.push(entry));
-    classFeatureGrants.tools.forEach((entry) => pushTool(entry.name, entry.source));
+    classFeatureGrants.tools.forEach((entry) => pushTool(entry.name, entry.source, entry));
     classFeatureGrants.skills.forEach((entry) => skills.push(entry));
-    classFeatureGrants.expertise.forEach((entry) => pushExpertise(entry.name, entry.source));
+    classFeatureGrants.expertise.forEach((entry) => pushExpertise(entry.name, entry.source, entry));
     classFeatureGrants.saves.forEach((entry) => saves.push(entry));
-    classFeatureGrants.languages.forEach((entry) => pushLanguage(entry.name, entry.source));
+    classFeatureGrants.languages.forEach((entry) => pushLanguage(entry.name, entry.source, entry));
     const classFeatureProficiencyChoices = collectProficiencyChoiceEffectsFromEffects(parsedClassFeatures);
     classFeatureProficiencyChoices.forEach((choice) => {
       const choiceKey = `classfeature:${choice.choiceId ?? choice.id}`;
       const selected = form.chosenFeatureChoices[choiceKey] ?? [];
+      const metadata = { sourceKey: choiceKey, featureId: choice.source.rawFeatureId ?? undefined };
       selected.forEach((value) => {
-        if (choice.category === "skill") skills.push({ name: value, source: choice.source.name });
-        if (choice.category === "tool") pushTool(value, choice.source.name);
-        if (choice.category === "language") pushLanguage(value, choice.source.name);
-        if (choice.category === "armor") pushArmor(value, choice.source.name);
-        if (choice.category === "weapon") pushWeapon(value, choice.source.name);
-        if (choice.category === "saving_throw") saves.push({ name: value, source: choice.source.name });
+        if (choice.category === "skill") skills.push({ name: value, source: choice.source.name, ...metadata });
+        if (choice.category === "tool") pushTool(value, choice.source.name, metadata);
+        if (choice.category === "language") pushLanguage(value, choice.source.name, metadata);
+        if (choice.category === "armor") pushArmor(value, choice.source.name, metadata);
+        if (choice.category === "weapon") pushWeapon(value, choice.source.name, metadata);
+        if (choice.category === "saving_throw") saves.push({ name: value, source: choice.source.name, ...metadata });
       });
     });
     const classFeatureSpellChoices = collectSpellChoicesFromEffects(parsedClassFeatures)
@@ -253,7 +260,7 @@ export function buildProficiencyMap(args: {
         : choice.level != null && choice.level > 0 ? classSpells.filter((spell) => Number(spell.level ?? 0) === choice.level)
         : classSpells;
       resolveSelectedSpellOptionEntries(form.chosenFeatOptions[key] ?? [], spellChoiceOptionsByKey[key] ?? fallbackOptions)
-        .forEach((spell) => spells.push({ id: String(spell.id), name: spell.name, source: choice.source.name, level: choice.source.level }));
+        .forEach((spell) => spells.push({ id: String(spell.id), name: spell.name, source: choice.source.name, level: choice.source.level, sourceKey: key, featureId: choice.source.rawFeatureId ?? undefined }));
     });
 
     for (const [featureName, feat] of Object.entries(classFeatDetails)) {
@@ -289,6 +296,7 @@ export function buildProficiencyMap(args: {
   }
 
   if (bgDetail) {
+    const start = startGrants();
     // Background proficiencies are read exclusively from the compendium's structured
     // `proficiencies` facts — never re-parsed from trait names/prose at runtime.
     // (backgroundGrandToPlayerView always populates the structured object for canonical data.)
@@ -339,23 +347,24 @@ export function buildProficiencyMap(args: {
         spellChoiceOptionsByKey,
       }).forEach((entry) => spells.push(entry));
     }
+    stampGrants(start, { sourceKind: "background" });
   }
-
   const coreLanguageChoice = getCoreLanguageChoice(raceDetail?.parsedChoices ?? null, STANDARD_55E_LANGUAGES);
   if (raceDetail) {
+    const raceStart = startGrants();
     form.chosenRaceSkills.forEach((name) => skills.push({ name, source: raceName }));
     if (!coreLanguageChoice) form.chosenRaceLanguages.forEach((name) => pushLanguage(name, raceName));
     form.chosenRaceTools.forEach((name) => pushTool(name, raceName));
 
     const parsedRaceTraits = parseAppliedSpeciesTraitEffects(raceDetail, form.chosenFeatureChoices);
     const raceTraitGrants = collectTaggedGrantsFromEffects(parsedRaceTraits);
-    raceTraitGrants.armor.forEach((entry) => pushArmor(entry.name, entry.source));
-    raceTraitGrants.weapons.forEach((entry) => pushWeapon(entry.name, entry.source));
-    raceTraitGrants.tools.forEach((entry) => pushTool(entry.name, entry.source));
+    raceTraitGrants.armor.forEach((entry) => pushArmor(entry.name, entry.source, entry));
+    raceTraitGrants.weapons.forEach((entry) => pushWeapon(entry.name, entry.source, entry));
+    raceTraitGrants.tools.forEach((entry) => pushTool(entry.name, entry.source, entry));
     raceTraitGrants.skills.forEach((entry) => skills.push(entry));
-    raceTraitGrants.expertise.forEach((entry) => pushExpertise(entry.name, entry.source));
+    raceTraitGrants.expertise.forEach((entry) => pushExpertise(entry.name, entry.source, entry));
     raceTraitGrants.saves.forEach((entry) => saves.push(entry));
-    raceTraitGrants.languages.forEach((entry) => pushLanguage(entry.name, entry.source));
+    raceTraitGrants.languages.forEach((entry) => pushLanguage(entry.name, entry.source, entry));
 
     const raceTraitSpellChoices = collectSpellChoicesFromEffects(parsedRaceTraits);
     raceTraitSpellChoices.forEach((choice) => {
@@ -382,12 +391,13 @@ export function buildProficiencyMap(args: {
         spellChoiceOptionsByKey,
       }).forEach((entry) => spells.push(entry));
     }
+    stampGrants(raceStart, { sourceKind: "species" });
   }
 
   const classExpertiseChoices = getClassExpertiseChoices(classDetail as never, form.level, form.subclass).filter((choice) => !choice.replace);
   for (const choice of classExpertiseChoices) {
     const selected = form.chosenFeatOptions[choice.key] ?? [];
-    selected.forEach((name) => pushExpertise(name, choice.source));
+    selected.forEach((name) => pushExpertise(name, choice.source, { ...classMetadata, sourceKey: choice.key }));
   }
 
   for (const { level, featId, feat } of levelUpFeatDetails) {
@@ -426,8 +436,8 @@ export function buildProficiencyMap(args: {
   }
 
   if (coreLanguageChoice) {
-    coreLanguageChoice.fixed.forEach((name) => pushLanguage(name, coreLanguageChoice.source));
-    form.chosenRaceLanguages.forEach((name) => pushLanguage(name, coreLanguageChoice.source));
+    coreLanguageChoice.fixed.forEach((name) => pushLanguage(name, coreLanguageChoice.source, { sourceKind: "core" }));
+    form.chosenRaceLanguages.forEach((name) => pushLanguage(name, coreLanguageChoice.source, { sourceKind: "core" }));
   }
 
   const chosenInvocationEffects = form.chosenInvocations
@@ -439,6 +449,7 @@ export function buildProficiencyMap(args: {
         kind: "invocation",
         name: spell.name,
         text: spell.text ?? "",
+        rawFeatureId: spell.id,
       },
       text: spell.text ?? "",
       classEffects: spell.effects,
@@ -448,20 +459,20 @@ export function buildProficiencyMap(args: {
     if (choice.mode === "select") return;
     const key = `invocation:${choice.choiceId ?? choice.id}`;
     resolveSelectedSpellOptionEntries(form.chosenFeatOptions[key] ?? [], spellChoiceOptionsByKey[key] ?? classInvocations)
-      .forEach((spell) => spells.push({ id: String(spell.id), name: spell.name, source: choice.source.name }));
+      .forEach((spell) => spells.push({ id: String(spell.id), name: spell.name, source: choice.source.name, invocationId: choice.source.rawFeatureId ?? undefined }));
   });
 
   form.chosenCantrips.forEach((id) => {
     const spell = cantripById[id];
-    if (spell) spells.push({ id: spell.id, name: spell.name, source: className });
+    if (spell) spells.push({ ...classMetadata, id: spell.id, name: spell.name, source: className });
   });
   form.chosenSpells.forEach((id) => {
     const spell = spellById[id];
-    if (spell) spells.push({ id: spell.id, name: spell.name, source: className });
+    if (spell) spells.push({ ...classMetadata, id: spell.id, name: spell.name, source: className });
   });
   form.chosenInvocations.forEach((id) => {
     const spell = invocationById[id];
-    if (spell) invocations.push({ id: spell.id, name: spell.name, source: className });
+    if (spell) invocations.push({ ...classMetadata, id: spell.id, name: spell.name, source: className });
   });
 
   const growthChoiceDefinitions = getGrowthChoiceDefinitions({
@@ -478,6 +489,7 @@ export function buildProficiencyMap(args: {
       const target = definition.category === "maneuver" ? maneuvers : definition.category === "metamagic" ? metamagic : infusions;
       resolveSelectedSpellOptionEntries(selectedIds, spellChoiceOptionsByKey[definition.key] ?? [])
         .forEach((spell) => target.push({
+          ...classMetadata,
           id: String(spell.id),
           name: spell.name,
           source: definition.sourceLabel,
@@ -492,6 +504,7 @@ export function buildProficiencyMap(args: {
         .map((id) => byId.get(String(id)))
         .filter((item): item is { id: string; name: string } => Boolean(item))
         .forEach((item) => plans.push({
+          ...classMetadata,
           id: String(item.id),
           name: item.name,
           source: definition.sourceLabel,
@@ -542,23 +555,23 @@ export function buildProficiencyMap(args: {
   // falls back to form.level (or the feature's own precise unlock level, where already set above).
   const existingSpellsById = buildAcquisitionLevelIndex(existingSpells);
   const existingInvocationsById = buildAcquisitionLevelIndex(existingInvocations);
-  const taggedSpells = tagAcquisitionLevel(spells, existingSpellsById, form.level);
+  const taggedSpells = tagAcquisitionLevel([...spells, ...(existingProficiencies?.spells ?? []).filter((entry) => entry.sourceKind === "sheet")], existingSpellsById, form.level);
   const taggedInvocations = tagAcquisitionLevel(invocations, existingInvocationsById, form.level);
 
   return {
-    skills: dedupeTaggedItems(skills).filter((entry) => !isProficiencyNoiseToken(entry.name)),
-    expertise: dedupeTaggedItems(expertise).filter((entry) => !isProficiencyNoiseToken(entry.name)),
-    saves: dedupeTaggedItems(saves),
-    armor: dedupeTaggedItems(armor, normalizeArmorProficiencyName),
-    tools: dedupeTaggedItems(tools).filter((entry) => !isProficiencyNoiseToken(entry.name)),
-    languages: dedupeTaggedItems(languages, normalizeLanguageName).filter((entry) => !isProficiencyNoiseToken(entry.name)),
-    weapons: dedupeTaggedItems(weapons, normalizeWeaponProficiencyName),
+    skills: dedupe(skills).filter((entry) => !isProficiencyNoiseToken(entry.name)),
+    expertise: dedupe(expertise).filter((entry) => !isProficiencyNoiseToken(entry.name)),
+    saves: dedupe(saves),
+    armor: dedupe(armor, normalizeArmorProficiencyName),
+    tools: dedupe(tools).filter((entry) => !isProficiencyNoiseToken(entry.name)),
+    languages: dedupe(languages, normalizeLanguageName).filter((entry) => !isProficiencyNoiseToken(entry.name)),
+    weapons: dedupe(weapons, normalizeWeaponProficiencyName),
     weaponMasteries: Array.from(new Set(form.chosenWeaponMasteries.map((name) => normalizeWeaponProficiencyName(name)))),
-    spells: dedupeTaggedItems(taggedSpells, normalizeSpellTrackingName),
-    invocations: dedupeTaggedItems(taggedInvocations),
-    maneuvers: dedupeTaggedItems(maneuvers),
-    metamagic: dedupeTaggedItems(metamagic),
-    infusions: dedupeTaggedItems(infusions),
-    plans: dedupeTaggedItems(plans),
+    spells: dedupe(taggedSpells, normalizeSpellTrackingName),
+    invocations: dedupe(taggedInvocations),
+    maneuvers: dedupe(maneuvers),
+    metamagic: dedupe(metamagic),
+    infusions: dedupe(infusions),
+    plans: dedupe(plans),
   };
 }

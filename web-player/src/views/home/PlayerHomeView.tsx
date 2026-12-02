@@ -1,3 +1,5 @@
+import { validateCharacterExportPortrait } from "./characterPortraitTransfer";
+import { imageUploadForm } from "@beholden/shared/api/imageUpload";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -17,6 +19,9 @@ import { CharacterRow } from "./PlayerHomeCharacterRow";
 import { CampaignCard } from "./PlayerHomeCampaignCard";
 
 export function PlayerHomeView() {
+  // Reselecting a file creates a new File object; its contents identify a retry.
+  const pendingImports = useRef(new Map<string, { token: string; id?: string }>());
+  const importInFlight = useRef(false);
   const translateMessage = useUiMessages("playerUi");
   const translateUi = useUiTranslation("playerUi");
   const navigate = useNavigate();
@@ -70,7 +75,9 @@ export function PlayerHomeView() {
   [campaigns, lastOpened]);
 
   async function handleImportSelected(file?: File | null) {
-    if (!file) return;
+    if (!file || importInFlight.current) return;
+    importInFlight.current = true;
+    let attempt: { token: string; id?: string } | undefined;
     setImporting(true);
     setImportMsg("");
     setError(null);
@@ -78,15 +85,22 @@ export function PlayerHomeView() {
       const text = (await file.text()).replace(/^﻿/, "");
       const parsed = JSON.parse(text) as unknown;
       const payload = buildCharacterCreatePayload(parsed);
-      await createMyCharacter(payload);
+      const portrait = await validateCharacterExportPortrait(parsed);
+      attempt = pendingImports.current.get(text) ?? { token: globalThis.crypto?.randomUUID?.() ?? `import-${Date.now()}-${Math.random().toString(36).slice(2)}` };
+      pendingImports.current.set(text, attempt);
+      if (!attempt.id) attempt.id = (await createMyCharacter({ ...payload, creationToken: attempt.token })).id;
+      if (portrait) await api(`/api/me/characters/${attempt.id}/image`, { method: "POST", body: await imageUploadForm(portrait) });
       await reload();
+      pendingImports.current.delete(text);
       setImportFile(null);
       setImportMsg("Character imported.");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to import character.";
-      setError(`Import failed: ${message}`);
-      setImportMsg(`Import failed: ${message}`);
+      const explanation = attempt?.id ? `Character imported, but its portrait or list refresh failed. Retry this file to finish without creating another character: ${message}` : `Import failed: ${message}`;
+      setError(explanation);
+      setImportMsg(explanation);
     } finally {
+      importInFlight.current = false;
       setImporting(false);
     }
   }

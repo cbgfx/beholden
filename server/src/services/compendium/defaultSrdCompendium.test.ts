@@ -82,3 +82,16 @@ test("startup backfills newly-scoped modifiers into matching legacy SRD items", 
     db.close();
   }
 });
+
+test("every bundled 2024 class grants a feat at level 19", () => {
+  const db = openDb(":memory:");
+  try {
+    seedDefaultSrdCompendium(db);
+    const rows = db.prepare("SELECT name, data_json FROM compendium_classes WHERE ruleset = '5.5e'").all() as Array<{ name: string; data_json: string }>;
+    assert.equal(rows.length, 12);
+    for (const row of rows) {
+      const level = (JSON.parse(row.data_json) as { levels: Array<{ level: number; abilityScoreImprovement?: boolean }> }).levels.find((entry) => entry.level === 19);
+      assert.equal(level?.abilityScoreImprovement, true, row.name);
+    }
+  } finally { db.close(); }
+});

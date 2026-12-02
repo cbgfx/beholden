@@ -5,9 +5,11 @@ export interface ProgressionSelectionOccurrence {
   kind: ProgressionSelectionKind;
   valueId: string;
   sourceKey: string;
+  featSource?: "sheet" | "class-feature" | "invocation" | "legacy";
   classEntryId?: string | null;
   classLevel?: number | null;
   characterLevel?: number | null;
+  acquisitionSource?: "level-up";
 }
 
 export interface ProgressionReplacementEvent {
@@ -55,10 +57,11 @@ export function reconcileProgressionOccurrences(args: {
   const next = args.values.map((valueId, ordinal) => {
     const retained = available.find((entry) => entry.valueId === valueId && !used.has(entry.occurrenceId));
     if (retained) { used.add(retained.occurrenceId); return retained; }
-    const classLevel = args.classLevelForValue?.(valueId, ordinal) ?? args.classLevel;
+    const classLevel = args.classLevelForValue ? args.classLevelForValue(valueId, ordinal) : args.classLevel;
     return {
       occurrenceId: progressionOccurrenceId({ kind: args.kind, valueId, sourceKey: args.sourceKey, classEntryId: args.classEntryId, classLevel, ordinal }),
       kind: args.kind, valueId, sourceKey: args.sourceKey, classEntryId: args.classEntryId,
+      ...(args.kind === "extra-feat" ? { featSource: args.sourceKey.endsWith(":class-feature-feats") ? "class-feature" as const : "invocation" as const } : {}),
       classLevel, characterLevel: classLevel == null ? null : args.characterLevel,
     };
   });
@@ -66,7 +69,7 @@ export function reconcileProgressionOccurrences(args: {
 }
 
 export function removeClassProgressionOccurrences(entries: ProgressionSelectionOccurrence[], classEntryId: string, targetClassLevel: number): ProgressionSelectionOccurrence[] {
-  return entries.filter((entry) => entry.classEntryId !== classEntryId || entry.classLevel == null || entry.classLevel <= targetClassLevel);
+  return entries.filter((entry) => entry.classEntryId !== classEntryId || (targetClassLevel > 0 && (entry.classLevel == null || entry.classLevel <= targetClassLevel)));
 }
 
 export function progressionOwnershipProblem(characterData: Record<string, unknown> | null | undefined): string | null {

@@ -25,6 +25,7 @@ import { deriveRaceAbilityBonuses, getOptionalGroups, resolvedScores } from "@/v
 import type { CharacterCreatorStepRenderContext, StepRenderResult } from "./CharacterCreatorStepContext";
 
 interface OptionalGroupLike {
+  required?: boolean;
   level: number;
   name: string;
   exclusive: boolean;
@@ -41,6 +42,8 @@ function renderLevelStep({
   showSubclass,
   subclassList,
   optGroups,
+  optionConflicts = {},
+  unresolvedOptionNames = [],
   chosenOptionals,
   toggleOptional,
   classEquipmentOptions,
@@ -54,8 +57,6 @@ function renderLevelStep({
   toggleLevelUpAsiPoint,
   chooseLevelUpFeat,
   levelUpFeatConflict,
-  onBack,
-  onNext,
 }: {
   level: number;
   setLevel: (value: number) => void;
@@ -66,6 +67,8 @@ function renderLevelStep({
   showSubclass: boolean | null;
   subclassList: string[];
   optGroups: OptionalGroupLike[];
+  optionConflicts?: Record<string, string[]>;
+  unresolvedOptionNames?: string[];
   chosenOptionals: string[];
   toggleOptional: (selectionNames: string[], exclusive: boolean, groupFeatures: string[]) => void;
   classEquipmentOptions: StartingEquipmentOption[];
@@ -85,8 +88,6 @@ function renderLevelStep({
   toggleLevelUpAsiPoint: (level: number, ability: string) => void;
   chooseLevelUpFeat: (level: number, featId: string) => void;
   levelUpFeatConflict: boolean;
-  onBack: () => void;
-  onNext: () => void;
 }): { main: React.ReactNode; side: React.ReactNode } {
   const trimmedClassName = String(className ?? "").trim();
   const main = (
@@ -120,6 +121,7 @@ function renderLevelStep({
         </div>
       )}
 
+      {unresolvedOptionNames.length ? <div role="alert" style={{ color: C.accentHl, marginBottom: 12 }}>Unassigned saved choices: {unresolvedOptionNames.join(", ")}. They are kept until their class is resolved.</div> : null}
       {optGroups.map((grp) => {
         const names = grp.features.flatMap((feature) => feature.selectionNames);
         return (
@@ -127,6 +129,7 @@ function renderLevelStep({
             <div style={{ ...labelStyle, marginBottom: 8 }}>
               {<UiText text={"Level"} namespace="playerUi" />} {grp.level} — {grp.name}: {grp.exclusive ? <UiText text={"Choose one"} namespace="playerUi" /> : <UiText text={"Choose any"} namespace="playerUi" />}
             </div>
+            {optionConflicts[grp.name] ? <div role="alert" style={{ color: C.accentHl, marginBottom: 8 }}>This saved choice is conflicting or unassigned. Choose the option for this class.</div> : null}
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {grp.features.map((f) => {
                 const chosen = f.selectionNames.every((name) => chosenOptionals.includes(name));
@@ -328,9 +331,6 @@ function renderLevelStep({
       )}
 
       <NavButtons
-        step={6}
-        onBack={onBack}
-        onNext={onNext}
         nextDisabled={
           (Boolean(showSubclass) && !subclass)
           || (classEquipmentOptions.length > 0 && !chosenClassEquipmentOption)
@@ -340,6 +340,7 @@ function renderLevelStep({
             || (choice.mode === "asi" && !validAsiAllocation(choice.asiBonuses, levelUpScores[choice.level]))
           ))
           || levelUpFeatConflict
+          || optGroups.some((group) => group.required && !group.features.some((feature) => feature.selectionNames.every((name) => chosenOptionals.includes(name))))
         }
       />
     </div>
@@ -380,7 +381,7 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
     : [];
   const classEquipmentOptions = parseStartingEquipmentOptions(ctx.classDetail?.equipmentOptions);
   const raceAbilityBonusesForLevelStep = deriveRaceAbilityBonuses(ctx.raceDetail, ctx.raceDetail?.parsedChoices?.abilityScoreChoice, ctx.form);
-  const scoresBeforeLevelUpAsi = resolvedScores(ctx.form, ctx.selectedFeatGrantedAbilityBonuses, raceAbilityBonusesForLevelStep);
+  const scoresBeforeLevelUpAsi = resolvedScores(ctx.form, ctx.selectedFeatGrantedAbilityBonuses, raceAbilityBonusesForLevelStep, ctx.selectedFeatAbilityMaximums, ctx.selectedFeatAbilityProgression?.filter((step) => ctx.form.chosenLevelUpFeats.some((entry) => entry.level === step.level && entry.type === "feat")));
   const levelUpScores = scoresBeforeEachAsi(scoresBeforeLevelUpAsi, ctx.levelUpFeatLevels, ctx.form.chosenLevelUpFeats);
   function toggleOptional(selectionNames: string[], exclusive: boolean, groupFeatures: string[]) {
     ctx.setForm((f) => {
@@ -406,6 +407,8 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
     showSubclass,
     subclassList,
     optGroups,
+    optionConflicts: ctx.form.classOptionChoiceConflicts,
+    unresolvedOptionNames: ctx.form.unresolvedClassOptionNames,
     chosenOptionals: ctx.form.chosenOptionals,
     toggleOptional,
     classEquipmentOptions,
@@ -419,7 +422,7 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
         level,
         mode: entry?.type ?? null,
         selectedFeatId: entry?.featId ?? null,
-        options: ctx.availableLevelUpFeats,
+        options: ctx.availableLevelUpFeats.filter((feat) => ctx.form.ruleset !== "5.5e" || (entry?.characterLevel ?? level) >= 19 || !/^boon of\b/i.test(feat.name)),
         asiBonuses: entry?.abilityBonuses ?? {},
       };
     }),
@@ -428,7 +431,7 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
       ...f,
       chosenLevelUpFeats: [
         ...f.chosenLevelUpFeats.filter((entry) => entry.level !== level),
-        { level, type: mode as "feat" | "asi" | undefined, featId: null, abilityBonuses: {} },
+        { ...f.chosenLevelUpFeats.find((entry) => entry.level === level), level, type: mode as "feat" | "asi" | undefined, featId: null, abilityBonuses: {} },
       ].sort((a, b) => a.level - b.level),
       chosenFeatOptions: Object.fromEntries(Object.entries(f.chosenFeatOptions).filter(([key]) => !key.startsWith(`levelupfeat:${level}:`))),
     })),
@@ -446,7 +449,7 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
         ...f,
         chosenLevelUpFeats: [
           ...f.chosenLevelUpFeats.filter((entry) => entry.level !== level),
-          { level, type: "asi" as const, featId: null, abilityBonuses: bonuses },
+          { ...existing, level, type: "asi" as const, featId: null, abilityBonuses: bonuses },
         ].sort((a, b) => a.level - b.level),
       };
     }),
@@ -454,14 +457,12 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
       ...f,
       chosenLevelUpFeats: [
         ...f.chosenLevelUpFeats.filter((entry) => entry.level !== level),
-        { level, type: "feat" as const, featId: featId || null, abilityBonuses: {} },
+        { ...f.chosenLevelUpFeats.find((entry) => entry.level === level), level, type: "feat" as const, featId: featId || null, abilityBonuses: {} },
       ].sort((a, b) => a.level - b.level),
       chosenFeatOptions: featId
         ? f.chosenFeatOptions
         : Object.fromEntries(Object.entries(f.chosenFeatOptions).filter(([key]) => !key.startsWith(`levelupfeat:${level}:`))),
     })),
     levelUpFeatConflict: Boolean(ctx.levelUpFeatConflict),
-    onBack: () => ctx.setStep(5),
-    onNext: () => ctx.setStep(7),
   });
 }

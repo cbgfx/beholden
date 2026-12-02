@@ -40,7 +40,8 @@ select option {
 
 select:focus,
 input:focus,
-textarea:focus {
+textarea:focus,
+.bh-select-trigger:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-600) 40%, transparent);
 }

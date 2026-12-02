@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import fs from "node:fs";
+import { unzipSync } from "fflate";
+import { parseNativeCompendiumDocument } from "../../services/compendium/nativeCompendium.js";
 import { CANONICAL_MONSTER, makeTestBatch, db, compendiumUploadDir, request, requestBuffer, uploadCompendium } from './grandCompendiumRoutes.fixtures.js';
 
 describe("POST /api/compendium/native/preview", () => {
@@ -55,7 +57,7 @@ describe("POST /api/compendium/native/preview", () => {
         /filename=beholden-compendium-all\.zip/,
       );
       assert.equal(response.body.subarray(0, 2).toString("ascii"), "PK");
-      for (const category of [
+      const categories = [
         "monsters",
         "items",
         "spells",
@@ -66,11 +68,15 @@ describe("POST /api/compendium/native/preview", () => {
         "feats",
         "decks",
         "bastions",
-      ]) {
-        assert.ok(
-          response.body.includes(Buffer.from(`beholden-compendium-${category}.json`)),
-          `archive must contain the ${category} batch`,
-        );
+      ];
+      const entries = unzipSync(response.body);
+      assert.deepEqual(Object.keys(entries).sort(), categories.map((category) => `beholden-compendium-${category}.json`).sort());
+      for (const category of categories) {
+        const document = JSON.parse(Buffer.from(entries[`beholden-compendium-${category}.json`]!).toString("utf8"));
+        const batches = parseNativeCompendiumDocument(document);
+        assert.equal(batches.length, 1, "each file must contain one importable category");
+        assert.equal(batches[0]!.category, category);
+        if (category === "monsters") assert.deepEqual(batches[0]!.entries, [CANONICAL_MONSTER]);
       }
     });
   });

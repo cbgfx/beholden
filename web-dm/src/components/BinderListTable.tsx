@@ -35,6 +35,7 @@ export type BinderListHeaderColumn = {
 export function BinderListHeader(props: {
   columns: BinderListHeaderColumn[];
   gridTemplateColumns: string;
+  minWidth?: number;
   accent: string;
   sortKey?: string;
   sortDir?: BinderSortDir;

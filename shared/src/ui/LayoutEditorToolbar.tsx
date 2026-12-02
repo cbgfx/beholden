@@ -3,7 +3,8 @@ import { IconPalette } from "../icons/PaletteIcon";
 import { useUiTranslation } from "../i18n/useUiTranslation";
 import type { CSSProperties } from "react";
 import { LAYOUT_COLORS as C } from "./layoutTheme";
-import { withAlpha } from "./colors";
+import { PALETTE, withAlpha } from "./colors";
+import { Select } from "./Select";
 type PanelColorSettings = {
   accent?: string;
   background?: string;
@@ -244,13 +245,14 @@ export function LayoutEditorToolbar(props: {
             background: "rgba(255,255,255,0.025)",
           }}
         >
-          <select
+          <Select
+            theme={selectTheme}
             aria-label={translateUi("Colour target")}
             value={props.colorTarget}
             onChange={(event) =>
               props.onColorTargetChange(event.target.value as string)
             }
-            style={{ ...toolbarButtonStyle(false), background: C.bg }}
+            style={{ maxWidth: 220 }}
           >
             <option value="all">{translateUi("All panels")}</option>
             {props.panels.map(({ id, title }) => (
@@ -258,7 +260,7 @@ export function LayoutEditorToolbar(props: {
                 {title}
               </option>
             ))}
-          </select>
+          </Select>
           {(
             [
               ["accent", "Accent"],
@@ -307,6 +309,12 @@ export function LayoutEditorToolbar(props: {
     </fieldset>
   );
 }
+
+// This toolbar is used by both apps, so its dropdown takes the shared colours directly.
+const selectTheme = {
+  radius: 8, panelBorder: C.panelBorder, inputBg: C.bg, bg: C.bg, text: C.text,
+  textDark: PALETTE.textDark, accentHighlight: PALETTE.accentHighlight, withAlpha,
+};
 
 function toolbarButtonStyle(disabled: boolean): CSSProperties {
   return {

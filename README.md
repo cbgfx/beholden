@@ -105,20 +105,6 @@ The worker is released after 30 seconds without password work and recreated on
 demand. The native image processor loads on the first upload, and its operation
 cache is disabled so uploads do not keep an extra cache in memory.
 
-Run `npm run profile:runtime` to compare module compile caching, password hashing,
-and synthetic ZIP/CSV/JSON workloads. It uses temporary caches and synthetic data,
-without starting the server or opening application databases. Run it separately
-from builds/tests for useful timings. Compile caching stays opt-in through Node's
-`NODE_COMPILE_CACHE` setting because local measurements did not show a consistent
-startup improvement. Import-stage timings exclude database writes and validation.
-
-For an application-level Node 24/26 comparison, run
-`npm run benchmark:runtimes -- <path-to-node24> <path-to-node26>`.
-This installs the locked dependencies into disposable snapshots, runs real server
-services and the spell-search HTTP route against generated data, and writes
-[the comparison report](docs/benchmarks/node24-vs26.md). It never opens the live
-database. Run it without concurrent tests/builds; timings are specific to the host.
-
 ```bash
 git clone https://github.com/cbgfx/beholden.git
 cd beholden

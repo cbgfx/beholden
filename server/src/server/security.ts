@@ -120,7 +120,7 @@ export function securityHeadersMiddleware(): express.RequestHandler {
 
 type ProxyTrust = { kind: "none" } | { kind: "hops"; hops: number } | { kind: "cloudflare" };
 
-export function proxyTrustConfig(): ProxyTrust {
+function proxyTrustConfig(): ProxyTrust {
   const value = String(process.env.BEHOLDEN_TRUST_PROXY ?? "").trim().toLowerCase();
   if (value === "cloudflare") return { kind: "cloudflare" };
   if (value === "true" || value === "yes") return { kind: "hops", hops: 1 };

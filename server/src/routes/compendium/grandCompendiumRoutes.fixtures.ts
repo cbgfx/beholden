@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { before, after } from "node:test";
+import { before, beforeEach, after } from "node:test";
 import http from "node:http";
 import net from "node:net";
 import express from "express";
@@ -386,6 +386,15 @@ export async function grandEntry(url: string): Promise<Record<string, unknown>> 
     return result.body as Record<string, unknown>;
   }
 
+/** Prove the edit was saved before testing which other canonical facts survived it. */
+export async function saveGrandEdit(url: string, input: Record<string, unknown>) {
+  const result = await request("PUT", url, input);
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  const persisted = await grandEntry(url);
+  assert.equal(persisted.name, input.name, "the edited name must be persisted, not just acknowledged");
+  return result;
+}
+
 export function requestBuffer(url: string): Promise<{
     status: number;
     headers: http.IncomingHttpHeaders;
@@ -502,6 +511,13 @@ before(async () => {
     );
     port = (server.address() as net.AddressInfo).port;
 
+  });
+
+beforeEach(() => {
+    // Each contract starts from the same catalog, including when run in isolation.
+    for (const table of ["compendium_monsters", "compendium_items", "compendium_spells", "compendium_class_talents", "compendium_classes", "compendium_backgrounds"]) {
+      db.prepare(`DELETE FROM ${table}`).run();
+    }
     // Seed Grand records via the native import service
     importNativeCompendiumBatch(
       db,

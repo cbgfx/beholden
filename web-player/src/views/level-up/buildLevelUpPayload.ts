@@ -1,16 +1,18 @@
+import { deriveFeatHitPointMaxParts, recordedFeatHpBonus, withMissingFeatHpEffects } from "@/domain/character/featEffects";
 import { readClassSpellSelection } from "@/domain/character/classSpellSelections";
 import { levelUpConstitutionHp } from "@beholden/shared/domain/progressionHp";
 import { normalizeSpellTrackingKey } from "@/views/character/CharacterSheetUtils";
 import { carryPreparedSpells } from "@beholden/shared/domain/spellPreparation";
 import { collectFeatTaggedEntries } from "@/views/character-creator/utils/FeatGrantUtils";
 import { resolveFeatSpellEntries } from "@/views/character-creator/utils/FeatSpellcastingUtils";
-import type { BuildLevelUpPayloadArgs } from "./LevelUpUtils";
+import { deriveFeatAbilityMaximums, type BuildLevelUpPayloadArgs } from "./LevelUpUtils";
 import { appendMissingFeatureNotes } from "@/domain/character/featureNoteTemplates";
 import type { PlayerNote } from "@/views/character/CharacterSheetTypes";
 import { selectedInvocationFeatIds } from "@/domain/character/invocationFeatChoices";
-import { tagAcquisitionLevelMap, dedupeTaggedEntriesByKey } from "@/domain/character/spellAcquisition";
+import { dedupeTaggedEntriesByKey } from "@/domain/character/spellAcquisition";
 import { applyExclusiveGroupReplacement } from "@/views/level-up/LevelUpExclusiveChoiceUtils";
-import { reconcileProgressionOccurrences, type ProgressionReplacementEvent, type ProgressionSelectionOccurrence } from "@beholden/shared/domain/progressionOwnership";
+import { withCharacterBuild } from "@beholden/shared/domain/characterBuildView";
+import { projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 
 // This builds `characterData.proficiencies` by patching deltas onto the character's EXISTING
 // map, category by category -- deliberately not the same strategy as the character creator's
@@ -47,8 +49,12 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
 
   // hpMax stores base HP. Deterministic feat bonuses are derived from the
   // current compendium definition when the sheet loads.
+  const abilityMaximums = deriveFeatAbilityMaximums({ chosenFeatDetail, chosenFeatOptions, featChoiceEntries: args.featChoiceEntries, nextLevel });
+  const appliedBonuses = (bonuses: Record<string, number>, feat: boolean) => Object.fromEntries(Object.entries(bonuses)
+    .map(([ability, bonus]) => [ability, Math.max(0, Math.min(feat ? abilityMaximums[ability] ?? 20 : 20, (baseScores[ability] ?? 10) + bonus) - (baseScores[ability] ?? 10))] as const)
+    .filter(([, bonus]) => bonus > 0));
   const constitutionBefore = baseScores.con ?? 10;
-  const constitutionChange = levelUpConstitutionHp({ constitution: constitutionBefore, nextLevel, mode: asiMode, asi: asiStats, feat: featAbilityBonuses });
+  const constitutionChange = levelUpConstitutionHp({ constitution: constitutionBefore, nextLevel, mode: asiMode, asi: asiStats, feat: featAbilityBonuses, featMaximum: abilityMaximums.con });
   const newHpMax = char.hpMax + hpGain + constitutionChange.adjustment;
   const proficiencies = { ...(char.characterData?.proficiencies ?? {}) } as NonNullable<NonNullable<typeof char.characterData>["proficiencies"]>;
   const _arr = <T = { source: string; sourceKey?: string | null; name?: string }>(v: unknown): T[] => Array.isArray(v) ? v as T[] : [];
@@ -88,11 +94,17 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
     }),
     existingChosenOptionals,
   );
+  const replacementGroupPicks = Object.fromEntries([fightingStyleReplacementChoice, pactBoonReplacementChoice].flatMap((choice) => {
+    const selected = choice ? chosenFeatureChoices[choice.key]?.[0] : null;
+    if (!choice || !selected) return [];
+    return [[`classchoice:${args.classDetail?.id ?? args.targetClassId}:${choice.groupId}`, [selected]]];
+  }));
   const mergeTaggedEntries = <T extends { name?: string; source?: string }>(...groups: T[][]): T[] =>
     dedupeTaggedEntriesByKey(groups.flat(), (entry) => {
       const name = String(entry.name ?? "").trim().toLowerCase();
       if (!name) return "";
-      return `${String(entry.source ?? "").trim().toLowerCase()}::${name}`;
+      const grant = entry as T & Record<string, unknown>;
+      return JSON.stringify([name, grant.classEntryId, grant.featureId, grant.featId, grant.invocationId, grant.sourceKind, grant.featureId || grant.featId || grant.invocationId ? grant.sourceKey : null, entry.source]);
     }, { onConflict: "keep-last" });
 
   // The "drop this category's prior grant from featSourceLabel" filter is the same one-liner
@@ -141,66 +153,14 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
     ...invocationGrantedFeatIds,
   ]));
 
-  // Same preserve-or-stamp rule as spells/invocations: a Pact Boon/Fighting Style pick or
-  // invocation-granted feat that already has a tag keeps it; only something new this level-up
-  // gets stamped with the class level being leveled to.
-  const existingAcquisitionLevels = (char.characterData?.acquisitionLevels ?? {}) as Record<string, number | null>;
-  const nextAcquisitionLevels = {
-    ...tagAcquisitionLevelMap(
-      nextChosenOptionals.map((name) => `optional:${name}`),
-      existingAcquisitionLevels,
-      targetClassLevel,
-    ),
-    ...tagAcquisitionLevelMap(
-      nextExtraFeatIds.map((id) => `extraFeat:${id}`),
-      existingAcquisitionLevels,
-      targetClassLevel,
-    ),
-  };
-  const existingOccurrences = Array.isArray(char.characterData?.progressionSelectionOccurrences)
-    ? char.characterData.progressionSelectionOccurrences as ProgressionSelectionOccurrence[] : [];
-  const invocationOccurrences = reconcileProgressionOccurrences({
-    existing: existingOccurrences, kind: "invocation", values: chosenInvocations,
-    sourceKey: `class:${targetClassEntryId}:invocations`, classEntryId: targetClassEntryId,
-    classLevel: targetClassLevel, characterLevel: nextLevel,
-  });
-  const nextOccurrences = reconcileProgressionOccurrences({
-    existing: invocationOccurrences, kind: "optional", values: nextChosenOptionals,
-    sourceKey: `class:${targetClassEntryId}:optionals`, classEntryId: targetClassEntryId,
-    classLevel: targetClassLevel, characterLevel: nextLevel,
-    preserveAcrossOwners: true,
-  });
-  const priorOccurrenceIds = new Set(existingOccurrences.map((entry) => entry.occurrenceId));
-  const addedOccurrences = nextOccurrences.filter((entry) => !priorOccurrenceIds.has(entry.occurrenceId));
-  const retainedOccurrenceIds = new Set(nextOccurrences.map((entry) => entry.occurrenceId));
-  const removedOccurrences = existingOccurrences.filter((entry) =>
-    entry.classEntryId === targetClassEntryId && !retainedOccurrenceIds.has(entry.occurrenceId));
-  const pairedAdded = new Set<string>();
-  const replacementEvents: ProgressionReplacementEvent[] = [
-    ...(Array.isArray(char.characterData?.progressionReplacementEvents) ? char.characterData.progressionReplacementEvents as ProgressionReplacementEvent[] : []),
-    ...removedOccurrences.flatMap((removed) => {
-      const added = addedOccurrences.find((candidate) => candidate.kind === removed.kind && !pairedAdded.has(candidate.occurrenceId));
-      if (added) pairedAdded.add(added.occurrenceId);
-      return added ? [{
-        eventId: `replace:${targetClassEntryId}:${targetClassLevel}:${removed.occurrenceId}:${added.occurrenceId}`,
-        kind: added.kind, sourceKey: added.sourceKey, removedOccurrenceId: removed.occurrenceId,
-        addedOccurrenceId: added.occurrenceId, classEntryId: targetClassEntryId,
-        classLevel: targetClassLevel, characterLevel: nextLevel,
-      }] : [];
-    }),
-  ];
   const existingLevelUpFeats = Array.isArray(char.characterData?.chosenLevelUpFeats) ? char.characterData?.chosenLevelUpFeats : [];
-  const asiAbilityBonuses = Object.fromEntries(
-    Object.entries(asiStats).filter(([, value]) => Number(value) > 0),
-  );
-  const featGrantedAbilityBonuses = Object.fromEntries(
-    Object.entries(featAbilityBonuses).filter(([, value]) => Number(value) > 0),
-  );
+  const asiAbilityBonuses = appliedBonuses(asiStats, false);
+  const featGrantedAbilityBonuses = appliedBonuses(featAbilityBonuses, true);
   const nextLevelUpEntry =
     asiMode === "asi"
       ? { level: targetClassLevel, classEntryId: targetClassEntryId, classLevel: targetClassLevel, characterLevel: nextLevel, sourceFeatureId: `class:${targetClassEntryId}:asi:${targetClassLevel}`, type: "asi" as const, abilityBonuses: asiAbilityBonuses }
       : asiMode === "feat" && chosenFeatDetail
-        ? { level: targetClassLevel, classEntryId: targetClassEntryId, classLevel: targetClassLevel, characterLevel: nextLevel, sourceFeatureId: `class:${targetClassEntryId}:asi:${targetClassLevel}`, type: "feat" as const, featId: chosenFeatDetail.id, abilityBonuses: featGrantedAbilityBonuses, hitPointMaxBonusPerLevel: nextLevel > 0 ? Math.max(0, Math.trunc(featHpBonus / nextLevel)) : 0 }
+        ? { level: targetClassLevel, classEntryId: targetClassEntryId, classLevel: targetClassLevel, characterLevel: nextLevel, sourceFeatureId: `class:${targetClassEntryId}:asi:${targetClassLevel}`, type: "feat" as const, featId: chosenFeatDetail.id, abilityBonuses: featGrantedAbilityBonuses, hitPointMaxBonusPerLevel: deriveFeatHitPointMaxParts([chosenFeatDetail]).multiplier }
         : null;
   const nextLevelUpFeats = nextLevelUpEntry
     ? [
@@ -213,10 +173,22 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
       ]
     : existingLevelUpFeats;
   const existingHpEffects = Array.isArray(char.characterData?.progressionHpEffects) ? char.characterData.progressionHpEffects : [];
+  const previousExtraFeatIds = Array.isArray(char.characterData?.extraFeatIds) ? char.characterData.extraFeatIds : [];
+  // Existing feats are not a new heal when their cached mechanics are missing.
+  const priorHpEffects = withMissingFeatHpEffects(existingHpEffects,
+    (args.grantedFeatDetails ?? []).filter(feat => previousExtraFeatIds.includes(feat.id)));
   const hpEffectsWithoutTargetChoice = existingHpEffects.filter((effect: any) => !(effect.classEntryId === targetClassEntryId && Number(effect.classLevel) === targetClassLevel && String(effect.sourceKey ?? "").startsWith("level-feat:")));
   const nextHpEffects = chosenFeatDetail && featHpBonus > 0
-    ? [...hpEffectsWithoutTargetChoice, { sourceKey: `level-feat:${targetClassEntryId}:${targetClassLevel}:${chosenFeatDetail.id}`, multiplier: Math.max(0, Math.trunc(featHpBonus / nextLevel)), classEntryId: targetClassEntryId, classLevel: targetClassLevel }]
+    ? [...hpEffectsWithoutTargetChoice, { sourceKey: `level-feat:${targetClassEntryId}:${targetClassLevel}:${chosenFeatDetail.id}`, featId: chosenFeatDetail.id, ...deriveFeatHitPointMaxParts([chosenFeatDetail]), classEntryId: targetClassEntryId, classLevel: targetClassLevel }]
     : hpEffectsWithoutTargetChoice;
+  for (const feat of args.grantedFeatDetails ?? []) {
+    if (!nextExtraFeatIds.includes(feat.id)) continue;
+    const parts = deriveFeatHitPointMaxParts([feat]);
+    const existingIndex = nextHpEffects.findIndex((effect: any) => effect.featId === feat.id);
+    if (existingIndex >= 0) nextHpEffects[existingIndex] = { ...nextHpEffects[existingIndex], ...parts };
+    else if (parts.flat || parts.multiplier) nextHpEffects.push({ sourceKey: invocationGrantedFeatIds.includes(feat.id) ? `invocation-feat:${targetClassEntryId}:${feat.id}` : `sheet:${feat.id}`, featId: feat.id,
+      ...parts, ...(invocationGrantedFeatIds.includes(feat.id) ? { classEntryId: targetClassEntryId, classLevel: targetClassLevel } : {}) });
+  }
   const existingFeatureNames = Array.isArray(char.characterData?.selectedFeatureNames) ? char.characterData.selectedFeatureNames : [];
   const featureNames = new Set(existingFeatureNames);
   for (const feature of newFeatures) {
@@ -293,14 +265,12 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
     chosenLevelUpFeats: nextLevelUpFeats,
     classSpellSelections,
     extraFeatIds: nextExtraFeatIds,
-    acquisitionLevels: nextAcquisitionLevels,
-    progressionSelectionOccurrences: nextOccurrences,
-    progressionReplacementEvents: replacementEvents,
     progressionHpEffects: nextHpEffects,
     chosenFeatOptions: nextChosenFeatOptions,
     chosenFeatureChoices: {
       ...((char.characterData?.chosenFeatureChoices ?? {}) as Record<string, string[]>),
       ...chosenFeatureChoices,
+      ...replacementGroupPicks,
     },
     chosenOptionals: nextChosenOptionals,
     selectedFeatureNames: Array.from(featureNames),
@@ -404,16 +374,30 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
   };
 
   if (asiMode === "asi") {
-    for (const [k, v] of Object.entries(asiStats)) {
+    for (const k of Object.keys(asiStats)) {
       const scoreKey = `${k}Score`;
-      payload[scoreKey] = Math.max(baseScores[k] ?? 10, Math.min(20, (baseScores[k] ?? 10) + v));
+      payload[scoreKey] = (baseScores[k] ?? 10) + (asiAbilityBonuses[k] ?? 0);
     }
   } else if (asiMode === "feat") {
-    for (const [k, v] of Object.entries(featAbilityBonuses)) {
+    for (const k of Object.keys(featAbilityBonuses)) {
       const scoreKey = `${k}Score`;
-      payload[scoreKey] = Math.max(baseScores[k] ?? 10, Math.min(20, (baseScores[k] ?? 10) + v));
+      payload[scoreKey] = (baseScores[k] ?? 10) + (featGrantedAbilityBonuses[k] ?? 0);
     }
   }
 
+  if (payload.characterData) payload.characterData = withCharacterBuild({
+    ...(char.characterData?.characterBuild ? projectCharacterBuild({ characterBuild: char.characterData.characterBuild }) : {}),
+    ...(payload.characterData as Record<string, any>),
+    ...(char.characterData?.characterBuild ? { characterBuild: char.characterData.characterBuild } : {}),
+  }, {
+    classes: [...(args.classDetail ? [{ detail: args.classDetail, owner: targetClassEntryId, level: targetClassLevel }] : []), ...Object.entries(args.ownedClassDetails ?? {})
+      .filter(([owner]) => owner !== targetClassEntryId).map(([owner, detail]) => ({ owner, detail, level: (payload.characterData as any).classes.find((entry: any) => entry.id === owner)?.level ?? 0 }))],
+    talents: args.invocationDefinitions,
+  });
+  // Base HP stays separate. Current HP follows the complete bonus delta, which
+  // includes invocation/class-granted feats and growth of existing per-level feats.
+  const nextEffects = (payload.characterData as Record<string, any>).progressionHpEffects ?? [];
+  payload.hpCurrent = Math.max(0, char.hpCurrent + hpGain + constitutionChange.adjustment
+    + recordedFeatHpBonus(nextEffects, nextLevel) - recordedFeatHpBonus(priorHpEffects, nextLevel - 1));
   return payload;
 }

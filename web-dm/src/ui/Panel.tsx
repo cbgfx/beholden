@@ -1,5 +1,5 @@
 import React from "react";
-import { Panel as SharedPanel } from "@beholden/shared/ui";
+import { Panel as SharedPanel } from "@beholden/shared/ui/Panel";
 import { dmSharedPanelTheme } from "@/ui/sharedUiTheme";
 import { SectionTitle } from "@/ui/SectionTitle";
 

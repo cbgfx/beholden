@@ -20,22 +20,27 @@ import { carryPreparedSpells } from "@beholden/shared/domain/spellPreparation";
 import { deriveCreatorSheetFacts } from "@/views/character-creator/utils/CharacterCreatorDerivedStats";
 import { parseAppliedClassFeatureEffects, parseAppliedSpeciesTraitEffects } from "@/views/character-creator/utils/CharacterCreatorClassFeatureUtils";
 import {
+  deriveCreatorAbilityProgression,
+  deriveCreatorFeatAbilityMaximums,
   deriveFeatGrantedAbilityBonuses,
   deriveRaceAbilityBonuses,
   deriveTotalFeatAbilityBonuses,
   resolvedScores,
+  withPreservedAbilityBonuses,
   type FormState,
 } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
 import { buildProficiencyMap as buildProficiencyMapFromUtils } from "@/views/character-creator/utils/CharacterCreatorProficiencyUtils";
 import { getPreparedSpellCount, usesFlexiblePreparedSpells } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import { buildCreatorStartingInventory } from "@/views/character-creator/creatorSubmissionInventory";
-import { deriveFeatHitPointMaxBonus } from "@/domain/character/featEffects";
-import { buildInitialHpProgressionHistory, reverseHpProgressionToLevel } from "@beholden/shared/domain/progressionHp";
+import { deriveFeatHitPointMaxBonus, deriveFeatHitPointMaxParts } from "@/domain/character/featEffects";
+import { buildInitialHpProgressionHistory, reverseHpProgressionToLevel, type HpProgressionEntry } from "@beholden/shared/domain/progressionHp";
 import { appendMissingFeatureNotes } from "@/domain/character/featureNoteTemplates";
 import { reconcileInvocationExtraFeatIds } from "@/domain/character/invocationFeatChoices";
-import { tagAcquisitionLevelMap } from "@/domain/character/spellAcquisition";
 import { createDefaultSheetViews } from "@/views/character/layout/sheetViewLayout";
-import { reconcileProgressionOccurrences, type ProgressionReplacementEvent, type ProgressionSelectionOccurrence } from "@beholden/shared/domain/progressionOwnership";
+import { type ProgressionReplacementEvent, type ProgressionSelectionOccurrence } from "@beholden/shared/domain/progressionOwnership";
+import { classFeatChoiceDefinitions } from "@beholden/shared/domain/classFeatChoices";
+import { encodeBuildClassForm } from "@beholden/shared/domain/characterBuildForms";
+import { withCharacterBuild } from "@beholden/shared/domain/characterBuildView";
 
 type ApiFn = <T>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -115,7 +120,7 @@ export type CreatorSubmissionArgs = {
 export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
   const {
     api,
-    form,
+    form: inputForm,
     classDetail,
     selectedClassSummary,
     raceDetail,
@@ -139,12 +144,15 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
     existingInvocationFeatIds,
     existingSpells,
     existingInvocations,
-    existingAcquisitionLevels,
     existingClasses = [],
     existingSelectedFeatureNames = [],
     existingProficiencies,
     classifyFeatSelection,
   } = args;
+
+  const activeClassFeatNames = classDetail ? new Set(classFeatChoiceDefinitions(classDetail, "editor", inputForm.subclass)
+    .filter((definition) => definition.classLevel <= inputForm.level).map((definition) => definition.featureName)) : null;
+  const form = activeClassFeatNames ? { ...inputForm, chosenClassFeatIds: Object.fromEntries(Object.entries(inputForm.chosenClassFeatIds).filter(([name]) => activeClassFeatNames.has(name))) } : inputForm;
 
   const raceFeatId = typeof form.chosenRaceFeatId === "string" ? form.chosenRaceFeatId.trim() : "";
   const bgFeatId = typeof form.chosenBgOriginFeatId === "string" ? form.chosenBgOriginFeatId.trim() : "";
@@ -158,6 +166,10 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
       && entry.featId.trim().length > 0,
   );
   const selectedInvocationIds = new Set(form.chosenInvocations);
+  const sheetFeatEntries = (form.characterBuild?.records ?? []).flatMap((record) => {
+    const featId = (record.value as { featId?: string })?.featId;
+    return record.kind === "feat" && record.source.kind === "sheet" && !record.parentId && featId ? [{recordId:record.id,featId}] : [];
+  });
   const invocationFeatIds = Array.from(new Set(classInvocations
     .filter((invocation) => selectedInvocationIds.has(invocation.id))
     .flatMap((invocation) => (invocation.effects ?? []).flatMap((rawEffect) => {
@@ -174,6 +186,7 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
         ...classFeatEntries.map(([, featId]) => featId.trim()),
         ...levelUpFeatEntries.map((entry) => entry.featId.trim()),
         ...invocationFeatIds,
+        ...sheetFeatEntries.map((entry) => entry.featId),
       ].filter(Boolean),
     ),
   );
@@ -183,55 +196,8 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
     invocationFeatIds,
   );
 
-  // Preserve when each Pact Boon/Fighting Style pick and invocation-granted feat was acquired,
-  // same preserve-or-stamp rule as spells/invocations (tagAcquisitionLevel): editing an existing
-  // character keeps prior tags, only genuinely new picks get stamped with the current build level.
-  const submittedAcquisitionLevels = {
-    ...tagAcquisitionLevelMap(
-      form.chosenOptionals.map((name) => `optional:${name}`),
-      existingAcquisitionLevels,
-      form.level,
-    ),
-    ...tagAcquisitionLevelMap(
-      submittedExtraFeatIds.map((id) => `extraFeat:${id}`),
-      existingAcquisitionLevels,
-      form.level,
-    ),
-  };
   const primaryClassEntryId = existingClasses[0]?.id ?? `class_${form.classId}`;
-  const invocationLevels = new Map((existingInvocations ?? []).flatMap((entry) => entry.id && entry.level != null ? [[entry.id, entry.level] as const] : []));
-  const invocationOccurrences = reconcileProgressionOccurrences({
-    existing: args.existingProgressionSelectionOccurrences ?? [], kind: "invocation", values: form.chosenInvocations,
-    sourceKey: `class:${primaryClassEntryId}:invocations`, classEntryId: primaryClassEntryId,
-    classLevel: form.level, characterLevel: resolveCreatorTotalLevel(form.level, existingClasses),
-    classLevelForValue: (id) => invocationLevels.get(id) ?? form.level,
-  });
-  const optionalOccurrences = reconcileProgressionOccurrences({
-    existing: invocationOccurrences, kind: "optional", values: form.chosenOptionals,
-    sourceKey: `class:${primaryClassEntryId}:optionals`, classEntryId: primaryClassEntryId,
-    classLevel: form.level, characterLevel: resolveCreatorTotalLevel(form.level, existingClasses), preserveAcrossOwners: true,
-    classLevelForValue: (name) => submittedAcquisitionLevels[`optional:${name}`] ?? form.level,
-  });
-  const progressionSelectionOccurrences = reconcileProgressionOccurrences({
-    existing: optionalOccurrences, kind: "extra-feat", values: submittedExtraFeatIds,
-    sourceKey: `class:${primaryClassEntryId}:extra-feats`, classEntryId: primaryClassEntryId,
-    classLevel: form.level, characterLevel: resolveCreatorTotalLevel(form.level, existingClasses), preserveAcrossOwners: true,
-    classLevelForValue: (id) => submittedAcquisitionLevels[`extraFeat:${id}`] ?? form.level,
-  });
-  const previousOccurrences = args.existingProgressionSelectionOccurrences ?? [];
-  const previousIds = new Set(previousOccurrences.map((entry) => entry.occurrenceId));
-  const currentIds = new Set(progressionSelectionOccurrences.map((entry) => entry.occurrenceId));
-  const addedOccurrences = progressionSelectionOccurrences.filter((entry) => !previousIds.has(entry.occurrenceId));
-  const usedAdded = new Set<string>();
-  const newReplacementEvents: ProgressionReplacementEvent[] = previousOccurrences
-    .filter((entry) => entry.classEntryId === primaryClassEntryId && !currentIds.has(entry.occurrenceId))
-    .flatMap((removed) => {
-      const added = addedOccurrences.find((candidate) => candidate.kind === removed.kind && !usedAdded.has(candidate.occurrenceId));
-      if (!added) return [];
-      usedAdded.add(added.occurrenceId);
-      return [{ eventId: `replace:${primaryClassEntryId}:${form.level}:${removed.occurrenceId}:${added.occurrenceId}`, kind: added.kind, sourceKey: added.sourceKey, removedOccurrenceId: removed.occurrenceId, addedOccurrenceId: added.occurrenceId, classEntryId: primaryClassEntryId, classLevel: form.level, characterLevel: resolveCreatorTotalLevel(form.level, existingClasses) }];
-    });
-
+  const discardedOptionNames = new Set(form.discardedClassOptionNames ?? []);
   const submitFeatDetailById = new Map<string, FeatDetail<ParsedFeatChoice<string>>>(
     Object.entries(featDetailCache)
       .filter(([, detail]) => Boolean(detail?.id))
@@ -292,17 +258,20 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
   });
   // Secondary and ambiguous legacy progression records are intentionally outside the primary
   // editor. Their recorded permanent bonuses still contribute to the character's final scores.
-  for (const entry of args.preservedLevelUpFeats ?? []) {
-    for (const [ability, value] of Object.entries(entry.abilityBonuses ?? {})) {
-      submitFeatGrantedAbilityBonuses[ability] = (submitFeatGrantedAbilityBonuses[ability] ?? 0) + (Number(value) || 0);
-    }
-  }
   const submitFeatAbilityBonuses = deriveTotalFeatAbilityBonuses(
-    submitFeatGrantedAbilityBonuses,
+    withPreservedAbilityBonuses(submitFeatGrantedAbilityBonuses, args.preservedLevelUpFeats),
     form.chosenLevelUpFeats,
   );
   const submitRaceAbilityBonuses = deriveRaceAbilityBonuses(raceDetail, raceDetail?.parsedChoices?.abilityScoreChoice, form);
-  const scores = resolvedScores(form, submitFeatAbilityBonuses, submitRaceAbilityBonuses);
+  const submitFeatMaximums = deriveCreatorFeatAbilityMaximums({
+    bgOriginFeatDetail: submitBgOriginFeatDetail, raceFeatDetail: submitRaceFeatDetail,
+    classFeatDetails: submitClassFeatDetails, levelUpFeatDetails: submitLevelUpFeatDetails, chosenFeatOptions: form.chosenFeatOptions,
+  });
+  const abilityProgression = deriveCreatorAbilityProgression(form, {
+    bgOriginFeatDetail: submitBgOriginFeatDetail, raceFeatDetail: submitRaceFeatDetail,
+    classFeatDetails: submitClassFeatDetails, levelUpFeatDetails: submitLevelUpFeatDetails, chosenFeatOptions: form.chosenFeatOptions,
+  });
+  const scores = resolvedScores(form, submitFeatAbilityBonuses, submitRaceAbilityBonuses, submitFeatMaximums, abilityProgression);
   const selectedFeatureNames = buildAppliedCharacterFeatures({
     charData: {
       classes: [{
@@ -357,13 +326,16 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
     ?? positiveIntOrNull(selectedClassSummary?.hd)
     ?? positiveIntOrNull(fallbackHitDie);
   if (hitDie == null) throw new Error(`Class ${form.classId || className} has no canonical hit die.`);
-  const featHpMaxBonus = deriveFeatHitPointMaxBonus([
+  const totalLevel = resolveCreatorTotalLevel(form.level, existingClasses);
+  const hpFeatDetails = [
+    ...sheetFeatEntries.map((entry) => submitFeatDetailById.get(entry.featId)),
     submitRaceFeatDetail,
     submitBgOriginFeatDetail,
     ...Object.values(submitClassFeatDetails),
     ...submitLevelUpFeatDetails.map(({ feat }) => feat),
     ...submitInvocationFeatDetails,
-  ], form.level);
+  ].filter((feat) => Boolean(feat));
+  const featHpMaxBonus = deriveFeatHitPointMaxBonus(Array.from(new Map(hpFeatDetails.map((feat) => [feat!.id,feat])).values()), totalLevel);
   const effectiveHpMax = hpMax + featHpMaxBonus;
   const preservedHpCurrent =
     isEditing && Number.isFinite(Number(existingHpCurrent))
@@ -378,15 +350,25 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
         .map((feature) => feature.noteTemplate))
     : [];
 
+  const bonusesThroughLevel = (level: number) => {
+    const steps = abilityProgression.filter((step) => step.level <= level);
+    const bonuses = { ...submitFeatAbilityBonuses };
+    for (const step of abilityProgression.filter((step) => step.level > level)) for (const [ability, bonus] of Object.entries(step.bonuses)) bonuses[ability] = (bonuses[ability] ?? 0) - bonus;
+    return resolvedScores(form, bonuses, submitRaceAbilityBonuses, submitFeatMaximums, steps);
+  };
   const primaryLevelUpFeats = form.chosenLevelUpFeats.map((entry) => ({
     ...entry,
+    abilityBonuses: Object.fromEntries(Object.entries(bonusesThroughLevel(entry.level)).flatMap(([ability, score]) => {
+      const applied = score - (bonusesThroughLevel(entry.level - 1)[ability] ?? score);
+      return applied > 0 ? [[ability, applied]] : [];
+    })),
     level: entry.classLevel ?? entry.level,
     classEntryId: primaryClassEntryId,
     classLevel: entry.classLevel ?? entry.level,
     characterLevel: entry.characterLevel ?? (existingClasses.length <= 1 ? entry.level : undefined),
     sourceFeatureId: entry.sourceFeatureId ?? `class:${primaryClassEntryId}:asi:${entry.classLevel ?? entry.level}`,
     ...(entry.type === "feat" && entry.featId ? {
-      hitPointMaxBonusPerLevel: deriveFeatHitPointMaxBonus([submitFeatDetailById.get(entry.featId)], 1),
+      hitPointMaxBonusPerLevel: deriveFeatHitPointMaxParts([submitFeatDetailById.get(entry.featId)]).multiplier,
     } : {}),
   }));
   const submittedLevelUpFeats = [
@@ -394,24 +376,28 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
     ...primaryLevelUpFeats,
   ];
   const hpEffect = (feat: FeatDetail<ParsedFeatChoice<string>> | null | undefined, sourceKey: string, owner?: { classEntryId: string; classLevel: number }) => {
-    const multiplier = deriveFeatHitPointMaxBonus([feat], 1);
-    return multiplier > 0 ? [{ sourceKey, multiplier, ...(owner ?? {}) }] : [];
+    const { flat, multiplier } = deriveFeatHitPointMaxParts([feat]);
+    return flat > 0 || multiplier > 0 ? [{ sourceKey, flat, multiplier, featId: feat?.id, ...(owner ?? {}) }] : [];
   };
   const generatedHpEffects = [
+    ...sheetFeatEntries.flatMap((entry) => hpEffect(submitFeatDetailById.get(entry.featId), `sheet-feat:${entry.featId}`)
+      .map((effect) => ({...effect,parentId:entry.recordId}))),
     ...hpEffect(submitRaceFeatDetail, `race-feat:${submitRaceFeatDetail?.id ?? "none"}`),
     ...hpEffect(submitBgOriginFeatDetail, `background-feat:${submitBgOriginFeatDetail?.id ?? "none"}`),
     ...Object.entries(submitClassFeatDetails).flatMap(([feature, feat]) => hpEffect(feat, `class-feature-feat:${primaryClassEntryId}:${feature}`, { classEntryId: primaryClassEntryId, classLevel: 1 })),
     ...submittedLevelUpFeats.flatMap((entry) => entry.type === "feat" && entry.featId
       ? hpEffect(submitFeatDetailById.get(entry.featId), `level-feat:${entry.classEntryId}:${entry.classLevel}:${entry.featId}`, entry.classEntryId && entry.classLevel ? { classEntryId: entry.classEntryId, classLevel: entry.classLevel } : undefined)
       : []),
-    ...submitInvocationFeatDetails.flatMap((feat) => hpEffect(feat, `invocation-feat:${primaryClassEntryId}:${feat.id}`, { classEntryId: primaryClassEntryId, classLevel: submittedAcquisitionLevels[`extraFeat:${feat.id}`] ?? form.level })),
+    ...submitInvocationFeatDetails.flatMap((feat) => hpEffect(feat, `invocation-feat:${primaryClassEntryId}:${feat.id}`, { classEntryId: primaryClassEntryId, classLevel: 1 })),
   ];
-  const progressionHpEffects = Array.from(new Map([
-    ...(args.existingProgressionHpEffects ?? [])
-      .filter((effect) => effect.classEntryId !== primaryClassEntryId && !effect.sourceKey.startsWith("race-feat:") && !effect.sourceKey.startsWith("background-feat:"))
-      .map((effect) => [effect.sourceKey, effect] as const),
-    ...generatedHpEffects.map((effect) => [effect.sourceKey, effect] as const),
-  ]).values());
+  const preservedHpEffects = (args.existingProgressionHpEffects ?? []).filter((effect) => effect.classEntryId !== primaryClassEntryId
+    && !effect.sourceKey.startsWith("race-feat:") && !effect.sourceKey.startsWith("background-feat:"));
+  const uniqueHpEffects = new Map<string, (typeof generatedHpEffects)[number] | (typeof preservedHpEffects)[number]>();
+  for (const effect of [...generatedHpEffects, ...preservedHpEffects]) {
+    const key = (effect as {featId?:string}).featId ?? effect.sourceKey;
+    if (!uniqueHpEffects.has(key)) uniqueHpEffects.set(key,effect);
+  }
+  const progressionHpEffects = [...uniqueHpEffects.values()];
   // Which spells come out prepared. Preparation is a flag on each spell's entry, so the new
   // spell list takes it from the old one. Editing a flexible preparer keeps every prepared spell as
   // it was. Otherwise the primary class is rebuilt: a class that prepares at creation has its chosen
@@ -429,7 +415,7 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
     : [];
   const preparedCarriedFrom = keepsAllPreparations
     ? existingSpellEntries
-    : existingSpellEntries.filter((spell) => spell.classEntryId && spell.classEntryId !== primaryClassEntryId);
+    : existingSpellEntries.filter((spell) => spell.classEntryId && spell.classEntryId !== primaryClassEntryId || (spell as { sourceKind?: string }).sourceKind === "sheet");
   const classSpellSelections = {
     ...args.existingClassSpellSelections,
     [primaryClassEntryId]: {
@@ -440,7 +426,6 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
     },
   };
 
-  const totalLevel = resolveCreatorTotalLevel(form.level, existingClasses);
   const priorTotalLevel = existingClasses.reduce((sum, entry) => sum + Math.max(0, Number(entry.level) || 0), 0);
   const reversedHp = isEditing && existingClasses.length === 1 && totalLevel < priorTotalLevel
     ? reverseHpProgressionToLevel(args.existingHpProgressionHistory, totalLevel)
@@ -517,10 +502,18 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
         classEntryId: primaryClassEntryId,
         hpMethod: form.creationHpMethod,
         physicalRolls: form.creationHpRolls,
+        constitutionIncreases: primaryLevelUpFeats.flatMap((entry) => entry.abilityBonuses.con
+          ? [{ level: entry.level, amount: entry.abilityBonuses.con }] : []),
       }) } : {}),
       chosenOptionals: form.chosenOptionals,
-      selectedFeatureNames: finalSelectedFeatureNames,
+      unresolvedClassOptionNames: form.unresolvedClassOptionNames ?? [],
+      selectedFeatureNames: finalSelectedFeatureNames.filter((name) => !discardedOptionNames.has(name)),
       chosenClassFeatIds: form.chosenClassFeatIds,
+      chosenClassFeatSources: Object.fromEntries(classFeatEntries.flatMap(([featureName]) => {
+        const level = classDetail?.autolevels.find((row) => row.level <= form.level && row.features.some((feature) => feature.name === featureName && feature.choices?.some((choice) => choice.kind === "feat")));
+        return level ? [[featureName, { classEntryId: primaryClassEntryId, classLevel: level.level,
+          sourceFeatureId: level.features.find((feature) => feature.name === featureName)?.id ?? null }]] : [];
+      })),
       chosenLevelUpFeats: submittedLevelUpFeats,
       chosenRaceSkills: form.chosenRaceSkills,
       chosenRaceLanguages: form.chosenRaceLanguages,
@@ -531,6 +524,9 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
       chosenRaceAbilityChoices: form.chosenRaceAbilityChoices,
       raceAbilityMode: form.raceAbilityMode,
       raceAbilityBonuses: form.raceAbilityBonuses,
+      chosenBgSkills: form.chosenBgSkills,
+      chosenBgTools: form.chosenBgTools,
+      chosenBgLanguages: form.chosenBgLanguages,
       chosenBgOriginFeatId: form.chosenBgOriginFeatId,
       chosenSkills: form.chosenSkills,
       chosenClassLanguages: form.chosenClassLanguages,
@@ -538,12 +534,10 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
       chosenClassEquipmentOption: form.chosenClassEquipmentOption,
       chosenBgEquipmentOption: form.chosenBgEquipmentOption,
       chosenFeatOptions: { ...args.preservedLevelUpFeatOptions, ...form.chosenFeatOptions },
-      chosenFeatureChoices: form.chosenFeatureChoices,
+      chosenFeatureChoices: { ...form.chosenFeatureChoices, [`classmasteries:${primaryClassEntryId}`]: form.chosenWeaponMasteries },
       chosenWeaponMasteries: form.chosenWeaponMasteries,
       classSpellSelections,
-      acquisitionLevels: submittedAcquisitionLevels,
-      progressionSelectionOccurrences,
-      progressionReplacementEvents: [...(args.existingProgressionReplacementEvents ?? []), ...newReplacementEvents],
+      progressionSelectionOccurrences: (args.existingProgressionSelectionOccurrences ?? []).filter((entry) => entry.kind !== "optional" || !discardedOptionNames.has(entry.valueId) || Boolean(entry.classEntryId)),
       progressionHpEffects,
       ...((isEditing || submittedExtraFeatIds.length > 0) ? { extraFeatIds: submittedExtraFeatIds } : {}),
       ...(initialFeatureNotes.length > 0 ? { playerNotesList: initialFeatureNotes } : {}),
@@ -553,6 +547,7 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
       // would silently overwrite any layout the player has since customized.
       ...(!isEditing ? { sheetViews: createDefaultSheetViews() } : {}),
       proficiencies: withCarriedPreparation(buildProficiencyMapFromUtils({
+        preserveGrantSources: true,
         form,
         classDetail,
         raceDetail,
@@ -588,5 +583,12 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
     body.speed = finalized.speed;
   }
 
-  return { body };
+  if (!classDetail) return { body: { ...body, characterData: withCharacterBuild({ ...body.characterData, characterBuild: form.characterBuild }, { classes: [], talents: classInvocations }) } };
+  const contexts = form.classOptionContexts?.map((context) => context.owner === primaryClassEntryId ? { detail: classDetail, owner: primaryClassEntryId, level: form.level } : context);
+  const nextData = encodeBuildClassForm(body.characterData, classDetail, primaryClassEntryId, form.level, form.subclass);
+  const buildData = withCharacterBuild({ ...nextData,
+    ...(isEditing && !nextData.hpProgressionHistory ? { hpProgressionHistory: (args.existingHpProgressionHistory ?? form.characterBuild?.hpHistory ?? []) as HpProgressionEntry[] } : {}), characterBuild: form.characterBuild }, {
+    classes: contexts ?? [{ detail: classDetail, owner: primaryClassEntryId, level: form.level }], talents: classInvocations,
+  });
+  return { body: { ...body, characterData: buildData } };
 }

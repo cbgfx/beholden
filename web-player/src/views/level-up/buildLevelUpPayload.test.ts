@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { withCharacterBuild } from "@beholden/shared/domain/characterBuildView";
+import { applyCharacterBuildCommand, projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 import { buildLevelUpPayload } from "./buildLevelUpPayload";
 
 describe("buildLevelUpPayload", () => {
@@ -35,10 +37,10 @@ describe("buildLevelUpPayload", () => {
   it("records ASIs against the class level and stable class entry being advanced", () => {
     const payload = buildLevelUpPayload({
       char: { hpMax: 30, hpCurrent: 30, className: "Fighter", characterData: {
-        classes: [{ id: "fighter-entry", level: 3 }, { id: "wizard-entry", level: 1 }],
+        classes: [{ id: "fighter-entry", level: 3 }, { id: "wizard-entry", level: 4 }],
         chosenLevelUpFeats: [{ level: 4, classEntryId: "wizard-entry", classLevel: 4, characterLevel: 7, type: "feat", featId: "old-feat" }],
       } },
-      nextLevel: 5, nextClassLevel: 4, targetClassEntryId: "fighter-entry", hpGain: 6, featHpBonus: 0,
+      nextLevel: 8, nextClassLevel: 4, targetClassEntryId: "fighter-entry", hpGain: 6, featHpBonus: 0,
       subclass: "", chosenCantrips: [], chosenSpells: [], chosenInvocations: [], chosenExpertise: {},
       chosenFeatOptions: {}, chosenFeatureChoices: {}, expertiseChoices: [], featChoiceEntries: [],
       chosenFeatDetail: null, featSourceLabel: "", newFeatures: [], classDetailName: "Fighter",
@@ -48,7 +50,7 @@ describe("buildLevelUpPayload", () => {
 
     expect(payload.characterData.chosenLevelUpFeats).toEqual([
       expect.objectContaining({ classEntryId: "wizard-entry", classLevel: 4, characterLevel: 7, featId: "old-feat" }),
-      expect.objectContaining({ level: 4, classEntryId: "fighter-entry", classLevel: 4, characterLevel: 5, type: "asi", abilityBonuses: { str: 2 } }),
+      expect.objectContaining({ level: 4, classEntryId: "fighter-entry", classLevel: 4, characterLevel: 8, type: "asi", abilityBonuses: { str: 2 } }),
     ]);
   });
 
@@ -56,7 +58,7 @@ describe("buildLevelUpPayload", () => {
     const base = {
       classes: [{ id: "fighter-entry", level: 3 }, { id: "wizard-entry", level: 4 }],
       chosenLevelUpFeats: [
-        { level: 4, classEntryId: "fighter-entry", classLevel: 4, characterLevel: 5, type: "asi", abilityBonuses: { str: 2 } },
+        { level: 4, classEntryId: "fighter-entry", classLevel: 4, characterLevel: 8, type: "asi", abilityBonuses: { str: 2 } },
         { level: 4, classEntryId: "wizard-entry", classLevel: 4, characterLevel: 7, type: "feat", featId: "observant" },
       ],
     };
@@ -167,11 +169,11 @@ describe("buildLevelUpPayload", () => {
         hpCurrent: 40,
         className: "Wizard",
         characterData: {
-          classes: [{ className: "Wizard", classId: "c_wizard", level: 6 }],
+          classes: [{ id: "class_wizard", className: "Wizard", classId: "c_wizard", level: 6 }],
           proficiencies: {
             spells: [
-              { id: "s_fireball", name: "Fireball", source: "Wizard" },
-              { id: "s_unseen_servant", name: "Unseen Servant", source: "Wizard" },
+              { id: "s_fireball", name: "Fireball", source: "Wizard", classEntryId: "class_wizard" },
+              { id: "s_unseen_servant", name: "Unseen Servant", source: "Wizard", classEntryId: "class_wizard" },
             ],
           },
         },
@@ -207,69 +209,43 @@ describe("buildLevelUpPayload", () => {
     ]);
   });
 
-  it("tags a Pact Boon replacement with the new level while an untouched Fighting Style pick keeps its old tag", () => {
-    const pactBoonChoice = {
-      key: "classchoicereplacement:cc_warlock_pact_boon",
-      groupId: "cc_warlock_pact_boon",
-      groupName: "Pact Boon",
-      currentOptionId: "cco_pact_of_the_chain",
-      currentSelectionNames: ["Pact Boon: Pact of the Chain"],
-      options: [
-        { id: "cco_pact_of_the_chain", name: "Pact of the Chain", selectionNames: ["Pact Boon: Pact of the Chain"] },
-        { id: "cco_pact_of_the_blade", name: "Pact of the Blade", selectionNames: ["Pact Boon: Pact of the Blade"] },
-      ],
-    };
-    const payload = buildLevelUpPayload({
-      char: {
-        hpMax: 40,
-        hpCurrent: 40,
-        className: "Warlock",
-        characterData: {
-          classes: [{ className: "Warlock", classId: "c_warlock", level: 8 }],
-          chosenOptionals: ["Pact Boon: Pact of the Chain", "Fighting Style: Archery"],
-          acquisitionLevels: {
-            "optional:Pact Boon: Pact of the Chain": 3,
-            "optional:Fighting Style: Archery": 1,
-          },
-        },
-      },
-      nextLevel: 9,
-      nextClassLevel: 9,
-      hpGain: 5,
-      featHpBonus: 0,
-      subclass: "",
-      chosenCantrips: [], chosenSpells: [], chosenInvocations: [],
-      chosenExpertise: {}, chosenFeatOptions: {},
-      chosenFeatureChoices: { "classchoicereplacement:cc_warlock_pact_boon": ["cco_pact_of_the_blade"] },
-      expertiseChoices: [], featChoiceEntries: [], chosenFeatDetail: null, featSourceLabel: "",
-      newFeatures: [], classDetailName: "Warlock", selectedCantripEntries: [], selectedSpellEntries: [], selectedInvocationEntries: [],
-      pactBoonReplacementChoice: pactBoonChoice,
+  it("replaces a boon at its granting level and restores it when the replacement level is removed", () => {
+    const warlock = { id: "c_warlock", name: "Warlock", choices: [{ id: "boon", name: "Pact Boon", options: [
+      { id: "chain", features: ["chain-feature"] }, { id: "blade", features: ["blade-feature"] },
+    ] }], levels: [{ level: 3, features: [{ id: "chain-feature", name: "Pact of the Chain" }, { id: "blade-feature", name: "Pact of the Blade" }] }] };
+    const fighter = { id: "c_fighter", name: "Fighter", choices: [{ id: "style", name: "Fighting Style", options: [
+      { id: "archery", features: ["archery-feature"] }, { id: "defense", features: ["defense-feature"] },
+    ] }], levels: [{ level: 1, features: [{ id: "archery-feature", name: "Archery" }, { id: "defense-feature", name: "Defense" }] }] };
+    const data = withCharacterBuild({ classes: [{ id: "warlock", classId: warlock.id, level: 4 }, { id: "fighter", classId: fighter.id, level: 1 }],
+      chosenFeatureChoices: { "classchoice:c_warlock:boon": ["chain"], "classchoice:c_fighter:style": ["archery"] } },
+      { classes: [{ owner: "warlock", detail: warlock, level: 4 }, { owner: "fighter", detail: fighter, level: 1 }] });
+    const payload = buildLevelUpPayload({ char: { hpMax: 40, hpCurrent: 40, className: "Warlock", characterData: data },
+      nextLevel: 6, nextClassLevel: 5, targetClassEntryId: "warlock", hpGain: 5, featHpBonus: 0, subclass: "",
+      chosenCantrips: [], chosenSpells: [], chosenInvocations: [], chosenExpertise: {}, chosenFeatOptions: {},
+      chosenFeatureChoices: { ...data.chosenFeatureChoices, "classchoice:c_warlock:boon": ["blade"] },
+      expertiseChoices: [], featChoiceEntries: [], chosenFeatDetail: null, featSourceLabel: "", newFeatures: [],
+      classDetailName: "Warlock", classDetail: warlock, ownedClassDetails: { fighter }, selectedCantripEntries: [], selectedSpellEntries: [], selectedInvocationEntries: [],
       baseScores: {}, asiMode: null, asiStats: {}, featAbilityBonuses: {},
-    } as never) as { characterData: { chosenOptionals: string[]; acquisitionLevels: Record<string, number | null> } };
-
-    expect(payload.characterData.chosenOptionals).toEqual(
-      expect.arrayContaining(["Pact Boon: Pact of the Blade", "Fighting Style: Archery"]),
-    );
-    expect(payload.characterData.acquisitionLevels).toEqual({
-      "optional:Pact Boon: Pact of the Blade": 9,
-      "optional:Fighting Style: Archery": 1,
-    });
+    } as never) as any;
+    const build = payload.characterData.characterBuild;
+    expect(build.records.find((r: any) => r.slot?.key === "classchoice:c_warlock:boon")).toMatchObject({ source: { classLevel: 3 }, value: ["blade"] });
+    expect(build.records.find((r: any) => r.slot?.key === "classchoice:c_fighter:style")).toMatchObject({ source: { classLevel: 1 }, value: ["archery"] });
+    const reduced = projectCharacterBuild({ characterBuild: applyCharacterBuildCommand(build, { type: "reduce-class", classEntryId: "warlock" }) });
+    expect(reduced.chosenFeatureChoices["classchoice:c_warlock:boon"]).toEqual(["chain"]);
+    expect(reduced.chosenFeatureChoices["classchoice:c_fighter:style"]).toEqual(["archery"]);
   });
 
   it("carries acquisition level through for both carried-forward and newly-tagged spell entries", () => {
-    // Mirrors what useLevelUpSubmit.ts's tagAcquisitionLevel produces: a carried-forward spell
-    // keeps its original level, a brand-new one is tagged with this level-up's level.
+    const data = withCharacterBuild({ classes: [{ id: "class_wizard", classId: "c_wizard", className: "Wizard", level: 6 }],
+      classSpellSelections: { class_wizard: { chosenSpells: ["s_fireball"] } },
+      proficiencies: { spells: [{ id: "s_fireball", name: "Fireball", source: "Wizard", classEntryId: "class_wizard" }] } }, { classes: [] });
+    data.characterBuild.records.find((r: any) => r.kind === "spell")!.acquiredAt = { classLevel: 5, characterLevel: 5 };
     const payload = buildLevelUpPayload({
       char: {
         hpMax: 40,
         hpCurrent: 40,
         className: "Wizard",
-        characterData: {
-          classes: [{ className: "Wizard", classId: "c_wizard", level: 6 }],
-          proficiencies: {
-            spells: [{ id: "s_fireball", name: "Fireball", source: "Wizard", level: 5 }],
-          },
-        },
+        characterData: data,
       },
       nextLevel: 7,
       nextClassLevel: 7,
@@ -352,7 +328,7 @@ describe("buildLevelUpPayload", () => {
       char: {
         hpMax: 40, hpCurrent: 40, className: "Fighter",
         characterData: {
-          classes: [{ className: "Fighter", classId: "c_fighter", level: 5 }],
+          classes: [{ id: "class_fighter", className: "Fighter", classId: "c_fighter", level: 5 }],
           proficiencies: {
             skills: [priorFeatEntry("skill"), classEntry("skill")],
             tools: [priorFeatEntry("tool"), classEntry("tool")],
@@ -398,7 +374,7 @@ describe("buildLevelUpPayload", () => {
       char: {
         hpMax: 50, hpCurrent: 50, className: "Warlock",
         characterData: {
-          classes: [{ className: "Warlock", classId: "c_warlock", level: 8 }],
+          classes: [{ id: "class_warlock", className: "Warlock", classId: "c_warlock", level: 8 }],
           proficiencies: {
             invocations: [
               { id: "ct_old_a", name: "Old Invocation A", source: "Warlock" },
@@ -426,7 +402,7 @@ describe("buildLevelUpPayload", () => {
       char: {
         hpMax: 40, hpCurrent: 40, className: "Rogue",
         characterData: {
-          classes: [{ className: "Rogue", classId: "c_rogue", level: 5 }],
+          classes: [{ id: "class_rogue", className: "Rogue", classId: "c_rogue", level: 5 }],
           proficiencies: {
             expertise: [
               { name: "Stealth", source: "Rogue" },

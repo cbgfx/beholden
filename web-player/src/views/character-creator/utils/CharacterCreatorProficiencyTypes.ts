@@ -66,7 +66,8 @@ export interface CreatorClassDetailLike {
   autolevels: Array<{
     level: number | null;
     features: Array<{ id?: string; name: string; text: string; optional: boolean; subclass?: string | null; effects?: unknown[]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: Array<
-      | { kind: "feat"; category: "F"; count?: number; replace?: true }
+        | { id: string; kind: "selection"; label?: string; count: number; options: string[] }
+        | { kind: "feat"; category: "F"; count?: number; replace?: true }
       | { kind: "weapon_mastery"; known: Record<string, number>; melee?: true }
       | { kind: "expertise"; known: Record<string, number>; from?: string[] }
       | { kind: "proficiency"; category: "skill" | "tool" | "language" | "saving_throw"; count: number; from?: string | string[]; ifProficient?: string }

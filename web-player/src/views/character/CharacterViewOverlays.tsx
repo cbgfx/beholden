@@ -24,7 +24,7 @@ export function CharacterViewOverlays({ model }: { model: CharacterViewModel }) 
         currentFeatIds={currentCharacterData.extraFeatIds ?? []}
         existingFeatureNames={derived.classFeaturesList.map((feature) => feature.name)}
         onClose={() => ui.setFeatPickerOpen(false)}
-        onAdd={(feat, abilityChoices) => { void handleAddFeat(feat, abilityChoices); }}
+        onAdd={handleAddFeat}
       />
 
       {live.initiativePrompt && (

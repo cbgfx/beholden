@@ -27,6 +27,7 @@ export interface CreatorFeatureLike {
   preparedSpellProgression?: PreparedSpellProgressionTable[];
   talent?: { kind: "invocation" | "maneuver" | "metamagic" | "infusion"; known: Record<string, number>; replace?: true; ability?: string[] } | null;
   choices?: Array<
+    | { id: string; kind: "selection"; label?: string; count: number; options: string[] }
     | { kind: "feat"; category: "F"; count?: number; replace?: true }
     | { kind: "weapon_mastery"; known: Record<string, number>; melee?: true }
     | { kind: "expertise"; known: Record<string, number>; from?: string[]; replace?: true }

@@ -1,4 +1,5 @@
 import { countOrdinaryPreparations } from "@beholden/shared/domain/progressionRequirements";
+import { sheetSpellChanges } from "./sheetSpellChanges";
 import type React from "react";
 import { api } from "@/services/api";
 import { patchMyCharacter, putMyCharacter } from "@/views/character/state/characterApi";
@@ -98,7 +99,7 @@ export function buildCharacterRuntimeActions(args: {
   effectiveHpMax: number;
   overrides: SheetOverrides;
   polymorphCondition: PolymorphConditionData | null;
-  saveCharacterData: (updatedData: CharacterData, opts?: { expectedInventoryRev?: string; expectedSpellStateRev?: string }) => Promise<Character | null>;
+  saveCharacterData: (updatedData: CharacterData, opts?: { expectedInventoryRev?: string; expectedSpellStateRev?: string; expectedCharacterRevision?: number }) => Promise<Character | null>;
   setXpPopupOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setDsSaving: React.Dispatch<React.SetStateAction<boolean>>;
   setCondSaving: React.Dispatch<React.SetStateAction<boolean>>;
@@ -241,12 +242,9 @@ export function buildCharacterRuntimeActions(args: {
       if (preparedSpellLimit > 0 && userPreparedCount >= preparedSpellLimit) return null;
       return normalizedKey;
     })();
-    await saveCharacterData({
-      proficiencies: {
-        ...baseProficiencies,
-        spells: autoPreparedKey ? spellsPrepared([...preparedSpells, autoPreparedKey], nextSpells) : nextSpells,
-      },
-    }, { expectedSpellStateRev: spellStateRev });
+    await saveCharacterData(sheetSpellChanges(currentCharacterData,
+      autoPreparedKey ? spellsPrepared([...preparedSpells, autoPreparedKey], nextSpells) : nextSpells),
+      { expectedSpellStateRev: spellStateRev, expectedCharacterRevision: char.updatedAt });
   };
 
   const removeTrackedSpell = async (spellName: string) => {
@@ -254,9 +252,8 @@ export function buildCharacterRuntimeActions(args: {
     const existing = Array.isArray(currentCharacterData.proficiencies?.spells) ? currentCharacterData.proficiencies.spells : [];
     // Its prepared flag goes with its entry: nothing else to update.
     const nextSpells = existing.filter((entry) => normalizeSpellName(entry.name) !== normalized);
-    await saveCharacterData({
-      proficiencies: { ...baseProficiencies, spells: nextSpells },
-    }, { expectedSpellStateRev: spellStateRev });
+    await saveCharacterData(sheetSpellChanges(currentCharacterData, nextSpells),
+      { expectedSpellStateRev: spellStateRev, expectedCharacterRevision: char.updatedAt });
   };
 
   const handleItemChargeChange = async (itemId: string, charges: number) => {

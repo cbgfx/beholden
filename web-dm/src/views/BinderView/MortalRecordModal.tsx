@@ -67,6 +67,7 @@ export function MortalRecordModal(props: {
     locations: props.options.records.filter((item) => item.type === "location" || item.type === "poi"),
   }), [props.options]);
   const [name, setName] = useState("");
+  const [visibility, setVisibility] = useState<"dm" | "public">("dm");
   const [mortalType, setMortalType] = useState<MortalType>("npc");
   const [raceId, setRaceId] = useState("");
   const [gender, setGender] = useState<"" | "male" | "female">("");
@@ -111,6 +112,7 @@ export function MortalRecordModal(props: {
       ? grouped.races.find((race) => race.name.toLocaleLowerCase() === linkedPlayer.species?.trim().toLocaleLowerCase())
       : undefined;
     setName(props.record?.name ?? "");
+    setVisibility(props.record?.visibility === "public" ? "public" : "dm");
     setMortalType(props.record?.mortalType ?? "npc");
     setRaceId(matchingRace?.id ?? props.record?.race?.id ?? "");
     const linkedGender = linkedPlayer?.gender === "male" || linkedPlayer?.gender === "female" ? linkedPlayer.gender : null;
@@ -184,6 +186,7 @@ export function MortalRecordModal(props: {
       }
       await props.onSave({
         name: name.trim(),
+        ...(!props.record ? { visibility } : {}),
         mortalType,
         raceId: raceId || null,
         gender,
@@ -334,7 +337,8 @@ export function MortalRecordModal(props: {
             style={{ fontSize: "var(--fs-title)", fontWeight: 850 }}
           />
         </div>
-        {property(
+        {!props.record ? property(translateUi("Visibility"), <Select value={visibility} disabled={saving} onChange={(event) => setVisibility(event.target.value as "dm" | "public")}><option value="dm">{translateUi("Private")}</option><option value="public">{translateUi("Public")}</option></Select>) : null}
+          {property(
           "Type",
           <Select style={{ width: "100%" }} value={mortalType} onChange={(event) => setMortalType(event.target.value as MortalType)} disabled={saving}>
             <option value="npc">{translateUi("NPC")}</option>

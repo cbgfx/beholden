@@ -1,7 +1,14 @@
 import { z } from "zod";
+import { stripCharacterBuildViews } from "./characterBuild";
 
 export const CHARACTER_EXPORT_FORMAT = "beholden.character" as const;
 export const CHARACTER_EXPORT_VERSION = 2 as const;
+
+export const CharacterExportPortraitSchema = z.object({
+  mimeType: z.enum(["image/png", "image/jpeg", "image/webp", "image/gif"]),
+  base64: z.string().min(4).max(14_000_000).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
+}).strict();
+export type CharacterExportPortrait = z.infer<typeof CharacterExportPortraitSchema>;
 
 const AbilityKeySchema = z.enum(["str", "dex", "con", "int", "wis", "cha"]);
 const AbilityScoreSchema = z.number().int().min(1).max(30).nullable();
@@ -34,7 +41,7 @@ const CharacterExportOverridesSchema = z.object({
   }).strict().optional(),
 }).strict();
 
-/** Portable character state. Account, campaign, revision, timestamp, and image fields are excluded. */
+/** Portable character state. Account, campaign, revision, timestamp, and image URLs are excluded. Portrait bytes are optional export metadata. */
 const CharacterExportV2CharacterSchema = z.object({
   name: z.string().trim().min(1),
   playerName: z.string().optional(),
@@ -71,11 +78,15 @@ export const CharacterExportV2Schema = z.object({
   version: z.literal(CHARACTER_EXPORT_VERSION),
   exportedAt: z.iso.datetime(),
   character: CharacterExportV2CharacterSchema,
+  portrait: CharacterExportPortraitSchema.optional(),
 }).strict();
 
 export type CharacterExportV2 = z.infer<typeof CharacterExportV2Schema>;
 
 export function buildCharacterExportV2(character: unknown, exportedAt = new Date().toISOString()): CharacterExportV2 {
+  if (character && typeof character === "object" && (character as Record<string, any>).characterData?.characterBuild) {
+    character = { ...character, characterData: stripCharacterBuildViews((character as Record<string, any>).characterData) };
+  }
   return CharacterExportV2Schema.parse({
     format: CHARACTER_EXPORT_FORMAT,
     version: CHARACTER_EXPORT_VERSION,

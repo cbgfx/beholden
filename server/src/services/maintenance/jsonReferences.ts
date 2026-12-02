@@ -10,6 +10,7 @@
 // the first time it breaks.
 
 import type Database from "better-sqlite3";
+import { characterBuildProblem, projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 
 /** Where the character sheet's default container lives; items in it may name it without it being listed. */
 const DEFAULT_CONTAINER_ID = "backpack-default";
@@ -41,10 +42,10 @@ const NOT_REFERENCES = new Set([
 // by design and the compendium can be cleared and reimported.
 const COMPENDIUM_KEYS = new Set([
   "bgId", "raceId", "classId", "featId", "chosenBgOriginFeatId", "chosenRaceFeatId", "itemId", "monsterId", "spellId",
-  "chosenClassFeatIds", "extraFeatIds",
+  "chosenClassFeatIds", "extraFeatIds", "featureId", "subclassId", "invocationId",
 ]);
 // Keys checked by the rules below.
-const CHECKED_KEYS = new Set(["casterId", "containerId", "linkedAmmoId", "classEntryId"]);
+const CHECKED_KEYS = new Set(["casterId", "containerId", "linkedAmmoId", "classEntryId", "parentId", "ownerId", "afterIds", "buildParentId"]);
 
 function parse(json: unknown): Record<string, unknown> | null {
   if (typeof json !== "string" || !json) return null;
@@ -127,9 +128,13 @@ export function scanJsonReferences(db: Database.Database): JsonReferenceReport {
     checked: 0, dangling: 0,
     effect: "a proficiency, feat or HP record tied to a class the character no longer has (progression)",
   };
+  const build: JsonReferenceCheck = { reference: "character build parents, owners and replacement snapshots", checked: 0, dangling: 0,
+    effect: "an invalid build dependency prevents safely editing or reducing the character" };
   for (const row of db.prepare("SELECT character_data_json AS json FROM user_characters").all() as { json: string }[]) {
-    const sheet = parse(row.json);
-    if (!sheet) continue;
+    const raw = parse(row.json);
+    if (!raw) continue;
+    if (raw.characterBuild) { build.checked++; if (characterBuildProblem(raw.characterBuild)) build.dangling++; }
+    const sheet = raw.characterBuild && !characterBuildProblem(raw.characterBuild) ? projectCharacterBuild(raw) : raw;
     collectIdKeys(sheet, seenKeys);
     const inventory = Array.isArray(sheet.inventory) ? sheet.inventory as Array<Record<string, unknown>> : [];
     const containers = new Set((Array.isArray(sheet.inventoryContainers) ? sheet.inventoryContainers as Array<{ id?: unknown }> : []).map((c) => c?.id));
@@ -171,5 +176,5 @@ export function scanJsonReferences(db: Database.Database): JsonReferenceReport {
     .filter((key) => !NOT_REFERENCES.has(key) && !COMPENDIUM_KEYS.has(key) && !CHECKED_KEYS.has(key))
     .sort();
 
-  return { checks: [caster, container, ammo, classEntry], unclassified };
+  return { checks: [caster, container, ammo, classEntry, build], unclassified };
 }

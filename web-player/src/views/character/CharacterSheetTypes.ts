@@ -26,6 +26,12 @@ export interface TaggedItem {
   ability?: AbilKey | null;
   sourceKey?: string | null;
   classEntryId?: string | null;
+  featureId?: string;
+  featId?: string;
+  invocationId?: string;
+  sourceKind?: "species" | "background" | "core" | "sheet";
+  buildParentId?: string;
+  buildSelectionValue?: string;
   /** Spells only: prepared. The one place preparation is stored (shared/domain/spellPreparation). */
   prepared?: boolean;
   weaponFilter?: {
@@ -61,6 +67,7 @@ export interface PlayerNote {
 }
 
 export interface ClassFeatureEntry {
+  selections?: string[];
   id: string;
   name: string;
   text: string;
@@ -159,6 +166,7 @@ export interface CharacterData {
   chosenOptionals?: string[];
   selectedFeatureNames?: string[];
   chosenClassFeatIds?: Record<string, string>;
+  chosenClassFeatSources?: Record<string, { classEntryId: string; classLevel: number; sourceFeatureId?: string | null }>;
   chosenLevelUpFeats?: Array<{ level: number; featId?: string | null; type?: "asi" | "feat"; abilityBonuses?: Record<string, number> }>;
   chosenSkills?: string[];
   chosenClassLanguages?: string[];
@@ -187,6 +195,7 @@ export interface CharacterData {
   customLanguages?: string[];
   deathSaves?: SharedDeathSaves;
   extraFeatIds?: string[];
+  progressionSelectionOccurrences?: import("@beholden/shared/domain/progressionOwnership").ProgressionSelectionOccurrence[];
   extraFeatAbilityChoices?: Record<string, string[]>;
   /** id->level map for chosenOptionals (`optional:<name>`) and extraFeatIds (`extraFeat:<id>`)
    * entries -- see spellAcquisition.ts's tagAcquisitionLevelMap. */

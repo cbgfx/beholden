@@ -4,6 +4,8 @@ export interface CharacterClassEntry {
   className?: string | null;
   level: number;
   subclass?: string | null;
+  subclassName?: string | null;
+  subclassLevel?: number;
 }
 
 function optionalText(value: unknown): string | null {

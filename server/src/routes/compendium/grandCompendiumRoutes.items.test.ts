@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CANONICAL_ITEM, request, grandEntry } from './grandCompendiumRoutes.fixtures.js';
+import { CANONICAL_ITEM, request, grandEntry, saveGrandEdit, db, makeTestBatch } from './grandCompendiumRoutes.fixtures.js';
+import { importNativeCompendiumBatch } from "../../services/compendium/nativeCompendium.js";
+
+it("ranks exact and prefix item matches before variants and applies paging afterward", async () => {
+  const entries = Array.from({ length: 300 }, (_, index) => ({ ...CANONICAL_ITEM, id: `i_variant_${index}`, name: `Adamantine Plate Armor ${index}` }));
+  entries.push({ ...CANONICAL_ITEM, id: "i_plain", name: "Plate Armor" }, { ...CANONICAL_ITEM, id: "i_prefix", name: "Plate Armor +1" });
+  importNativeCompendiumBatch(db, makeTestBatch("items", entries) as Parameters<typeof importNativeCompendiumBatch>[1]);
+  const response = await request("GET", "/api/compendium/items?compact=true&q=Plate%20Armor&limit=40&withTotal=true");
+  assert.equal(response.status, 200);
+  const body = response.body as { rows: Array<{ id: string }>; total: number };
+  assert.deepEqual(body.rows.slice(0, 2).map((entry) => entry.id), ["i_plain", "i_prefix"]);
+  assert.equal(body.rows.length, 40);
+  assert.equal(body.total, 302);
+});
 
 // ---------------------------------------------------------------------------
   // Item — GET detail
@@ -25,7 +38,7 @@ import { CANONICAL_ITEM, request, grandEntry } from './grandCompendiumRoutes.fix
 
     it("returns bundle and container facts required by the inventory picker", async () => {
       const grand = await grandEntry(`/api/compendium/items/${CANONICAL_ITEM.id}`);
-      await request("PUT", `/api/compendium/items/${CANONICAL_ITEM.id}`, {
+      await saveGrandEdit(`/api/compendium/items/${CANONICAL_ITEM.id}`, {
         ...grand,
         bundle: { container: "i_backpack", items: { i_torch: 10 } },
       });
@@ -49,10 +62,8 @@ import { CANONICAL_ITEM, request, grandEntry } from './grandCompendiumRoutes.fix
   describe("PUT /api/compendium/items/:itemId", () => {
     it("returns 200 for a valid edit", async () => {
       const grand = await grandEntry(`/api/compendium/items/${CANONICAL_ITEM.id}`);
-      const { status, body } = await request(
-        "PUT",
-        `/api/compendium/items/${CANONICAL_ITEM.id}`,
-        { ...grand, name: "Amulet of Health" },
+      const { status, body } = await saveGrandEdit(`/api/compendium/items/${CANONICAL_ITEM.id}`,
+        { ...grand, name: "Amulet of Health (edited)" },
       ) as { status: number; body: Record<string, unknown> };
       assert.equal(status, 200);
       assert.equal(body.ok, true);
@@ -60,9 +71,9 @@ import { CANONICAL_ITEM, request, grandEntry } from './grandCompendiumRoutes.fix
 
     it("source and attunement.requirements survive an edit via native export", async () => {
       const grand = await grandEntry(`/api/compendium/items/${CANONICAL_ITEM.id}`);
-      await request("PUT", `/api/compendium/items/${CANONICAL_ITEM.id}`, {
+      await saveGrandEdit(`/api/compendium/items/${CANONICAL_ITEM.id}`, {
         ...grand,
-        name: "Amulet of Health",
+        name: "Amulet of Health (edited)",
       });
       const { status, body } = await request(
         "GET",
@@ -82,9 +93,9 @@ import { CANONICAL_ITEM, request, grandEntry } from './grandCompendiumRoutes.fix
 
     it("canonical rolls survive an edit via native export", async () => {
       const grand = await grandEntry(`/api/compendium/items/${CANONICAL_ITEM.id}`);
-      await request("PUT", `/api/compendium/items/${CANONICAL_ITEM.id}`, {
+      await saveGrandEdit(`/api/compendium/items/${CANONICAL_ITEM.id}`, {
         ...grand,
-        name: "Amulet of Health",
+        name: "Amulet of Health (edited)",
       });
       const { body } = await request(
         "GET",
@@ -94,7 +105,7 @@ import { CANONICAL_ITEM, request, grandEntry } from './grandCompendiumRoutes.fix
       const exported = entries.find((e) => e.id === CANONICAL_ITEM.id);
       assert.ok(exported, "exported item entry must exist");
       const rolls = exported.rolls as unknown[];
-      assert.ok(Array.isArray(rolls) && rolls.length > 0, "rolls must survive PUT");
+      assert.deepEqual(rolls, CANONICAL_ITEM.rolls, "every roll must survive PUT unchanged");
       assert.deepEqual(exported.uses, { max: 7, recover: "1d6+1" }, "uses must survive PUT");
       assert.deepEqual(exported.spells, { s_compat_fireball: { cost: 5, level: 5 } }, "spells must survive PUT");
       assert.deepEqual(exported.spellcasting, { dc: 17 }, "spellcasting must survive PUT");

@@ -1,0 +1,23 @@
+import { expect, it } from "vitest";
+import { buildPreparedSpellProgressionChoiceDefinitions, buildPreparedSpellProgressionGrants } from "./characterFeaturesProgression";
+import { withCharacterBuild } from "@beholden/shared/domain/characterBuildView";
+import { applyCharacterBuildCommand, projectCharacterBuild, stripCharacterBuildViews } from "@beholden/shared/domain/characterBuild";
+it("uses compendium identity across different entry points and retains owned land through save and reduction", () => {
+  const tables = ["Arctic", "Coast"].map((label) => ({ label, levelLabel: "Druid Level", spellLabel: "Spells", choiceGroupKey: "land", choiceOptionLabel: label, rows: [{ level: 3, spells: [label === "Arctic" ? "Hold Person" : "Mirror Image"] }] }));
+  const creator = { id: "class:creator:druid:Circle Spells", compendiumId: "circle-spells", name: "Circle Spells", preparedSpellProgression: tables };
+  const levelup = { ...creator, id: "class:druid:Circle Spells" };
+  const key = buildPreparedSpellProgressionChoiceDefinitions([creator])[0].key;
+  expect(buildPreparedSpellProgressionChoiceDefinitions([levelup])[0].key).toBe(key);
+  const choices = { [key]: ["Arctic"] };
+  expect(buildPreparedSpellProgressionGrants([levelup], 5, choices).map((spell) => spell.spellName)).toEqual(["Hold Person"]);
+  const defs = { classes: [{ owner: "druid", level: 5, detail: { id: "druid", levels: [{ level: 3, features: [{ id: "circle-spells", name: "Circle Spells", preparedSpellProgression: tables }] }] } }] };
+  const data = withCharacterBuild({ classes: [{ id: "druid", classId: "druid", level: 5 }], chosenFeatureChoices: choices }, defs);
+  const reopened = projectCharacterBuild(JSON.parse(JSON.stringify(stripCharacterBuildViews(data))));
+  expect(reopened.chosenFeatureChoices[key]).toEqual(["Arctic"]);
+  const edited = withCharacterBuild(reopened, defs);
+  const reduced = applyCharacterBuildCommand(edited.characterBuild, { type: "reduce-class", classEntryId: "druid" });
+  expect(projectCharacterBuild({ characterBuild: reduced }).chosenFeatureChoices[key]).toEqual(["Arctic"]);
+  let below = reduced;
+  for (let n=4; n>2; n--) below = applyCharacterBuildCommand(below, { type: "reduce-class", classEntryId: "druid" });
+  expect(projectCharacterBuild({ characterBuild: below }).chosenFeatureChoices[key]).toBeUndefined();
+});

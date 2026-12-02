@@ -1,5 +1,9 @@
+import { getWeaponMasteryChoice } from "@/views/character-creator/utils/CharacterCreatorClassFeatureUtils";
+import { getEligibleWeaponMasteryKinds } from "@/views/character-creator/constants/CharacterCreatorConstants";
+import { classOptionGroups } from "@beholden/shared/domain/classFeatureChoices";
 import React from "react";
-import { getInvocationFeatChoices } from "@/domain/character/invocationFeatChoices";
+import { classFeatureChoiceDefinitions } from "@beholden/shared/domain/classFeatureChoices";
+import { getClassFeatureFeatChoices, getInvocationFeatChoices } from "@/domain/character/invocationFeatChoices";
 import { abilityMod } from "@/views/character/CharacterSheetUtils";
 import {
   featureMatchesSubclass,
@@ -70,7 +74,7 @@ export function useLevelUpDerivedState(args: {
   chosenFeatOptions: Record<string, string[]>;
   chosenFeatureChoices: Record<string, string[]>;
   chosenFeatDetail: FeatDetail | null;
-  featSummaries: Array<{ id: string; name: string; category?: string | null }>;
+  featSummaries: Array<{ id: string; name: string; category?: string | null; repeatable?: boolean }>;
   classCantrips: Array<{ id: string; name: string; level?: number | null; text?: string | null }>;
   classInvocations: Array<{ id: string; name: string; level?: number | null; text?: string | null; effects?: unknown[] }>;
 }) {
@@ -108,12 +112,9 @@ export function useLevelUpDerivedState(args: {
   const usesFlexiblePreparedSpellsModel = usesFlexiblePreparedSpells(classDetail);
   const classChoiceGroups = React.useMemo(() => {
     if (!classDetail || !autoLevel) return [];
-    const featureIds = new Set(autoLevel.features.map((feature) => feature.id).filter(Boolean));
-    return (classDetail.choices ?? []).flatMap((choice) => {
-      const options = choice.options.filter((option) => option.features.some((featureId) => featureIds.has(featureId)));
-      return options.length >= 2 ? [{ key: `classchoice:${classDetail.id}:${choice.id}`, name: choice.name, options }] : [];
-    });
-  }, [autoLevel, classDetail]);
+    return classOptionGroups(classDetail, nextClassLevel).filter((group) => group.level === nextClassLevel)
+      .map((group) => ({ key: group.key as string, name: group.name as string, options: group.options as Array<{ id: string; name: string; features: string[] }> }));
+  }, [autoLevel, classDetail, nextClassLevel]);
   const selectedClassChoiceFeatureIds = React.useMemo(() => new Set(classChoiceGroups.flatMap((group) => {
     const selectedOptionId = chosenFeatureChoices[group.key]?.[0];
     return group.options.find((option) => option.id === selectedOptionId)?.features ?? [];
@@ -183,12 +184,18 @@ export function useLevelUpDerivedState(args: {
   const featChoiceEntries = React.useMemo(
     () => {
       if (!chosenFeatDetail) return [];
-      const baseChoices = (chosenFeatDetail.parsed.choices ?? []).filter((choice) => choice.type !== "damage_type");
+      const baseChoices = (chosenFeatDetail.parsed.choices ?? []).map((choice) => {
+        if (choice.type !== "proficiency") return choice;
+        const owned = new Set(proficientSkills.map(normalizeChoiceKey));
+        const options = getFeatChoiceOptions(choice);
+        const available = options.filter((option) => !owned.has(normalizeChoiceKey(option)));
+        return available.length >= choice.count ? { ...choice, options: available } : choice;
+      });
       const abilityChoice = getFeatSpellcastingAbilityChoice(chosenFeatDetail);
       if (!abilityChoice || baseChoices.some((choice) => choice.id === abilityChoice.id)) return baseChoices;
       return [...baseChoices, abilityChoice];
     },
-    [chosenFeatDetail]
+    [chosenFeatDetail, proficientSkills]
   );
   const featSourceLabel = chosenFeatDetail ? `${chosenFeatDetail.name} (Level ${nextLevel})` : "";
   const featSpellListChoices = React.useMemo<LevelUpSpellListChoiceEntry[]>(
@@ -325,10 +332,10 @@ export function useLevelUpDerivedState(args: {
     [existingClassSpellNames, maxSpellLevel, newFeatureSpellChoiceEffects, slotLevelTriggeredSpellChoices, mysticArcanumRevisitChoices]
   );
   const cantripReplacementCount = React.useMemo(
-    () => newFeatureSpellChoiceEffects
+    () => Math.max(char?.ruleset === "5.5e" && classDetail?.name === "Warlock" && nextClassLevel > 1 ? 1 : 0, newFeatureSpellChoiceEffects
       .filter((choice) => choice.canReplace && choice.level === 0 && choice.mode === "learn")
-      .reduce((total, choice) => total + (choice.count.kind === "fixed" ? choice.count.value : 0), 0),
-    [newFeatureSpellChoiceEffects],
+      .reduce((total, choice) => total + (choice.count.kind === "fixed" ? choice.count.value : 0), 0)),
+    [newFeatureSpellChoiceEffects, char?.ruleset, classDetail?.name, nextClassLevel],
   );
   const classFeatureProficiencyChoices = React.useMemo(
     () => collectProficiencyChoiceEffectsFromEffects(parsedNewFeatureEffects)
@@ -343,10 +350,21 @@ export function useLevelUpDerivedState(args: {
         sourceLabel: choice.source.name,
         category: choice.choice?.optionCategory as "skill" | "tool" | "language" | "saving_throw" | "selection",
         count: choice.choice?.count.kind === "fixed" ? choice.choice.count.value : 0,
-        options: choice.choice?.options,
+        options: choice.choice?.options?.filter((option) => {
+          if (choice.category !== "selection" || !classDetail) return true;
+          const definitions = classFeatureChoiceDefinitions(classDetail, targetClassEntryId);
+          const current = definitions.find((definition) => definition.key === `classfeature:${choice.choiceId ?? choice.id}`);
+          return !definitions.some((definition) => definition.key !== current?.key && definition.selectionGroup && definition.selectionGroup === current?.selectionGroup
+            && (char?.characterData?.chosenFeatureChoices?.[definition.key] ?? []).includes(option));
+        }),
       }))
-      .filter((choice) => choice.count > 0),
-    [parsedNewFeatureEffects, proficientSaves]
+      .filter((choice) => choice.count > 0)
+      .concat(classDetail && (getWeaponMasteryChoice(classDetail,nextClassLevel)?.count ?? 0) > (getWeaponMasteryChoice(classDetail,nextClassLevel-1)?.count ?? 0) ? [{
+        key: `classmasteries:${targetClassEntryId}`, sourceLabel: "Weapon Mastery", category: "selection" as const,
+        count: getWeaponMasteryChoice(classDetail,nextClassLevel)!.count,
+        options: getEligibleWeaponMasteryKinds(classDetail.proficiencies?.weapons),
+      }] : []),
+    [parsedNewFeatureEffects, proficientSaves, classDetail, targetClassEntryId, nextClassLevel, char?.characterData?.chosenFeatureChoices]
   );
   const classFeatureSkillKeys = React.useMemo(
     () => buildProficiencyKeySet("skill", proficientSkills, classFeatureProficiencyChoices, chosenFeatureChoices),
@@ -459,13 +477,26 @@ export function useLevelUpDerivedState(args: {
     }),
     [char?.characterData, targetClassEntryId, chosenCantrips, chosenInvocations, selectedInvocationEffects]
   );
+  const classGrantedFeatChoices = React.useMemo(() =>
+    getClassFeatureFeatChoices(mergedAutolevels.map((level) => ({ ...level, features: level.features.filter((feature) =>
+      featureMatchesSubclass(feature, subclass || primaryClassEntry?.subclass || null)
+      && (!feature.optional || chosenOptionals.includes(feature.name) || Boolean(feature.id && selectedClassChoiceFeatureIds.has(feature.id)))) })), targetClassEntryId, nextClassLevel, featSummaries,
+      [
+        ...Object.values(char?.characterData?.chosenClassFeatIds ?? {}) as string[],
+        ...(char?.characterData?.chosenLevelUpFeats ?? []).flatMap((entry) => entry.featId ? [entry.featId] : []),
+        ...(char?.characterData?.extraFeatIds ?? []).filter((id) => !Object.entries(char?.characterData?.chosenFeatOptions ?? {})
+          .some(([key, values]) => key.startsWith("classfeatgrant:") && values.includes(id))),
+        ...[char?.characterData?.chosenRaceFeatId, char?.characterData?.chosenBgOriginFeatId].filter((id): id is string => Boolean(id)),
+      ], chosenFeatOptions),
+    [mergedAutolevels, targetClassEntryId, nextClassLevel, featSummaries, subclass, primaryClassEntry?.subclass, chosenOptionals, selectedClassChoiceFeatureIds, char?.characterData, chosenFeatOptions]);
   const invocationFeatChoices = React.useMemo(
-    () => getInvocationFeatChoices(classInvocations, chosenInvocations, featSummaries),
-    [classInvocations, chosenInvocations, featSummaries],
+    () => [...getInvocationFeatChoices(classInvocations, chosenInvocations, featSummaries),
+      ...classGrantedFeatChoices.filter((choice) => choice.classLevel === nextClassLevel || Boolean(chosenFeatOptions[choice.key]?.length) || Boolean(char?.characterData?.chosenFeatOptions?.[choice.key]?.length))],
+    [classInvocations, chosenInvocations, featSummaries, classGrantedFeatChoices, nextClassLevel, chosenFeatOptions, char?.characterData?.chosenFeatOptions],
   );
   const allInvocationFeatChoices = React.useMemo(
-    () => getInvocationFeatChoices(classInvocations, classInvocations.map((invocation) => invocation.id), featSummaries),
-    [classInvocations, featSummaries],
+    () => [...getInvocationFeatChoices(classInvocations, classInvocations.map((invocation) => invocation.id), featSummaries), ...classGrantedFeatChoices],
+    [classInvocations, featSummaries, classGrantedFeatChoices],
   );
   const allowedInvocationIds = React.useMemo(
     () => deriveAllowedInvocationIds({ classCantrips, classInvocations, chosenCantrips, chosenInvocations, nextLevel: nextClassLevel, chosenOptionals }),

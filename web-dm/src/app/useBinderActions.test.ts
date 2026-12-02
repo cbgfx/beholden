@@ -14,9 +14,11 @@ it("shows campaigns before slow metadata and Binders finish, coalescing concurre
   h.binders.mockReturnValue(binders.promise);
   const dispatch = vi.fn(); const confirm = vi.fn();
   const hook = await renderHook(() => useBinderActions(dispatch, confirm));
+  expect(hook.result.campaignsLoaded).toBe(false);
   let pending!: Promise<void>;
   await act(async () => { pending = hook.result.refreshAll(); expect(hook.result.refreshAll()).toBe(pending); });
   expect(dispatch).toHaveBeenCalledWith({ type: "setCampaigns", campaigns });
+  expect(hook.result.campaignsLoaded).toBe(true);
   expect(hook.result.bindersLoaded).toBe(false);
   await act(async () => { meta.resolve({ ok: true }); binders.resolve([]); await pending; });
   expect(hook.result.bindersLoaded).toBe(true);

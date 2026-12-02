@@ -87,8 +87,10 @@ export function createBinderReference(
   binderId: string,
   type: BinderReferenceType,
   input: BinderReferenceInput,
+  /** Repeating a request with the same token returns the first record instead of adding another. */
+  creationToken?: string,
 ): Promise<BinderReferenceRecord> {
-  return api(base(binderId, type), jsonInit("POST", input));
+  return api(base(binderId, type), jsonInit("POST", creationToken ? { ...input, creationToken } : input));
 }
 
 export function updateBinderReference(

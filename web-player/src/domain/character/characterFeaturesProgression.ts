@@ -18,7 +18,7 @@ export interface PreparedSpellProgressionChoiceDefinition {
 }
 
 export function buildPreparedSpellProgressionGrants(
-  features: Array<Pick<AppliedCharacterFeatureEntry, "id" | "name" | "preparedSpellProgression" | "spellcastingAbility" | "progressionLevel">>,
+  features: Array<Pick<AppliedCharacterFeatureEntry, "id" | "compendiumId" | "name" | "preparedSpellProgression" | "spellcastingAbility" | "progressionLevel">>,
   characterLevel: number,
   chosenFeatureChoices: Record<string, string[]> | null | undefined = {},
 ): ProgressionGrantedSpellEntry[] {
@@ -39,7 +39,7 @@ export function buildPreparedSpellProgressionGrants(
       }
 
       return Array.from(groups.entries()).flatMap(([groupKey, groupTables]) => {
-        const selectionKey = `${feature.id}:prepared-spell-progression:${groupKey}`;
+        const selectionKey = `${feature.compendiumId ? `classfeature:${feature.compendiumId}` : feature.id}:prepared-spell-progression:${groupKey}`;
         const selected = chosenFeatureChoices?.[selectionKey]?.[0];
         if (!selected) return [];
         const normalizedSelection = selected.trim().toLowerCase();
@@ -73,7 +73,7 @@ export function buildPreparedSpellProgressionGrants(
 }
 
 export function buildPreparedSpellProgressionChoiceDefinitions(
-  features: Array<Pick<AppliedCharacterFeatureEntry, "id" | "name" | "preparedSpellProgression">>,
+  features: Array<Pick<AppliedCharacterFeatureEntry, "id" | "compendiumId" | "name" | "preparedSpellProgression">>,
 ): PreparedSpellProgressionChoiceDefinition[] {
   const definitions: PreparedSpellProgressionChoiceDefinition[] = [];
   const seen = new Set<string>();
@@ -96,7 +96,7 @@ export function buildPreparedSpellProgressionChoiceDefinitions(
           .filter(Boolean)
       ));
       if (options.length <= 1) continue;
-      const key = `${feature.id}:prepared-spell-progression:${groupKey}`;
+      const key = `${feature.compendiumId ? `classfeature:${feature.compendiumId}` : feature.id}:prepared-spell-progression:${groupKey}`;
       if (seen.has(key)) continue;
       seen.add(key);
       definitions.push({

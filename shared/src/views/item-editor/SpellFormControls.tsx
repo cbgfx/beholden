@@ -19,7 +19,7 @@ export function SpellChoiceMenu({ value, options, onChange, ariaLabel }: {
   }, [open]);
   const selected = options.find((option) => option.value === value)?.label ?? "Select";
   return (
-    <div ref={root} style={{ position: "relative" }}>
+    <div ref={root} style={{ position: "relative", minWidth: 0, maxWidth: "100%" }}>
       <button
         type="button"
         aria-label={ariaLabel}
@@ -28,6 +28,8 @@ export function SpellChoiceMenu({ value, options, onChange, ariaLabel }: {
         onClick={() => setOpen((current) => !current)}
         style={{
           width: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           height: 38,
           padding: "0 11px",
           border: `1px solid ${open ? theme.colors.accentHighlightBorder : theme.colors.panelBorder}`,
@@ -43,7 +45,7 @@ export function SpellChoiceMenu({ value, options, onChange, ariaLabel }: {
           fontWeight: 700,
         }}
       >
-        <span>{selected}</span>
+        <span title={selected} style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selected}</span>
         <span aria-hidden="true" style={{ color: theme.colors.muted, fontSize: 10, transform: open ? "rotate(180deg)" : undefined }}>
           ▼
         </span>
@@ -59,7 +61,9 @@ export function SpellChoiceMenu({ value, options, onChange, ariaLabel }: {
             left: 0,
             minWidth: "100%",
             width: "max-content",
-            maxWidth: 280,
+            maxWidth: "min(280px,100%)",
+            boxSizing: "border-box",
+            overflowWrap: "anywhere",
             maxHeight: 280,
             overflowY: "auto",
             padding: 5,

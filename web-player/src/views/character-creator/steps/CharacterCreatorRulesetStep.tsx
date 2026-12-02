@@ -1,3 +1,4 @@
+import { selectRuleset } from "../utils/creatorFoundationChanges";
 import { UiText } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { C, withAlpha } from "@/lib/theme";
@@ -14,12 +15,10 @@ function renderRulesetStep({
   ruleset,
   onSelect,
   locked,
-  onNext,
 }: {
   ruleset: "5e" | "5.5e" | null;
   onSelect: (value: "5e" | "5.5e") => void;
   locked: boolean;
-  onNext: () => void;
 }): { main: React.ReactNode; side: React.ReactNode } {
   const main = (
     <div>
@@ -57,7 +56,7 @@ function renderRulesetStep({
           );
         })}
       </div>
-      <NavButtons step={1} onBack={() => {}} onNext={onNext} nextDisabled={!ruleset} />
+      <NavButtons nextDisabled={!ruleset} />
     </div>
   );
 
@@ -67,8 +66,7 @@ function renderRulesetStep({
 export function renderRulesetFromContext(ctx: CharacterCreatorStepRenderContext): StepRenderResult {
   return renderRulesetStep({
     ruleset: ctx.form.ruleset,
-    onSelect: (value) => ctx.setForm((f) => ({ ...f, ruleset: value })),
+    onSelect: (value) => ctx.setForm((form) => selectRuleset(form, value)),
     locked: ctx.isEditing,
-    onNext: () => ctx.setStep(2),
   });
 }

@@ -135,7 +135,7 @@ export function LevelUpHpSection(props: {
       <div style={{ fontSize: "var(--fs-small)", color: C.muted, marginBottom: 10 }}>
         {translateUi("Hit Die: d")}{hd} {translateUi("· CON modifier:")} {formatModifier(conMod)}
       </div>
-      <div style={{ display: "flex", gap: 10 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
         <ChoiceBtn active={hpChoice === "average"} onClick={onChooseAverage}>
           {translateUi("Take average —")} <strong>+{hpAverage}</strong>
         </ChoiceBtn>

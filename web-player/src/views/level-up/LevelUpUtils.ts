@@ -1,3 +1,5 @@
+import { overlappingFeatSkill } from "@beholden/shared/domain/featSkillChoices";
+import { fixedFeatAbilityMaximums } from "@beholden/shared/domain/featAbilityCaps";
 import { evaluateChoiceRequirement, evaluateSpellSelectionRequirement, requirementBlocks, validAsiAllocation } from "@beholden/shared/domain/progressionRequirements";
 import type { ProficiencyMap } from "@/views/character/CharacterSheetTypes";
 import type { CharacterClassEntry } from "@/views/character/CharacterSheetTypes";
@@ -76,6 +78,7 @@ export interface BuildLevelUpPayloadArgs {
   chosenFeatOptions: Record<string, string[]>;
   invocationFeatChoices?: import("@/domain/character/invocationFeatChoices").InvocationFeatChoiceEntry[];
   allInvocationFeatChoices?: import("@/domain/character/invocationFeatChoices").InvocationFeatChoiceEntry[];
+  grantedFeatDetails?: Array<import("@/domain/character/featEffects").FeatEffectDetailLike & { id: string }>;
   chosenFeatureChoices: Record<string, string[]>;
   expertiseChoices: Array<{ key: string; source: string }>;
   expertiseReplacementChoices?: Array<{ key: string; source: string }>;
@@ -88,6 +91,9 @@ export interface BuildLevelUpPayloadArgs {
   newFeatures: LevelUpFeature[];
   usesFlexiblePreparedSpellsModel?: boolean;
   classDetailName?: string | null;
+  classDetail?: Record<string, any> | null;
+  invocationDefinitions?: Array<Record<string, any>>;
+  ownedClassDetails?: Record<string, Record<string, any>>;
   selectedCantripEntries: LevelUpTaggedEntry[];
   selectedSpellEntries: LevelUpTaggedEntry[];
   selectedClassFeatureSpellEntries?: LevelUpTaggedEntry[];
@@ -246,6 +252,20 @@ export function deriveFeatAbilityBonuses(args: DeriveFeatAbilityBonusesArgs): Re
   return bonusMap;
 }
 
+/** Only a selected authored choice can raise the ordinary ability-score cap. */
+export function deriveFeatAbilityMaximums(args: Pick<DeriveFeatAbilityBonusesArgs, "chosenFeatDetail" | "chosenFeatOptions" | "featChoiceEntries" | "nextLevel">): Record<string, number> {
+  const maximums: Record<string, number> = fixedFeatAbilityMaximums(args.chosenFeatDetail?.parsed);
+  for (const choice of args.featChoiceEntries) {
+    if (choice.type !== "ability_score" || !args.chosenFeatDetail) continue;
+    const key = `levelupfeat:${args.nextLevel}:${args.chosenFeatDetail.id}:${choice.id}`;
+    for (const selected of args.chosenFeatOptions[key] ?? []) {
+      const ability = selected.toLowerCase().slice(0, 3);
+      maximums[ability] = Math.max(maximums[ability] ?? 20, choice.maximum ?? 20);
+    }
+  }
+  return maximums;
+}
+
 export function deriveHpGain(hpChoice: "roll" | "average" | "manual" | null, hpAverage: number, hitDieResult: number | null, manualHp: string, hd = Number.MAX_SAFE_INTEGER, conMod = 0): number | null {
   if (hpChoice === "average") return hpAverage;
   if (hpChoice === "roll") {
@@ -336,7 +356,9 @@ export function deriveLevelUpValidation(args: DeriveLevelUpValidationArgs) {
         .filter((choice) => choice.type !== "spell" && choice.type !== "spell_list")
         .every((choice) => {
         if (!chosenFeatDetail) return false;
-        return (chosenFeatOptions[`levelupfeat:${nextLevel}:${chosenFeatDetail.id}:${choice.id}`] ?? []).length === choice.count;
+        const selected = chosenFeatOptions[`levelupfeat:${nextLevel}:${chosenFeatDetail.id}:${choice.id}`] ?? [];
+        const validSkill = !overlappingFeatSkill(choice, selected, (prof?.skills ?? []).map((entry) => typeof entry === "string" ? entry : entry.name));
+        return selected.length === choice.count && validSkill;
       })
     );
   const canConfirm =

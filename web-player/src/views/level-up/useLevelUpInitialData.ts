@@ -49,8 +49,11 @@ export function useLevelUpInitialData(id: string | undefined) {
   const mergedAutolevels = React.useMemo(() => mergeAutoLevels(classDetail), [classDetail]);
   const classEntries = React.useMemo(() => Array.isArray(char?.characterData?.classes) ? char.characterData.classes : [], [char?.characterData?.classes]);
   const selectedClassEntry = React.useMemo(() => classEntries.find((entry) => entry.id === targetClassKey) ?? null, [classEntries, targetClassKey]);
-  const primaryClassEntry = selectedClassEntry ?? classEntries[0] ?? null;
   const targetClassId = selectedClassEntry?.classId ?? (targetClassKey.startsWith("new:") ? targetClassKey.slice(4) : null);
+  const targetClassEntryId = selectedClassEntry?.id ?? `class_${String(targetClassId ?? "new").replace(/^c_/, "")}`;
+  const primaryClassEntry = React.useMemo(() => selectedClassEntry ?? (targetClassId
+    ? { id: targetClassEntryId, classId: targetClassId, className: classDetail?.name ?? "", level: 0 }
+    : null), [selectedClassEntry, targetClassId, targetClassEntryId, classDetail?.name]);
   const isAddingClass = Boolean(targetClassId && !selectedClassEntry);
   const nextClassLevel = selectedClassEntry ? selectedClassEntry.level + 1 : 1;
 
@@ -96,7 +99,9 @@ export function useLevelUpInitialData(id: string | undefined) {
     setClassDetail(null);
     setClassSpellOptionsLoaded(false);
     fetchGrandClassDetail<ClassDetail>(targetClassId, char.ruleset)
-      .then((detail) => { if (alive) setClassDetail(detail); })
+      .then((detail) => { if (alive) {
+        setClassDetail(detail);
+      } })
       .catch(() => { if (alive) { setClassDetail(null); setError("Could not load class details. Retry loading options."); } });
     return () => { alive = false; };
   }, [targetClassId, char?.ruleset, retryKey]);
@@ -196,6 +201,7 @@ export function useLevelUpInitialData(id: string | undefined) {
     targetClassKey,
     setTargetClassKey,
     targetClassId,
+    targetClassEntryId,
     selectedClassEntry,
     isAddingClass,
     subclass,

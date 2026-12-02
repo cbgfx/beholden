@@ -26,17 +26,13 @@ export interface InventoryPersistencePayload {
 }
 
 export function useCharacterInventorySync({
-  inventoryRev,
   inventory,
   inventoryContainers,
   campaignId,
-  onSave,
 }: {
-  inventoryRev?: string;
   inventory: InventoryItem[] | undefined;
   inventoryContainers: InventoryContainer[] | undefined;
   campaignId?: string | null;
-  onSave: (data: InventoryPersistencePayload, opts?: { expectedInventoryRev?: string }) => Promise<unknown>;
 }) {
   const [items, setItems] = useState<InventoryItem[]>(() =>
     (inventory ?? []).map((item) => ({ ...item, equipState: getEquipState(item), properties: item.properties ?? [] }))
@@ -66,11 +62,9 @@ export function useCharacterInventorySync({
   useEffect(() => {
     const normalized = normalizeContainers(inventoryContainers, inventory);
     setContainers(normalized);
-    if (inventoryRev && JSON.stringify(normalized) !== JSON.stringify(inventoryContainers ?? [])) {
-      void onSave({ inventory: inventory ?? [], inventoryContainers: normalized }, { expectedInventoryRev: inventoryRev })
-        .catch(() => { /* A rejected normalization must not overwrite the saved inventory. */ });
-    }
-  }, [inventory, inventoryContainers, inventoryRev, onSave]);
+    // Normalize for display. Persist with the next explicit inventory change;
+    // opening Gear must not race another background enrichment write.
+  }, [inventory, inventoryContainers]);
 
   useEffect(() => {
     const ids = Array.from(new Set(items.map((item) => String(item.itemId ?? "").trim()).filter(Boolean))).sort();
@@ -153,16 +147,13 @@ export function useCharacterInventorySync({
           return { ...item, description: detail.description, uses, spells: item.spells ?? detail.spells, spellcasting: item.spellcasting ?? detail.spellcasting, spellTemplate: item.spellTemplate ?? detail.spellTemplate, ammo: item.ammo ?? detail.ammo, weaponAmmo: item.weaponAmmo ?? detail.weaponAmmo, usage: item.usage ?? detail.usage, chargesMax, charges: item.charges ?? chargesMax };
         });
         if (!updated.some((item, index) => item !== items[index])) return;
-        const normalized = normalizeContainers(containers, undefined);
-        if (!inventoryRev) return;
-        await onSave({ inventory: updated, inventoryContainers: normalized }, { expectedInventoryRev: inventoryRev });
         if (active) setItems(updated);
       } catch {
         // Inventory remains usable without enriched descriptions.
       }
     })();
     return () => { active = false; };
-  }, [items, containers, inventoryRev, onSave]);
+  }, [items]);
 
   useEffect(() => {
     if (!expandedItemId) {

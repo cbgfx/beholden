@@ -37,6 +37,7 @@ export function compareBinderTableValues(a: string | number | null | undefined, 
 export function BinderDataTableHeader(props: {
   columns: BinderDataTableColumn[];
   gridTemplateColumns: string;
+  minWidth?: number;
   accent: string;
   theme: BinderDataTableTheme;
   sortKey?: string;
@@ -44,7 +45,7 @@ export function BinderDataTableHeader(props: {
   onSort?: (key: string) => void;
 }) {
   const { t } = useTranslation("shared");
-  return <div style={{ minWidth: 1120, display: "grid", gridTemplateColumns: props.gridTemplateColumns, gap: 10, padding: "8px 12px", background: `color-mix(in srgb, ${props.accent} 8%, transparent)`, borderBottom: `1px solid ${props.theme.border}` }}>
+  return <div style={{ minWidth: props.minWidth ?? 1120, display: "grid", gridTemplateColumns: props.gridTemplateColumns, gap: 10, padding: "8px 12px", background: `color-mix(in srgb, ${props.accent} 8%, transparent)`, borderBottom: `1px solid ${props.theme.border}` }}>
     {props.columns.map((column) => {
       const active = props.sortKey === column.key;
       const content = <>{column.icon}{column.label}{column.sortable ? <span aria-hidden style={{ fontSize: 11, color: props.accent, opacity: active ? 1 : .25 }}>{active && props.sortDir === "desc" ? "▼" : "▲"}</span> : null}</>;
@@ -59,6 +60,8 @@ export function BinderDataTableHeader(props: {
             alignItems: "center",
             gap: 5,
             justifySelf: "start",
+            minWidth: 0,
+            maxWidth: "100%",
             border: 0,
             background: "transparent",
             padding: 0,
