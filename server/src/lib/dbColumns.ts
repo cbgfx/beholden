@@ -9,11 +9,13 @@ export const ENCOUNTER_COLS =
   "id, campaign_id, adventure_id, name, status, sort, " +
   "combat_round, combat_active_combatant_id, xp_awarded_at, created_at, updated_at";
 
-export const CAMPAIGN_CHARACTER_COLS =
+export const CAMPAIGN_CHARACTER_STORED_COLS =
   "id, campaign_id, user_id, character_id, player_name, character_name, class_name, species, level, " +
   "hp_max, hp_current, ac, speed, str, dex, con, int, wis, cha, color, synced_ac, " +
   "death_saves_success, death_saves_fail, is_dead, live_json, image_url, image_updated_at, " +
   "shared_notes, created_at, updated_at";
+
+export const CAMPAIGN_CHARACTER_COLS = CAMPAIGN_CHARACTER_STORED_COLS + ", saving_throw_proficiencies_json";
 
 export const CHARACTER_SHEET_COLS =
   "id, user_id, name, player_name, ruleset, class_name, species, level, hp_max, hp_current, ac, speed, " +

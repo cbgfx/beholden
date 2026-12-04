@@ -1,3 +1,4 @@
+import { monsterTypeKey, monsterTypeSql } from "../../lib/monsterType.js";
 // server/src/routes/compendium/monsters.ts
 
 import type { Express, RequestHandler } from "express";
@@ -38,7 +39,7 @@ export function registerMonsterRoutes(app: Express, ctx: ServerContext, anyDm: R
     const rulesetClause = ruleset ? " AND ruleset = ?" : "";
     const rulesetParams = ruleset ? [ruleset] : [];
     const typeRows = db
-      .prepare(`SELECT DISTINCT type_key FROM compendium_monsters WHERE type_key IS NOT NULL AND type_key != ''${rulesetClause}`)
+      .prepare(`SELECT DISTINCT ${monsterTypeSql("type_key")} AS type_key FROM compendium_monsters WHERE type_key IS NOT NULL AND type_key != ''${rulesetClause}`)
       .all(...rulesetParams) as Array<{ type_key: string }>;
     const sizeRows = db
       .prepare(`SELECT DISTINCT size FROM compendium_monsters WHERE size IS NOT NULL AND size != ''${rulesetClause}`)
@@ -50,9 +51,7 @@ export function registerMonsterRoutes(app: Express, ctx: ServerContext, anyDm: R
     for (const row of envRows) {
       for (const part of row.environment.split(",").map((v) => v.trim()).filter(Boolean)) {
         const environment = part.toLocaleLowerCase();
-        // "any"/"all" describe the absence of a habitat restriction; the UI already
-        // represents that with its synthetic "All environments" option.
-        if (environment !== "any" && environment !== "all") envSet.add(environment);
+        if (environment !== "all") envSet.add(environment);
       }
     }
     res.json({
@@ -347,8 +346,8 @@ export function registerMonsterRoutes(app: Express, ctx: ServerContext, anyDm: R
 
     const types = query.types ? String(query.types).split(",").filter(Boolean) : null;
     if (types?.length) {
-      clauses.push(`AND type_key IN (${types.map(() => "?").join(",")})`);
-      params.push(...types);
+      clauses.push(`AND ${monsterTypeSql("type_key")} IN (${types.map(() => "?").join(",")})`);
+      params.push(...types.map(monsterTypeKey));
     }
 
     const sizes = query.sizes ? String(query.sizes).split(",").filter(Boolean) : null;

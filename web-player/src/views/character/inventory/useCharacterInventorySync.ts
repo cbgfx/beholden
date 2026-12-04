@@ -7,7 +7,6 @@ import {
   isCurrencyItem,
   mergeCatalogItem,
   resolveItemUses,
-  normalizeInventoryItemLookupName,
   type CompendiumItemDetail,
   type InventoryContainer,
   type InventoryItem,
@@ -16,8 +15,39 @@ import {
 import {
   matchInventorySummary,
   normalizeContainers,
-  singularizeInventoryLookupName,
 } from "@/views/character/inventory/CharacterInventoryPanelHelpers";
+
+
+type CatalogRow = ItemSummaryRow & { text?: string[] | null };
+type Ruleset = "5e" | "5.5e";
+
+/** A sheet may hold items from both catalogs; an ID alone is not a catalog identity. */
+type CatalogIdentity = Pick<InventoryItem, "name" | "itemId" | "itemRuleset" | "source">;
+async function readInventoryCatalog(items: CatalogIdentity[], fallbackRuleset?: Ruleset, includeText = false): Promise<CatalogRow[]> {
+  const groups = new Map<Ruleset | undefined, { ids: Set<string>; names: Set<string> }>();
+  for (const item of items) {
+    const ruleset = item.itemRuleset ?? fallbackRuleset;
+    const id = String(item.itemId ?? "").trim();
+    const name = !includeText && !id && item.source !== "custom" && !isCurrencyItem(item) ? item.name.trim() : "";
+    if (!id && !name) continue;
+    let group = groups.get(ruleset);
+    if (!group) { group = { ids: new Set(), names: new Set() }; groups.set(ruleset, group); }
+    if (id) group.ids.add(id);
+    if (name) group.names.add(name);
+  }
+  const results = await Promise.all([...groups].flatMap(([ruleset, group]) => {
+    // Inventory accepts 5,000 entries; each catalog lookup accepts at most 250.
+    const ids = [...group.ids].sort(), names = [...group.names].sort();
+    return Array.from({ length: Math.ceil(Math.max(ids.length, names.length) / 250) }, async (_, batch) => {
+      const result = await api<{ rows: CatalogRow[] }>("/api/compendium/items/lookup", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: ids.slice(batch * 250, (batch + 1) * 250), names: names.slice(batch * 250, (batch + 1) * 250), ruleset, ...(includeText ? { includeText: true } : {}) }),
+      });
+      return (Array.isArray(result?.rows) ? result.rows : []).map(row => ({ ...row, ruleset: row.ruleset ?? ruleset }));
+    });
+  }));
+  return results.flat();
+}
 
 
 export interface InventoryPersistencePayload {
@@ -29,10 +59,12 @@ export function useCharacterInventorySync({
   inventory,
   inventoryContainers,
   campaignId,
+  ruleset,
 }: {
   inventory: InventoryItem[] | undefined;
   inventoryContainers: InventoryContainer[] | undefined;
   campaignId?: string | null;
+  ruleset?: Ruleset;
 }) {
   const [items, setItems] = useState<InventoryItem[]>(() =>
     (inventory ?? []).map((item) => ({ ...item, equipState: getEquipState(item), properties: item.properties ?? [] }))
@@ -51,6 +83,11 @@ export function useCharacterInventorySync({
   // (another device, or a DM treasure award). Cleared by the next clean save.
   const [conflict, setConflict] = useState<string | null>(null);
   const { partyStashItems, setPartyStashItems, partyCapacityLbs, partyCurrency, savePartyCurrency } = usePartyInventorySync(campaignId);
+  // Quantities, equipment state and charges do not change the catalog request.
+  const catalogIdentity = JSON.stringify(items.map(item => ({
+    itemId: item.itemId, itemRuleset: item.itemRuleset,
+    name: item.itemId ? "" : item.name, source: item.source,
+  })));
 
   useEffect(() => {
     setItems((inventory ?? []).map((item) => ({
@@ -67,27 +104,12 @@ export function useCharacterInventorySync({
   }, [inventory, inventoryContainers]);
 
   useEffect(() => {
-    const ids = Array.from(new Set(items.map((item) => String(item.itemId ?? "").trim()).filter(Boolean))).sort();
-    const names = Array.from(new Set(
-      items
-        .filter((item) => !item.itemId && item.source !== "custom" && !isCurrencyItem(item))
-        .map((item) => String(item.name ?? "").trim())
-        .filter(Boolean),
-    )).sort();
-    if (ids.length === 0 && names.length === 0) {
-      setItemIndex([]);
-      return;
-    }
     let active = true;
-    api<{ rows: ItemSummaryRow[] }>("/api/compendium/items/lookup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids, names }),
-    })
-      .then((result) => { if (active) setItemIndex(Array.isArray(result?.rows) ? result.rows : []); })
+    void readInventoryCatalog(JSON.parse(catalogIdentity) as CatalogIdentity[], ruleset)
+      .then(rows => { if (active) setItemIndex(rows); })
       .catch(() => { if (active) setItemIndex([]); });
     return () => { active = false; };
-  }, [items]);
+  }, [catalogIdentity, ruleset]);
 
   useEffect(() => {
     if (itemIndex.length === 0) return;
@@ -117,30 +139,13 @@ export function useCharacterInventorySync({
     let active = true;
     void (async () => {
       try {
-        const ids = Array.from(new Set(missingDescriptions.map((item) => String(item.itemId ?? "")).filter(Boolean)));
-        const result = await api<{
-          rows: Array<{
-            id: string;
-            text?: string[] | null;
-            uses?: import("@/views/character/inventory/CharacterInventory").ItemUses | null;
-            spells?: import("@/views/character/inventory/CharacterInventory").ItemSpells | null;
-            spellcasting?: import("@/views/character/inventory/CharacterInventory").ItemSpellcasting | null;
-            spellTemplate?: import("@/views/character/inventory/CharacterInventory").ItemSpellTemplates | null;
-            ammo?: import("@/views/character/inventory/CharacterInventory").AmmoFamily | null;
-            weaponAmmo?: import("@/views/character/inventory/CharacterInventory").AmmoFamily | null;
-            usage?: "held" | null;
-          }>;
-        }>("/api/compendium/items/lookup", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids, includeText: true }),
-        });
+        const rows = await readInventoryCatalog(missingDescriptions, ruleset, true);
         if (!active) return;
         const details = new Map(
-          (result.rows ?? []).map((row) => [row.id, { description: Array.isArray(row.text) ? row.text.join("\n\n").trim() : "", uses: row.uses ?? null, spells: row.spells ?? null, spellcasting: row.spellcasting ?? null, spellTemplate: row.spellTemplate ?? null, ammo: row.ammo ?? null, weaponAmmo: row.weaponAmmo ?? null, usage: row.usage ?? null }]),
+          rows.map((row) => [`${row.ruleset ?? ""}:${row.id}`, { description: Array.isArray(row.text) ? row.text.join("\n\n").trim() : "", uses: row.uses ?? null, spells: row.spells ?? null, spellcasting: row.spellcasting ?? null, spellTemplate: row.spellTemplate ?? null, ammo: row.ammo ?? null, weaponAmmo: row.weaponAmmo ?? null, usage: row.usage ?? null }]),
         );
         const updated = items.map((item) => {
-          const detail = details.get(String(item.itemId ?? ""));
+          const detail = details.get(`${item.itemRuleset ?? ruleset ?? ""}:${item.itemId ?? ""}`);
           if (!detail?.description) return item;
           const uses = item.uses ?? detail.uses;
           const chargesMax = item.chargesMax ?? initializeItemUsesMaximum(uses);
@@ -153,7 +158,7 @@ export function useCharacterInventorySync({
       }
     })();
     return () => { active = false; };
-  }, [items]);
+  }, [items, ruleset]);
 
   useEffect(() => {
     if (!expandedItemId) {
@@ -164,18 +169,15 @@ export function useCharacterInventorySync({
     }
     const item = items.find((entry) => entry.id === expandedItemId);
     if (!item) return;
-    const normalized = normalizeInventoryItemLookupName(item.name);
-    const singular = normalizeInventoryItemLookupName(singularizeInventoryLookupName(item.name));
-    const summary = item.itemId
-      ? itemIndex.find((entry) => entry.id === item.itemId)
-      : itemIndex.find((entry) => normalizeInventoryItemLookupName(entry.name) === normalized)
-        ?? itemIndex.find((entry) => normalizeInventoryItemLookupName(entry.name) === singular);
+    const summary = matchInventorySummary(item, itemIndex);
     if (!summary) {
       setExpandedDetail(null);
       setExpandedBusy(false);
       return;
     }
-    const cached = expandedDetailCache[summary.id];
+    const detailRuleset = item.itemRuleset ?? summary.ruleset ?? ruleset;
+    const cacheKey = `${detailRuleset ?? ""}:${summary.id}`;
+    const cached = expandedDetailCache[cacheKey];
     if (cached) {
       setExpandedDetail(cached);
       setExpandedBusy(false);
@@ -183,16 +185,17 @@ export function useCharacterInventorySync({
     }
     let active = true;
     setExpandedBusy(true);
-    api<CompendiumItemDetail>(`/api/compendium/items/${summary.id}`)
+    setExpandedDetail(null);
+    api<CompendiumItemDetail>(`/api/compendium/items/${summary.id}${detailRuleset ? `?ruleset=${detailRuleset}` : ""}`)
       .then((detail) => {
         if (!active) return;
         setExpandedDetail(detail);
-        setExpandedDetailCache((previous) => ({ ...previous, [summary.id]: detail }));
+        setExpandedDetailCache((previous) => ({ ...previous, [cacheKey]: detail }));
       })
       .catch(() => { if (active) setExpandedDetail(null); })
       .finally(() => { if (active) setExpandedBusy(false); });
     return () => { active = false; };
-  }, [expandedItemId, expandedDetailCache, itemIndex, items]);
+  }, [expandedItemId, expandedDetailCache, itemIndex, items, ruleset]);
 
   return {
     items, setItems, containers, setContainers, pickerOpen, setPickerOpen, saving, setSaving,

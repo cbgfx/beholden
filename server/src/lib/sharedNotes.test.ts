@@ -69,3 +69,10 @@ test("reading a stored blob is forgiving, the way every client already is", () =
   assert.deepEqual(parseSharedNotes('[{"title":"orphan"},{"id":"n1","title":"T"}]'), [{ id: "n1", title: "T", text: "" }]);
   assert.equal(serializeSharedNotes([{ id: "n1", title: "T", text: "x" }]), '[{"id":"n1","title":"T","text":"x"}]');
 });
+
+test("a reorder cannot duplicate notes when the request repeats an ID", () => {
+  const stored = [{ id: "one", title: "One", text: "Keep" }, { id: "two", title: "Two", text: "Also keep" }];
+  const reordered = applySharedNoteOperation(stored, { type: "reorder", ids: ["two", "two", "gone", "two"] });
+  assert.deepEqual(reordered, [stored[1], stored[0]]);
+  assert.equal(new Set(reordered.map(note => note.id)).size, stored.length);
+});

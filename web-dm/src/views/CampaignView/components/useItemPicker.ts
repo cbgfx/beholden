@@ -7,7 +7,7 @@ import { useInfiniteScroll } from "@beholden/shared/ui";
 
 const ROW_HEIGHT = 52;
 
-export function useItemPicker(isOpen: boolean) {
+export function useItemPicker(isOpen: boolean, ruleset?: "5e" | "5.5e") {
   const {
     q,
     setQ,
@@ -26,7 +26,7 @@ export function useItemPicker(isOpen: boolean) {
     loadMore,
     totalCount,
     refresh,
-  } = useItemSearch({ enabled: isOpen, persistFilters: false });
+  } = useItemSearch({ enabled: isOpen, persistFilters: false, ruleset });
   const [magicFilter, setMagicFilter] = React.useState<"" | "magic" | "nonmagic">("");
 
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
@@ -53,21 +53,24 @@ export function useItemPicker(isOpen: boolean) {
   // Fetch detail when selection changes
   React.useEffect(() => {
     if (!isOpen || !selectedId) { setDetail(null); return; }
-    const cached = detailCache[selectedId];
+    const selectedRuleset = ruleset ?? serverRows.find(row => row.id === selectedId)?.ruleset;
+    const cacheKey = `${selectedRuleset ?? ""}:${selectedId}`;
+    const cached = detailCache[cacheKey];
     if (cached) {
       setDetail(cached);
       return;
     }
     let alive = true;
-    api<CompendiumItemDetail>(`/api/compendium/items/${selectedId}`)
+    setDetail(null);
+    api<CompendiumItemDetail>(`/api/compendium/items/${selectedId}${selectedRuleset ? `?ruleset=${selectedRuleset}` : ""}`)
       .then((d) => {
         if (!alive) return;
         setDetail(d);
-        setDetailCache((prev) => ({ ...prev, [selectedId]: d }));
+        setDetailCache((prev) => ({ ...prev, [cacheKey]: d }));
       })
       .catch(() => { if (alive) setDetail(null); });
     return () => { alive = false; };
-  }, [isOpen, selectedId, detailCache]);
+  }, [isOpen, selectedId, detailCache, ruleset, serverRows]);
 
   const rarityOptions = React.useMemo(
     () => rawRarityOptions.filter((value) => value !== "all"),

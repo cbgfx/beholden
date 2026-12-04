@@ -1,6 +1,7 @@
 // server/src/lib/imageHelpers.ts
 // Shared image upload utilities used by campaigns and players routes.
 import type { ServerContext } from "../server/context.js";
+import { randomUUID } from "node:crypto";
 
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
@@ -51,6 +52,24 @@ export async function prepareUploadedImage(file?: { mimetype: string; buffer: Bu
     return { ok: true, image: await resizeToWebP(file.buffer) };
   } catch {
     return { ok: false, message: "Could not process image" };
+  }
+}
+
+/** Install a complete image with a same-directory rename. A failed write leaves the old
+ * portrait intact instead of deleting or truncating the only copy first. */
+export function installPreparedImage(
+  ctx: Pick<ServerContext, "fs" | "path">,
+  imagesDir: string,
+  id: string,
+  image: Buffer,
+): void {
+  ctx.fs.mkdirSync(imagesDir, { recursive: true });
+  const temporary = ctx.path.join(imagesDir, `.${randomUUID()}.tmp`);
+  try {
+    ctx.fs.writeFileSync(temporary, image, { flag: "wx" });
+    ctx.fs.renameSync(temporary, ctx.path.join(imagesDir, `${id}.webp`));
+  } finally {
+    try { ctx.fs.unlinkSync(temporary); } catch { /* Already renamed, or the write never created it. */ }
   }
 }
 

@@ -38,11 +38,16 @@ export function registerAuthRoutes(app: Express, ctx: ServerContext) {
 
   app.post("/api/auth/login", async (req, res) => {
     const body = parseBody(LoginBody, req);
-    const row = db
+    let row = db
       .prepare("SELECT id, username, passhash, name, is_admin, text_scale FROM users WHERE LOWER(username) = LOWER(?)")
       .get(body.username) as Record<string, unknown> | undefined;
 
     const passwordMatches = await verifyPasswordAsync(body.password, row ? row.passhash as string : DUMMY_PASSWORD_HASH);
+    // Password work yields to other requests. Re-read before issuing a session so a
+    // reset/deletion during verification cannot resurrect access with the old password.
+    const verifiedHash = row?.passhash;
+    if (row && passwordMatches) row = db.prepare("SELECT id, username, passhash, name, is_admin, text_scale FROM users WHERE id = ? AND LOWER(username) = LOWER(?) AND passhash = ?")
+      .get(row.id, body.username, verifiedHash) as Record<string, unknown> | undefined;
     if (!row || !passwordMatches) {
       recordAuthAudit(db, req, "login_failed", { username: body.username.toLowerCase() });
       return res.status(401).json({ ok: false, message: "Invalid username or password" });
@@ -134,6 +139,14 @@ export function registerAuthRoutes(app: Express, ctx: ServerContext) {
     if (body.textScale !== undefined) { setClauses.push("text_scale = ?"); values.push(body.textScale); }
 
     if (setClauses.length === 0) return res.json({ ok: true });
+
+    // A concurrent reset or session revocation wins over this pending profile edit.
+    const current = db.prepare("SELECT passhash FROM users WHERE id = ?").get(userId) as { passhash: string } | undefined;
+    const session = req.authSessionId ? db.prepare("SELECT 1 FROM auth_sessions WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND expires_at > ?")
+      .get(req.authSessionId, userId, Date.now()) : true;
+    if (!current || current.passhash !== row.passhash || !session) {
+      return res.status(401).json({ ok: false, message: "Account changed. Please sign in again." });
+    }
 
     const updatedAt = ctx.helpers.now();
     setClauses.push("updated_at = ?");

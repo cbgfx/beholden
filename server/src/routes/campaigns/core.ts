@@ -12,10 +12,10 @@ import { longRestCharacterSheet } from "../../services/longRest.js";
 import { rowToEncounterActor } from "../../lib/db.js";
 import { ENCOUNTER_ACTOR_COLS } from "../../lib/db.js";
 import { buildEncounterActorLive, updateEncounterActor } from "../../services/combat.js";
-import { prepareUploadedImage, deleteImageFiles } from "../../lib/imageHelpers.js";
+import { installPreparedImage, prepareUploadedImage, deleteImageFiles } from "../../lib/imageHelpers.js";
 import { absolutizePublicUrlForRequest } from "../../lib/publicUrl.js";
 import { withAbsoluteImageUrl } from "../../lib/routeImageUrl.js";
-import { requireAdmin } from "../../middleware/auth.js";
+import { requireAdmin, recheckRequestAccess } from "../../middleware/auth.js";
 import { dmOrAdmin, memberOrAdmin } from "../../middleware/campaignAuth.js";
 
 const CampaignUpsertBody = z.object({
@@ -282,16 +282,14 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
     if (!requireCampaignExists(db, campaignId, res)) return;
     const prepared = await prepareUploadedImage(req.file);
     if (!prepared.ok) return res.status(400).json({ ok: false, message: prepared.message });
+    if (!recheckRequestAccess(db, req, res, dmOrAdmin(db))) return;
+    if (!requireCampaignExists(db, campaignId, res)) return;
     const thumbnail = prepared.image;
 
     const imagesDir = ctx.path.join(ctx.paths.dataDir, "campaign-images");
-    ctx.fs.mkdirSync(imagesDir, { recursive: true });
-
-    // Remove any stale files from prior uploads (old formats included).
-    deleteImageFiles(ctx, imagesDir, campaignId);
 
     const filename = `${campaignId}.webp`;
-    ctx.fs.writeFileSync(ctx.path.join(imagesDir, filename), thumbnail);
+    installPreparedImage(ctx, imagesDir, campaignId, thumbnail);
 
     const imageUrl = `/campaign-images/${filename}`;
     const t = now();

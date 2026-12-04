@@ -6,6 +6,7 @@ import { Modal } from "@/components/overlay/Modal";
 import { api } from "@/services/api";
 import { ItemFormModal } from "@beholden/shared/views/item-editor/ItemFormModal";
 import { useItemPicker } from "./useItemPicker";
+import { useStore } from "@/store";
 import {
   ItemPickerBrowsePanel,
   ItemPickerDetailPanel,
@@ -25,6 +26,8 @@ export function ItemPickerModal(props: {
   onAdd: (payload: AddItemPayload) => void;
 }) {
   const translateUi = useUiTranslation("dmUi");
+  const { state } = useStore();
+  const ruleset = state.campaigns.find(campaign => campaign.id === state.selectedCampaignId)?.ruleset;
   const {
     rows,
     totalCount,
@@ -47,7 +50,7 @@ export function ItemPickerModal(props: {
     onScroll,
     refresh,
     ROW_HEIGHT,
-  } = useItemPicker(props.isOpen);
+  } = useItemPicker(props.isOpen, ruleset);
 
   const compact = useIsNarrow("(max-width: 1024px)");
   const [detailOpen, setDetailOpen] = React.useState(false);
@@ -64,7 +67,7 @@ export function ItemPickerModal(props: {
   const { start, end, padTop, padBottom } = vl.getRange(filtered.length);
 
   function addSelected() {
-    if (!selectedId) return;
+    if (!selectedId || !detail) return;
     props.onAdd({ source: "compendium", itemId: selectedId, qty });
   }
 
@@ -72,6 +75,7 @@ export function ItemPickerModal(props: {
     return (
       <ItemFormModal
         item={null}
+        initialValues={ruleset ? { ruleset } : undefined}
         createOnly
         request={api}
         onClose={() => setCreateMode(false)}
@@ -176,7 +180,7 @@ export function ItemPickerModal(props: {
             compact={compact}
             detail={detail}
             qty={qty}
-            canAddCompendium={Boolean(selectedId)}
+            canAddCompendium={Boolean(selectedId && detail)}
             onClose={props.onClose}
             onQtyChange={setQty}
             onAddCompendium={addSelected}

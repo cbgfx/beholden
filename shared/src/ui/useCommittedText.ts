@@ -48,9 +48,11 @@ export function useCommittedText(
     const next = textRef.current;
     if (next === committedRef.current || inFlightRef.current) return;
     const previous = committedRef.current;
+    const valueAtStart = latestValueRef.current;
     committedRef.current = next;
     inFlightRef.current = true;
-    void Promise.resolve(commitRef.current(next)).then((accepted) => {
+    // Run inside the promise so a synchronous throw follows the same recovery path.
+    void Promise.resolve().then(() => commitRef.current(next)).then((accepted) => {
       inFlightRef.current = false;
       if (accepted === false) {
         // Keep the text, marked uncommitted, so it's retried rather than lost.
@@ -63,7 +65,10 @@ export function useCommittedText(
         return;
       }
       // An outside change that arrived during the save was held back; show it now.
-      if (latestValueRef.current !== textRef.current) show(latestValueRef.current);
+      if (latestValueRef.current !== valueAtStart && latestValueRef.current !== textRef.current) show(latestValueRef.current);
+    }).catch(() => {
+      inFlightRef.current = false;
+      committedRef.current = previous;
     });
   }, []);
 

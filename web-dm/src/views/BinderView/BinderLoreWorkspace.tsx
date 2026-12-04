@@ -1,3 +1,4 @@
+import { settingDateText } from "@beholden/shared/domain/settingDate";
 import { ReferencedMarkdown as MarkdownRichText } from "@beholden/shared/ui/ReferencedMarkdown";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -399,7 +400,7 @@ export function BinderLoreWorkspace(props: {
                 }}
               />
               <strong style={{ color: event.dateSort === null ? theme.colors.muted : props.accent }}>
-                {event.dateText ?? "Undated"}
+                {settingDateText(event.dateText) ?? "Undated"}
                 {event.endDateText ? ` – ${event.endDateText}` : ""}
               </strong>
               <span>
@@ -437,7 +438,7 @@ export function BinderLoreWorkspace(props: {
                 ? [item.name, item.compendium_item_name ?? "None", item.holder_name ?? "None", item.location_name ?? "None"]
                 : [
                     event.title,
-                    event.dateText ?? "None",
+                    settingDateText(event.dateText) ?? "None",
                     event.records.map((entry) => entry.name).join(", ") || "None",
                     event.campaigns.map((entry) => entry.name).join(", ") || "None",
                   ];

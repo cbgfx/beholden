@@ -1,5 +1,5 @@
 import { rowToCampaignCharacter } from "../dbConverters.js";
-import { CAMPAIGN_CHARACTER_COLS } from "../dbColumns.js";
+import { CAMPAIGN_CHARACTER_STORED_COLS as CAMPAIGN_CHARACTER_COLS } from "../dbColumns.js";
 import { DEFAULT_OVERRIDES } from "../defaults.js";
 import type { Db } from "../db.js";
 

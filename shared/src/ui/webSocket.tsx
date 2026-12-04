@@ -64,39 +64,6 @@ function wsUrlConfigured() {
   return WS_ORIGIN ? `${WS_ORIGIN}/ws` : "";
 }
 
-declare const __SERVER_PORT__: number;
-
-function wsUrlDirect() {
-  const port = typeof __SERVER_PORT__ !== "undefined" ? __SERVER_PORT__ : 5174;
-  return `${wsProto()}://${location.hostname}:${port}/ws`;
-}
-
-function isLocalDevHostname(hostname: string) {
-  if (
-    hostname === "localhost" ||
-    hostname === "127.0.0.1" ||
-    hostname === "::1" ||
-    hostname.endsWith(".local")
-  ) {
-    return true;
-  }
-
-  if (/^10\./.test(hostname)) return true;
-  if (/^192\.168\./.test(hostname)) return true;
-
-  const m = hostname.match(/^172\.(\d+)\./);
-  if (m) {
-    const n = Number(m[1]);
-    if (n >= 16 && n <= 31) return true;
-  }
-
-  return false;
-}
-
-function canUseDirectPortFallback() {
-  return isLocalDevHostname(location.hostname);
-}
-
 // ---------------------------------------------------------------------------
 // Context
 // ---------------------------------------------------------------------------
@@ -157,9 +124,6 @@ export function WsProvider({ children }: { children: React.ReactNode }) {
 
     return createWebSocketConnection({
       url: () => WS_ORIGIN ? wsUrlConfigured() : wsUrlSameOrigin(),
-      fallbackUrl: !WS_ORIGIN && canUseDirectPortFallback()
-        ? () => wsUrlDirect()
-        : undefined,
       parkWhenHiddenMs: PARK_WHEN_HIDDEN_MS,
       onSocket: (socket) => {
         socketRef.current = socket;

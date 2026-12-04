@@ -53,6 +53,7 @@ export interface Encounter {
 }
 
 export interface CampaignCharacter {
+  savingThrowProficiencies?: string[];
   id: Id;
   campaignId: Id;
   userId?: string | null;

@@ -69,3 +69,14 @@ test("Notion Binder import previews safely, imports atomically, and prevents dup
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("Notion event imports store numeric calendar years without thousands separators", () => {
+  const db = openDb(":memory:");
+  try {
+    db.exec(`INSERT INTO users(id,username,passhash,name,is_admin,created_at,updated_at) VALUES ('owner','owner','hash','Owner',1,1,1);
+      INSERT INTO binders(id,owner_user_id,name,name_key,created_at,updated_at) VALUES ('b','owner','Binder','binder',1,1);`);
+    const zip = Buffer.from(zipSync({ "Timeline aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_all.csv": strToU8('Event,Date\nFestival,"2,438"\n') }));
+    importNotionZip(db, "b", zip, true);
+    assert.deepEqual(db.prepare("SELECT date_text,date_sort FROM binder_events").get(), { date_text: "2438", date_sort: 2438 });
+  } finally { db.close(); }
+});

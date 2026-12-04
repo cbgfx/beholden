@@ -43,17 +43,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [clearLocal]);
 
   useEffect(() => {
+    let active = true;
     const invalidate = () => clearLocal();
     const synchronize = (event: StorageEvent) => {
-      if (event.key !== TOKEN_KEY && event.key !== CSRF_STORAGE_KEY) return;
-      if (event.key === CSRF_STORAGE_KEY && event.newValue) return;
-      revision.current++;
+      if (event.storageArea && event.storageArea !== localStorage) return;
+      if (event.key !== null && event.key !== TOKEN_KEY && event.key !== CSRF_STORAGE_KEY) return;
+      const startedAt = ++revision.current;
       setUser(null);
-      setIsLoading(false);
+      if (event.key !== CSRF_STORAGE_KEY || !event.newValue) { setIsLoading(false); return; }
+      // Cookies are shared across tabs. A new proof can mean a different account;
+      // retire the old account's UI before reading the identity of the new session.
+      setIsLoading(true);
+      const isCurrent = () => active && startedAt === revision.current;
+      void apiRaw<AuthUser & { csrfToken?: string }>("/api/auth/me")
+        .then(next => {
+          if (!isCurrent()) return;
+          if (next.csrfToken) localStorage.setItem(CSRF_STORAGE_KEY, next.csrfToken);
+          setUser(next);
+        })
+        .catch((cause: unknown) => {
+          if (isCurrent() && typeof cause === "object" && cause !== null && "status" in cause && [401, 403].includes(Number(cause.status))) clearLocal();
+        })
+        .finally(() => { if (isCurrent()) setIsLoading(false); });
     };
     window.addEventListener(AUTH_INVALID_EVENT, invalidate);
     window.addEventListener("storage", synchronize);
     return () => {
+      active = false;
       window.removeEventListener(AUTH_INVALID_EVENT, invalidate);
       window.removeEventListener("storage", synchronize);
     };

@@ -14,6 +14,7 @@ import { readPersistentFilters, writePersistentFilters } from "./persistentFilte
 type ApiFn = CompendiumApi;
 
 export type UseCompendiumItemSearchOptions = {
+  ruleset?: "5e" | "5.5e";
   includeError?: boolean;
   enabled?: boolean;
   persistFilters?: boolean;
@@ -48,8 +49,9 @@ export function useCompendiumItemSearch(
   // "Mundane only" is the complement of the Magic toggle, not its off state -- off means
   // "don't filter on magic at all".
   const [filterNonMagic, setFilterNonMagic] = React.useState(initial.filterNonMagic);
-  const { availableRulesets, rulesetFilter, setRulesetFilter, showRulesetFilter } =
+  const { availableRulesets, rulesetFilter: selectedRuleset, setRulesetFilter, showRulesetFilter } =
     useAvailableCompendiumRulesets(api, "items", enabled);
+  const rulesetFilter = options.ruleset ?? selectedRuleset;
 
   React.useEffect(() => {
     if (enabled && persistFilters) writePersistentFilters("compendium:items:filters", { q, rarityFilter, typeFilter, filterAttunement, filterMagic, filterNonMagic });

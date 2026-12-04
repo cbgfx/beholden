@@ -31,7 +31,7 @@ export function SectionTitle({
       style={{
         display: "flex",
         alignItems: "center",
-        flexWrap: "wrap",
+        flexWrap: "nowrap",
         gap: 8,
         fontSize,
         fontWeight,
@@ -44,10 +44,10 @@ export function SectionTitle({
         ...style,
       }}
     >
-      <span style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", minWidth: 0 }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 1 }}>
         {children}
       </span>
-      <div style={{ flex: "1 1 24px", height: 1, background: lineColor }} />
+      <div style={{ flex: "1 1 12px", minWidth: 0, height: 1, background: lineColor }} />
       {actions ? (
         <div
           style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 5, flex: "0 0 auto", minWidth: 0, flexWrap: "wrap" }}

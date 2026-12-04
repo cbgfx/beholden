@@ -99,10 +99,12 @@ async function apiError(res: Response): Promise<ApiError> {
 function mergeInit(init?: RequestInit): RequestInit {
   const method = (init?.method ?? "GET").toUpperCase();
   const csrf = !["GET", "HEAD", "OPTIONS"].includes(method) ? localStorage.getItem(CSRF_STORAGE_KEY) : null;
+  const headers = new Headers(init?.headers);
+  if (csrf && !headers.has("X-Beholden-CSRF")) headers.set("X-Beholden-CSRF", csrf);
   return {
     ...init,
     credentials: "include",
-    headers: { ...(csrf ? { "X-Beholden-CSRF": csrf } : {}), ...(init?.headers ?? {}) },
+    headers,
   };
 }
 
@@ -126,6 +128,7 @@ export async function apiRaw<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function fetchApi(path: string, init?: RequestInit): Promise<Response> {
+  const sessionProof = localStorage.getItem(CSRF_STORAGE_KEY);
   const merged = mergeInit(init);
   // Stay on the configured installation. A failed read must not probe another local service.
   let response: Response;
@@ -135,7 +138,7 @@ async function fetchApi(path: string, init?: RequestInit): Promise<Response> {
     throw Object.assign(new Error("The server's reply was lost. Your change may have saved. Reload and check before trying again.", { cause }), { code: "save-outcome-unknown" });
   }
   if (!response.ok) {
-    if (response.status === 401 && typeof window.dispatchEvent === "function") {
+    if (response.status === 401 && localStorage.getItem(CSRF_STORAGE_KEY) === sessionProof && typeof window.dispatchEvent === "function") {
       window.dispatchEvent(new Event(AUTH_INVALID_EVENT));
     }
     throw await apiError(response);
@@ -151,12 +154,13 @@ const inFlightReads = new Map<string, Promise<unknown>>();
 
 /** Shares identical authenticated GETs while they are in flight. Mutations and abortable reads stay independent. */
 export function apiCoalesced<T>(path: string): Promise<T> {
-  const existing = inFlightReads.get(path) as Promise<T> | undefined;
+  const key = JSON.stringify([localStorage.getItem(CSRF_STORAGE_KEY), path]);
+  const existing = inFlightReads.get(key) as Promise<T> | undefined;
   if (existing) return existing;
   const request = api<T>(path).finally(() => {
-    if (inFlightReads.get(path) === request) inFlightReads.delete(path);
+    if (inFlightReads.get(key) === request) inFlightReads.delete(key);
   });
-  inFlightReads.set(path, request);
+  inFlightReads.set(key, request);
   return request;
 }
 

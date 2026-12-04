@@ -122,3 +122,55 @@ it("O12: secondary-class Constitution is present in the hydrated editor's HP rev
     expect(JSON.stringify([form.classId, form.level, scores.con])).toBe(summary.hpBuildKey);
   } finally { await act(async () => root.unmount()); }
 });
+
+it("reports a failed load and retries without treating the character as a beta save", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  mocks.fetch.mockReset().mockRejectedValueOnce(new Error("Connection lost")).mockResolvedValue({ id: "hero", name: "Hero", characterData: {} });
+  mocks.identity.mockReset().mockRejectedValue({ status: 404 });
+  const hydrated = vi.fn(), root = createRoot(document.createElement("div"));
+  let state!: ReturnType<typeof useCreatorEditHydration>;
+  let form!: FormState;
+  function Harness() {
+    const [value, setForm] = React.useState(() => initForm(null, new URLSearchParams()));
+    const [, setLoading] = React.useState(true);
+    const initialCampaignIdsRef = React.useRef<string[]>([]);
+    form = value;
+    state = useCreatorEditHydration({ editId: "hero", setForm, setEditLoading: setLoading, initialCampaignIdsRef, onHydrated: hydrated });
+    return null;
+  }
+  try {
+    await act(async () => root.render(<Harness />));
+    expect(state.error).toBe("Connection lost");
+    expect(hydrated).not.toHaveBeenCalled();
+    await act(async () => state.retry());
+    expect(state.error).toBeNull();
+    expect(form.characterName).toBe("Hero");
+    expect(hydrated).toHaveBeenCalledTimes(1);
+  } finally { await act(async () => root.unmount()); vi.unstubAllGlobals(); }
+});
+
+it("ignores a previous character's late load after switching characters", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  let finish!: (value: unknown) => void;
+  mocks.fetch.mockReset().mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+    .mockResolvedValue({ id: "second", name: "Second", characterData: {} });
+  mocks.identity.mockReset().mockRejectedValue({ status: 404 });
+  const hydrated = vi.fn(), root = createRoot(document.createElement("div"));
+  let form!: FormState;
+  function Harness({ id }: { id: string }) {
+    const [value, setForm] = React.useState(() => initForm(null, new URLSearchParams()));
+    const [, setLoading] = React.useState(true);
+    const initialCampaignIdsRef = React.useRef<string[]>([]);
+    form = value;
+    useCreatorEditHydration({ editId: id, setForm, setEditLoading: setLoading, initialCampaignIdsRef, onHydrated: hydrated });
+    return null;
+  }
+  try {
+    await act(async () => root.render(<Harness id="first" />));
+    await act(async () => root.render(<Harness id="second" />));
+    await act(async () => finish({ id: "first", name: "First", characterData: {} }));
+    expect(form.characterName).toBe("Second");
+    expect(hydrated).toHaveBeenCalledTimes(1);
+    expect(mocks.identity).toHaveBeenCalledTimes(1);
+  } finally { await act(async () => root.unmount()); vi.unstubAllGlobals(); }
+});

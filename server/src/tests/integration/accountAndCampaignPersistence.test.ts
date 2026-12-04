@@ -314,3 +314,75 @@ it("parallel session reads retain one stable CSRF proof and do not break either 
     assert.equal(rejected.status, 403);
   } finally { await f.close(); }
 });
+
+/** Mutate the account after a handler reads it, while password work yields to the event loop. */
+function changeAfterRead(db: ReturnType<typeof openDb>, query: string, change: () => void) {
+  const prepare = db.prepare.bind(db);
+  let armed = true;
+  db.prepare = ((sql: string) => {
+    const statement = prepare(sql);
+    if (armed && sql === query) {
+      armed = false;
+      const get = statement.get.bind(statement);
+      statement.get = (...args: unknown[]) => {
+        const row = get(...args);
+        queueMicrotask(change);
+        return row;
+      };
+    }
+    return statement;
+  }) as typeof db.prepare;
+}
+
+for (const action of ["reset", "delete", "demote"] as const) it(`login rechecks account after password work: ${action}`, async () => {
+  const f = await fixture();
+  try {
+    changeAfterRead(f.db, "SELECT id, username, passhash, name, is_admin, text_scale FROM users WHERE LOWER(username) = LOWER(?)", () => {
+      if (action === "reset") f.db.prepare("UPDATE users SET passhash='reset-hash' WHERE id='admin'").run();
+      if (action === "delete") f.db.prepare("DELETE FROM users WHERE id='admin'").run();
+      if (action === "demote") f.db.prepare("UPDATE users SET is_admin=0 WHERE id='admin'").run();
+    });
+    const response = await f.request("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "admin", password: "initial-password" }) }, null);
+    assert.equal(response.status, action === "demote" ? 200 : 401);
+    if (action === "demote") assert.equal((await response.json() as { user: { isAdmin: boolean } }).user.isAdmin, false);
+    else assert.equal(response.headers.get("set-cookie"), null);
+  } finally { await f.close(); }
+});
+
+for (const action of ["reset", "revoke"] as const) it(`a pending profile password change cannot override a concurrent ${action}`, async () => {
+  const f = await fixture();
+  try {
+    changeAfterRead(f.db, "SELECT id, username, name, passhash, is_admin FROM users WHERE id = ?", () => {
+      if (action === "reset") f.db.prepare("UPDATE users SET passhash='reset-hash' WHERE id='admin'").run();
+      else f.db.prepare("UPDATE auth_sessions SET revoked_at=1 WHERE user_id='admin'").run();
+    });
+    const response = await f.request("/api/me/profile", put({ currentPassword: "initial-password", newPassword: "stale-request-password" }));
+    assert.equal(response.status, 401);
+    if (action === "reset") assert.equal((f.db.prepare("SELECT passhash FROM users WHERE id='admin'").get() as { passhash: string }).passhash, "reset-hash");
+    assert.equal(response.headers.get("set-cookie"), null);
+  } finally { await f.close(); }
+});
+
+it("a password reset plus demotion rechecks the last-admin constraint after hashing", async () => {
+  const f = await fixture();
+  try {
+    changeAfterRead(f.db, "SELECT id, username, name, is_admin, last_login_at, created_at, updated_at FROM users WHERE id = ?", () => {
+      f.db.prepare("UPDATE users SET is_admin=0 WHERE id='other'").run();
+    });
+    const response = await f.request("/api/admin/users/admin", put({ password: "replacement-password", isAdmin: false }));
+    assert.equal(response.status, 409);
+    assert.equal((f.db.prepare("SELECT COUNT(*) AS n FROM users WHERE is_admin=1").get() as { n: number }).n, 1);
+  } finally { await f.close(); }
+});
+
+it("a revoked admin cannot finish an account creation already hashing a password", async () => {
+  const f = await fixture();
+  try {
+    changeAfterRead(f.db, "SELECT id FROM users WHERE LOWER(username) = LOWER(?)", () => {
+      f.db.prepare("UPDATE auth_sessions SET revoked_at=1 WHERE user_id='admin'").run();
+    });
+    const response = await f.request("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "new-user", name: "New user", password: "new-password" }) });
+    assert.equal(response.status, 403);
+    assert.equal(f.db.prepare("SELECT id FROM users WHERE username='new-user'").get(), undefined);
+  } finally { await f.close(); }
+});

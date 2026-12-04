@@ -2,7 +2,7 @@ import { encodeCharacterPortrait } from "./characterPortraitTransfer";
 import { CharacterRequirementsBadge } from "@/ui/CharacterRequirementsBadge";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React, { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, apiBlob, resolveAssetUrl } from "@/services/api";
 import { imageUploadForm } from "@beholden/shared/api/imageUpload";
 import { fetchMyCharacter } from "@/services/actorApi";
@@ -166,7 +166,9 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
         </div>
 
         {/* Info — clickable to open sheet */}
-        <div style={{ flex: 1, minWidth: 0, cursor: "pointer" }} onClick={() => onOpen(ch.id)}>
+        <Link to={`/characters/${ch.id}`} style={{ flex: 1, minWidth: 0, cursor: "pointer", textDecoration: "none", color: "inherit" }} onClick={(event) => {
+          if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); onOpen(ch.id); }
+        }}>
           <div style={{ fontSize: "var(--fs-body)", fontWeight: 800, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {ch.name}
           </div>
@@ -186,7 +188,7 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
             )}
           </div>
           <div style={{ fontSize: "var(--fs-small)", color, fontWeight: 700, marginTop: 1 }}>{translateUi("Level")} {ch.level}</div>
-        </div>
+        </Link>
 
         {/* AC badge */}
         <div style={{

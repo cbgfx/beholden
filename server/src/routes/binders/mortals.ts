@@ -1,3 +1,4 @@
+import { recheckRequestAccess } from "../../middleware/auth.js";
 import type { Express } from "express";
 import { z } from "zod";
 import type { ServerContext } from "../../server/context.js";
@@ -14,7 +15,7 @@ import {
   replaceMemberships,
   updateMortal,
 } from "../../services/binders/mortals.js";
-import { deleteImageFiles, prepareUploadedImage } from "../../lib/imageHelpers.js";
+import { deleteImageFiles, installPreparedImage, prepareUploadedImage } from "../../lib/imageHelpers.js";
 import {
   hydrateLinkedMortalFromCharacter,
   syncLinkedCharacterPortraitFromMortal,
@@ -310,12 +311,12 @@ export function registerBinderMortalRoutes(app: Express, ctx: ServerContext) {
     if (!exists) return res.status(404).json({ ok: false, message: "Mortal not found" });
     const prepared = await prepareUploadedImage(req.file);
     if (!prepared.ok) return res.status(400).json({ ok: false, message: prepared.message });
+    if (!recheckRequestAccess(db, req, res, owner)) return;
+    if (!db.prepare("SELECT 1 FROM binder_records WHERE id = ? AND binder_id = ? AND record_type = 'mortal'").get(mortalId, binderId)) return res.status(404).json({ ok: false, message: "Mortal not found" });
     const image = prepared.image;
     const imagesDir = ctx.path.join(ctx.paths.dataDir, "binder-mortal-images");
-    ctx.fs.mkdirSync(imagesDir, { recursive: true });
-    deleteImageFiles(ctx, imagesDir, mortalId);
     const filename = `${mortalId}.webp`;
-    ctx.fs.writeFileSync(ctx.path.join(imagesDir, filename), image);
+    installPreparedImage(ctx, imagesDir, mortalId, image);
     const imageUrl = `/binder-mortal-images/${filename}`;
     const now = ctx.helpers.now();
     db.prepare("UPDATE mortals SET image_url = ?, image_updated_at = ?, updated_at = ? WHERE id = ?").run(imageUrl, now, now, mortalId);

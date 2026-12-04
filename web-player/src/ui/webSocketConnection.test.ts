@@ -193,3 +193,29 @@ it("returning to a disconnected tab bypasses reconnect backoff without duplicate
   expect(FakeSocket.all[1].close).not.toHaveBeenCalled();
   stop();
 });
+
+it("returns to the primary address when the fallback also fails", () => {
+  const { stop } = setup();
+  FakeSocket.all[0].onerror!();
+  expect(FakeSocket.all[1].url).toBe("ws://fallback");
+  FakeSocket.all[1].onerror!();
+  vi.advanceTimersByTime(1500);
+  expect(FakeSocket.all[2].url).toBe("ws://primary");
+  FakeSocket.all[2].onopen!();
+  FakeSocket.all[2].onclose!();
+  vi.advanceTimersByTime(1500);
+  expect(FakeSocket.all[3].url).toBe("ws://primary");
+  stop();
+});
+
+it("keeps retrying the normal origin through a server restart", () => {
+  const { stop } = setup(false);
+  FakeSocket.all[0].onopen!();
+  FakeSocket.all[0].onclose!();
+  vi.advanceTimersByTime(1500);
+  FakeSocket.all[1].onerror!();
+  vi.advanceTimersByTime(2500);
+  expect(FakeSocket.all.map(socket => socket.url)).toEqual(["ws://primary", "ws://primary", "ws://primary"]);
+  FakeSocket.all[2].onopen!();
+  stop();
+});

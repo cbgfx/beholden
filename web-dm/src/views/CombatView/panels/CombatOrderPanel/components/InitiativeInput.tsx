@@ -13,12 +13,14 @@ export function InitiativeInput(props: { value: number | null | undefined; onCom
     const trimmed = v.trim();
     if (!trimmed) return;
     const n = Number(trimmed);
-    if (!Number.isFinite(n)) return;
+    if (!Number.isFinite(n) || Math.trunc(n) === value) return;
     onCommit(Math.trunc(n));
-  }, [onCommit, v]);
+  }, [onCommit, v, value]);
 
   return (
     <input
+      aria-label="Initiative"
+      inputMode="numeric"
       data-initiative-input
       value={v}
       onChange={(e) => setV(e.target.value)}
@@ -28,18 +30,20 @@ export function InitiativeInput(props: { value: number | null | undefined; onCom
         const k = String(e.key || "").toLowerCase();
         const allowHotkey = !e.altKey && !e.ctrlKey && !e.metaKey && (k === "n" || k === "p");
         if (!allowHotkey) e.stopPropagation();
-        if (e.key === "Enter") {
-          const current = e.target as HTMLInputElement;
-          const all = Array.from(document.querySelectorAll<HTMLInputElement>("[data-initiative-input]"));
+        if (e.key === "Enter" || e.key === "Tab") {
+          const current = e.currentTarget;
+          const all = Array.from(current.closest("[data-initiative-list]")?.querySelectorAll<HTMLInputElement>("[data-initiative-input]") ?? []);
           const idx = all.indexOf(current);
-          const nextEmpty = all.slice(idx + 1).find((el) => el.value.trim() === "");
-          commit();
-          current.blur();
-          if (nextEmpty) {
-            requestAnimationFrame(() => {
-              nextEmpty.focus();
-              nextEmpty.select();
-            });
+          const next = e.key === "Enter"
+            ? all.slice(idx + 1).find((el) => el.value.trim() === "")
+            : all[idx + (e.shiftKey ? -1 : 1)];
+          if (next) {
+            e.preventDefault();
+            next.focus();
+            next.select();
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            current.blur();
           }
         }
       }}

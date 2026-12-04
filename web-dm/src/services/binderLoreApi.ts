@@ -55,7 +55,10 @@ export function extractMentionIds(...texts: Array<string | null | undefined>): s
     if (!text) continue;
     MENTION_ID_PATTERN.lastIndex = 0;
     let match: RegExpExecArray | null;
-    while ((match = MENTION_ID_PATTERN.exec(text)) !== null) ids.add(decodeURIComponent(match[1]!));
+    while ((match = MENTION_ID_PATTERN.exec(text)) !== null) {
+      try { ids.add(decodeURIComponent(match[1]!)); }
+      catch { /* A malformed pasted link must not prevent other mentions from loading. */ }
+    }
   }
   return [...ids];
 }

@@ -6,6 +6,7 @@ import { useStore } from "@/store";
 import { theme } from "@/theme/theme";
 import { IconButton } from "@/ui/IconButton";
 import { Panel } from "@/ui/Panel";
+import { Button } from "@/ui/Button";
 import { ItemPickerModal } from "@/views/CampaignView/components/ItemPickerModal";
 import { AwardTreasureModal } from "@/components/treasure/AwardTreasureModal";
 import { useTreasurePool, type TreasureScope } from "@/components/treasure/useTreasurePool";
@@ -34,7 +35,7 @@ export function TreasurePanel(props: { encounterId?: string } = {}) {
       : { level: "campaign" };
 
   const {
-    treasure, addItem, remove, updateQty, award,
+    treasure, addItem, remove, updateQty, award, error, refreshTreasure,
     awardTreasure, setAwardTreasure, awardBusy, awardError, setAwardError,
   } = useTreasurePool(scope);
 
@@ -64,6 +65,9 @@ export function TreasurePanel(props: { encounterId?: string } = {}) {
           </IconButton>
         )}
       >
+        {error && <div role="alert">
+          {error} <Button variant="ghost" onClick={() => void refreshTreasure()}>Retry loading treasure</Button>
+        </div>}
         {treasure.length === 0 ? (
           <div style={{ color: theme.colors.muted }}>{translateUi("No treasure yet.")}</div>
         ) : (

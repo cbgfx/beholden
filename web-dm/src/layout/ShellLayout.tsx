@@ -38,7 +38,7 @@ export function ShellLayout(props: { children: React.ReactNode }) {
   const update = useUpdateCheck(api, __APP_VERSION__);
   const ips = state.meta?.ips ?? [];
   const lanIps = ips.filter((ip) => ip.startsWith("192.168."));
-  const primaryIp = lanIps[0] ?? null;
+  const primaryIp = lanIps[0] ?? ips[0] ?? null;
   const otherIps = ips.filter((ip) => ip !== primaryIp);
 
   return (
@@ -122,7 +122,8 @@ export function ShellLayout(props: { children: React.ReactNode }) {
             {update.message && <div>{update.message}</div>}
             {primaryIp && (
               <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
-                <code>http://{primaryIp}:{state.meta?.port}</code>
+                <a href={`http://${primaryIp}:${state.meta?.port}`} style={{ color: "inherit" }}><code>DM: http://{primaryIp}:{state.meta?.port}</code></a>
+                <a href={`http://${primaryIp}:${state.meta?.port}/player/`} style={{ color: "inherit" }}><code>Player: http://{primaryIp}:{state.meta?.port}/player/</code></a>
                 <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "flex-end" }}>
                   {otherIps.length > 0 && (
                     <details>

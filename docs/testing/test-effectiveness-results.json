@@ -1,0 +1,509 @@
+{
+  "auditVersion": 1,
+  "nodeVersion": "v26.8.1",
+  "inventory": {
+    "files": 305,
+    "declarations": 1824,
+    "schemaHelperAssertions": 167,
+    "noAssertion": [],
+    "unawaited": [],
+    "repeatedExpressionCandidates": [
+      {
+        "file": "web-player/src/views/campaign/bastionEcho.test.ts",
+        "line": 13,
+        "code": "expect(getClientId()).toBe(getClientId())"
+      }
+    ],
+    "noProductionImport": [],
+    "mockReact": [],
+    "focusedOrDisabled": []
+  },
+  "mutations": [
+    {
+      "initialOutcome": "detected",
+      "id": "invocation-slot-undo",
+      "target": "shared/src/domain/characterBuild.ts",
+      "group": "builds",
+      "outcome": "detected",
+      "failures": [
+        "✖ B1: undoing an invocation swap restores every slot before a second reduction (3.8384ms)",
+        "✖ failing tests:",
+        "✖ B1: undoing an invocation swap restores every slot before a second reduction (3.8384ms)",
+        "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:",
+        "    code: 'ERR_ASSERTION',"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "level-down-ability-score",
+      "target": "shared/src/domain/characterBuildReduction.ts",
+      "group": "progression",
+      "outcome": "detected",
+      "failures": [
+        "   × round-trips CON 19 with maximum 20 and bonus 2 (result 20), recording only the applied increase 7ms",
+        "   × round-trips CON 20 with maximum 30 and bonus 1 (result 21), recording only the applied increase 1ms",
+        "   × round-trips CON 29 with maximum 30 and bonus 2 (result 30), recording only the applied increase 1ms",
+        "   × removes a real ASI on reduction, while preserving unrelated sheet feats 2ms",
+        "   × applies a fixed Epic Boon increase above 20 and records a reversible increase 1ms",
+        " FAIL  src/views/level-up/levelUpRoundTrip.test.ts > round-trips CON 19 with maximum 20 and bonus 2 (result 20), recording only the applied increase"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "level-down-sheet-feat",
+      "target": "shared/src/domain/characterBuild.ts",
+      "group": "builds",
+      "outcome": "detected",
+      "failures": [
+        "✖ one class's reduction and removal never revoke another class's copy or sheet feat (6.7091ms)",
+        "✖ an independent sheet feat survives editing even when a class grants the same feat (0.9301ms)",
+        "✖ changing a class in the editor discards that class's old replacement history (0.5648ms)",
+        "✖ creator cantrip capacity slots reduce immediately and preserve other classes and sheet powers (4.4227ms)",
+        "✖ failing tests:",
+        "✖ one class's reduction and removal never revoke another class's copy or sheet feat (6.7091ms)"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "invocation-prerequisite-slots",
+      "target": "shared/src/domain/characterBuildView.ts",
+      "group": "builds",
+      "outcome": "detected",
+      "failures": [
+        "✖ O9: high-level invocations cannot displace retained low-level powers into removed slots (5.5229ms)",
+        "✖ failing tests:",
+        "✖ O9: high-level invocations cannot displace retained low-level powers into removed slots (5.5229ms)",
+        "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+        "    code: 'ERR_ASSERTION',"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "feat-score-cap",
+      "target": "web-player/src/views/level-up/buildLevelUpPayload.ts",
+      "group": "progression",
+      "outcome": "detected",
+      "failures": [
+        "   × round-trips CON 20 with maximum 20 and bonus 1 (result 20), recording only the applied increase 7ms",
+        "   × round-trips CON 19 with maximum 20 and bonus 2 (result 20), recording only the applied increase 1ms",
+        "   × round-trips CON 29 with maximum 30 and bonus 2 (result 30), recording only the applied increase 1ms",
+        "   × round-trips CON 30 with maximum 30 and bonus 1 (result 30), recording only the applied increase 1ms",
+        " FAIL  src/views/level-up/levelUpRoundTrip.test.ts > round-trips CON 20 with maximum 20 and bonus 1 (result 20), recording only the applied increase",
+        " FAIL  src/views/level-up/levelUpRoundTrip.test.ts > round-trips CON 19 with maximum 20 and bonus 2 (result 20), recording only the applied increase"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "feat-current-hp-growth",
+      "target": "web-player/src/views/level-up/buildLevelUpPayload.ts",
+      "group": "progression",
+      "outcome": "detected",
+      "failures": [
+        "   × adds feat HP to current HP without folding it into stored base HP 7ms",
+        "   × preserves damage when a current Tough grant grows, including an older missing HP cache (true) 2ms",
+        "   × preserves damage when a current Tough grant grows, including an older missing HP cache (false) 1ms",
+        "   × B3: a sheet-added Tough without an editor save grows once and reverses without losing current HP 1ms",
+        "   × chooses Tough through Lessons on the full page and sends its HP gain in the real wire payload 280ms",
+        " FAIL  src/views/level-up/levelUpRoundTrip.test.ts > adds feat HP to current HP without folding it into stored base HP"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "boon-fixed-score-cap",
+      "target": "shared/src/domain/featAbilityCaps.ts",
+      "group": "progression",
+      "outcome": "detected",
+      "failures": [
+        "   × applies a fixed Epic Boon increase above 20 and records a reversible increase 5ms",
+        " FAIL  src/views/level-up/levelUpRoundTrip.test.ts > applies a fixed Epic Boon increase above 20 and records a reversible increase",
+        "AssertionError: expected 20 to be 21 // Object.is equality"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "named-coin-recognition",
+      "target": "shared/src/domain/items.ts",
+      "group": "treasure",
+      "outcome": "detected",
+      "failures": [
+        "✖ B2: named gold-piece awards merge into the character's existing currency (34.5179ms)",
+        "✖ B2: party coin awards credit the purse atomically rather than creating inventory items (17.4172ms)",
+        "✖ failing tests:",
+        "✖ B2: named gold-piece awards merge into the character's existing currency (34.5179ms)",
+        "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+        "    code: 'ERR_ASSERTION',"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "party-currency-award",
+      "target": "server/src/routes/treasure/award.ts",
+      "group": "treasure",
+      "outcome": "detected",
+      "failures": [
+        "✖ B2: party coin awards credit the purse atomically rather than creating inventory items (13.8229ms)",
+        "✖ failing tests:",
+        "✖ B2: party coin awards credit the purse atomically rather than creating inventory items (13.8229ms)",
+        "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+        "    code: 'ERR_ASSERTION',"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "treasure-edition",
+      "target": "server/src/routes/treasure/award.ts",
+      "group": "treasure",
+      "outcome": "detected",
+      "failures": [
+        "✖ B5: treasure creation, listing and awards use the campaign edition (18.8803ms)",
+        "✖ failing tests:",
+        "✖ B5: treasure creation, listing and awards use the campaign edition (18.8803ms)",
+        "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+        "    code: 'ERR_ASSERTION',"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "character-revision-guard",
+      "target": "server/src/routes/characters/core.ts",
+      "group": "revisions",
+      "outcome": "detected",
+      "failures": [
+        "  ✖ requires and enforces a whole-character revision for progression transitions (15.0429ms)",
+        "  ✖ permits feat add/remove after derived-stat sync without allowing stale authored overwrites (10.0115ms)",
+        "  ✖ replaces a class style explicitly, stores only the build, and ignores raw shadow fields (10.8939ms)",
+        "✖ character inventory saves: optimistic concurrency (inventoryRev) (371.1245ms)",
+        "✖ failing tests:",
+        "✖ requires and enforces a whole-character revision for progression transitions (15.0429ms)"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "inventory-revision-guard",
+      "target": "server/src/routes/characters/core.ts",
+      "group": "revisions",
+      "outcome": "detected",
+      "failures": [
+        "  ✖ rejects an inventory PUT whose expectedInventoryRev is stale, leaving the sheet untouched (7.4337ms)",
+        "  ✖ preserves the winning state across stale delete, move, quantity, charge, and currency edits (6.9909ms)",
+        "  ✖ simulates a DM treasure award (direct character_data_json write) then blocks the stale player save (10.3406ms)",
+        "✖ character inventory saves: optimistic concurrency (inventoryRev) (366.4207ms)",
+        "✖ failing tests:",
+        "✖ rejects an inventory PUT whose expectedInventoryRev is stale, leaving the sheet untouched (7.4337ms)"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "binder-domain-deselection",
+      "target": "web-dm/src/views/BinderView/useReferenceCreation.ts",
+      "group": "binder",
+      "outcome": "detected",
+      "failures": [
+        "   × removes a domain deselected after a partial save 34ms",
+        "   × removes a domain that was saved although its reply was lost 31ms",
+        " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > removes a domain deselected after a partial save",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'binder', 'entry', 'domain' ]",
+        " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > removes a domain that was saved although its reply was lost",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'binder', 'entry', 'domain' ]"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "binder-leader-reset",
+      "target": "web-dm/src/views/BinderView/useReferenceCreation.ts",
+      "group": "binder",
+      "outcome": "detected",
+      "failures": [
+        "   × reassigns a character after switching leader to '' during retries 26ms",
+        "   × reassigns a character after switching leader to 'mortal' during retries 23ms",
+        " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > reassigns a character after switching leader to '' during retries",
+        " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > reassigns a character after switching leader to 'mortal' during retries",
+        "AssertionError: expected \"vi.fn()\" to be called 2 times, but got 1 times"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "binder-retry-updated-fields",
+      "target": "web-dm/src/views/BinderView/useReferenceCreation.ts",
+      "group": "binder",
+      "outcome": "detected",
+      "failures": [
+        "   × retries a failed upload on the same entry without losing the draft or adding domains twice 46ms",
+        "   × reassigns a character after switching leader to '' during retries 28ms",
+        "   × reassigns a character after switching leader to 'mortal' during retries 30ms",
+        "   × creates one record when the reply to the first save is lost, and saves later edits to it 30ms",
+        " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > retries a failed upload on the same entry without losing the draft or adding domains twice",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'binder', 'deities', 'entry', …(1) ]"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "portrait-import-retry",
+      "target": "web-player/src/views/home/PlayerHomeView.tsx",
+      "group": "portraits",
+      "outcome": "detected",
+      "failures": [
+        "   × B13: retrying a failed portrait upload, including reselecting identical contents (false), reuses the character 139ms",
+        "   × B13: retrying a failed portrait upload, including reselecting identical contents (true), reuses the character 128ms",
+        " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: retrying a failed portrait upload, including reselecting identical contents (false), reuses the character",
+        " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: retrying a failed portrait upload, including reselecting identical contents (true), reuses the character",
+        "AssertionError: expected \"vi.fn()\" to be called 1 times, but got 2 times"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "portrait-content-validation",
+      "target": "web-player/src/views/home/characterPortraitTransfer.ts",
+      "group": "portraits",
+      "outcome": "detected",
+      "failures": [
+        "   × B13: refuses not-image bytes before creating a character 1036ms",
+        "   × B13: refuses corrupt-png bytes before creating a character 1021ms",
+        "   × B13: validates decoded image dimensions and closes the bitmap 4ms",
+        " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: refuses not-image bytes before creating a character",
+        " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: refuses corrupt-png bytes before creating a character",
+        "AssertionError: expected '\\n  \\n\\nMy CharactersChoose file...Im…' to contain 'not a readable supported image'"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "portrait-image-dimensions",
+      "target": "web-player/src/views/home/characterPortraitTransfer.ts",
+      "group": "portraits",
+      "outcome": "detected",
+      "failures": [
+        "   × B13: validates decoded image dimensions and closes the bitmap 7ms",
+        " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: validates decoded image dimensions and closes the bitmap",
+        "AssertionError: promise resolved \"File{}\" instead of rejecting"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "exact-item-search-priority",
+      "target": "web-dm/src/components/SearchableSelect.tsx",
+      "group": "picker",
+      "outcome": "detected",
+      "failures": [
+        "   × puts exact Plate Armor (5.5e) matches ahead of variants before applying the 40-result limit 138ms",
+        "   × puts exact Scimitar (5.5e) matches ahead of variants before applying the 40-result limit 21ms",
+        "   × puts exact Spear (5.5e) matches ahead of variants before applying the 40-result limit 23ms",
+        "   × puts exact Staff (5.5e) matches ahead of variants before applying the 40-result limit 17ms",
+        "   × puts exact Dragon (5e) matches ahead of variants before applying the 40-result limit 17ms",
+        "   × puts exact Staff (5e) matches ahead of variants before applying the 40-result limit 17ms"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "search-first-keystroke",
+      "target": "web-dm/src/components/SearchableSelect.tsx",
+      "group": "picker",
+      "outcome": "detected",
+      "failures": [
+        "   × puts exact Plate Armor (5.5e) matches ahead of variants before applying the 40-result limit 127ms",
+        "   × puts exact Scimitar (5.5e) matches ahead of variants before applying the 40-result limit 28ms",
+        "   × puts exact Spear (5.5e) matches ahead of variants before applying the 40-result limit 27ms",
+        "   × puts exact Staff (5.5e) matches ahead of variants before applying the 40-result limit 19ms",
+        "   × puts exact Dragon (5e) matches ahead of variants before applying the 40-result limit 16ms",
+        "   × puts exact Staff (5e) matches ahead of variants before applying the 40-result limit 19ms"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "account-cache-isolation",
+      "target": "web-player/src/services/api.ts",
+      "group": "cache",
+      "outcome": "detected",
+      "failures": [
+        "   × shares catalogs across 371 rows, separates rulesets, and isolates returned data 7ms",
+        " FAIL  src/services/compendiumReadCache.test.ts > shares catalogs across 371 rows, separates rulesets, and isolates returned data",
+        "AssertionError: expected \"vi.fn()\" to be called 3 times, but got 2 times"
+      ]
+    },
+    {
+      "initialOutcome": "equivalent",
+      "id": "conversion-refuses-overwrite",
+      "target": "server/src/scripts/convertBetaServerBackup.ts",
+      "group": "conversion",
+      "outcome": "detected",
+      "failures": [
+        "✖ full-server ZIP conversion preserves all other rows, assets and originals and refuses partial output (644.5092ms)",
+        "✖ failing tests:",
+        "✖ full-server ZIP conversion preserves all other rows, assets and originals and refuses partial output (644.5092ms)",
+        "  AssertionError [ERR_ASSERTION]: Expected \"actual\" to be strictly unequal to: 0",
+        "    code: 'ERR_ASSERTION',"
+      ],
+      "initialNotes": "The first experiment removed only one guard; exclusive file creation still prevented overwrite. The final mutation disables both protections."
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "portrait-upload-recipient",
+      "target": "web-player/src/views/home/PlayerHomeView.tsx",
+      "group": "portraits",
+      "outcome": "detected",
+      "failures": [
+        "   × B13: retrying a failed portrait upload, including reselecting identical contents (false), reuses the character 145ms",
+        "   × B13: retrying a failed portrait upload, including reselecting identical contents (true), reuses the character 130ms",
+        " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: retrying a failed portrait upload, including reselecting identical contents (false), reuses the character",
+        " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: retrying a failed portrait upload, including reselecting identical contents (true), reuses the character",
+        "AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "death-save-write-values",
+      "target": "server/src/routes/characters/fieldPatchRoutes.ts",
+      "group": "deathSaves",
+      "outcome": "detected",
+      "failures": [
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (28.9569ms)",
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5.5e) (24.595ms)",
+        "✖ death-save PATCH clamps counters independently and persists the normalized response (21.9569ms)",
+        "✖ failing tests:",
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (28.9569ms)",
+        "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "death-save-write-dropped",
+      "target": "server/src/routes/characters/fieldPatchRoutes.ts",
+      "group": "deathSaves",
+      "outcome": "detected",
+      "failures": [
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (27.4975ms)",
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5.5e) (27.0081ms)",
+        "✖ death-save PATCH clamps counters independently and persists the normalized response (24.3803ms)",
+        "✖ failing tests:",
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (27.4975ms)",
+        "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "real-server-error-status",
+      "target": "server/src/server/createServer.ts",
+      "group": "errors",
+      "outcome": "detected",
+      "failures": [
+        "  ✖ malformed JSON retains its 400 status through the production error handler (18.9148ms)",
+        "  ✖ invalid place parents retain their meaningful client-error status (7.3684ms)",
+        "✖ real server preserves request errors, credentials, Binder clearing, and closes connected browsers (1208.3372ms)",
+        "✖ failing tests:",
+        "✖ malformed JSON retains its 400 status through the production error handler (18.9148ms)",
+        "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "group": "builds",
+      "files": [
+        "src/services/characterBuild.test.ts",
+        "src/services/characterBuildAcceptance.test.ts"
+      ],
+      "passed": true,
+      "tests": 26
+    },
+    {
+      "group": "progression",
+      "files": [
+        "src/views/level-up/levelUpRoundTrip.test.ts",
+        "src/views/level-up/LevelUpView.test.tsx",
+        "src/views/level-up/LevelUpUtils.test.ts"
+      ],
+      "passed": true,
+      "tests": 46
+    },
+    {
+      "group": "treasure",
+      "files": [
+        "src/routes/treasure/treasure.test.ts"
+      ],
+      "passed": true,
+      "tests": 10
+    },
+    {
+      "group": "revisions",
+      "files": [
+        "src/routes/characters/inventoryConflict.test.ts"
+      ],
+      "passed": true,
+      "tests": 35
+    },
+    {
+      "group": "binder",
+      "files": [
+        "src/views/BinderView/ReferenceRecordModal.test.tsx"
+      ],
+      "passed": true,
+      "tests": 20
+    },
+    {
+      "group": "portraits",
+      "files": [
+        "src/views/home/characterPortraitTransfer.test.tsx"
+      ],
+      "passed": true,
+      "tests": 8
+    },
+    {
+      "group": "picker",
+      "files": [
+        "src/components/SearchableSelect.test.tsx"
+      ],
+      "passed": true,
+      "tests": 7
+    },
+    {
+      "group": "cache",
+      "files": [
+        "src/services/compendiumReadCache.test.ts"
+      ],
+      "passed": true,
+      "tests": 3
+    },
+    {
+      "group": "conversion",
+      "files": [
+        "src/services/convertBetaCharacterBuild.test.ts"
+      ],
+      "passed": true,
+      "tests": 6
+    },
+    {
+      "group": "deathSaves",
+      "files": [
+        "src/routes/characters/sheetLiveState.test.ts"
+      ],
+      "passed": true,
+      "tests": 20
+    },
+    {
+      "group": "errors",
+      "files": [
+        "src/tests/integration/serverLifecycleAndErrors.test.ts"
+      ],
+      "passed": true,
+      "tests": 8
+    }
+  ],
+  "originalSourcesUnchanged": true,
+  "sourceHashes": {
+    "shared/src/domain/characterBuild.ts": "64ac26ce4f11c671d438c0bfbd3e0dd0e56cffcdfc94ded4e8c3d97b15e957d1",
+    "shared/src/domain/characterBuildReduction.ts": "06f0ff4559022ce13bf1d5ff112ac382e8e0476213921a39433de53984880a92",
+    "shared/src/domain/characterBuildView.ts": "b18c2775f1ae2f9b90ee3e2e7a6ba37a00d653e43bdf5fbdfdc143cb5dc65966",
+    "web-player/src/views/level-up/buildLevelUpPayload.ts": "748e553a0c75d55d4ec9e81514dac6b3418f80efc971b0b15d2da673e63e5e78",
+    "shared/src/domain/featAbilityCaps.ts": "4d7bb63a62ddc2b2e9f312d77fa1db0a2e7d2f246fc7ec1825d0b2a17ea9cf58",
+    "shared/src/domain/items.ts": "0f4d908d37e0a5860cee01f02d4e7a38b419d0e1b2b2f96a0dda4ed1a426abce",
+    "server/src/routes/treasure/award.ts": "356fa4b04a84cd9c187b7d02f87b919dbf4da095adc5d31b2469bc64bdc4c6b0",
+    "server/src/routes/characters/core.ts": "1fbb0f1a58bd238307463f6bfc23abee3c7ac4f830836362584ddce6d3a97384",
+    "web-dm/src/views/BinderView/useReferenceCreation.ts": "00604ca00e502be2850729b92eec937d2b79d9396c077dea5ff85360df7ad075",
+    "web-player/src/views/home/PlayerHomeView.tsx": "e8da14bebc0a6f747ddd2ad7dd5384d253dc1f3461e7e63b644eea1c9af4db9e",
+    "web-player/src/views/home/characterPortraitTransfer.ts": "4c658c702859bbf4d798f86895186e336fd8cf1a45104ad8e38e4284cb097901",
+    "web-dm/src/components/SearchableSelect.tsx": "423ec3ff3a51b1b146b8efabc49079d95d547a0061c3f92db650e3f9f403d7d4",
+    "web-player/src/services/api.ts": "c0cc0769b5a20a63470792a40df0507aec6d9d2563cd2788ed93cadd218466d8",
+    "server/src/scripts/convertBetaServerBackup.ts": "2726c45192332b6c5682dcef7e3a4e9fdcb83ebef6ec407d0c105a6e2992fa84",
+    "server/src/routes/characters/fieldPatchRoutes.ts": "872398d01c396dae6077601e712d1fc7a5aeccfa10d8d6d3577e174af9d86fce",
+    "server/src/server/createServer.ts": "dd44877cdab45906cd303808c7e388998b831c6cc3bd3948a12a5c33fcfc0449"
+  }
+}

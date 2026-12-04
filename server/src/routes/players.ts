@@ -1,3 +1,4 @@
+import { recheckRequestAccess } from "../middleware/auth.js";
 import { changePlayerLifeStatus } from "../services/characterLifeStatus.js";
 // server/src/routes/players.ts
 import { z } from "zod";
@@ -9,7 +10,7 @@ import { parseBody } from "../lib/validate.js";
 import { rowToCampaignCharacter, CAMPAIGN_CHARACTER_COLS, parseJson, getCampaignCharacterRow } from "../lib/db.js";
 import { ConditionInstanceSchema, OverridesSchema } from "../lib/schemas.js";
 import { DEFAULT_OVERRIDES, DEFAULT_DEATH_SAVES } from "../lib/defaults.js";
-import { prepareUploadedImage } from "../lib/imageHelpers.js";
+import { installPreparedImage, prepareUploadedImage } from "../lib/imageHelpers.js";
 import { absolutizePublicUrlForRequest } from "../lib/publicUrl.js";
 import { withAbsoluteImageUrl } from "../lib/routeImageUrl.js";
 import { toCampaignCharacterDto } from "../lib/apiActors.js";
@@ -461,13 +462,14 @@ export function registerPlayerRoutes(app: Express, ctx: ServerContext) {
     if (!row) return res.status(404).json({ ok: false, message: "Not found" });
     const prepared = await prepareUploadedImage(req.file);
     if (!prepared.ok) return res.status(400).json({ ok: false, message: prepared.message });
+    if (!recheckRequestAccess(db, req, res, dmOrAdmin(db))) return;
+    if (!db.prepare("SELECT 1 FROM player_rows WHERE id = ?").get(playerId)) return res.status(404).json({ ok: false, message: "Not found" });
     const thumbnail = prepared.image;
 
     const imagesDir = ctx.path.join(ctx.paths.dataDir, "player-images");
-    ctx.fs.mkdirSync(imagesDir, { recursive: true });
 
     const filename = `${playerId}.webp`;
-    ctx.fs.writeFileSync(ctx.path.join(imagesDir, filename), thumbnail);
+    installPreparedImage(ctx, imagesDir, playerId, thumbnail);
 
     const imageUrl = `/player-images/${filename}`;
     const t = now();

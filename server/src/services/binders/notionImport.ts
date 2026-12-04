@@ -1,3 +1,4 @@
+import { settingDateText } from "@beholden/shared/domain/settingDate";
 import { createHash } from "node:crypto";
 import type { Db } from "../../lib/db.js";
 import { unzipSync } from "fflate";
@@ -357,7 +358,7 @@ export function importNotionZip(db: Db, binderId: string, buffer: Buffer, commit
       db.prepare(`
         INSERT INTO binder_events (id, description, date_text, date_sort, end_date_text, end_date_sort, created_at, updated_at)
         VALUES (?, ?, ?, ?, NULL, NULL, ?, ?)
-      `).run(id, description(candidate), candidate.row.Date || null, numericDate(candidate.row.Date), now, now);
+      `).run(id, description(candidate), settingDateText(candidate.row.Date), numericDate(candidate.row.Date), now, now);
       const continentId = resolve(candidate, "Continent");
       if (continentId) db.prepare(`
         INSERT INTO binder_event_records (id, event_id, record_id, role, description, sort) VALUES (?, ?, ?, 'location', NULL, 0)

@@ -62,8 +62,9 @@ export function fetchNoteById(noteId: string): Promise<FlatNoteDto> {
 
 export function fetchCampaignTreasureList(
   campaignId: string,
+  signal?: AbortSignal,
 ): Promise<FlatTreasureDto[]> {
-  return api<TreasureListRow[]>(`/api/campaigns/${campaignId}/treasure?view=list`).then((rows) =>
+  return api<TreasureListRow[]>(`/api/campaigns/${campaignId}/treasure?view=list`, { signal }).then((rows) =>
     rows.map(treasureListRowToFlat),
   );
 }
@@ -79,8 +80,9 @@ export function fetchAdventureTreasureList(
 
 export function fetchEncounterTreasureList(
   encounterId: string,
+  signal?: AbortSignal,
 ): Promise<FlatTreasureDto[]> {
-  return api<TreasureListRow[]>(`/api/encounters/${encounterId}/treasure?view=list`).then((rows) =>
+  return api<TreasureListRow[]>(`/api/encounters/${encounterId}/treasure?view=list`, { signal }).then((rows) =>
     rows.map(treasureListRowToFlat),
   );
 }

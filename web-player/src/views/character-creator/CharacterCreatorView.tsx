@@ -243,7 +243,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
 
   // Load compendium lists on mount
 
-  useCreatorEditHydration({
+  const editHydration = useCreatorEditHydration({
     editId,
     setForm,
     setEditLoading,
@@ -769,6 +769,13 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
     );
   }
 
+  if (isEditing && editHydration.error) return <div className="character-creator-page">
+    <h1>{translateUi("Edit Character")}</h1>
+    <p role="alert">{editHydration.error}</p>
+    <Button onClick={editHydration.retry}>Retry loading character</Button>
+    <Button onClick={() => navigate(`/characters/${editId}`)}>Back to sheet</Button>
+  </div>;
+
   if (isEditing && !form.characterBuild) return <div className="character-creator-page">
     <h1>Rebuild beta character</h1>
     <p role="alert">This character uses the old save format. Keep its export as a reference, then rebuild it in the current creator or use the offline export converter.</p>
@@ -788,7 +795,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
         </p>
 
         {blockedRequirements.length > 0 && <details open style={{ marginBottom: 16, color: C.text }}>
-          <summary>{blockedRequirements.length > 0 ? `${blockedRequirements.length} requirements remaining` : "Build requirements complete"}</summary>
+          <summary>{blockedRequirements.length > 0 ? `${blockedRequirements.length} ${blockedRequirements.length === 1 ? "requirement" : "requirements"} remaining` : "Build requirements complete"}</summary>
           <ul style={{ margin: "8px 0", paddingLeft: 22 }}>
             {blockedRequirements.map((entry) => (
               <li key={entry.id}>

@@ -134,7 +134,7 @@ export function useCharacterInventoryContainers({
         const result = await api<{ rows: Array<{ id: string; name: string }> }>("/api/compendium/items/lookup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids: bundleIds }),
+          body: JSON.stringify({ ids: bundleIds, ruleset: payload.itemRuleset }),
         });
         const byId = new Map(result.rows.map((entry) => [entry.id, entry]));
         const containerItem = byId.get(payload.bundle.container);
@@ -155,6 +155,7 @@ export function useCharacterInventoryContainers({
               equipState: "backpack",
               source: "compendium",
               itemId,
+              itemRuleset: payload.itemRuleset,
               containerId: packContainer.id,
               properties: [],
             });
@@ -169,7 +170,7 @@ export function useCharacterInventoryContainers({
         const result = await api<{ rows: Array<{ id: string; name: string }> }>("/api/compendium/items/lookup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ names: [inferredPack.containerName, ...inferredPack.items.map((entry) => entry.name)] }),
+          body: JSON.stringify({ names: [inferredPack.containerName, ...inferredPack.items.map((entry) => entry.name)], ruleset: payload.itemRuleset }),
         });
         const rowsByName = new Map(result.rows.map((entry) => [normalizePackLookupName(entry.name), entry]));
         let nextContainers = containers;
@@ -187,6 +188,7 @@ export function useCharacterInventoryContainers({
               equipState: "backpack",
               source: resolved ? "compendium" : "custom",
               itemId: resolved?.id,
+              itemRuleset: resolved ? payload.itemRuleset : undefined,
               containerId: packContainer.id,
               properties: [],
             });
@@ -207,6 +209,7 @@ export function useCharacterInventoryContainers({
         equipState: "backpack",
         source: payload.source,
         itemId: payload.itemId,
+        itemRuleset: payload.itemRuleset,
         rarity: payload.rarity ?? null,
         type: payload.type ?? null,
         attunement: payload.attunement ?? false,

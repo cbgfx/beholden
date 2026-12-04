@@ -34,6 +34,19 @@ export async function startCharacterBrowserSession(repo) {
   let sequence=0; const pending=new Map(),exceptions=[],requests=[],responses=[];
   function call(method,params={}){return new Promise((resolve,reject)=>{const id=++sequence,timer=setTimeout(()=>{pending.delete(id);reject(new Error(`CDP timeout ${method}`))},15000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}))})}
   socket.on("message",bytes=>{const m=JSON.parse(String(bytes)); if(m.method==="Runtime.exceptionThrown")exceptions.push(m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text);if(m.method==="Network.requestWillBeSent")requests.push(m.params);if(m.method==="Network.responseReceived")responses.push(m.params);if(m.method==="Page.javascriptDialogOpening")void call("Page.handleJavaScriptDialog",{accept:true});const r=pending.get(m.id);if(!r)return;pending.delete(m.id);clearTimeout(r.timer);if(m.error)r.reject(new Error(JSON.stringify(m.error)));else r.resolve(m.result)});
+  // Count app fetch invocations separately from Chrome's network events: one fetch
+  // can produce multiple request events, which is not a failure of app coalescing.
+  await call("Page.addScriptToEvaluateOnNewDocument", {source: `
+    window.__beholdenRulesReads=[];
+    const originalFetch=window.fetch;
+    window.fetch=function(input,init){
+      const url=new URL(typeof input==='string' || input instanceof URL ? String(input) : input.url,location.href);
+      if (/^\\/api\\/(?:compendium\\/|spells\\/|class-talents\\/)/.test(url.pathname)) {
+        window.__beholdenRulesReads.push({url:url.href,method:init?.method ?? (input instanceof Request ? input.method : 'GET'),body:typeof init?.body==='string' ? init.body : ''});
+      }
+      return originalFetch.call(this,input,init);
+    };
+  `});
   await call("Runtime.enable");await call("Page.enable");await call("Network.enable");
   const at=cookie.indexOf("=");await call("Network.setCookie",{name:cookie.slice(0,at),value:cookie.slice(at+1),url:origin});
   async function evaluate(expression){const result=await call("Runtime.evaluate",{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.exception?.description??result.exceptionDetails.text);return result.result.value}

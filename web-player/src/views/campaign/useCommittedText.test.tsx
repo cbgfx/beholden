@@ -98,3 +98,41 @@ it("saves a pending edit when the field goes away", async () => {
   await notes.unmount();
   expect(commit).toHaveBeenCalledWith("Unsaved");
 });
+
+it("keeps saved text while the parent value catches up", async () => {
+  const notes = await mount("Old", () => true);
+  await notes.type("New");
+  await notes.blur();
+  expect(notes.field().text).toBe("New");
+  await notes.receive("New");
+  expect(notes.field().text).toBe("New");
+  await notes.unmount();
+});
+
+for (const synchronous of [true, false]) it(`allows retry after a ${synchronous ? "thrown" : "rejected"} save`, async () => {
+  const commit = vi.fn<Commit>().mockImplementationOnce(() => {
+    if (synchronous) throw new Error("Offline");
+    return Promise.reject(new Error("Offline"));
+  }).mockResolvedValue(true);
+  const notes = await mount("Old", commit);
+  await notes.type("Keep this");
+  await notes.blur();
+  expect(notes.field().text).toBe("Keep this");
+  await notes.blur();
+  expect(commit).toHaveBeenCalledTimes(2);
+  expect(notes.field().text).toBe("Keep this");
+  await notes.unmount();
+});
+
+it("saves edits typed while an earlier save is pending", async () => {
+  let finish!: (accepted: boolean) => void;
+  const commit = vi.fn<Commit>().mockImplementationOnce(() => new Promise(resolve => { finish = resolve; })).mockResolvedValue(true);
+  const notes = await mount("Old", commit);
+  await notes.type("First");
+  await notes.blur();
+  await notes.type("Second");
+  await act(async () => finish(true));
+  expect(commit.mock.calls.map(([text]) => text)).toEqual(["First", "Second"]);
+  expect(notes.field().text).toBe("Second");
+  await notes.unmount();
+});

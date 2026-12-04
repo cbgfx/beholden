@@ -40,9 +40,11 @@ afterEach(async () => {
 function Note({
   modal = false,
   close = () => {},
+  mentionOptions = options,
 }: {
   modal?: boolean;
   close?: () => void;
+  mentionOptions?: typeof options;
 }) {
   const [value, setValue] = useState("");
   const editor = (
@@ -50,7 +52,7 @@ function Note({
       <WysiwygNoteEditor
         value={value}
         onChange={setValue}
-        mentions={options}
+        mentions={mentionOptions}
         theme={{
           radius: 8,
           panelBorder: "#333",
@@ -201,4 +203,15 @@ it("leaves @ as ordinary text when the editor has no record source", async () =>
   const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
   await act(async () => editor().dispatchEvent(escape));
   expect(escape.defaultPrevented).toBe(false);
+});
+
+it("keeps keyboard mention selection valid when background results shrink", async () => {
+  await render();
+  await type("Meet @");
+  await key("ArrowDown");
+  await act(async () => root.render(<Note mentionOptions={[options[0]]} />));
+  expect(document.querySelectorAll('[role="option"]')).toHaveLength(1);
+  await key("Enter");
+  expect(editor().querySelector("a")!.dataset.binderRecordId).toBe("diego");
+  expect(editor().textContent).toBe("Meet Brother Diego ");
 });

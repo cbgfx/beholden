@@ -350,6 +350,13 @@ export function rowToCampaignCharacter(row: Record<string, unknown>): StoredCamp
     campaignId: row.campaign_id as string,
     userId: (row.user_id as string | null) ?? null,
     characterId: (row.character_id as string | null) ?? null,
+    savingThrowProficiencies: (() => {
+      const entries = parseJson(row.saving_throw_proficiencies_json, []) as unknown;
+      return Array.isArray(entries) ? entries.flatMap(entry => {
+        const name = typeof entry === "string" ? entry : entry && typeof entry === "object" ? (entry as { name?: unknown }).name : null;
+        return typeof name === "string" ? [name] : [];
+      }) : [];
+    })(),
     playerName: sheet.playerName,
     characterName: sheet.characterName,
     class: sheet.class,

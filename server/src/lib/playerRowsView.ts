@@ -21,6 +21,28 @@ import type { Db } from "./db.js";
 const LINKED = "uc.id IS NOT NULL";
 const fromSheet = (sheet: string, row: string, alias: string) => `CASE WHEN ${LINKED} THEN ${sheet} ELSE ${row} END AS ${alias}`;
 
+// Saving throw proficiencies, read the way the player sheet reads them: whatever the sheet stores
+// (feats such as Resilient) plus the starting class's saves from the compendium. Class saves are
+// not stored on the character, so without the compendium half every class save would be missing.
+// The class entry of the character's own ruleset wins; another ruleset's is the fallback.
+const SHEET_JSON = "CASE WHEN json_valid(uc.character_data_json) THEN uc.character_data_json ELSE '{}' END";
+const SAVING_THROW_PROFICIENCIES_SQL = `
+  CASE WHEN ${LINKED} THEN (
+    SELECT json_group_array(value) FROM (
+      -- Stored entries are { name, source } objects or plain names; keep just the name.
+      SELECT CASE WHEN type = 'object' THEN json_extract(value, '$.name') ELSE value END AS value
+      FROM json_each(COALESCE(json_extract(${SHEET_JSON}, '$.proficiencies.saves'), '[]'))
+      UNION ALL
+      SELECT value FROM json_each(COALESCE((
+        SELECT json_extract(cc.data_json, '$.proficiencies.savingThrows')
+        FROM compendium_classes cc
+        WHERE cc.id = json_extract(${SHEET_JSON}, '$.characterBuild.classes[0].classId')
+        ORDER BY cc.ruleset = json_extract(${SHEET_JSON}, '$.ruleset') DESC
+        LIMIT 1
+      ), '[]'))
+    )
+  ) END`;
+
 export const PLAYER_ROWS_VIEW_SQL = `
 CREATE VIEW player_rows AS
 SELECT
@@ -48,6 +70,7 @@ SELECT
   ${fromSheet("uc.live_json", "p.live_json", "live_json")},
   CASE WHEN ${LINKED} AND p.image_url IS NULL THEN uc.image_url ELSE p.image_url END AS image_url,
   CASE WHEN ${LINKED} AND p.image_url IS NULL THEN uc.image_updated_at ELSE p.image_updated_at END AS image_updated_at,
+  ${SAVING_THROW_PROFICIENCIES_SQL} AS saving_throw_proficiencies_json,
   p.shared_notes, p.created_at, p.updated_at
 FROM players p
 LEFT JOIN user_characters uc ON uc.id = p.character_id

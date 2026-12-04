@@ -11,7 +11,7 @@ import type { ServerContext } from "../../server/context.js";
 import { requireParam } from "../../lib/routeHelpers.js";
 import { parseBody } from "../../lib/validate.js";
 import { normalizeCharacterSheetForStorage, rowToCharacterSheet, CHARACTER_SHEET_COLS } from "../../lib/db.js";
-import { requireAuth } from "../../middleware/auth.js";
+import { requireAuth, recheckRequestAccess } from "../../middleware/auth.js";
 import { toCharacterCampaignAssignmentDto, toCharacterSheetDto } from "../../lib/apiActors.js";
 import {
   getAssignments,
@@ -26,7 +26,7 @@ import {
   syncAssignedPlayerRows,
 } from "../../services/characters.js";
 import { sweepDependentConditions } from "../../services/combat.js";
-import { prepareUploadedImage } from "../../lib/imageHelpers.js";
+import { installPreparedImage, prepareUploadedImage } from "../../lib/imageHelpers.js";
 import { deleteCharacterWithPlayers, removePlayerFromCampaign } from "../../services/characterDeletion.js";
 import { absolutizePublicUrlForRequest } from "../../lib/publicUrl.js";
 import { withAbsoluteImageUrl } from "../../lib/routeImageUrl.js";
@@ -813,12 +813,13 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
     if (!requireOwnedCharacter(db, charId, req.user!.userId, res)) return;
     const prepared = await prepareUploadedImage(req.file);
     if (!prepared.ok) return res.status(400).json({ ok: false, message: prepared.message });
+    if (!recheckRequestAccess(db, req, res, requireAuth)) return;
+    if (!requireOwnedCharacter(db, charId, req.user!.userId, res)) return;
     const thumbnail = prepared.image;
 
     const imagesDir = ctx.path.join(ctx.paths.dataDir, "character-images");
-    ctx.fs.mkdirSync(imagesDir, { recursive: true });
     const filename = `${charId}.webp`;
-    ctx.fs.writeFileSync(ctx.path.join(imagesDir, filename), thumbnail);
+    installPreparedImage(ctx, imagesDir, charId, thumbnail);
     const imageUrl = `/character-images/${filename}`;
     const t = now();
     db.prepare("UPDATE user_characters SET image_url = ?, image_updated_at = ?, updated_at = ? WHERE id = ?").run(imageUrl, t, t, charId);

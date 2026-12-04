@@ -124,3 +124,13 @@ test("auto-link adopts an existing Campaign Player Mortal and infers gender and 
     birth_date_sort: 2375, character_id: "ch",
   });
 });
+
+test("blank ages and birth dates stay unknown rather than becoming year zero", () => {
+  const database = fixture();
+  syncLinkedMortalAgeFromCharacter(database, "ch", { age: "  " }, 10);
+  assert.deepEqual(database.prepare("SELECT birth_date_text,birth_date_sort FROM mortals WHERE id='m'").get(), { birth_date_text: null, birth_date_sort: null });
+  database.prepare("UPDATE mortals SET birth_date_text='  ' WHERE id='m'").run();
+  syncLinkedCharacterAgeFromMortal(database, "m", 11);
+  const json = database.prepare("SELECT character_data_json FROM user_characters WHERE id='ch'").pluck().get() as string | null;
+  assert.equal(JSON.parse(json ?? "{}").age, undefined);
+});

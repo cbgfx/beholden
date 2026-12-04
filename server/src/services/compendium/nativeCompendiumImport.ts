@@ -1,3 +1,4 @@
+import { monsterTypeKey } from "../../lib/monsterType.js";
 import type Database from "better-sqlite3";
 import { normalizeKey } from "../../lib/text.js";
 import { crRatingToNumber } from "@beholden/shared/domain/monsters";
@@ -44,7 +45,7 @@ const BLOB_IMPORT_CONFIG: Record<BlobCategory, BlobImportConfig> = {
       const classification = record(entry.classification);
       const challenge = record(entry.challenge);
       const cr = optionalText(challenge.rating);
-      return blobRow(context, [cr, crRatingToNumber(cr), optionalText(classification.type), optionalText(classification.description), optionalText(classification.size), stringList(classification.environment).join(", ") || null]);
+      return blobRow(context, [cr, crRatingToNumber(cr), monsterTypeKey(classification.type) || null, optionalText(classification.description), optionalText(classification.size), stringList(classification.environment).join(", ") || null]);
     },
   },
   items: {

@@ -12,6 +12,9 @@ type Props = {
   title: string;
   started: boolean;
   rollLabel: string;
+  initiativeBusy?: boolean;
+  initiativeFeedback?: string;
+  initiativeError?: boolean;
   onRollOrReset: () => void;
   onResetFight?: () => void;
   onOpenRewards?: () => void;
@@ -79,6 +82,7 @@ export function CombatantHeader(props: Props) {
         <Button
           style={compactButton}
           variant="primary"
+          disabled={props.initiativeBusy}
           onClick={props.onRollOrReset}
           title={rollLabel}
         >
@@ -253,7 +257,8 @@ export function CombatantHeader(props: Props) {
       }
       actions={isPhone ? undefined : actions}
     >
-      {isPhone ? actions : <div />}
+      {isPhone ? actions : null}
+      {props.initiativeFeedback ? <div role={props.initiativeError ? "alert" : "status"} style={{ color: props.initiativeError ? theme.colors.red : theme.colors.muted, marginTop: 8 }}>{props.initiativeFeedback}</div> : null}
     </Panel>
   );
 }

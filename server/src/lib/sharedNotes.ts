@@ -77,7 +77,7 @@ export function applySharedNoteOperation(current: SharedNote[], operation: Share
       return current.filter((entry) => entry.id !== operation.id);
     case "reorder": {
       const byId = new Map(current.map((entry) => [entry.id, entry] as const));
-      const named = operation.ids
+      const named = [...new Set(operation.ids)]
         .map((id) => byId.get(id))
         .filter((entry): entry is SharedNote => Boolean(entry));
       const namedIds = new Set(named.map((entry) => entry.id));

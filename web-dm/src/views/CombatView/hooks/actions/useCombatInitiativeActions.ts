@@ -22,61 +22,68 @@ export function useCombatInitiativeActions({
   setMonsterCache,
   refresh,
 }: Args) {
+  const [initiativeBusy, setInitiativeBusy] = React.useState(false);
+  const [initiativeFeedback, setInitiativeFeedback] = React.useState("");
+  const [initiativeError, setInitiativeError] = React.useState(false);
+  const rolling = React.useRef(false);
   const rollInitiativeForMonsters = React.useCallback(async () => {
-    if (!encounterId) return;
-    // Roll initiative for monsters, iNPCs, and world actions that do not have a value yet.
-    const targets = orderedCombatants.filter((c) => {
-      if (c.baseType !== "monster" && c.baseType !== "inpc" && c.baseType !== "world") return false;
-      if (c.initiative == null) return true;
-      return !Number.isFinite(Number(c.initiative));
-    });
-    const hasPlayerTargets = orderedCombatants.some(
-      (c) => c.baseType === "player" && (c.initiative == null || !Number.isFinite(Number(c.initiative)))
-    );
-    if (!targets.length && !hasPlayerTargets) return;
-
-    // Ensure monster details are available (for Dex mod).
-    const localCache: Record<string, MonsterDetail> = { ...monsterCache };
-    for (const c of targets) {
-      if (c.baseType === "world") continue;
-      const monsterId = c.baseType === "inpc" ? (inpcsById[c.baseId]?.monsterId ?? null) : c.baseId;
-      if (!monsterId) continue;
-      if (!localCache[monsterId]) {
+    if (!encounterId || rolling.current) return;
+    rolling.current = true;
+    setInitiativeBusy(true);
+    setInitiativeError(false);
+    setInitiativeFeedback("");
+    let rolled = 0;
+    let prompted = 0;
+    let failed = 0;
+    try {
+      const missing = (c: EncounterActor) => c.initiative == null || !Number.isFinite(Number(c.initiative));
+      const targets = orderedCombatants.filter((c) => ["monster", "inpc", "world"].includes(c.baseType) && missing(c));
+      const hasPlayers = orderedCombatants.some((c) => c.baseType === "player" && missing(c));
+      if (!targets.length && !hasPlayers) {
+        setInitiativeFeedback(orderedCombatants.length ? "Everyone already has initiative." : "Add combatants before rolling initiative.");
+        return;
+      }
+      const localCache = { ...monsterCache };
+      for (const c of targets) {
         try {
-          const d = await api<MonsterDetail>(`/api/compendium/monsters/${monsterId}`);
-          localCache[monsterId] = d;
-        } catch {
-          // ignore
-        }
+          let mod = 0;
+          if (c.baseType !== "world") {
+            const monsterId = c.baseType === "inpc" ? inpcsById[c.baseId]?.monsterId : c.baseId;
+            if (monsterId) {
+              // The roster preload caches a metrics-only summary (CR/XP, no ability scores);
+              // it cannot supply a DEX modifier, so fetch the full statblock instead.
+              const cached = localCache[monsterId] as (MonsterDetail & { _summaryOnly?: boolean }) | undefined;
+              const detail = cached && !cached._summaryOnly ? cached : await api<MonsterDetail>(`/api/compendium/monsters/${monsterId}`);
+              localCache[monsterId] = detail;
+              mod = dexModFromMonster(detail);
+            }
+          }
+          await putEncounterCombatant(encounterId, c.id, { initiative: 1 + Math.floor(Math.random() * 20) + mod });
+          rolled++;
+        } catch { failed++; }
       }
-    }
-    setMonsterCache(localCache);
-
-    // Apply initiative to monsters/iNPCs.
-    for (const c of targets) {
-      if (c.baseType === "world") {
-        const init = 1 + Math.floor(Math.random() * 20);
-        try { await putEncounterCombatant(encounterId, c.id, { initiative: init }); } catch { /* manual fallback */ }
-        continue;
+      setMonsterCache(localCache);
+      if (hasPlayers) {
+        try {
+          const result = await api<{ prompted: number }>(`/api/encounters/${encounterId}/prompt-initiative`, { method: "POST" });
+          prompted = result.prompted;
+        } catch { failed++; }
       }
-      const monsterId = c.baseType === "inpc" ? (inpcsById[c.baseId]?.monsterId ?? null) : c.baseId;
-      const d = monsterId ? localCache[monsterId] ?? null : null;
-      const mod = dexModFromMonster(d);
-      const roll = 1 + Math.floor(Math.random() * 20);
-      const init = roll + mod;
-      try { await putEncounterCombatant(encounterId, c.id, { initiative: init }); } catch { /* skip, user can set manually */ }
+      await refresh();
+      setInitiativeError(failed > 0);
+      setInitiativeFeedback([
+        rolled ? `Rolled initiative for ${rolled} combatant${rolled === 1 ? "" : "s"}.` : "",
+        hasPlayers ? `Asked ${prompted} player${prompted === 1 ? "" : "s"} to roll.` : "",
+        failed ? `${failed} initiative action${failed === 1 ? "" : "s"} failed. Try again for the remaining combatants.` : "",
+      ].filter(Boolean).join(" "));
+    } catch {
+      setInitiativeError(true);
+      setInitiativeFeedback("Could not refresh initiative. Reload the encounter before trying again.");
+    } finally {
+      rolling.current = false;
+      setInitiativeBusy(false);
     }
-
-    // Prompt player combatants without initiative to roll on their sheet.
-    if (hasPlayerTargets) {
-      try {
-        await api(`/api/encounters/${encounterId}/prompt-initiative`, { method: "POST" });
-      } catch {
-        // ignore — players can still enter initiative manually
-      }
-    }
-    await refresh();
   }, [encounterId, orderedCombatants, monsterCache, setMonsterCache, inpcsById, refresh]);
 
-  return { rollInitiativeForMonsters };
+  return { rollInitiativeForMonsters, initiativeBusy, initiativeFeedback, initiativeError };
 }

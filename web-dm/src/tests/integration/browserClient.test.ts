@@ -49,3 +49,53 @@ it("does not send failed reads to another local server", async () => {
   }
   expect(resolveAssetUrl("https://images.example/portrait.webp")).toBe("https://images.example/portrait.webp");
 });
+
+for (const format of ["object", "headers", "tuples"] as const) it(`preserves ${format} request headers and adds CSRF proof`, async () => {
+  const fetch = vi.fn(async () => new Response('{"ok":true}', { headers: { "content-type": "application/json" } }));
+  vi.stubGlobal("fetch", fetch);
+  const { api } = await import("@beholden/shared/api/browserClient");
+  const headers: HeadersInit = format === "headers"
+    ? new Headers({ "Content-Type": "application/json", "X-Custom": "kept" })
+    : format === "tuples"
+      ? [["Content-Type", "application/json"], ["X-Custom", "kept"]]
+      : { "Content-Type": "application/json", "X-Custom": "kept" };
+  await api("/api/test", { method: "PUT", headers, body: "{}" });
+  const sent = new Headers((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].headers);
+  expect(sent.get("content-type")).toBe("application/json");
+  expect(sent.get("x-custom")).toBe("kept");
+  expect(sent.get("x-beholden-csrf")).toBe("test-token");
+});
+
+it("does not share in-flight reads across account changes", async () => {
+  let proof = "account-one";
+  vi.stubGlobal("localStorage", { getItem: () => proof });
+  const finishes: Array<(response: Response) => void> = [];
+  const fetch = vi.fn(() => new Promise<Response>(resolve => finishes.push(resolve)));
+  vi.stubGlobal("fetch", fetch);
+  const { apiCoalesced } = await import("@beholden/shared/api/browserClient");
+  const first = apiCoalesced<{ owner: string }>("/api/private");
+  expect(apiCoalesced("/api/private")).toBe(first);
+  proof = "account-two";
+  const second = apiCoalesced<{ owner: string }>("/api/private");
+  expect(second).not.toBe(first);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  finishes[0](new Response('{"owner":"one"}', { headers: { "content-type": "application/json" } }));
+  finishes[1](new Response('{"owner":"two"}', { headers: { "content-type": "application/json" } }));
+  expect(await first).toEqual({ owner: "one" });
+  expect(await second).toEqual({ owner: "two" });
+});
+
+it("does not invalidate a newer session when an old request returns 401", async () => {
+  let proof = "old-session";
+  vi.stubGlobal("localStorage", { getItem: () => proof });
+  const dispatchEvent = vi.fn();
+  vi.stubGlobal("window", { dispatchEvent });
+  let finish!: (response: Response) => void;
+  vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(resolve => { finish = resolve; })));
+  const { api } = await import("@beholden/shared/api/browserClient");
+  const request = api("/api/private");
+  proof = "new-session";
+  finish(new Response('{"message":"Expired"}', { status: 401, headers: { "content-type": "application/json" } }));
+  await expect(request).rejects.toMatchObject({ status: 401 });
+  expect(dispatchEvent).not.toHaveBeenCalled();
+});

@@ -22,6 +22,8 @@ export function inventoryWithout(items: InventoryItem[], id: string): InventoryI
 export { uid } from "@beholden/shared/domain/localId";
 
 export function matchInventorySummary(item: InventoryItem, itemIndex: ItemSummaryRow[]): ItemSummaryRow | null {
+  if (item.source === "custom") return null;
+  if (item.itemRuleset) itemIndex = itemIndex.filter(row => !row.ruleset || row.ruleset === item.itemRuleset);
   if (item.itemId) return itemIndex.find((row) => row.id === item.itemId) ?? null;
   const normalized = normalizeInventoryItemLookupName(item.name);
   const singularNormalized = normalizeInventoryItemLookupName(singularizeInventoryLookupName(item.name));
@@ -97,9 +99,9 @@ export const inputStyle: React.CSSProperties = {
 };
 
 
-export function inferStackKey(item: Pick<InventoryItem, "name" | "itemId" | "type">): string {
+export function inferStackKey(item: Pick<InventoryItem, "name" | "itemId" | "itemRuleset" | "type">): string {
   const itemId = String(item.itemId ?? "").trim();
-  if (itemId) return `id:${itemId.toLowerCase()}`;
+  if (itemId) return `id:${item.itemRuleset ?? ""}:${itemId.toLowerCase()}`;
   const normalizedName = normalizeInventoryItemLookupName(singularizeInventoryLookupName(item.name));
   const normalizedType = String(item.type ?? "").trim().toLowerCase();
   return `name:${normalizedName}|type:${normalizedType}`;
@@ -115,6 +117,7 @@ export function mergeStackedInventoryItem(existing: InventoryItem, incoming: Inv
     quantity: Math.max(1, existing.quantity) + Math.max(1, incoming.quantity),
     source: existing.source ?? incoming.source,
     itemId: existing.itemId ?? incoming.itemId,
+    itemRuleset: existing.itemRuleset ?? incoming.itemRuleset,
     rarity: existing.rarity ?? incoming.rarity ?? null,
     type: existing.type ?? incoming.type ?? null,
     weight: existing.weight ?? incoming.weight ?? null,

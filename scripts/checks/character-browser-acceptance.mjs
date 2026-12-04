@@ -122,17 +122,19 @@ try {
  });
  await run('O8: 156 additional characters load without duplicate rules requests or browser exceptions',async()=>{
    for(let offset=0;offset<156;offset+=12)await Promise.all(Array.from({length:Math.min(12,156-offset)},(_,index)=>test.api('/api/me/characters',{...baseline.sheet,name:`Chrome load ${offset+index}`,characterData:baseline.characterData})));
-   const start=test.requests.length,responseStart=test.responses.length;await test.navigate('/player/');await test.waitFor("document.body.innerText.includes('Chrome load 155')",30000);
+   for(let repeat=0;repeat<3;repeat++){
+   const responseStart=test.responses.length;await test.navigate('/player/');await test.waitFor("document.body.innerText.includes('Chrome load 155')",30000);
    const loaded=await test.evaluate("[...new Set([...document.querySelectorAll('div')].map(e=>e.textContent.trim()).filter(name=>/^Chrome load [0-9]+$/.test(name)))]");
    assert.equal(loaded.length,156,'Not all seeded character cards rendered');
    let stable=0,previous=-1;for(let n=0;n<100 && stable<8;n++){await new Promise(resolve=>setTimeout(resolve,100));if(test.requests.length===previous)stable++;else stable=0;previous=test.requests.length}
    assert.ok(stable>=8,'The home-page requests did not settle');
-   const rules=test.requests.slice(start).map(row=>row.request).filter(request=>/\/api\/(?:compendium\/|spells\/|class-talents\/)/.test(request.url));
-   assert.ok(rules.length>0,'No rules requests were observed; deduplication was not exercised');
+   const rules=await test.evaluate("window.__beholdenRulesReads");
+   assert.ok(rules.length>0,'No rules fetches were observed; deduplication was not exercised');
    assert.ok(test.responses.slice(responseStart).some(row=>row.response.status===200&&/\/api\/(?:compendium\/|spells\/|class-talents\/)/.test(row.response.url)),'No successful rules response was observed');
-   const keys=rules.map(request=>`${request.method}:${request.url}:${request.postData??''}`);
-   assert.equal(new Set(keys).size,keys.length,`Duplicate rules requests: ${keys.filter((key,index)=>keys.indexOf(key)!==index)}`);
+   const keys=rules.map(request=>`${request.method}:${request.url}:${request.body}`);
+   assert.equal(new Set(keys).size,keys.length,`Duplicate rules fetches: ${keys.filter((key,index)=>keys.indexOf(key)!==index)}`);
    console.log(`O8 measured ${rules.length} rules requests for 156 added characters; no repeated query/body keys.`);
+   }
  });
  await run('B12/B13: export portrait, interrupt upload, reselect the same file and finish without duplicates',async()=>{
   await test.navigate('/player/');await test.waitFor("document.body.innerText.includes('My Characters')");

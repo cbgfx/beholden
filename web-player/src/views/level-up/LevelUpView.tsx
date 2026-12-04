@@ -404,7 +404,7 @@ export function LevelUpView() {
       const requirement = detail?.multiclass?.requirements;
       if (!requirement) return [];
       return [{ name, label: describeMulticlassRequirement(requirement.ability, requirement.minimum ?? 13), met: multiclassRequirementMet(requirement.ability, requirement.minimum, baseScores) }];
-    });
+    }).filter((requirement, index, all) => all.findIndex(other => other.name === requirement.name && other.label === requirement.label) === index);
   }, [baseScores, classDetail, classEntries, isAddingClass, ownedClassDetails]);
   const multiclassEligible = (!isAddingClass || classEntries.every((entry) => Boolean(ownedClassDetails[entry.id])))
     && multiclassRequirements.every((requirement) => requirement.met);

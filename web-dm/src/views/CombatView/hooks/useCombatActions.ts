@@ -49,7 +49,7 @@ export function useCombatActions({
 }: Args) {
   const { updateCombatant } = useCombatantPatchActions({ encounterId, combatants: orderedCombatants, dispatch, refresh });
   const { applyHpDelta, concentrationAlert, dismissConcentrationAlert } = useCombatHpActions({ encounterId, delta, setDelta, target, updateCombatant });
-  const { rollInitiativeForMonsters } = useCombatInitiativeActions({
+  const { rollInitiativeForMonsters, initiativeBusy, initiativeFeedback, initiativeError } = useCombatInitiativeActions({
     encounterId,
     orderedCombatants,
     inpcsById,
@@ -74,6 +74,7 @@ export function useCombatActions({
     dismissConcentrationAlert,
     updateCombatant,
     rollInitiativeForMonsters,
+    initiativeBusy, initiativeFeedback, initiativeError,
     resetFight,
     endCombat,
     onOpenOverrides,

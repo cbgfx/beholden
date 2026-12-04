@@ -80,6 +80,7 @@ export function useMentionAutocomplete(args: {
       : mentions;
     return options.slice(0, 8);
   }, [mentionTrigger, mentions]);
+  const activeMentionIndex = Math.min(mentionActiveIndex, Math.max(0, filteredMentions.length - 1));
 
   /** Call from the editor's general selection-changing handlers (mouseup/keyup) so a saved range
    * is available for the toolbar's mention picker, which steals focus/selection on open. */
@@ -208,20 +209,20 @@ export function useMentionAutocomplete(args: {
       if (filteredMentions.length === 0) return false;
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        setMentionActiveIndex((index) => (index + 1) % filteredMentions.length);
+        setMentionActiveIndex((index) => (Math.min(index, filteredMentions.length - 1) + 1) % filteredMentions.length);
         return true;
       }
       if (event.key === "ArrowUp") {
         event.preventDefault();
         setMentionActiveIndex(
           (index) =>
-            (index - 1 + filteredMentions.length) % filteredMentions.length,
+            (Math.min(index, filteredMentions.length - 1) - 1 + filteredMentions.length) % filteredMentions.length,
         );
         return true;
       }
       if (event.key === "Enter" || event.key === "Tab") {
         event.preventDefault();
-        selectMentionFromTrigger(filteredMentions[mentionActiveIndex]!);
+        selectMentionFromTrigger(filteredMentions[activeMentionIndex]!);
         return true;
       }
       return false;
@@ -229,7 +230,7 @@ export function useMentionAutocomplete(args: {
     [
       mentionTrigger,
       filteredMentions,
-      mentionActiveIndex,
+      activeMentionIndex,
       selectMentionFromTrigger,
       clearMentionTrigger,
     ],
@@ -260,7 +261,7 @@ export function useMentionAutocomplete(args: {
 
   return {
     mentionTrigger,
-    mentionActiveIndex,
+    mentionActiveIndex: activeMentionIndex,
     setMentionActiveIndex,
     mentionDropdownPos,
     filteredMentions,

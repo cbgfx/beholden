@@ -5,7 +5,7 @@ import type { Express } from "express";
 import { ZipArchive } from "archiver";
 import { finished } from "node:stream/promises";
 import type { ServerContext } from "../../server/context.js";
-import { requireAdmin } from "../../middleware/auth.js";
+import { requireAdmin, recheckRequestAccess } from "../../middleware/auth.js";
 import { errorMessage } from "../../lib/errors.js";
 import {
   importNativeCompendiumDocument,
@@ -116,6 +116,7 @@ export function registerCompendiumAdminRoutes(app: Express, ctx: ServerContext) 
   app.post("/api/compendium/native/import", requireAdmin, ctx.compendiumUpload.single("file"), (req, res) => {
     if (!req.file) return res.status(400).json({ ok: false, message: "No file uploaded" });
     try {
+      if (!recheckRequestAccess(db, req, res, requireAdmin)) return;
       let document: unknown;
       try {
         document = parseUploadedJson(req.file);
@@ -192,6 +193,7 @@ export function registerCompendiumAdminRoutes(app: Express, ctx: ServerContext) 
   app.post("/api/compendium/native/preview", requireAdmin, ctx.compendiumUpload.single("file"), (req, res) => {
     if (!req.file) return res.status(400).json({ ok: false, message: "No file uploaded" });
     try {
+      if (!recheckRequestAccess(db, req, res, requireAdmin)) return;
       let document: unknown;
       try {
         document = parseUploadedJson(req.file);

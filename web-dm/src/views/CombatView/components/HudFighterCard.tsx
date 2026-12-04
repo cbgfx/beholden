@@ -80,6 +80,13 @@ export function HudFighterCard(props: Props) {
     onOpenConditions(id, role, casterId);
   }, [c, role, activeId, onOpenConditions]);
 
+  if (!c) {
+    return <div style={{ border: `1px dashed ${theme.colors.panelBorder}`, borderRadius: 12, padding: 20, color: theme.colors.muted, textAlign: "center" }}>
+      <div style={{ fontWeight: 900 }}>{translateUi(props.role === "target" ? "No target selected" : "No active combatant")}</div>
+      <div style={{ marginTop: 6 }}>{translateUi(props.role === "target" ? "Select a combatant from the initiative list." : "Roll initiative to begin combat.")}</div>
+    </div>;
+  }
+
   return (
     <div
       className={`cvHudCard cvHudCard--${props.role}`}

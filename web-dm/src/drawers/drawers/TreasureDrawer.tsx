@@ -132,6 +132,7 @@ export function TreasureDrawer(props: {
     return all.find((t) => t.id === props.drawer.treasureId) ?? null;
   }, [props.drawer.treasureId, state.adventureTreasure, state.campaignTreasure, state.encounterTreasure]);
   const displayEntry = resolvedEntry ?? entry;
+  const itemRuleset = state.campaigns.find(campaign => campaign.id === state.selectedCampaignId)?.ruleset;
 
   React.useEffect(() => {
     if (!entry) {
@@ -161,7 +162,8 @@ export function TreasureDrawer(props: {
       return;
     }
     let cancelled = false;
-    api<CompendiumItem>(`/api/compendium/items/${encodeURIComponent(displayEntry.itemId)}`)
+    setItemData(null);
+    api<CompendiumItem>(`/api/compendium/items/${encodeURIComponent(displayEntry.itemId)}${itemRuleset ? `?ruleset=${itemRuleset}` : ""}`)
       .then((d) => {
         if (!cancelled) setItemData(d ?? null);
       })
@@ -172,7 +174,7 @@ export function TreasureDrawer(props: {
     return () => {
       cancelled = true;
     };
-  }, [displayEntry?.itemId]);
+  }, [displayEntry?.itemId, itemRuleset]);
 
   if (!displayEntry) {
     return { body: <div style={{ color: theme.colors.muted }}>{translateUi("Item not found.")}</div> };

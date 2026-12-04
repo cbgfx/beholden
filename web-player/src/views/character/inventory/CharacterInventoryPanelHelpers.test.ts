@@ -91,3 +91,9 @@ describe("inventoryWithout", () => {
     expect(next.find((entry) => entry.id === "sling")?.linkedAmmoId).toBe("stones");
   });
 });
+
+it("does not stack catalog items across editions", () => {
+  const old = item({ itemId: "shared", itemRuleset: "5e" });
+  const modern = item({ itemId: "shared", itemRuleset: "5.5e" });
+  expect(inferStackKey(old)).not.toBe(inferStackKey(modern));
+});

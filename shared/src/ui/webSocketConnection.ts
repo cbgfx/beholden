@@ -39,6 +39,8 @@ export function createWebSocketConnection(options: {
       connect();
       return;
     }
+    // A failed alternate address must never pin subsequent retries to it.
+    useFallback = false;
     const delay = Math.min(30000, 1000 * 2 ** attempt++ + Math.random() * 500);
     timer = setTimeout(connect, delay);
   }

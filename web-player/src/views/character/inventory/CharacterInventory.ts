@@ -59,6 +59,7 @@ export function mergeCatalogItem(item: InventoryItem, summary: ItemSummaryRow, c
       : summary.name.replace(/\s+\[(?:2024|5\.5e)\]\s*$/i, "").trim(),
     source: item.source === "custom" ? item.source : "compendium",
     itemId: item.itemId ?? summary.id,
+    itemRuleset: item.itemRuleset ?? summary.ruleset,
     type: catalog(summary.type, item.type),
     rarity: catalog(summary.rarity, item.rarity),
     magic: catalog(summary.magic, item.magic) ?? undefined,

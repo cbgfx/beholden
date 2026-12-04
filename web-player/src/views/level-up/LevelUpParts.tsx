@@ -95,7 +95,7 @@ export function ChoiceBtn({ active, onClick, accent, children }: {
     <button
       onClick={onClick}
       style={{
-        flex: 1, padding: "10px 14px", borderRadius: 8, cursor: "pointer",
+        flex: "0 1 auto", padding: "10px 14px", borderRadius: 8, cursor: "pointer",
         border: `2px solid ${active ? color : withAlpha(C.panelBorder, 0.1)}`,
         background: active ? `${color}18` : withAlpha(C.panelBorder, 0.03),
         color: active ? C.text : C.muted,

@@ -114,7 +114,7 @@ export function resolveConditionTransition(args: {
 
 // MARK: - Detect Ended Concentration
 /**
- * Detects whether `casterId`'s own "concentration" condition was present before and is gone after
+ * Detects whether `casterId`'s own "concentration" condition is gone or replaced by a new known session
  * — regardless of cause (HP loss, an incapacitating condition, a timed expiry, or simply being
  * removed by hand). Returns the ended session's id (if it had one) so dependents can be matched
  * precisely; returns null id for legacy/untagged concentration conditions, falling back to
@@ -127,7 +127,14 @@ export function detectEndedConcentration(
 ): EndedConcentration | null {
   const before = previousConditions.find((condition) => condition.key === "concentration");
   if (!before) return null;
-  if (nextConditions.some((condition) => condition.key === "concentration")) return null;
+  const after = nextConditions.find((condition) => condition.key === "concentration");
+  if (after) {
+    const beforeId = conditionConcentrationId(before);
+    const afterId = conditionConcentrationId(after);
+    // A fresh casting ends the previous one even though both states have a
+    // concentration condition. Merely stamping legacy data is not a recast.
+    if (!beforeId || !afterId || beforeId === afterId) return null;
+  }
   return { casterId, concentrationId: conditionConcentrationId(before) };
 }
 

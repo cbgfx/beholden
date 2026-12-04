@@ -12,7 +12,7 @@ import { signToken, testAuth } from "../../tests/helpers/testAuth.js";
 import { registerCombatRoutes } from "./core.js";
 import { registerCharacterRoutes } from "../characters/core.js";
 import { insertCombatant, createPlayerCombatant } from "../../services/combat.js";
-import { CAMPAIGN_CHARACTER_COLS, rowToCampaignCharacter } from "../../lib/db.js";
+import { CAMPAIGN_CHARACTER_STORED_COLS as CAMPAIGN_CHARACTER_COLS, rowToCampaignCharacter } from "../../lib/db.js";
 import type { ServerContext } from "../../server/context.js";
 import type { StoredEncounterActor } from "../../server/userData.js";
 

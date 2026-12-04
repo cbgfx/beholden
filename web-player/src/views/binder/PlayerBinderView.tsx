@@ -278,7 +278,7 @@ export function PlayerBinderView() {
             ))}
           </nav>
         </aside>
-        <section style={{ minWidth: 0, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: phone ? "12px 10px 40px" : "24px clamp(18px,3vw,38px) 60px", ...(compact ? { overflowWrap: "anywhere" } : {}) }}>
+        <section style={{ minWidth: 0, minHeight: 0, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", padding: phone ? "12px 10px 40px" : "24px clamp(18px,3vw,38px) 60px", ...(compact ? { overflowWrap: "anywhere" } : {}) }}>
           {section === "campaigns" ? (
             selectedCampaign ? (
               <>
@@ -764,7 +764,7 @@ export function PlayerBinderView() {
         style={{ marginBottom: 14 }}
         removeLabel={(label, value) => t("Remove {{value1}} {{value2}} filter", { value1: label, value2: value })}
         onRemove={(key, value) => setFilters((current) => ({ ...current, [key]: current[key].filter((item) => item !== value) }))} />
-              <div style={{ border: "1px solid rgba(255,255,255,.09)", borderRadius: 13, overflowX: "auto" }}>
+              <div style={{ border: "1px solid rgba(255,255,255,.09)", borderRadius: 13, overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
                 <div style={{ minWidth: compact ? 0 : 1160 }}>
                   {!compact && <BinderDataTableHeader
                     gridTemplateColumns={MORTAL_COLUMNS}

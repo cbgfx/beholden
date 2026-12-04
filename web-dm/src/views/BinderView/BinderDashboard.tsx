@@ -1,3 +1,4 @@
+import { settingDateText } from "@beholden/shared/domain/settingDate";
 import { DmWorkspace } from "@/layout/workspace/DmWorkspace";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { Link } from "react-router-dom";
@@ -89,7 +90,7 @@ export function BinderDashboardView({ binderId, accent, canEdit }: { binderId: s
             column: 1,
             content: (
               <Panel title={translateUi("Near the current date")}>
-                <RecordLinks rows={data.nearbyEvents.map((row) => ({ ...row, name: `${row.dateText ?? "Undated"} — ${row.name}` }))} />
+                <RecordLinks rows={data.nearbyEvents.map((row) => ({ ...row, name: `${settingDateText(row.dateText) ?? "Undated"} — ${row.name}` }))} />
               </Panel>
             ),
           },

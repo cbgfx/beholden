@@ -103,7 +103,14 @@ export function useCharacterSheetStats(args: {
         } as const;
 
     const proficiencies = detail["proficiencies"] as { savingThrows?: unknown } | undefined;
-    const saves = isMonster ? parseSaves(proficiencies?.savingThrows) : undefined;
+    const saves = isMonster ? parseSaves(proficiencies?.savingThrows) : (() => {
+      const names = new Set((player?.savingThrowProficiencies ?? []).map(name => name.trim().toLowerCase()));
+      const fullNames = { str: "strength", dex: "dexterity", con: "constitution", int: "intelligence", wis: "wisdom", cha: "charisma" };
+      const pb = 2 + Math.floor((Math.max(1, player?.level ?? 1) - 1) / 4);
+      return Object.fromEntries(Object.entries(abilities).map(([key, score]) => [
+        key, Math.floor((score - 10) / 2) + (names.has(key) || names.has(fullNames[key as keyof typeof fullNames]) ? pb : 0),
+      ]));
+    })();
     const infoLines = isMonster ? buildMonsterInfoLines(detail) : [];
 
     return { ac, hpCur, hpMax, tempHp, speed, speedDisplay, abilities, saves, infoLines };

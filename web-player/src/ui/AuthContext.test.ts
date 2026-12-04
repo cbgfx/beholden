@@ -91,3 +91,37 @@ it("an authenticated API rejection signs the current tab out", async () => {
   act(() => window.dispatchEvent(new Event("beholden:auth-invalid")));
   expect(auth.result.user).toBeNull(); expect(localStorage.getItem("beholden_token")).toBeNull();
 });
+
+it("revalidates the account when another tab switches the shared cookie session", async () => {
+  harness.raw.mockResolvedValueOnce({ ...user, csrfToken: "first-proof" });
+  const auth = await renderAuth();
+  const request = deferred<unknown>(); harness.raw.mockReturnValueOnce(request.promise);
+  act(() => {
+    localStorage.setItem("beholden_csrf", "second-proof");
+    window.dispatchEvent(new StorageEvent("storage", { key: "beholden_csrf", newValue: "second-proof" }));
+  });
+  expect(auth.result.user).toBeNull();
+  expect(auth.result.isLoading).toBe(true);
+  const second = { ...user, id: "2", username: "second" };
+  await act(async () => request.resolve({ ...second, csrfToken: "second-proof" }));
+  expect(auth.result.user).toMatchObject(second);
+  expect(auth.result.isLoading).toBe(false);
+});
+
+it("a late cross-tab verification cannot undo a later logout", async () => {
+  harness.raw.mockResolvedValueOnce(user);
+  const auth = await renderAuth();
+  const request = deferred<unknown>(); harness.raw.mockReturnValueOnce(request.promise);
+  act(() => window.dispatchEvent(new StorageEvent("storage", { key: "beholden_csrf", newValue: "new-proof" })));
+  act(() => window.dispatchEvent(new StorageEvent("storage", { key: "beholden_csrf", newValue: null })));
+  await act(async () => request.resolve({ ...user, csrfToken: "stale-proof" }));
+  expect(auth.result.user).toBeNull();
+  expect(localStorage.getItem("beholden_csrf")).not.toBe("stale-proof");
+});
+
+it("retires the current account when another tab clears browser storage", async () => {
+  harness.raw.mockResolvedValueOnce(user);
+  const auth = await renderAuth();
+  act(() => window.dispatchEvent(new StorageEvent("storage", { key: null })));
+  expect(auth.result.user).toBeNull();
+});

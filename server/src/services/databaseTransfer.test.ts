@@ -6,6 +6,7 @@ import path from "node:path";
 import { openDb } from "../lib/db.js";
 import { prepareImageRestore } from "./databaseImageArchive.js";
 import { importDatabaseFile } from "./databaseTransfer.js";
+import { createSession, currentSessionUser, sessionCsrfMatches } from "../lib/sessionAuth.js";
 import type { ServerContext } from "../server/context.js";
 
 function makeCtx(db: ReturnType<typeof openDb>, dataDir: string): ServerContext {
@@ -217,4 +218,36 @@ test("failed filesystem recovery retains original files with an explicit recover
     assert.equal(manifest[0]!.target, path.join(imageDir, "original.webp"));
     assert.deepEqual(liveDb.prepare("SELECT id FROM users").all(), [{ id: "old-user" }]);
   } finally { restore?.dispose(); liveDb.close(); fs.rmSync(tmpDir, { recursive: true, force: true }); }
+});
+
+for (const change of ["unchanged", "password", "username", "removed", "demoted"] as const) test(`database import retains the caller only when their admin identity is unchanged: ${change}`, () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "beholden-session-restore-"));
+  const liveDb = openDb(":memory:");
+  try {
+    seedUserAndCampaign(liveDb, "admin", "Admin", "campaign", "Campaign");
+    const caller = createSession(liveDb, "admin");
+    const other = createSession(liveDb, "admin");
+    const file = path.join(tmpDir, "uploaded.db");
+    const uploaded = openDb(file);
+    seedUserAndCampaign(uploaded, "admin", "Admin", "campaign", "Restored Campaign");
+    const archived = createSession(uploaded, "admin");
+    if (change === "password") uploaded.prepare("UPDATE users SET passhash = 'changed'").run();
+    if (change === "username") uploaded.prepare("UPDATE users SET username = 'changed'").run();
+    if (change === "removed" || change === "demoted") {
+      uploaded.prepare("INSERT INTO users (id, username, passhash, name, is_admin, created_at, updated_at) VALUES ('replacement', 'replacement', 'hash', 'Replacement', 1, 1, 1)").run();
+      if (change === "removed") uploaded.prepare("DELETE FROM users WHERE id = 'admin'").run();
+      else uploaded.prepare("UPDATE users SET is_admin = 0 WHERE id = 'admin'").run();
+    }
+    uploaded.close();
+    importDatabaseFile(makeCtx(liveDb, tmpDir), file, undefined, caller.id);
+    const request = (token: string) => ({ headers: { cookie: `beholden_session=${token}` } });
+    assert.equal(Boolean(currentSessionUser(liveDb, request(caller.token))), change === "unchanged");
+    assert.equal(currentSessionUser(liveDb, request(other.token)), null);
+    assert.equal(currentSessionUser(liveDb, request(archived.token)), null);
+    if (change === "unchanged") assert.ok(sessionCsrfMatches(currentSessionUser(liveDb, request(caller.token))!.csrfHash, caller.csrfToken));
+    assert.equal((liveDb.prepare("SELECT name FROM campaigns").get() as { name: string }).name, "Restored Campaign");
+  } finally {
+    liveDb.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

@@ -91,6 +91,7 @@ export interface CharacterSheetDto {
 }
 
 interface CampaignCharacterSheetDto {
+  savingThrowProficiencies?: string[];
   playerName: string;
   characterName: string;
   class: string;
@@ -215,6 +216,7 @@ export interface FlatCharacterSheetDto {
 }
 
 export interface FlatCampaignCharacterDto {
+  savingThrowProficiencies?: string[];
   id: string;
   campaignId: string;
   userId?: string | null;
@@ -334,6 +336,7 @@ export function flattenCampaignCharacterDto(dto: CampaignCharacterDto): FlatCamp
     ac: dto.sheet.ac,
     conditions: dto.live.conditions,
   };
+  if (dto.sheet.savingThrowProficiencies !== undefined) flat.savingThrowProficiencies = dto.sheet.savingThrowProficiencies;
   if (dto.sheet.syncedAc !== undefined) flat.syncedAc = dto.sheet.syncedAc;
   if (dto.sheet.speed !== undefined) flat.speed = dto.sheet.speed;
   if (dto.sheet.baseSpeed !== undefined) flat.baseSpeed = dto.sheet.baseSpeed;

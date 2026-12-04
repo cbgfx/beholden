@@ -266,6 +266,7 @@ export interface StoredPartyInventoryItem extends Timestamps {
 }
 
 export interface StoredCampaignCharacter extends Timestamps, StoredActorVitals, StoredOptionalAbilities {
+  savingThrowProficiencies?: string[];
   id: Id;
   campaignId: Id;
   userId?: string | null;

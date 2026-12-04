@@ -35,29 +35,66 @@ export function useTreasurePool(scope: TreasureScope) {
     : scope.level === "adventure" ? state.adventureTreasure
     : state.campaignTreasure;
 
-  const refreshTreasure = React.useCallback(async () => {
-    if (scope.level === "encounter") {
-      const encounterTreasure = await fetchEncounterTreasureList(scope.encounterId) as TreasureEntry[];
-      dispatch({ type: "setEncounterTreasure", treasure: encounterTreasure });
-      return;
-    }
+  const scopeIdentity = JSON.stringify([scopeKey, state.selectedCampaignId]);
+  const scopeRef = React.useRef({ identity: scopeIdentity });
+  if (scopeRef.current.identity !== scopeIdentity) scopeRef.current = { identity: scopeIdentity };
+  const owner = scopeRef.current;
+  const active = React.useRef(true);
+  const pendingRead = React.useRef<AbortController | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  const isCurrent = React.useCallback(() => active.current && scopeRef.current === owner, [owner]);
+  React.useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; pendingRead.current?.abort(); };
+  }, []);
 
-    if (!state.selectedCampaignId) return;
-    const campaignTreasure = await fetchCampaignTreasureList(state.selectedCampaignId) as TreasureEntry[];
-    dispatch({ type: "setCampaignTreasure", treasure: campaignTreasure });
-
-    if (scope.level === "adventure") {
-      const adventureTreasure = await fetchAdventureTreasureList(scope.adventureId) as TreasureEntry[];
-      dispatch({ type: "setAdventureTreasure", treasure: adventureTreasure });
-    } else {
-      dispatch({ type: "setAdventureTreasure", treasure: [] });
+  const refreshTreasure = React.useCallback(async (saved = false) => {
+    if (!isCurrent()) return;
+    pendingRead.current?.abort();
+    const controller = new AbortController();
+    pendingRead.current = controller;
+    const current = () => isCurrent() && !controller.signal.aborted;
+    setError(null);
+    try {
+      if (scope.level === "encounter") {
+        const rows = await fetchEncounterTreasureList(scope.encounterId, controller.signal) as TreasureEntry[];
+        if (current()) dispatch({ type: "setEncounterTreasure", treasure: rows });
+        return;
+      }
+      if (!state.selectedCampaignId) return;
+      // Publish both lists together; a failed adventure read must not leave a half-refreshed pool.
+      const [campaign, adventure] = await Promise.all([
+        fetchCampaignTreasureList(state.selectedCampaignId, controller.signal),
+        scope.level === "adventure" ? fetchAdventureTreasureList(scope.adventureId, controller.signal) : Promise.resolve([]),
+      ]);
+      if (!current()) return;
+      dispatch({ type: "setCampaignTreasure", treasure: campaign as TreasureEntry[] });
+      dispatch({ type: "setAdventureTreasure", treasure: adventure as TreasureEntry[] });
+    } catch (cause) {
+      if (current()) setError(`${saved ? "Change saved, but treasure could not be refreshed. " : ""}${cause instanceof Error ? cause.message : "Could not load treasure."}`);
+    } finally {
+      if (pendingRead.current === controller) pendingRead.current = null;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- scopeKey intentionally stands in for `scope` (see comment above)
-  }, [dispatch, scopeKey, state.selectedCampaignId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scopeKey represents the scope value
+  }, [dispatch, scopeKey, state.selectedCampaignId, isCurrent]);
 
   React.useEffect(() => {
     void refreshTreasure();
+    return () => pendingRead.current?.abort();
   }, [refreshTreasure]);
+
+  const mutate = React.useCallback(async (send: () => Promise<unknown>) => {
+    if (!isCurrent()) return false;
+    setError(null);
+    try {
+      await send();
+    } catch (cause) {
+      if (isCurrent()) setError(cause instanceof Error ? cause.message : "Could not save treasure.");
+      return false;
+    }
+    if (isCurrent()) await refreshTreasure(true);
+    return true;
+  }, [isCurrent, refreshTreasure]);
 
   const addItem = React.useCallback(async (payload: AddItemPayload) => {
     const endpoint = scope.level === "encounter"
@@ -69,43 +106,48 @@ export function useTreasurePool(scope: TreasureScope) {
           : null;
     if (!endpoint) return;
 
-    await api(endpoint, jsonInit("POST", { source: "compendium", itemId: payload.itemId, qty: payload.qty }));
-
-    await refreshTreasure();
+    await mutate(() => api(endpoint, jsonInit("POST", { source: "compendium", itemId: payload.itemId, qty: payload.qty })));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- scopeKey intentionally stands in for `scope`
-  }, [scopeKey, state.selectedCampaignId, refreshTreasure]);
+  }, [scopeKey, state.selectedCampaignId, mutate]);
 
   const remove = React.useCallback(async (id: string) => {
-    await api(`/api/treasure/${id}`, { method: "DELETE" });
-    await refreshTreasure();
-  }, [refreshTreasure]);
+    await mutate(() => api(`/api/treasure/${id}`, { method: "DELETE" }));
+  }, [mutate]);
 
   const updateQty = React.useCallback(async (id: string, qty: number) => {
-    await api(`/api/treasure/${id}/qty`, jsonInit("PATCH", { qty }));
-    await refreshTreasure();
-  }, [refreshTreasure]);
+    await mutate(() => api(`/api/treasure/${id}/qty`, jsonInit("PATCH", { qty })));
+  }, [mutate]);
 
+  const awarding = React.useRef(false);
   const [awardTreasure, setAwardTreasure] = React.useState<TreasureEntry | null>(null);
   const [awardBusy, setAwardBusy] = React.useState(false);
   const [awardError, setAwardError] = React.useState<string | null>(null);
 
+  React.useEffect(() => {
+    setAwardTreasure(null);
+    setAwardBusy(false);
+    setAwardError(null);
+  }, [owner]);
+
   const award = React.useCallback(async (playerId: string, quantity: number) => {
-    if (!awardTreasure) return;
+    if (!awardTreasure || awarding.current || !isCurrent()) return;
+    awarding.current = true;
     setAwardBusy(true);
     setAwardError(null);
     try {
       await api(`/api/treasure/${awardTreasure.id}/award`, jsonInit("POST", { playerId, quantity }));
-      setAwardTreasure(null);
-      await refreshTreasure();
+      if (isCurrent()) { setAwardTreasure(null); await refreshTreasure(true); }
     } catch (error) {
-      setAwardError(error instanceof Error ? error.message : "Could not award treasure.");
+      if (isCurrent()) setAwardError(error instanceof Error ? error.message : "Could not award treasure.");
     } finally {
-      setAwardBusy(false);
+      awarding.current = false;
+      if (isCurrent()) setAwardBusy(false);
     }
-  }, [awardTreasure, refreshTreasure]);
+  }, [awardTreasure, refreshTreasure, isCurrent]);
 
   return {
     treasure,
+    error,
     refreshTreasure,
     addItem,
     remove,

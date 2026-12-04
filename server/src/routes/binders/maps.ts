@@ -5,7 +5,7 @@ import {
   MAP_INPUT_MAX_PIXELS,
 } from "@beholden/shared/api/locationMaps";
 import type { ServerContext } from "../../server/context.js";
-import { requireAuth } from "../../middleware/auth.js";
+import { requireAuth, recheckRequestAccess } from "../../middleware/auth.js";
 import {
   binderEditorOrAdmin,
   canAccessBinder,
@@ -108,6 +108,7 @@ export function registerBinderMapRoutes(app: Express, ctx: ServerContext) {
               ok: false,
               message: "Map exceeds the 12 MB storage limit.",
             });
+        if (!recheckRequestAccess(db, req, res, editor)) return;
         // Authorization and existence can change while the image engine is working.
         if (!locationExists(binderId, recordId))
           return res

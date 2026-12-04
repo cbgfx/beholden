@@ -177,6 +177,7 @@ export function CombatView() {
     dismissConcentrationAlert,
     updateCombatant,
     rollInitiativeForMonsters,
+    initiativeBusy, initiativeFeedback, initiativeError,
     resetFight,
     endCombat,
     onOpenOverrides,
@@ -349,7 +350,10 @@ export function CombatView() {
         backTitle="Back to Roster"
         title={encounter?.name ?? translateUi("Combat")}
         started={started}
-        rollLabel="Roll Initiative"
+        rollLabel={initiativeBusy ? "Rolling initiative?" : "Roll Initiative"}
+        initiativeBusy={initiativeBusy}
+        initiativeFeedback={initiativeFeedback}
+        initiativeError={initiativeError}
         onRollOrReset={rollInitiativeForMonsters}
         onResetFight={resetFight}
         onOpenRewards={encounterId ? () => setRewardsOpen(true) : undefined}

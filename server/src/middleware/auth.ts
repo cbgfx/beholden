@@ -1,7 +1,7 @@
 // server/src/middleware/auth.ts
 // Express middleware for cookie sessions and admin authorization.
 
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response, NextFunction, RequestHandler } from "express";
 import type { Db } from "../lib/db.js";
 import { CSRF_HEADER, currentSessionUser, sessionCsrfMatches } from "../lib/sessionAuth.js";
 
@@ -30,6 +30,22 @@ declare global {
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (req.user) return next();
   return res.status(401).json({ ok: false, message: "Unauthorized" });
+}
+
+/** Repeat a synchronous resource guard after asynchronous work, before committing a write.
+ * Refresh cookie principals too: an earlier admin flag must not survive demotion or revocation. */
+export function recheckRequestAccess(db: Db, req: Request, res: Response, guard: RequestHandler): boolean {
+  if (req.authSessionId) {
+    const current = currentSessionUser(db, req);
+    if (!current || current.sessionId !== req.authSessionId) {
+      res.status(401).json({ ok: false, message: "Session expired. Please sign in again." });
+      return false;
+    }
+    req.user = { userId: current.userId, username: current.username, isAdmin: current.isAdmin };
+  }
+  let allowed = false;
+  guard(req, res, (error?: unknown) => { if (error) throw error; allowed = true; });
+  return allowed;
 }
 
 export function requireAdmin(req: Request, res: Response, next: NextFunction) {

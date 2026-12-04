@@ -141,3 +141,20 @@ test("removeConditionsOwnedBy never removes the caster's own \"concentration\" c
   const next = removeConditionsOwnedBy(conditions, { casterId: "caster-1", concentrationId: null });
   assert.deepEqual(next, conditions);
 });
+
+test("replacing a known concentration session ends only its previous dependent effects", () => {
+  const ended = detectEndedConcentration("caster", [{ key: "concentration", concentrationId: "old" }], [{ key: "concentration", concentrationId: "new" }]);
+  assert.deepEqual(ended, { casterId: "caster", concentrationId: "old" });
+  assert.deepEqual(removeConditionsOwnedBy([
+    { key: "hexed", casterId: "caster", concentrationId: "old" },
+    { key: "marked", casterId: "caster", concentrationId: "new" },
+    { key: "hexed", casterId: "other", concentrationId: "old" },
+  ], ended!), [
+    { key: "marked", casterId: "caster", concentrationId: "new" },
+    { key: "hexed", casterId: "other", concentrationId: "old" },
+  ]);
+});
+
+test("stamping an existing legacy concentration session is not treated as a new casting", () => {
+  assert.equal(detectEndedConcentration("caster", [{ key: "concentration" }], [{ key: "concentration", concentrationId: "stamped" }]), null);
+});

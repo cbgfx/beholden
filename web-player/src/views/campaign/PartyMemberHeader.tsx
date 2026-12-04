@@ -1,3 +1,5 @@
+import { conditionLabel } from "@beholden/shared/domain/conditions";
+import { conditionBadgeColors } from "@beholden/shared/ui/conditionStyles";
 import { resolveAssetUrl } from "@/services/api";
 import { C } from "@/lib/theme";
 import { IconPlayer, IconShield, IconSpeed, IconInitiative, IconHeart, IconConditionByKey } from "@/icons";
@@ -98,7 +100,7 @@ export function PartyMemberHeader({
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 20 }}>
           {m.conditions.map((condition: SharedConditionInstance, index) => (
             <span
-              key={`${String(condition.key)}:${index}`}
+              key={`${conditionLabel(condition.key)}:${index}`}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -107,13 +109,11 @@ export function PartyMemberHeader({
                 padding: "3px 9px",
                 borderRadius: 20,
                 fontWeight: 600,
-                background: "rgba(248,113,113,0.1)",
-                border: "1px solid rgba(248,113,113,0.25)",
-                color: "#fca5a5",
+                ...conditionBadgeColors(condition.key),
               }}
             >
               <IconConditionByKey condKey={condition.key} size={10} />
-              {String(condition.key)}
+              {conditionLabel(condition.key)}
             </span>
           ))}
         </div>

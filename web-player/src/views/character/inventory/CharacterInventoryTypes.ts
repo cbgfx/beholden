@@ -20,6 +20,7 @@ export interface InventoryItem {
   notes?: string;
   source?: "compendium" | "custom";
   itemId?: string;
+  itemRuleset?: "5e" | "5.5e";
   rarity?: string | null;
   type?: string | null;
   attunement?: boolean;
@@ -64,6 +65,7 @@ export interface InventoryPickerPayload {
   name: string;
   quantity: number;
   itemId?: string;
+  itemRuleset?: "5e" | "5.5e";
   rarity?: string | null;
   type?: string | null;
   attunement?: boolean;
@@ -176,6 +178,7 @@ export interface CompendiumItemDetail {
 
 export interface ItemSummaryRow {
   id: string;
+  ruleset?: "5e" | "5.5e";
   name: string;
   rarity: string | null;
   type: string | null;

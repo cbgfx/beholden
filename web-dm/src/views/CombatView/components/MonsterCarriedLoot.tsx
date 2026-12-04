@@ -3,6 +3,7 @@ import * as React from "react";
 import { TreasureRow } from "@/components/treasure/TreasureRow";
 import { theme } from "@/theme/theme";
 import { IconButton } from "@/ui/IconButton";
+import { Button } from "@/ui/Button";
 import { IconPlus } from "@/icons";
 import type { CampaignCharacter, EncounterActor } from "@/domain/types/domain";
 import type { MonsterDetail } from "@/domain/types/compendium";
@@ -53,7 +54,7 @@ export function MonsterCarriedLoot(props: {
   }, [orderedCombatants, resolveMonsterId, monsterCache]);
 
   const {
-    treasure, addItem, remove, updateQty, award,
+    treasure, addItem, remove, updateQty, award, error, refreshTreasure,
     awardTreasure, setAwardTreasure, awardBusy, awardError, setAwardError,
   } = useTreasurePool({ level: "encounter", encounterId });
   const [pickerOpen, setPickerOpen] = React.useState(false);
@@ -93,6 +94,9 @@ export function MonsterCarriedLoot(props: {
             <IconPlus />
           </IconButton>
         </div>
+        {error && <div role="alert">
+          {error} <Button variant="ghost" onClick={() => void refreshTreasure()}>Retry loading treasure</Button>
+        </div>}
         {treasure.length === 0 ? (
           <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)" }}>{translateUi("No treasure yet.")}</div>
         ) : (

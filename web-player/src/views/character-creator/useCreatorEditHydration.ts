@@ -112,12 +112,20 @@ export function useCreatorEditHydration(args: {
   }) => void;
 }) {
   const { editId, setForm, setEditLoading, initialCampaignIdsRef, onHydrated } = args;
+  const [error, setError] = React.useState<string | null>(null);
+  const [attempt, setAttempt] = React.useState(0);
+  const retry = React.useCallback(() => setAttempt(value => value + 1), []);
 
   React.useEffect(() => {
     if (!editId) return;
+    let active = true;
+    setEditLoading(true);
+    setError(null);
     fetchMyCharacter(editId)
       .then(async (ch) => {
+        if (!active) return;
         const identity = await api<{ backstory: string | null }>(`/api/me/characters/${editId}/binder-identity`).catch((error) => { if (error?.status === 404) return null; throw error; });
+        if (!active) return;
         const cd: CreatorCharacterData = (ch.characterData ?? {}) as CreatorCharacterData;
         const primaryClassEntry = Array.isArray(cd.classes) ? cd.classes[0] : null;
         const classId = resolveStoredCompendiumClassId(primaryClassEntry, ch.className);
@@ -340,7 +348,11 @@ export function useCreatorEditHydration(args: {
         }));
         initialCampaignIdsRef.current = (ch.campaigns ?? []).map((campaign: CharacterCampaignAssignmentDto) => campaign.campaignId);
       })
-      .catch(() => {})
-      .finally(() => setEditLoading(false));
-  }, [editId, initialCampaignIdsRef, onHydrated, setEditLoading, setForm]);
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Could not load character.");
+      })
+      .finally(() => { if (active) setEditLoading(false); });
+    return () => { active = false; };
+  }, [editId, initialCampaignIdsRef, onHydrated, setEditLoading, setForm, attempt]);
+  return { error, retry };
 }

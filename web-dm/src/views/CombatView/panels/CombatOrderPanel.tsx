@@ -1,3 +1,4 @@
+import * as React from "react";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import type { EncounterActor } from "@/domain/types/domain";
 import { theme } from "@/theme/theme";
@@ -37,7 +38,12 @@ export function CombatOrderPanel(props: {
   const translateUi = useUiTranslation("dmUi");
   const panelTitleColor = "var(--campaign-accent, #a78bfa)";
   const targetAccent = theme.colors.accentPrimary;
-  const { upcoming, wrapped } = useCombatOrderModel({ combatants: props.combatants, activeId: props.activeId });
+  const model = useCombatOrderModel({ combatants: props.combatants, activeId: props.activeId });
+  const [editingOrder, setEditingOrder] = React.useState<{ upcoming: string[]; wrapped: string[] } | null>(null);
+  const byId = new Map(props.combatants.map((c) => [c.id, c]));
+  const resolve = (ids: string[]) => ids.flatMap((id) => { const c = byId.get(id); return c ? [c] : []; });
+  const upcoming = editingOrder ? [...resolve(editingOrder.upcoming), ...props.combatants.filter((c) => !editingOrder.upcoming.includes(c.id) && !editingOrder.wrapped.includes(c.id))] : model.upcoming;
+  const wrapped = editingOrder ? resolve(editingOrder.wrapped) : model.wrapped;
 
   return (
     <Panel
@@ -57,7 +63,19 @@ export function CombatOrderPanel(props: {
           }`}
       </style>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div
+        data-initiative-list
+        onFocusCapture={(event) => {
+          if ((event.target as HTMLElement).matches("[data-initiative-input]")) {
+            setEditingOrder((order) => order ?? { upcoming: model.upcoming.map((c) => c.id), wrapped: model.wrapped.map((c) => c.id) });
+          }
+        }}
+        onBlurCapture={(event) => {
+          const next = event.relatedTarget;
+          if (!(next instanceof HTMLElement) || !next.matches("[data-initiative-input]") || !event.currentTarget.contains(next)) setEditingOrder(null);
+        }}
+        style={{ display: "flex", flexDirection: "column", gap: 12 }}
+      >
         {upcoming.map((c) => (
           <CombatOrderRow
             key={c.id}

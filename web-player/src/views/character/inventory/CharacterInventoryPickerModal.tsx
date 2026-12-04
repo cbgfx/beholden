@@ -47,6 +47,7 @@ export function InventoryItemPickerModal(props: {
   }, [onScrollForPaging, vl]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedRuleset, setSelectedRuleset] = useState<"5e" | "5.5e" | undefined>();
   const [detail, setDetail] = useState<CompendiumItemDetail | null>(null);
   const [detailCache, setDetailCache] = useState<Record<string, CompendiumItemDetail>>({});
   const [qty, setQty] = useState(1);
@@ -85,7 +86,8 @@ export function InventoryItemPickerModal(props: {
       setDetail(null);
       return;
     }
-    const cached = detailCache[selectedId];
+    const cacheKey = `${selectedRuleset ?? ""}:${selectedId}`;
+    const cached = detailCache[cacheKey];
     if (cached) {
       setDetail(cached);
       const parenQty = cached.name?.match(/\((\d+)\)$/);
@@ -94,18 +96,19 @@ export function InventoryItemPickerModal(props: {
       return;
     }
     let alive = true;
-    api<CompendiumItemDetail>(`/api/compendium/items/${selectedId}`)
+    setDetail(null);
+    api<CompendiumItemDetail>(`/api/compendium/items/${selectedId}${selectedRuleset ? `?ruleset=${selectedRuleset}` : ""}`)
       .then((data) => {
         if (!alive) return;
         setDetail(data);
-        setDetailCache((prev) => ({ ...prev, [selectedId]: data }));
+        setDetailCache((prev) => ({ ...prev, [cacheKey]: data }));
         const parenQty = data.name?.match(/\((\d+)\)$/);
         if (parenQty) setQty(parseInt(parenQty[1], 10));
         else setQty(1);
       })
       .catch(() => { if (alive) setDetail(null); });
     return () => { alive = false; };
-  }, [props.isOpen, createMode, selectedId, detailCache]);
+  }, [props.isOpen, createMode, selectedId, selectedRuleset, detailCache]);
 
   if (!props.isOpen) return null;
 
@@ -286,7 +289,7 @@ export function InventoryItemPickerModal(props: {
             {!busy && !error && rows.length === 0 ? <div style={{ padding: 12, color: C.muted }}>{t("No items found.")}</div> : null}
             {rows.slice(start, end).map((item) => (
               <ItemListRow
-                key={item.id}
+                key={`${item.ruleset ?? ""}:${item.id}`}
                 name={item.name}
                 subtitle={
                   [item.rarity ? titleCase(item.rarity) : null, item.type, item.attunement ? t("Attunement") : null]
@@ -296,9 +299,10 @@ export function InventoryItemPickerModal(props: {
                 rarityColor={item.rarity ? inventoryRarityColor(item.rarity) : null}
                 magic={!!item.magic}
                 magicColor={C.colorMagic}
-                active={item.id === selectedId}
+                active={item.id === selectedId && item.ruleset === selectedRuleset}
                 onClick={() => {
                   setSelectedId(item.id);
+                  setSelectedRuleset(item.ruleset);
                   setCreateMode(false);
                 }}
                 height={INVENTORY_PICKER_ROW_HEIGHT}
@@ -343,6 +347,7 @@ export function InventoryItemPickerModal(props: {
                   name: detail.name.replace(/\s*\(\d+\)$/, "").trim(),
                   quantity: qty,
                   itemId: detail.id,
+                  itemRuleset: detail.ruleset,
                   rarity: detail.rarity,
                   type: detail.type,
                   attunement: detail.attunement,

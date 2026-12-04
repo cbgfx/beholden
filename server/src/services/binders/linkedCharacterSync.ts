@@ -35,7 +35,9 @@ function linkedRowForMortal(db: Db, mortalId: string): LinkedRow | null {
 
 function numeric(value: unknown): number | null {
   if (typeof value !== "number" && typeof value !== "string") return null;
-  const parsed = Number(String(value).replaceAll(",", "").trim());
+  const text = String(value).replaceAll(",", "").trim();
+  if (!text) return null;
+  const parsed = Number(text);
   return Number.isFinite(parsed) ? Math.trunc(parsed) : null;
 }
 

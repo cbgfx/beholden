@@ -167,6 +167,7 @@ export function toCampaignCharacterDto(character: StoredCampaignCharacter): Camp
     ...(character.imageUrl !== undefined ? { imageUrl: character.imageUrl } : {}),
     ...(character.sharedNotes !== undefined ? { sharedNotes: character.sharedNotes } : {}),
     sheet: {
+      ...(character.savingThrowProficiencies ? { savingThrowProficiencies: character.savingThrowProficiencies } : {}),
       playerName: character.playerName,
       characterName: character.characterName,
       class: character.class,

@@ -44,3 +44,30 @@ it("shares spell, talent and POST lookup reads without invalidating catalogs or 
   await api("/api/compendium/feats/lookup", { method: "POST", body: JSON.stringify({ ids: ["alert"] }) });
   expect(request).toHaveBeenCalledTimes(5);
 });
+
+it("item lookups share their own reads without evicting spell or class catalogs", async () => {
+  localStorage.setItem("csrf", "gear-lookup-account"); request.mockResolvedValue({ rows: [] });
+  const spells = "/api/spells/search?classes=sl_druid&ruleset=5.5e";
+  await api(spells);
+  const body = JSON.stringify({ ids: ["rope"], ruleset: "5e" });
+  await Promise.all(Array.from({ length: 50 }, () => api("/api/compendium/items/lookup", { method: "POST", body })));
+  await api(spells);
+  expect(request).toHaveBeenCalledTimes(2);
+  await api("/api/compendium/items/lookup", { method: "POST", body: JSON.stringify({ ids: ["rope"], ruleset: "5.5e" }) });
+  expect(request).toHaveBeenCalledTimes(3);
+});
+
+it("retains in-flight reads beyond the result TTL and starts expiry when the response arrives", async () => {
+  vi.useFakeTimers(); localStorage.setItem("csrf", "slow-catalog");
+  let resolve!: (value: unknown) => void;
+  request.mockReturnValue(new Promise(yes => { resolve = yes; }));
+  const first = api("/api/compendium/classes");
+  vi.advanceTimersByTime(30_001);
+  const second = api("/api/compendium/classes");
+  expect(request).toHaveBeenCalledTimes(1);
+  resolve([{ id: "druid" }]);
+  await Promise.all([first, second]);
+  vi.advanceTimersByTime(29_999);
+  await api("/api/compendium/classes");
+  expect(request).toHaveBeenCalledTimes(1);
+});

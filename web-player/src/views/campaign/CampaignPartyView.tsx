@@ -1,3 +1,5 @@
+import { conditionLabel } from "@beholden/shared/domain/conditions";
+import { conditionBadgeColors } from "@beholden/shared/ui/conditionStyles";
 import { useUiMessages } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import type { UiTranslator } from "@beholden/shared/i18n";
@@ -171,13 +173,11 @@ function MemberCard({ m, campaignId }: { m: PartyMember; campaignId: string }) {
                 padding: "2px 7px",
                 borderRadius: 20,
                 fontWeight: 600,
-                background: "rgba(248,113,113,0.12)",
-                border: "1px solid rgba(248,113,113,0.3)",
-                color: "#fca5a5",
+                ...conditionBadgeColors(c.key),
               }}
             >
               <IconConditionByKey condKey={c.key} size={10} />
-              {String(c.key)}
+              {conditionLabel(c.key)}
             </span>
           ))}
         </div>

@@ -104,8 +104,12 @@ function validateAndPrepareUpload(uploadedFilePath: string): void {
  * `uploadedFilePath`, inside one transaction. A pre-import snapshot of the
  * live database is written first as a safety net.
  */
-export function importDatabaseFile(ctx: ServerContext, uploadedFilePath: string, images?: { apply: () => void; rollback: () => void }): DatabaseImportResult {
+export function importDatabaseFile(ctx: ServerContext, uploadedFilePath: string, images?: { apply: () => void; rollback: () => void }, currentSessionId?: string): DatabaseImportResult {
   const { db } = ctx;
+  const session = currentSessionId ? db.prepare("SELECT * FROM auth_sessions WHERE id = ? AND revoked_at IS NULL AND expires_at > ?")
+    .get(currentSessionId, Date.now()) as Record<string, unknown> | undefined : undefined;
+  const account = session ? db.prepare("SELECT id, username, passhash FROM users WHERE id = ? AND is_admin = 1")
+    .get(session.user_id) as { id: string; username: string; passhash: string } | undefined : undefined;
 
   validateAndPrepareUpload(uploadedFilePath);
 
@@ -130,6 +134,15 @@ export function importDatabaseFile(ctx: ServerContext, uploadedFilePath: string,
         db.prepare(`DELETE FROM main.${table}`).run();
         const info = db.prepare(`INSERT INTO main.${table} (${columns}) SELECT ${columns} FROM imported.${table}`).run();
         rowsImported += info.changes;
+      }
+      // Session proofs belong to the running installation, not the backup. Never revive
+      // old exported sessions; retain only the caller, if their restored identity is unchanged.
+      db.prepare("DELETE FROM auth_sessions").run();
+      if (session && account && db.prepare("SELECT 1 FROM users WHERE id = ? AND username = ? AND passhash = ? AND is_admin = 1")
+        .get(account.id, account.username, account.passhash)) {
+        const columns = tableColumns(db, "auth_sessions");
+        db.prepare(`INSERT INTO auth_sessions (${columns.map(name => `"${name}"`).join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`)
+          .run(...columns.map(name => session[name]));
       }
       if ((db.pragma("main.foreign_key_check") as unknown[]).length) {
         throw httpError(400, "Restored database contains broken foreign-key relationships.");

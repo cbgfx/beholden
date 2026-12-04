@@ -40,6 +40,11 @@ const MembershipBody = z.object({
 export function registerAdminRoutes(app: Express, ctx: ServerContext) {
   const { db } = ctx;
   const { now, uid } = ctx.helpers;
+  const stillAdmin = (req: import("express").Request) => Boolean(
+    db.prepare("SELECT 1 FROM users WHERE id = ? AND is_admin = 1").get(req.user!.userId)
+    && (!req.authSessionId || db.prepare("SELECT 1 FROM auth_sessions WHERE id = ? AND user_id = ? AND revoked_at IS NULL AND expires_at > ?")
+      .get(req.authSessionId, req.user!.userId, Date.now()))
+  );
 
   // Streams a consistent snapshot of the live database (safe under WAL mode), bundled as a zip
   // together with every on-disk image directory, so a restore never leaves broken image links.
@@ -94,7 +99,8 @@ export function registerAdminRoutes(app: Express, ctx: ServerContext) {
         dbPathToImport = archive.databasePath;
         imageRestore = prepareImageRestore(ctx.paths.dataDir, archive.images);
       }
-      const result = importDatabaseFile(ctx, dbPathToImport, imageRestore);
+      if (!stillAdmin(req)) return res.status(403).json({ ok: false, message: "Admin access changed. Please sign in again." });
+      const result = importDatabaseFile(ctx, dbPathToImport, imageRestore, req.authSessionId);
       ctx.broadcast("database:imported", { at: now() });
       res.json({ ok: true, ...result });
     } catch (cause) {
@@ -140,6 +146,10 @@ export function registerAdminRoutes(app: Express, ctx: ServerContext) {
     const id = uid();
     const t = now();
     const passhash = await hashPasswordAsync(body.password);
+    if (!stillAdmin(req)) return res.status(403).json({ ok: false, message: "Admin access changed. Please sign in again." });
+    if (db.prepare("SELECT id FROM users WHERE LOWER(username) = LOWER(?)").get(body.username)) {
+      return res.status(409).json({ ok: false, message: "Username already taken" });
+    }
     db.prepare(
       "INSERT INTO users (id, username, passhash, name, is_admin, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
     ).run(id, body.username, passhash, body.name, body.isAdmin ? 1 : 0, t, t);
@@ -159,6 +169,11 @@ export function registerAdminRoutes(app: Express, ctx: ServerContext) {
     if (!row) return res.status(404).json({ ok: false, message: "User not found" });
 
     const body = parseBody(UpdateUserBody, req);
+    // Finish expensive work before checking mutable constraints and authorization.
+    const nextPasshash = body.password === undefined ? undefined : await hashPasswordAsync(body.password);
+    if (!stillAdmin(req)) return res.status(403).json({ ok: false, message: "Admin access changed. Please sign in again." });
+    const currentTarget = db.prepare("SELECT is_admin FROM users WHERE id = ?").get(userId) as { is_admin: number } | undefined;
+    if (!currentTarget) return res.status(404).json({ ok: false, message: "User not found" });
     if (body.username && body.username !== row.username) {
       const conflict = db.prepare("SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ?").get(body.username, userId);
       if (conflict) return res.status(409).json({ ok: false, message: "Username already taken" });
@@ -170,12 +185,12 @@ export function registerAdminRoutes(app: Express, ctx: ServerContext) {
 
     if (body.name !== undefined)     { setClauses.push("name = ?");     values.push(body.name); }
     if (body.username !== undefined) { setClauses.push("username = ?"); values.push(body.username.toLowerCase()); }
-    if (body.isAdmin === false && row.is_admin) {
+    if (body.isAdmin === false && currentTarget.is_admin) {
       const adminCount = (db.prepare("SELECT COUNT(*) AS n FROM users WHERE is_admin = 1").get() as { n: number }).n;
       if (adminCount <= 1) return res.status(409).json({ ok: false, message: "Cannot demote the last admin user" });
     }
     if (body.isAdmin !== undefined)  { setClauses.push("is_admin = ?"); values.push(body.isAdmin ? 1 : 0); }
-    if (body.password !== undefined) { setClauses.push("passhash = ?"); values.push(await hashPasswordAsync(body.password)); }
+    if (nextPasshash !== undefined) { setClauses.push("passhash = ?"); values.push(nextPasshash); }
 
     values.push(userId);
     db.prepare(`UPDATE users SET ${setClauses.join(", ")} WHERE id = ?`).run(...values);

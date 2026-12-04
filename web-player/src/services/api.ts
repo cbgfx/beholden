@@ -20,7 +20,7 @@ export async function api<T = unknown>(path: string, init?: RequestInit): Promis
   const method = (init?.method ?? "GET").toUpperCase();
   // These POST endpoints perform lookups only. Their body is part of the key;
   // treating them as mutations would invalidate every row's catalog reads.
-  const lookup = method === "POST" && ["/api/compendium/feats/lookup", "/api/spells/lookup"].includes(path) && typeof init?.body === "string";
+  const lookup = method === "POST" && ["/api/compendium/feats/lookup", "/api/compendium/items/lookup", "/api/spells/lookup"].includes(path) && typeof init?.body === "string";
   const catalog = compendium || path.startsWith("/api/spells/search?") || path.startsWith("/api/class-talents/search?");
   const read = method === "GET" && catalog || lookup;
   const cacheKey = `${method}:${path}:${lookup ? init!.body : ""}`;
@@ -30,10 +30,14 @@ export async function api<T = unknown>(path: string, init?: RequestInit): Promis
   }
   const cached = compendiumReads.get(cacheKey);
   if (cached && cached.expires > Date.now()) return structuredClone(await cached.promise) as T;
-  const entry = { expires: Date.now() + 30_000, promise: baseApi<T>(path, init) as Promise<unknown> };
+  const entry = { expires: Infinity, promise: baseApi<T>(path, init) as Promise<unknown> };
   compendiumReads.delete(cacheKey);
   compendiumReads.set(cacheKey, entry);
   if (compendiumReads.size > 256) compendiumReads.delete(compendiumReads.keys().next().value!);
-  try { return structuredClone(await entry.promise) as T; }
+  try {
+    const result = await entry.promise;
+    entry.expires = Date.now() + 30_000;
+    return structuredClone(result) as T;
+  }
   catch (error) { if (compendiumReads.get(cacheKey) === entry) compendiumReads.delete(cacheKey); throw error; }
 }

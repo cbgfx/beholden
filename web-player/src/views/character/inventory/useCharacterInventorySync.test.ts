@@ -42,3 +42,56 @@ it("a stale lookup cannot enrich the next inventory", async () => {
   expect(hook.result.items[0].description).toBeUndefined();
   expectReadOnlyRequests();
 });
+
+it("keeps same-ID items from different rulesets separate through lookup, enrichment and detail caches", async () => {
+  h.api.mockImplementation((url: string, init?: RequestInit) => {
+    if (!url.includes("lookup")) {
+      const ruleset = new URL(url, "http://local").searchParams.get("ruleset");
+      return Promise.resolve({ id: "shared", ruleset, name: `${ruleset} relic`, properties: [] });
+    }
+    const body = JSON.parse(String(init?.body));
+    return Promise.resolve({ rows: [{ id: "shared", ruleset: body.ruleset, name: `${body.ruleset} relic`, weight: body.ruleset === "5e" ? 1 : 2, text: [`${body.ruleset} description`] }] });
+  });
+  const inventory = [
+    { id: "old", itemId: "shared", itemRuleset: "5e", name: "Relic", quantity: 1, equipped: false },
+    { id: "new", itemId: "shared", itemRuleset: "5.5e", name: "Relic", quantity: 1, equipped: false },
+  ] as InventoryItem[];
+  const hook = await renderHook(useCharacterInventorySync, { inventory, inventoryContainers: [], ruleset: "5.5e" });
+  expect(hook.result.items.map(item => [item.name, item.weight, item.description])).toEqual([
+    ["5e relic", 1, "5e description"], ["5.5e relic", 2, "5.5e description"],
+  ]);
+  await act(async () => hook.result.setExpandedItemId("old"));
+  expect(hook.result.expandedDetail?.ruleset).toBe("5e");
+  await act(async () => hook.result.setExpandedItemId("new"));
+  expect(hook.result.expandedDetail?.ruleset).toBe("5.5e");
+  await act(async () => hook.result.setExpandedItemId("old"));
+  expect(hook.result.expandedDetail?.ruleset).toBe("5e");
+  expect(h.api.mock.calls.filter(([url]) => !url.includes("lookup")).map(([url]) => url)).toEqual([
+    "/api/compendium/items/shared?ruleset=5e", "/api/compendium/items/shared?ruleset=5.5e",
+  ]);
+});
+
+it("uses the character ruleset for legacy items without a saved catalog edition", async () => {
+  const hook = await renderHook(useCharacterInventorySync, { inventory: [{ id: "one", itemId: "catalog", name: "Rope", quantity: 1, equipped: false }] as InventoryItem[], inventoryContainers: [], ruleset: "5e" });
+  expect(h.api.mock.calls.length).toBeGreaterThan(0);
+  expect(h.api.mock.calls.every(([, init]) => JSON.parse(String(init.body)).ruleset === "5e")).toBe(true);
+  expect(hook.result.items[0].name).toBe("Rope");
+});
+
+it("does not refetch the catalog for a quantity-only inventory edit", async () => {
+  h.api.mockResolvedValue({ rows: [{ id: "catalog", name: "Rope", text: ["Description"] }] });
+  const { hook } = await setup();
+  const before = h.api.mock.calls.length;
+  await act(async () => hook.result.setItems(current => current.map(item => ({ ...item, quantity: 2 }))));
+  expect(h.api).toHaveBeenCalledTimes(before);
+  expect(hook.result.items[0].quantity).toBe(2);
+});
+
+it("batches large valid inventories within the catalog API's 250-item limit", async () => {
+  const inventory = Array.from({ length: 501 }, (_, index) => ({ id: `held-${index}`, itemId: `catalog-${index}`, name: `Item ${index}`, description: "Stored description", quantity: 1, equipped: false })) as InventoryItem[];
+  await renderHook(useCharacterInventorySync, { inventory, inventoryContainers: [], ruleset: "5e" });
+  const bodies = h.api.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+  expect(bodies).toHaveLength(3);
+  expect(bodies.every(body => body.ids.length <= 250 && body.names.length <= 250)).toBe(true);
+  expect(new Set(bodies.flatMap(body => body.ids)).size).toBe(501);
+});
