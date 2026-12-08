@@ -162,7 +162,8 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
     const t = now();
 
     const name = body.name !== undefined ? (body.name || e.name) : e.name;
-    const status = body.status !== undefined ? body.status : e.status;
+    const status = e.status === "Complete" && body.status === "In Progress"
+      ? e.status : body.status !== undefined ? body.status : e.status;
     // Resetting a fight is how the DM app makes it runnable again: hit points restored, round back
     // to one, status set to Open. That makes it payable again too. The test is whether the request
     // asks for Open, not whether the status changes - a fight that was never marked Complete still
@@ -180,9 +181,15 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
         combatActiveCombatantId = body.combat.activeCombatantId ?? null;
     }
 
+    if (status === "Complete") {
+      combatRound = 1;
+      combatActiveCombatantId = null;
+    }
+
     db.prepare(
       "UPDATE encounters SET name=?, status=?, combat_round=?, combat_active_combatant_id=?, xp_awarded_at=?, updated_at=? WHERE id=?"
     ).run(name, status, combatRound, combatActiveCombatantId, xpAwardedAt, t, encounterId);
+    if (body.combat || status === "Complete") ctx.broadcast("encounter:combatStateChanged", { encounterId });
 
     emitEncounterChange({
       campaignId: e.campaignId,

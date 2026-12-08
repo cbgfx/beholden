@@ -875,5 +875,14 @@ export default {
   "Your Turn": "Votre tour",
   "Class Feat": "Don de classe",
   "Fighting Style": "Style de combat",
-  "No eligible feats found.": "Aucun don admissible."
+  "No eligible feats found.": "Aucun don admissible.",
+  "Prepare spells after your Long Rest": "Préparer les sorts après votre repos long",
+  "Your rest is complete. Keep your spells or choose replacements. Always-prepared spells and cantrips stay unchanged.": "Votre repos est terminé. Gardez vos sorts ou choisissez des remplacements. Les sorts toujours préparés et les tours de magie restent inchangés.",
+  "Loading eligible spells…": "Chargement des sorts admissibles…",
+  "Change any of your prepared spells.": "Vous pouvez changer tous vos sorts préparés.",
+  "Stay within each class’s prepared spell count and replacement limit.": "Respectez le nombre de sorts préparés et la limite de remplacement de chaque classe.",
+  "Reload options": "Recharger les options",
+  "Keep current spells": "Garder les sorts actuels",
+  "Replace up to {{count}} spell(s) per Long Rest.": "Remplacez jusqu’à {{count}} sort(s) par repos long.",
+  "Save prepared spells": "Enregistrer les sorts préparés",
 };

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as dice from "@beholden/shared/domain/dice";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -26,6 +27,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 it("retains the complete roster title and a working Back action on compact screens", async () => {
   const name = "Combat Roster: An exceptionally long encounter name";
@@ -167,3 +169,35 @@ it("does not focus the mobile math field when selecting a target or applying dam
   );
   expect(document.activeElement).not.toBe(input);
 });
+
+it("shows the roll live, retains it on target changes, and applies that exact value for damage and healing", async () => {
+  const evaluate = vi.spyOn(dice, "evaluateDiceExpr").mockReturnValueOnce(11).mockReturnValueOnce(12);
+  const damage = vi.fn(), heal = vi.fn(), change = vi.fn();
+  const render = async (value: string, targetId: string) => act(async () => root.render(
+    <CombatDeltaControls value={value} targetId={targetId} onChange={change} onApplyDamage={damage} onApplyHeal={heal} />,
+  ));
+  await render("2d6+3", "first");
+  expect(host.querySelector("output")?.textContent).toBe("11");
+  expect(host.querySelector("input")?.value).toBe("2d6+3");
+  expect(host.querySelector('button[title="Roll dice"]')).toBeNull();
+  await render("2d6+3", "second");
+  expect(evaluate).toHaveBeenCalledTimes(1);
+  await act(async () => host.querySelector<HTMLButtonElement>('button[title="Apply damage"]')!.click());
+  await act(async () => host.querySelector<HTMLButtonElement>('button[title="Apply heal"]')!.click());
+  await act(async () => host.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+  expect(damage.mock.calls).toEqual([["11"], ["11"]]);
+  expect(heal).toHaveBeenCalledWith("11");
+  expect(change).not.toHaveBeenCalled();
+  expect(evaluate).toHaveBeenCalledTimes(1);
+  await render("2d6+4", "second");
+  expect(host.querySelector("output")?.textContent).toBe("12");
+});
+it.each([["(8+4)/2", "6"], ["+2d1+3", "+5"], ["-2d1+3", "-5"], ["2d1-2", "0"], ["2d1+", null]])(
+  "calculates math, signed and zero rolls live, without applying incomplete expressions: %s", async (value, result) => {
+    const damage = vi.fn();
+    await act(async () => root.render(<CombatDeltaControls value={value!} onChange={vi.fn()} onApplyDamage={damage} onApplyHeal={vi.fn()} />));
+    expect(host.querySelector("output")?.textContent).toBe(result ?? "\u2014");
+    await act(async () => host.querySelector<HTMLButtonElement>('button[title="Apply damage"]')!.click());
+    expect(damage.mock.calls).toEqual(result === null ? [] : [[result]]);
+  },
+);

@@ -107,6 +107,11 @@ export function registerCombatRoutes(app: Express, ctx: ServerContext) {
     const body = parseBody(CombatStateBody, req);
     const t = now();
 
+    const encounterStatus = db.prepare("SELECT status FROM encounters WHERE id = ?").get(encounterId) as { status: string } | undefined;
+    if (encounterStatus?.status === "Complete" && (body.activeCombatantId || (body.round ?? 1) > 1)) {
+      return res.status(409).json({ ok: false, message: "This fight is complete. Reset it before starting again." });
+    }
+
     // Whose turn it is has to be someone in this fight. Anything else leaves the encounter pointing
     // at a row that is not in its initiative order, which every client then papers over differently.
     if (body.activeCombatantId) {

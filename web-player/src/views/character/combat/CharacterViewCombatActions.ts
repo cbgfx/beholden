@@ -204,6 +204,16 @@ export function buildCharacterRuntimeActions(args: {
     }
   };
 
+  const saveRestPreparedSpells = async (spells: TaggedItem[]) => {
+    try {
+      await saveCharacterData(sheetSpellChanges(currentCharacterData, spells),
+        { expectedSpellStateRev: spellStateRev, expectedCharacterRevision: char.updatedAt });
+    } catch (error) {
+      if ((error as { code?: string } | null)?.code === "stale-spell-state") await fetchChar();
+      throw error;
+    }
+  };
+
   const baseProficiencies = currentCharacterData.proficiencies ?? {
     skills: [],
     expertise: [],
@@ -565,6 +575,7 @@ export function buildCharacterRuntimeActions(args: {
     saveHitDicePoolCurrent,
     saveUsedSpellSlots,
     savePreparedSpells,
+    saveRestPreparedSpells,
     addTrackedSpell,
     removeTrackedSpell,
     handleItemChargeChange,

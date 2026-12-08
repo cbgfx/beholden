@@ -1044,5 +1044,6 @@ export default {
   "Add to compendium": "Ajouter au compendium",
   "Update compendium entry": "Mettre ? jour l?entr?e du compendium",
   "Edit compendium details": "Modifier les d?tails du compendium",
-  "Compendium changes will be saved with this Binder item.": "Les modifications du compendium seront enregistr?es avec cet objet du classeur."
+  "Compendium changes will be saved with this Binder item.": "Les modifications du compendium seront enregistr?es avec cet objet du classeur.",
+  "Calculated roll": "Résultat du jet",
 };

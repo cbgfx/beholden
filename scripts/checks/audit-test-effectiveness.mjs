@@ -23,6 +23,13 @@ const groups = {
   cache: ['web-player', 'src/services/compendiumReadCache.test.ts'],
   conversion: ['server', 'src/services/convertBetaCharacterBuild.test.ts'],
   deathSaves: ['server', 'src/routes/characters/sheetLiveState.test.ts'],
+  dmCreation: ['web-dm', 'src/drawers/drawers/RenameDrawer.test.tsx', 'src/tests/integration/encounterCreation.test.tsx'],
+  dmRolls: ['web-dm', 'src/views/CombatView/mobileCombatHeaders.test.tsx'],
+  dmState: ['web-dm', 'src/store/reducer.test.ts', 'src/tests/integration/encounterCreation.test.tsx'],
+  dmTurns: ['web-dm', 'src/views/CombatView/engine/CombatEngine.test.ts'],
+  dmPersistence: ['web-dm', 'src/tests/integration/persistenceLifecycle.test.tsx'],
+  dmFight: ['web-dm', 'src/views/CombatView/hooks/actions/useCombatFightActions.test.ts'],
+  dmMortal: ['web-dm', 'src/views/BinderView/MortalWorkspace.test.tsx'],
   errors: ['server', 'src/tests/integration/serverLifecycleAndErrors.test.ts'],
 };
 const mutations = [];
@@ -55,10 +62,29 @@ add('portrait-upload-recipient', 'web-player/src/views/home/PlayerHomeView.tsx',
 add('death-save-write-values', 'server/src/routes/characters/fieldPatchRoutes.ts', '.run(sheetCols.deathSavesSuccess, sheetCols.deathSavesFail, t, charId);', '.run(sheetCols.deathSavesFail, sheetCols.deathSavesSuccess, t, charId);', 'deathSaves');
 add('death-save-write-dropped', 'server/src/routes/characters/fieldPatchRoutes.ts', '.run(sheetCols.deathSavesSuccess, sheetCols.deathSavesFail, t, charId);', '.run(0, 0, t, charId);', 'deathSaves');
 add('real-server-error-status', 'server/src/server/createServer.ts', 'const requestedStatus = error?.status ?? error?.statusCode;', 'const requestedStatus = 500;', 'errors');
+add('dm-encounter-create-dispatch', 'web-dm/src/drawers/drawers/RenameDrawer.tsx', 'dispatch({ type: "upsertEncounter", encounter });', 'void encounter;', 'dmCreation');
+add('dm-encounter-adventure-scope', 'web-dm/src/drawers/drawers/RenameDrawer.tsx', ' && adventureScopeRef.current === d.adventureId', '', 'dmCreation');
+add('dm-encounter-campaign-scope', 'web-dm/src/drawers/drawers/RenameDrawer.tsx', 'scopeRef.current === encounter.campaignId && ', '', 'dmCreation');
+add('dm-roll-live-total', 'web-dm/src/views/CombatView/components/CombatDeltaControls.tsx', '{calculated ?? "\u2014"}', '{"wrong"}', 'dmRolls');
+add('dm-roll-damage-total', 'web-dm/src/views/CombatView/components/CombatDeltaControls.tsx', 'if (calculated !== null) props.onApplyDamage(calculated);', 'props.onApplyDamage();', 'dmRolls');
+// The damage callback occurs twice (button and Enter); mutate just the button anchor.
+mutations.find(m => m.id === 'dm-roll-damage-total').before = 'if (calculated !== null) props.onApplyDamage(calculated);\n            if (!compact)';
+mutations.find(m => m.id === 'dm-roll-damage-total').after = 'props.onApplyDamage();\n            if (!compact)';
+add('dm-roll-heal-total', 'web-dm/src/views/CombatView/components/CombatDeltaControls.tsx', 'if (calculated !== null) props.onApplyHeal(calculated);', 'props.onApplyHeal();', 'dmRolls');
+add('dm-roll-target-reroll', 'web-dm/src/views/CombatView/components/CombatDeltaControls.tsx', '}, [value]);', '}, [value, props.targetId]);', 'dmRolls');
+add('dm-state-encounter-insert', 'web-dm/src/store/reducer.ts', 'encounters: [...state.encounters, action.encounter]', 'encounters: state.encounters', 'dmState');
+add('dm-turn-downed-player', 'shared/src/domain/combatTurnOrder.ts', 'if (c.baseType === "player") return true;', 'if (c.baseType === "player") return false;', 'dmTurns');
+add('dm-persistence-stale-write', 'web-dm/src/views/CombatView/hooks/useServerCombatState.ts', 'if (scope.current === current) apply({ round: next.round, activeCombatantId: next.activeId });', 'apply({ round: next.round, activeCombatantId: next.activeId });', 'dmPersistence');
+add('dm-fight-completion-write', 'web-dm/src/views/CombatView/hooks/actions/useCombatFightActions.ts', 'await putEncounter(encounterId, { status: "Complete", combat: { round: 1, activeCombatantId: null } });', 'await Promise.resolve();', 'dmFight');
+add('dm-mortal-direct-lookup', 'web-dm/src/views/BinderView/MortalWorkspace.tsx', 'props.recordId ? fetchBinderMortal(props.binderId, props.recordId).then((record) => [record]) : fetchBinderMortals(props.binderId, query)', 'fetchBinderMortals(props.binderId, query)', 'dmMortal');
+const workspaceIndex = process.argv.indexOf('--workspace');
+const workspace = workspaceIndex < 0 ? null : process.argv[workspaceIndex + 1];
+if (workspace && !['server', 'web-player', 'web-dm'].includes(workspace)) throw Error('Unknown workspace');
 const onlyIndex=process.argv.indexOf('--only');
 const requested=onlyIndex<0?null:process.argv[onlyIndex+1].split(',');
 if(requested?.some(id=>!mutations.some(m=>m.id===id)))throw Error('Unknown mutation ID');
-const selectedMutations=requested?mutations.filter(m=>requested.includes(m.id)):mutations;
+const selectedMutations=mutations.filter(m => (!requested || requested.includes(m.id)) && (!workspace || groups[m.group][0] === workspace));
+if (!selectedMutations.length) throw Error("No mutations selected");
 const previous=fs.existsSync(reportPath)?JSON.parse(fs.readFileSync(reportPath,'utf8')):{mutations:[],baselines:[]};
 
 function inventoryAssertions() {
@@ -105,7 +131,7 @@ function inventoryAssertions() {
       visit(tree);
     }
   }
-  for(const workspace of ['server','web-player','web-dm'])directory(path.join(repo,workspace,'src'));
+  for(const name of workspace ? [workspace] : ['server','web-player','web-dm'])directory(path.join(repo,name,'src'));
   return result;
 }
 
@@ -157,7 +183,7 @@ try {
       if (baseline.status!==0) throw new Error(`Baseline failed for ${mutation.group}: ${baseline.output.slice(-5000)}`);
       verified.add(mutation.group);
     }
-    const filename=path.join(scratch,mutation.target),original=fs.readFileSync(filename,'utf8');
+    const filename=path.join(scratch,mutation.target),original=fs.readFileSync(filename,'utf8').replace(/\r\n/g, '\n');
     if (original.split(mutation.before).length!==2) throw new Error(`Expected one anchor for ${mutation.id}`);
     let result;
     try {
@@ -168,8 +194,8 @@ try {
     finally {fs.writeFileSync(filename,original);}
     const assertionFailed = /AssertionError|ERR_ASSERTION/.test(result.output);
     const brokenEnvironment = (!assertionFailed && /Cannot find module|ERR_MODULE_NOT_FOUND|Transform failed|SyntaxError|No test files found/.test(result.output)) || result.status===null;
-    const detected=result.status!==0 && !brokenEnvironment;
-    const outcome=brokenEnvironment?'inconclusive':detected?'detected':'survived';
+    const detected=result.status!==0 && assertionFailed && !brokenEnvironment;
+    const outcome=detected?'detected':result.status===0?'survived':'inconclusive';
     const failures=result.output.split(/\r?\n/).filter(line=>/FAIL |\u2716 |\u00d7 |AssertionError|ERR_ASSERTION/.test(line)).slice(0,6);
     const old=previous.mutations.find(m=>m.id===mutation.id);
     report.mutations.push({...(old?{initialOutcome:old.initialOutcome??old.outcome}:{}),id:mutation.id,target:mutation.target,group:mutation.group,outcome,failures,...(mutation.id==='conversion-refuses-overwrite'?{initialOutcome:'equivalent',initialNotes:'The first experiment removed only one guard; exclusive file creation still prevented overwrite. The final mutation disables both protections.'}:{}),...result.error?{error:result.error}:{}});

@@ -85610,7 +85610,8 @@
         "ability": "cha",
         "list": "sl_paladin",
         "slotRecovery": "long_rest",
-        "preparedSpellChanges": "long_rest"
+        "preparedSpellChanges": "long_rest",
+        "preparedSpellChangeLimit": 1
       },
       "levels": [
         {
@@ -86373,7 +86374,8 @@
         "ability": "wis",
         "list": "sl_ranger",
         "slotRecovery": "long_rest",
-        "preparedSpellChanges": "long_rest"
+        "preparedSpellChanges": "long_rest",
+        "preparedSpellChangeLimit": 1
       },
       "levels": [
         {

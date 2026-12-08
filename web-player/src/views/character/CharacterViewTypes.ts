@@ -90,6 +90,8 @@ export interface ClassRestDetail {
   }>;
   spellAbility?: string | null;
   slotsReset?: string | null;
+  preparedSpellChanges?: "long_rest" | "short_rest" | null;
+  preparedSpellChangeLimit?: number | null;
   preparedSpellFormula?: { classLevelDivisor?: 1 | 2; rounding?: "down" | "up"; minimum?: number } | null;
   autolevels: Array<{
     level: number;

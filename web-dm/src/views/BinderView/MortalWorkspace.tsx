@@ -16,7 +16,7 @@ import { useConfirm } from "@/confirm/ConfirmContext";
 import { theme, withAlpha } from "@/theme/theme";
 import { BinderListEmpty, BinderListError, BinderListHeader, BinderListLoading, BinderRecordThumbnail, compareValues, useBinderListSort } from "@/components/BinderListTable";
 import { SearchableMultiFilter, SearchableSelect } from "@/components/SearchableSelect";
-import { createBinderMortal, deleteBinderMortal, fetchBinderMortals, fetchMortalOptions, updateBinderMortal, uploadBinderMortalImage, type BinderMortal, type BinderMortalInput, type MortalOptions } from "@/services/binderMortalApi";
+import { createBinderMortal, deleteBinderMortal, fetchBinderMortal, fetchBinderMortals, fetchMortalOptions, updateBinderMortal, uploadBinderMortalImage, type BinderMortal, type BinderMortalInput, type MortalOptions } from "@/services/binderMortalApi";
 import { BINDER_MORTAL_COLUMNS, BinderDataTableRow, ImageLightbox } from "@beholden/shared/ui";
 import { MortalRecordModal } from "@/views/BinderView/MortalRecordModal";
 
@@ -168,7 +168,9 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
   }), [filterOptions.continents, filterOptions.locations, filterOptions.organizations, filterOptions.positions, filterOptions.species, translateUi]);
 
   const hasLoadedRef = useRef(false);
+  const loadRevision = useRef(0);
   const reload = useCallback(async () => {
+    const revision = ++loadRevision.current;
     // Only show the full-page loading state for the true first load. This also runs on every
     // window focus/visibility regain (see below) to pick up changes made elsewhere without a
     // manual refresh — flashing the whole list back to "Loading…" on every one of those would
@@ -177,20 +179,21 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
     setError(null);
     try {
       const [mortals, mortalOptions, allRecords] = await Promise.all([
-        fetchBinderMortals(props.binderId, query),
+        props.recordId ? fetchBinderMortal(props.binderId, props.recordId).then((record) => [record]) : fetchBinderMortals(props.binderId, query),
         fetchMortalOptions(props.binderId),
         fetchBinderRecordOptions(props.binderId),
       ]);
+      if (revision !== loadRevision.current) return;
       setRecords(mortals);
       setOptions(mortalOptions);
       setLoreRecords(allRecords);
       hasLoadedRef.current = true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : translateMessage("Unable to load Mortals."));
+      if (revision === loadRevision.current) setError(cause instanceof Error ? cause.message : translateMessage("Unable to load Mortals."));
     } finally {
-      setLoading(false);
+      if (revision === loadRevision.current) setLoading(false);
     }
-  }, [props.binderId, query, translateMessage]);
+  }, [props.binderId, props.recordId, query, translateMessage]);
 
   useDebouncedEffect(reload, 180);
   useWs((message) => {
@@ -251,6 +254,8 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
   }
 
   const modal = <MortalRecordModal isOpen={modalRecord !== null} record={modalRecord === "new" ? null : modalRecord} binderCurrentDate={props.binderCurrentDate} options={options} onClose={() => setModalRecord(null)} onSave={save} />;
+
+  if (props.recordId && error) return <BinderListError message={error} />;
 
   if (props.recordId && !loading && !selected) {
     return <div style={{ padding: 28, border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, color: theme.colors.muted }}>{translateUi("Mortal not found.")}</div>;

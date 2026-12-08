@@ -4,7 +4,7 @@ import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Input";
 import { api, jsonInit } from "@/services/api";
 import { useStore, type DrawerState } from "@/store";
-import type { Adventure } from "@/domain/types/domain";
+import type { Adventure, Encounter } from "@/domain/types/domain";
 import type { DrawerContent } from "@/drawers/types";
 import { putEncounter } from "@/services/encounterApi";
 
@@ -29,6 +29,8 @@ export function RenameDrawer(props: {
   const { state, dispatch } = useStore();
   const scopeRef = React.useRef(state.selectedCampaignId);
   scopeRef.current = state.selectedCampaignId;
+  const adventureScopeRef = React.useRef(state.selectedAdventureId);
+  adventureScopeRef.current = state.selectedAdventureId;
   const [name, setName] = React.useState("");
 
   React.useEffect(() => {
@@ -68,10 +70,14 @@ export function RenameDrawer(props: {
         await api(`/api/adventures/${d.adventureId}`, jsonInit("PUT", { name: safeName("Adventure") }));
         props.close();
         return;
-      case "createEncounter":
-        await api(`/api/adventures/${d.adventureId}/encounters`, jsonInit("POST", { name: safeName("New Encounter") }));
+      case "createEncounter": {
+        const encounter = await api<Encounter>(`/api/adventures/${d.adventureId}/encounters`, jsonInit("POST", { name: safeName("New Encounter") }));
+        if (scopeRef.current === encounter.campaignId && adventureScopeRef.current === d.adventureId) {
+          dispatch({ type: "upsertEncounter", encounter });
+        }
         props.close();
         return;
+      }
       case "editEncounter":
         await putEncounter(d.encounterId, { name: safeName("Encounter") });
         props.close();

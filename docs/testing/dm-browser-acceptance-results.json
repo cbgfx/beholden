@@ -1,0 +1,21 @@
+{
+  "results": [
+    {
+      "name": "DM creates an encounter through the drawer and sees it immediately without reloading",
+      "pass": true
+    },
+    {
+      "name": "DM live roll applies the displayed total to real HP and healing uses the same calculation",
+      "pass": true
+    },
+    {
+      "name": "Ending combat persists Complete and clears the turn on the actual server",
+      "pass": true
+    },
+    {
+      "name": "Binder opens a PC despite an unrelated saved Mortal search",
+      "pass": true
+    }
+  ],
+  "exceptions": []
+}

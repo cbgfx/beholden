@@ -20,7 +20,7 @@ type Props = {
   deltaDisabled: boolean;
   onChangeDelta: (value: string) => void;
   onApplyDamage: (resolvedValue?: string) => void;
-  onApplyHeal: () => void;
+  onApplyHeal: (resolvedValue?: string) => void;
   onOpenConditionsFromDelta: () => void;
   bulkMode: boolean;
   bulkCount: number;

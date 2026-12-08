@@ -32,6 +32,7 @@ type NotesDeltaPayload = {
 };
 
 type PlayersDeltaPayload = {
+  longRestCharacterIds?: string[];
   lifeStatusChanged?: boolean;
   campaignId: Id;
   action: "upsert" | "delete" | "refresh";

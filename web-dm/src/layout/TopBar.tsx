@@ -70,6 +70,7 @@ export function TopBar() {
         <nav style={{ display: "grid", gap: 4 }}>
           <Link to="/" style={itemStyle("/")}>{translateUi("Home")}</Link>
           {selectedCampaignId && selectedName ? <Link to={`/campaign/${selectedCampaignId}`} style={{ ...itemStyle(`/campaign/${selectedCampaignId}`), flexWrap: "wrap" }}><span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{selectedName}</span><RulesetTag ruleset={selectedCampaign?.ruleset ?? "5.5e"} /></Link> : null}
+          {selectedCampaign?.binderId ? <Link to={`/binder/${selectedCampaign.binderId}`} style={itemStyle(`/binder/${selectedCampaign.binderId}`)}>{translateUi("Binder")}</Link> : null}
           <Link to="/compendium" style={itemStyle("/compendium")}>{translateUi("Compendium")}</Link>
           {user?.isAdmin ? <Link to="/admin" style={itemStyle("/admin")}>{translateUi("Admin")}</Link> : null}
           {user ? <Link to="/profile" style={itemStyle("/profile")}>{translateUi("Account settings")} · {user.name}</Link> : null}
@@ -156,6 +157,7 @@ export function TopBar() {
             <RulesetTag ruleset={selectedCampaign?.ruleset ?? "5.5e"} />
           </span>
         )}
+        {selectedCampaign?.binderId ? <NavLink to={`/binder/${selectedCampaign.binderId}`} label={translateUi("Binder")} /> : null}
         <NavLink to="/compendium" label={translateUi("Compendium")} />
         {user?.isAdmin && <NavLink to="/admin" label={translateUi("Admin")} />}
         {saveStatus !== "idle" && (

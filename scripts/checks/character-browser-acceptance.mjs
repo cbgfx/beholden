@@ -194,6 +194,10 @@ try {
   }
  });
  assert.deepEqual(test.exceptions,[],`Browser exceptions: ${test.exceptions}`);
- console.log(JSON.stringify({results,exceptions:test.exceptions,failedReadCounts:Object.fromEntries([...new Set(test.responses.filter(row=>row.response.status>=400).map(row=>row.response.status))].map(status=>[status,test.responses.filter(row=>row.response.status===status).length]))},null,2));
+ const failedReadUrls = Object.fromEntries([...new Set(test.responses.filter(row=>row.response.status>=400).map(row=>new URL(row.response.url).pathname))].map(url=>[url,test.responses.filter(row=>row.response.status>=400 && new URL(row.response.url).pathname===url).length]));
+ const browserReport = { results, exceptions: test.exceptions, failedReadUrls };
+ await mkdir(path.join(repo,'docs/testing'),{recursive:true});
+ await writeFile(path.join(repo,'docs/testing/character-browser-acceptance-results.json'),JSON.stringify(browserReport,null,2)+'\n');
+ console.log(JSON.stringify({results,exceptions:test.exceptions,failedReadUrls,failedReadCounts:Object.fromEntries([...new Set(test.responses.filter(row=>row.response.status>=400).map(row=>row.response.status))].map(status=>[status,test.responses.filter(row=>row.response.status===status).length]))},null,2));
  if(results.some(result=>!result.pass))process.exitCode=1;
 } finally {await test.close()}

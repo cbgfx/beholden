@@ -4,8 +4,7 @@ import * as React from "react";
 import { theme } from "@/theme/theme";
 import { IconAttack, IconHeal, IconConditions, IconBulkDamage } from "@/icons";
 import {
-  rollDiceExpr,
-  hasDiceTerm,
+  evaluateDiceExpr,
   sanitizeDiceInput,
 } from "@beholden/shared/domain/dice";
 
@@ -15,7 +14,7 @@ type Props = {
   disabled?: boolean;
   onChange: (v: string) => void;
   onApplyDamage: (resolvedValue?: string) => void;
-  onApplyHeal: () => void;
+  onApplyHeal: (resolvedValue?: string) => void;
   onOpenConditions?: () => void;
   bulkMode?: boolean;
   bulkCount?: number;
@@ -105,7 +104,7 @@ export function CombatDeltaControls(props: Props) {
   const translateUi = useUiTranslation("dmUi");
   const compact = useIsNarrow("(max-width: 1024px)");
   const inputRef = React.useRef<HTMLInputElement | null>(null);
-  const { onChange, value } = props;
+  const { value } = props;
 
   const disabled = Boolean(props.disabled);
   const tooltip = disabled ? "Select a target" : "";
@@ -113,34 +112,15 @@ export function CombatDeltaControls(props: Props) {
   const bulkMode = Boolean(props.bulkMode);
   const bulkCount = props.bulkCount ?? 0;
 
-  // Show dice roll flash briefly after a preview roll.
-  const [lastRoll, setLastRoll] = React.useState<number | null>(null);
-  const flashRef = React.useRef<number | null>(null);
-  React.useEffect(
-    () => () => {
-      if (flashRef.current != null) window.clearTimeout(flashRef.current);
-    },
-    [],
-  );
-
-  const isDiceExpr = hasDiceTerm(props.value);
-
-  // Roll the current expression and put the result back in the field.
-  const handleRollPreview = React.useCallback((): string | null => {
-    if (!value.trim()) return null;
+  // Keep the expression editable and reuse its displayed result for every apply action.
+  // Target changes and unrelated renders must not roll the dice again.
+  const calculated = React.useMemo(() => {
     const raw = value.trim();
+    if (!raw) return null;
     const sign = raw[0] === "+" || raw[0] === "-" ? raw[0] : "";
-    const expr = sign ? raw.slice(1) : raw;
-    const result = rollDiceExpr(expr);
-    if (result <= 0) return null;
-    const resolvedValue = `${sign}${result}`;
-    onChange(resolvedValue);
-    setLastRoll(result);
-    if (flashRef.current) window.clearTimeout(flashRef.current);
-    flashRef.current = window.setTimeout(() => setLastRoll(null), 1600);
-    if (!compact) inputRef.current?.focus();
-    return resolvedValue;
-  }, [value, onChange, compact]);
+    const result = evaluateDiceExpr(sign ? raw.slice(1) : raw);
+    return result === null ? null : `${sign}${result}`;
+  }, [value]);
 
   // When a new target is selected, snap focus back to the input for fast table flow.
   React.useEffect(() => {
@@ -170,11 +150,7 @@ export function CombatDeltaControls(props: Props) {
             50% { filter: drop-shadow(0 0 10px rgba(255,255,255,0.10)); }
             100% { filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
           }
-          @keyframes beholdenRollFlash {
-            0%   { color: ${theme.colors.accentHighlight}; transform: scale(1.08); }
-            60%  { color: ${theme.colors.accentHighlight}; transform: scale(1.08); }
-            100% { color: inherit; transform: scale(1); }
-          }`}
+`}
       </style>
 
       <div
@@ -259,7 +235,7 @@ export function CombatDeltaControls(props: Props) {
           }
           disabled={bulkMode ? bulkCount === 0 : disabled}
           onClick={() => {
-            props.onApplyDamage();
+            if (calculated !== null) props.onApplyDamage(calculated);
             if (!compact) inputRef.current?.focus();
           }}
           variant="damage"
@@ -297,13 +273,7 @@ export function CombatDeltaControls(props: Props) {
               if (!allowHotkey) e.stopPropagation();
               if (e.key === "Enter") {
                 e.preventDefault();
-                // If it's a dice expression, roll first then apply damage.
-                if (hasDiceTerm(props.value)) {
-                  const resolvedValue = handleRollPreview();
-                  if (resolvedValue) props.onApplyDamage(resolvedValue);
-                } else {
-                  props.onApplyDamage();
-                }
+                if (calculated !== null) props.onApplyDamage(calculated);
               }
               if (e.key === "Escape") {
                 e.preventDefault();
@@ -326,36 +296,17 @@ export function CombatDeltaControls(props: Props) {
               borderRadius: 12,
               border: `1px solid ${theme.colors.panelBorder}`,
               background: theme.colors.panelBg,
-              color:
-                lastRoll !== null
-                  ? theme.colors.accentHighlight
-                  : theme.colors.text,
+              color: theme.colors.text,
               fontWeight: 900,
               fontSize: compact ? "var(--fs-subtitle)" : "var(--fs-title)",
               outline: "none",
               transition: "color 200ms ease",
-              animation:
-                lastRoll !== null
-                  ? "beholdenRollFlash 1.6s ease forwards"
-                  : "none",
             }}
           />
-          {/* Inline roll button when a dice expression is typed */}
-          {isDiceExpr && !disabled && (
-            <button
-              type="button"
-              onClick={handleRollPreview}
-              title={translateUi("Roll dice - preview result in field")}
-              style={{
-                all: "unset",
-                cursor: "pointer",
-                fontSize: "var(--fs-tiny)",
-                color: theme.colors.accentPrimary,
-                fontWeight: 700,
-              }}
-            >
-              {translateUi("roll preview")}
-            </button>
+          {value.trim() && (
+            <output aria-live="polite" aria-label={translateUi("Calculated roll")} style={{ color: theme.colors.accentPrimary, fontWeight: 700 }}>
+              {calculated ?? "—"}
+            </output>
           )}
         </div>
 
@@ -372,7 +323,7 @@ export function CombatDeltaControls(props: Props) {
           }
           disabled={bulkMode ? bulkCount === 0 : disabled}
           onClick={() => {
-            props.onApplyHeal();
+            if (calculated !== null) props.onApplyHeal(calculated);
             if (!compact) inputRef.current?.focus();
           }}
           variant="heal"

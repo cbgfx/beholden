@@ -346,3 +346,20 @@ test("the turn cannot be handed to someone who is not in the fight", async () =>
   });
   db.close();
 });
+
+test("completing a fight clears its turn atomically and rejects delayed turn writes until reset", async () => {
+  const db = seedDb();
+  await withServer(db, async (call) => {
+    const dm = call(DM);
+    await dm("PUT", "/api/encounters/enc-1/combatState", { round: 3, activeCombatantId: "c-boss" });
+    assert.equal((await dm("PUT", "/api/encounters/enc-1", { status: "Complete" })).status, 200);
+    const state = await dm("GET", "/api/encounters/enc-1/combatState");
+    assert.deepEqual(state.body, { round: 1, activeCombatantId: null });
+    assert.equal((await dm("PUT", "/api/encounters/enc-1/combatState", { round: 3, activeCombatantId: "c-boss" })).status, 409);
+    await dm("PUT", "/api/encounters/enc-1", { status: "In Progress" });
+    assert.equal((await dm("GET", "/api/encounters/enc-1")).body.status, "Complete");
+    await dm("PUT", "/api/encounters/enc-1", { status: "Open" });
+    assert.equal((await dm("PUT", "/api/encounters/enc-1/combatState", { round: 1, activeCombatantId: "c-boss" })).status, 200);
+  });
+  db.close();
+});

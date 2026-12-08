@@ -122,6 +122,7 @@ export function classGrandToPlayerView(entry: JsonRecord): JsonRecord {
     spellcastingList: spellcasting.list ?? null,
     slotsReset: spellcasting.slotRecovery === "short_rest" ? "S" : "L",
     preparedSpellChanges: spellcasting.preparedSpellChanges ?? null,
+    preparedSpellChangeLimit: spellcasting.preparedSpellChangeLimit ?? null,
     preparedSpellFormula: spellcasting.preparedFormula ?? null,
     autolevels: (entry.levels ?? []).map((level: JsonRecord) => {
       const slotEntries = Object.entries(level.spellSlots ?? {}).map(([key, value]) => [Number(key), Number(value)] as const);

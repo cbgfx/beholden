@@ -32,8 +32,9 @@
     "check:bundle-budgets": "node scripts/checks/check-bundle-budgets.mjs",
     "smoke:production": "node scripts/checks/smoke-production.mjs",
     "audit:tests": "node scripts/checks/audit-test-effectiveness.mjs",
+    "test:browser:dm": "npm run build && node scripts/checks/dm-browser-acceptance.mjs",
     "test:browser:characters": "npm run build && node scripts/checks/character-browser-acceptance.mjs",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run check:build-paths && npm run check:payload-budgets && npm run check:bundle-budgets && npm run smoke:production && node scripts/checks/character-browser-acceptance.mjs"
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build && npm run check:build-paths && npm run check:payload-budgets && npm run check:bundle-budgets && npm run smoke:production && node scripts/checks/character-browser-acceptance.mjs && node scripts/checks/dm-browser-acceptance.mjs"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^8.71.2",

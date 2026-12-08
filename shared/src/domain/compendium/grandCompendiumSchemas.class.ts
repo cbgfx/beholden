@@ -255,6 +255,7 @@ export const ClassSchema = z
         list: SpellListIdSchema.optional(),
         slotRecovery: RECOVERY.optional(),
         preparedSpellChanges: RECOVERY.optional(),
+        preparedSpellChangeLimit: z.number().int().positive().optional(),
         preparedFormula: z.object({
           classLevelDivisor: z.union([z.literal(1), z.literal(2)]).optional(),
           rounding: z.enum(["down", "up"]).optional(),

@@ -118,3 +118,7 @@ export async function uploadBinderMortalImage(binderId: string, mortalId: string
   const form = await imageUploadForm(file);
   return api(`${base(binderId)}/${mortalId}/image`, { method: "POST", body: form });
 }
+
+export function fetchBinderMortal(binderId: string, mortalId: string): Promise<BinderMortal> {
+  return api(`${base(binderId)}/${mortalId}`);
+}

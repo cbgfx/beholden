@@ -253,7 +253,7 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
 
     const updatedEncounterIds = [...new Set(combatantRows.map((row) => row.encounter_id as string))];
 
-    ctx.broadcast("players:delta", { campaignId, action: "refresh" });
+    ctx.broadcast("players:delta", { campaignId, action: "refresh", longRestCharacterIds: [...restedCharacterIds] });
     for (const encounterId of updatedEncounterIds) {
       ctx.broadcast("encounter:combatantsDelta", { encounterId, action: "refresh" });
     }

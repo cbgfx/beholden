@@ -1,0 +1,338 @@
+{
+  "auditVersion": 1,
+  "nodeVersion": "v26.8.1",
+  "inventory": {
+    "files": 47,
+    "declarations": 210,
+    "schemaHelperAssertions": 0,
+    "noAssertion": [],
+    "unawaited": [],
+    "repeatedExpressionCandidates": [],
+    "noProductionImport": [],
+    "mockReact": [],
+    "focusedOrDisabled": []
+  },
+  "mutations": [
+    {
+      "initialOutcome": "detected",
+      "id": "binder-domain-deselection",
+      "target": "web-dm/src/views/BinderView/useReferenceCreation.ts",
+      "group": "binder",
+      "outcome": "detected",
+      "failures": [
+        "   × removes a domain deselected after a partial save 32ms",
+        "   × removes a domain that was saved although its reply was lost 27ms",
+        " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > removes a domain deselected after a partial save",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'binder', 'entry', 'domain' ]",
+        " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > removes a domain that was saved although its reply was lost",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'binder', 'entry', 'domain' ]"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "binder-leader-reset",
+      "target": "web-dm/src/views/BinderView/useReferenceCreation.ts",
+      "group": "binder",
+      "outcome": "detected",
+      "failures": [
+        "   × reassigns a character after switching leader to '' during retries 26ms",
+        "   × reassigns a character after switching leader to 'mortal' during retries 25ms",
+        " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > reassigns a character after switching leader to '' during retries",
+        " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > reassigns a character after switching leader to 'mortal' during retries",
+        "AssertionError: expected \"vi.fn()\" to be called 2 times, but got 1 times"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "binder-retry-updated-fields",
+      "target": "web-dm/src/views/BinderView/useReferenceCreation.ts",
+      "group": "binder",
+      "outcome": "detected",
+      "failures": [
+        "   × retries a failed upload on the same entry without losing the draft or adding domains twice 44ms",
+        "   × reassigns a character after switching leader to '' during retries 21ms",
+        "   × reassigns a character after switching leader to 'mortal' during retries 22ms",
+        "   × creates one record when the reply to the first save is lost, and saves later edits to it 26ms",
+        " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > retries a failed upload on the same entry without losing the draft or adding domains twice",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'binder', 'deities', 'entry', …(1) ]"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "exact-item-search-priority",
+      "target": "web-dm/src/components/SearchableSelect.tsx",
+      "group": "picker",
+      "outcome": "detected",
+      "failures": [
+        "   × puts exact Plate Armor (5.5e) matches ahead of variants before applying the 40-result limit 120ms",
+        "   × puts exact Scimitar (5.5e) matches ahead of variants before applying the 40-result limit 24ms",
+        "   × puts exact Spear (5.5e) matches ahead of variants before applying the 40-result limit 22ms",
+        "   × puts exact Staff (5.5e) matches ahead of variants before applying the 40-result limit 16ms",
+        "   × puts exact Dragon (5e) matches ahead of variants before applying the 40-result limit 15ms",
+        "   × puts exact Staff (5e) matches ahead of variants before applying the 40-result limit 16ms"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "search-first-keystroke",
+      "target": "web-dm/src/components/SearchableSelect.tsx",
+      "group": "picker",
+      "outcome": "detected",
+      "failures": [
+        "   × puts exact Plate Armor (5.5e) matches ahead of variants before applying the 40-result limit 122ms",
+        "   × puts exact Scimitar (5.5e) matches ahead of variants before applying the 40-result limit 23ms",
+        "   × puts exact Spear (5.5e) matches ahead of variants before applying the 40-result limit 23ms",
+        "   × puts exact Staff (5.5e) matches ahead of variants before applying the 40-result limit 18ms",
+        "   × puts exact Dragon (5e) matches ahead of variants before applying the 40-result limit 16ms",
+        "   × puts exact Staff (5e) matches ahead of variants before applying the 40-result limit 18ms"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-encounter-create-dispatch",
+      "target": "web-dm/src/drawers/drawers/RenameDrawer.tsx",
+      "group": "dmCreation",
+      "outcome": "detected",
+      "failures": [
+        "   × adds a new encounter without WebSocket delivery and respects scope: stay 7ms",
+        "   × typing and saving a new encounter makes it visible in the real campaign panel without a WebSocket or reload 81ms",
+        " FAIL  src/drawers/drawers/RenameDrawer.test.tsx > adds a new encounter without WebSocket delivery and respects scope: stay",
+        "AssertionError: expected [] to deeply equal [ [ { …(2) } ] ]",
+        " FAIL  src/tests/integration/encounterCreation.test.tsx > typing and saving a new encounter makes it visible in the real campaign panel without a WebSocket or reload",
+        "AssertionError: expected 'Encounters ({{value1}})▼No encounters…' to contain 'Bridge ambush'"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-encounter-adventure-scope",
+      "target": "web-dm/src/drawers/drawers/RenameDrawer.tsx",
+      "group": "dmCreation",
+      "outcome": "detected",
+      "failures": [
+        "   × adds a new encounter without WebSocket delivery and respects scope: adventure 7ms",
+        " FAIL  src/drawers/drawers/RenameDrawer.test.tsx > adds a new encounter without WebSocket delivery and respects scope: adventure",
+        "AssertionError: expected [ [ { …(2) } ] ] to deeply equal []"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-encounter-campaign-scope",
+      "target": "web-dm/src/drawers/drawers/RenameDrawer.tsx",
+      "group": "dmCreation",
+      "outcome": "detected",
+      "failures": [
+        "   × adds a new encounter without WebSocket delivery and respects scope: campaign 19ms",
+        " FAIL  src/drawers/drawers/RenameDrawer.test.tsx > adds a new encounter without WebSocket delivery and respects scope: campaign",
+        "AssertionError: expected [ [ { …(2) } ] ] to deeply equal []"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-roll-live-total",
+      "target": "web-dm/src/views/CombatView/components/CombatDeltaControls.tsx",
+      "group": "dmRolls",
+      "outcome": "detected",
+      "failures": [
+        "   × shows the roll live, retains it on target changes, and applies that exact value for damage and healing 11ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: (8+4)/2 5ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: +2d1+3 5ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: -2d1+3 6ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: 2d1-2 7ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: 2d1+ 4ms"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-roll-damage-total",
+      "target": "web-dm/src/views/CombatView/components/CombatDeltaControls.tsx",
+      "group": "dmRolls",
+      "outcome": "detected",
+      "failures": [
+        "   × shows the roll live, retains it on target changes, and applies that exact value for damage and healing 16ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: (8+4)/2 6ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: +2d1+3 6ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: -2d1+3 6ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: 2d1-2 9ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: 2d1+ 5ms"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-roll-heal-total",
+      "target": "web-dm/src/views/CombatView/components/CombatDeltaControls.tsx",
+      "group": "dmRolls",
+      "outcome": "detected",
+      "failures": [
+        "   × shows the roll live, retains it on target changes, and applies that exact value for damage and healing 13ms",
+        " FAIL  src/views/CombatView/mobileCombatHeaders.test.tsx > shows the roll live, retains it on target changes, and applies that exact value for damage and healing",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ '11' ]"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-roll-target-reroll",
+      "target": "web-dm/src/views/CombatView/components/CombatDeltaControls.tsx",
+      "group": "dmRolls",
+      "outcome": "detected",
+      "failures": [
+        "   × shows the roll live, retains it on target changes, and applies that exact value for damage and healing 10ms",
+        " FAIL  src/views/CombatView/mobileCombatHeaders.test.tsx > shows the roll live, retains it on target changes, and applies that exact value for damage and healing",
+        "AssertionError: expected \"evaluateDiceExpr\" to be called 1 times, but got 2 times"
+      ]
+    },
+    {
+      "initialOutcome": "survived",
+      "id": "dm-state-encounter-insert",
+      "target": "web-dm/src/store/reducer.ts",
+      "group": "dmState",
+      "outcome": "detected",
+      "failures": [
+        "   × typing and saving a new encounter makes it visible in the real campaign panel without a WebSocket or reload 84ms",
+        " FAIL  src/tests/integration/encounterCreation.test.tsx > typing and saving a new encounter makes it visible in the real campaign panel without a WebSocket or reload",
+        "AssertionError: expected 'Encounters ({{value1}})▼No encounters…' to contain 'Bridge ambush'"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-turn-downed-player",
+      "target": "shared/src/domain/combatTurnOrder.ts",
+      "group": "dmTurns",
+      "outcome": "detected",
+      "failures": [
+        "     × keeps a player at 0 HP selectable for death saves 6ms",
+        "     × skips an iNPC at 0 HP the same way as a monster 1ms",
+        "     × does NOT skip a player at 0 HP when advancing to the next turn 0ms",
+        " FAIL  src/views/CombatView/engine/CombatEngine.test.ts > turn navigation skip rules (behaviors 7 & 8) > keeps a player at 0 HP selectable for death saves",
+        "AssertionError: expected 'm1' to be 'p1' // Object.is equality",
+        " FAIL  src/views/CombatView/engine/CombatEngine.test.ts > turn navigation skip rules (behaviors 7 & 8) > skips an iNPC at 0 HP the same way as a monster"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-persistence-stale-write",
+      "target": "web-dm/src/views/CombatView/hooks/useServerCombatState.ts",
+      "group": "dmPersistence",
+      "outcome": "detected",
+      "failures": [
+        "   × ignores a completed write for the encounter that was left 6ms",
+        " FAIL  src/tests/integration/persistenceLifecycle.test.tsx > ignores a completed write for the encounter that was left",
+        "AssertionError: expected 9 to be 3 // Object.is equality"
+      ]
+    },
+    {
+      "initialOutcome": "survived",
+      "id": "dm-fight-completion-write",
+      "target": "web-dm/src/views/CombatView/hooks/actions/useCombatFightActions.ts",
+      "group": "dmFight",
+      "outcome": "detected",
+      "failures": [
+        "   × saves completion and cleared turn together, and only leaves the fight after the server accepts it 14ms",
+        "   × rejects a failed completion instead of navigating away and hiding it 3ms",
+        " FAIL  src/views/CombatView/hooks/actions/useCombatFightActions.test.ts > saves completion and cleared turn together, and only leaves the fight after the server accepts it",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'encounter', …(1) ]",
+        " FAIL  src/views/CombatView/hooks/actions/useCombatFightActions.test.ts > rejects a failed completion instead of navigating away and hiding it",
+        "AssertionError: promise resolved \"undefined\" instead of rejecting"
+      ]
+    },
+    {
+      "initialOutcome": "survived",
+      "id": "dm-mortal-direct-lookup",
+      "target": "web-dm/src/views/BinderView/MortalWorkspace.tsx",
+      "group": "dmMortal",
+      "outcome": "detected",
+      "failures": [
+        "   × opens a PC detail directly even when the saved Mortal search excludes it 99ms",
+        " FAIL  src/views/BinderView/MortalWorkspace.test.tsx > opens a PC detail directly even when the saved Mortal search excludes it",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ '/api/binders/binder/mortals/pc' ]"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "group": "binder",
+      "files": [
+        "src/views/BinderView/ReferenceRecordModal.test.tsx"
+      ],
+      "passed": true,
+      "tests": 20
+    },
+    {
+      "group": "picker",
+      "files": [
+        "src/components/SearchableSelect.test.tsx"
+      ],
+      "passed": true,
+      "tests": 7
+    },
+    {
+      "group": "dmCreation",
+      "files": [
+        "src/drawers/drawers/RenameDrawer.test.tsx",
+        "src/tests/integration/encounterCreation.test.tsx"
+      ],
+      "passed": true,
+      "tests": 6
+    },
+    {
+      "group": "dmRolls",
+      "files": [
+        "src/views/CombatView/mobileCombatHeaders.test.tsx"
+      ],
+      "passed": true,
+      "tests": 10
+    },
+    {
+      "group": "dmState",
+      "files": [
+        "src/store/reducer.test.ts",
+        "src/tests/integration/encounterCreation.test.tsx"
+      ],
+      "passed": true,
+      "tests": 9
+    },
+    {
+      "group": "dmTurns",
+      "files": [
+        "src/views/CombatView/engine/CombatEngine.test.ts"
+      ],
+      "passed": true,
+      "tests": 7
+    },
+    {
+      "group": "dmPersistence",
+      "files": [
+        "src/tests/integration/persistenceLifecycle.test.tsx"
+      ],
+      "passed": true,
+      "tests": 8
+    },
+    {
+      "group": "dmFight",
+      "files": [
+        "src/views/CombatView/hooks/actions/useCombatFightActions.test.ts"
+      ],
+      "passed": true,
+      "tests": 2
+    },
+    {
+      "group": "dmMortal",
+      "files": [
+        "src/views/BinderView/MortalWorkspace.test.tsx"
+      ],
+      "passed": true,
+      "tests": 1
+    }
+  ],
+  "originalSourcesUnchanged": true,
+  "sourceHashes": {
+    "web-dm/src/views/BinderView/useReferenceCreation.ts": "00604ca00e502be2850729b92eec937d2b79d9396c077dea5ff85360df7ad075",
+    "web-dm/src/components/SearchableSelect.tsx": "423ec3ff3a51b1b146b8efabc49079d95d547a0061c3f92db650e3f9f403d7d4",
+    "web-dm/src/drawers/drawers/RenameDrawer.tsx": "0207ca68b9a731a8d21154ad1dc7eacdfa47ca1b31153904a575c900960c6759",
+    "web-dm/src/views/CombatView/components/CombatDeltaControls.tsx": "ecc0b7822fcda702348616ff77fccbf32ca4d18baf35efc4e5bce4813cd96e44",
+    "web-dm/src/store/reducer.ts": "3090a1ea1682d9e8b6a01d4991c2eb26717618f6e66a77671e6bd06d95925da6",
+    "shared/src/domain/combatTurnOrder.ts": "6306c8dbe56282f2996f1b5c909737ac88fb770255216ef491065a6cbeb3576d",
+    "web-dm/src/views/CombatView/hooks/useServerCombatState.ts": "416d408b8710cad24d36fb16bc46ca521c24875ae163ea908e0a32304e48d490",
+    "web-dm/src/views/CombatView/hooks/actions/useCombatFightActions.ts": "1738ce791259ebf284e888ab8697d286ebb10ea85b3bdac0423521ab242e55a1",
+    "web-dm/src/views/BinderView/MortalWorkspace.tsx": "ee16d0ffb873bcfd46a2e80c8fe9714d5d30a54831d13367ec4d819e53333cdf"
+  }
+}

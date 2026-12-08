@@ -79,21 +79,11 @@ export function useCombatFightActions({
 
   const endCombat = React.useCallback(async () => {
     if (!encounterId) return;
-    try {
-      await putEncounter(encounterId, { status: "Complete" });
-    } catch {
-      // ignore
-    }
-
-    try {
-      await persistCombatState({ round: 1, activeId: null });
-    } catch {
-      // ignore
-    }
+    await putEncounter(encounterId, { status: "Complete", combat: { round: 1, activeCombatantId: null } });
 
     if (campaignId) navigate(`/campaign/${campaignId}`);
     else navigate("/");
-  }, [campaignId, encounterId, persistCombatState, navigate]);
+  }, [campaignId, encounterId, navigate]);
 
   return { resetFight, endCombat };
 }

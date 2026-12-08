@@ -240,12 +240,12 @@ export function CombatView() {
     [applyBulkHpDelta, applyHpDelta, bulkMode],
   );
 
-  const handleApplyHeal = React.useCallback(() => {
+  const handleApplyHeal = React.useCallback((resolvedValue?: string) => {
     if (bulkMode) {
-      void applyBulkHpDelta("heal");
+      void applyBulkHpDelta("heal", resolvedValue);
       return;
     }
-    void applyHpDelta("heal");
+    void applyHpDelta("heal", resolvedValue);
   }, [applyBulkHpDelta, applyHpDelta, bulkMode]);
 
   const activeCtx = useCombatantDetailsCtx({
@@ -291,8 +291,11 @@ export function CombatView() {
     casterIdForTarget: active?.id ?? null,
   });
 
+  const [endCombatError, setEndCombatError] = React.useState<string | null>(null);
+
   return (
     <div style={{ padding: "var(--space-page)" }}>
+      {endCombatError && <div role="alert">{endCombatError}</div>}
       {combatStateError && (
         <div role="alert">
           {combatStateError}{" "}
@@ -359,7 +362,10 @@ export function CombatView() {
         onOpenRewards={encounterId ? () => setRewardsOpen(true) : undefined}
         onOpenSpellBook={openSpellBook}
         onOpenAdventureNotes={openAdventureNotes}
-        onEndCombat={endCombat}
+        onEndCombat={() => {
+          setEndCombatError(null);
+          void endCombat().catch((cause) => setEndCombatError(cause instanceof Error ? cause.message : "Unable to end combat. Please try again."));
+        }}
         difficulty={difficulty}
       />
 

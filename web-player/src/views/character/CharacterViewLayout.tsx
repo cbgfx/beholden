@@ -1,3 +1,5 @@
+import { useWs } from "@/services/ws";
+import { LongRestSpellPreparation, restPreparationLimit } from "./spells/LongRestSpellPreparation";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -16,7 +18,7 @@ import { CharacterColumnHeading, CharacterColumnTabs, useSheetColumnNavigation }
 import { showsColumnHeading } from "@beholden/shared/ui/ColumnNavigation";
 import { DEFAULT_SHEET_VIEWS } from "@/views/character/layout/defaultSheetViews";
 import { CharacterSheetHeader } from "@/views/character/CharacterSheetHeader";
-import { abilityMod, formatModifier } from "@/views/character/CharacterSheetUtils";
+import { abilityMod, formatModifier, normalizeSpellTrackingKey } from "@/views/character/CharacterSheetUtils";
 import { isSpellLinkedResource } from "@/views/character/CharacterViewResourceHelpers";
 import { getExhaustionD20Penalty } from "@/views/character/combat/CharacterExhaustion";
 import { Wrap } from "@/views/character/CharacterViewParts";
@@ -49,6 +51,15 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
     polymorphCondition, polymorphMonsterState, combatProps, handlePortraitSelected,
     handleRemoveExtraFeat,
   } = model;
+  const [restPreparationOpen, setRestPreparationOpen] = useState(false);
+  const { classSelections: restClassSelections, fetchChar: fetchRestedCharacter } = data;
+  useWs(useCallback((message) => {
+    if (message.type !== "players:delta") return;
+    const payload = message.payload as { longRestCharacterIds?: string[] } | undefined;
+    if (!payload?.longRestCharacterIds?.includes(char.id)) return;
+    if (!restClassSelections.some((selection) => restPreparationLimit(selection, char.ruleset) !== null)) return;
+    void fetchRestedCharacter().then(() => setRestPreparationOpen(true));
+  }, [char.id, char.ruleset, restClassSelections, fetchRestedCharacter]));
   const layoutEditMode = ui.layoutEditMode && !phone;
   const currentData = derived.currentCharacterData;
   const appearance = normalizeAppearance(ui.appearanceDraft);
@@ -251,7 +262,11 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
       onSaveHitDiceCurrent: runtime.saveHitDiceCurrent,
       onSaveHitDicePoolCurrent: runtime.saveHitDicePoolCurrent,
       onShortRest: runtime.handleShortRest,
-      onLongRest: runtime.handleLongRest,
+      onLongRest: async () => {
+        await runtime.handleLongRest();
+        if (!char.isDead && data.classSelections.some((selection) => restPreparationLimit(selection, char.ruleset) !== null
+          && derived.classSpellcastingStates.some((state) => state.classEntryId === selection.entry.id && state.preparedLimit > 0))) setRestPreparationOpen(true);
+      },
       onExhaustionChange: (value) => { void notes.saveCharacterData({ exhaustion: value }); },
       onChangeResourceCurrent: runtime.changeResourceCurrent,
       polymorphName: derived.polymorphName || null,
@@ -448,6 +463,10 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
       {layoutPersistence.error && <div role="alert" style={{ color: C.red }}>
         {layoutPersistence.error} <button type="button" onClick={layoutPersistence.retry}>{translateUi("Retry")}</button>
       </div>}
+      {restPreparationOpen && <LongRestSpellPreparation
+        selections={data.classSelections} classStates={derived.classSpellcastingStates}
+        spells={derived.prof?.spells ?? []} forcedKeys={new Set(derived.grantedSpellData.spells.filter((spell) => spell.mode === "always_prepared").map((spell) => normalizeSpellTrackingKey(spell.spellName)))}
+        ruleset={char.ruleset} onSave={runtime.saveRestPreparedSpells} onClose={() => setRestPreparationOpen(false)} />}
       <input ref={ui.portraitFileRef} type="file" accept="image/*" hidden onChange={handlePortraitSelected} />
       {ui.concentrationAlert && (
         <div
