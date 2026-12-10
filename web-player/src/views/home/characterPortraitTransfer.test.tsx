@@ -10,6 +10,8 @@ import { CharacterRow } from './PlayerHomeCharacterRow';
 const h=vi.hoisted(()=>({api:vi.fn(),blob:vi.fn(),create:vi.fn(),fetch:vi.fn(),list:vi.fn(),decode:vi.fn()}));
 vi.mock('@/services/api',()=>({api:h.api,apiBlob:h.blob,resolveAssetUrl:(s:string)=>s}));
 vi.mock('@/services/actorApi',()=>({createMyCharacter:h.create,fetchMyCharacter:h.fetch,fetchMyCharacters:h.list}));
+// The edit badge loads the character editor in the background.
+vi.mock('@/ui/CharacterRequirementsBadge', () => ({ CharacterRequirementsBadge: () => null }));
 vi.mock('@beholden/shared/i18n/useUiTranslation',()=>{const t=(s:string)=>s;return {useUiTranslation:()=>t,useUiMessages:()=>t};});
 const hero={id:'hero',name:'Portrait',ruleset:'5e',className:'Fighter',species:'Human',level:1,hpMax:10,hpCurrent:7,ac:12,speed:30,strScore:10,dexScore:10,conScore:10,intScore:10,wisScore:10,chaScore:10,color:null,isActive:true,campaigns:[],characterData:{characterBuild:{version:1,classes:[{id:'fighter',classId:'fighter',className:'Fighter',level:1}],records:[],hpHistory:[],changes:[]}}};
 const validPng='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADUlEQVQImWNoUHD4DwAD5AHgnw6DgQAAAABJRU5ErkJggg==';
