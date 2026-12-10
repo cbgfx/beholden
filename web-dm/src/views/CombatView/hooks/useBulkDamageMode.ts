@@ -1,17 +1,19 @@
+import type { ConcentrationCheck } from "./actions/useCombatHpActions";
 import * as React from "react";
 import type { EncounterActor } from "@/domain/types/domain";
-import { resolveCombatantDamage } from "@/views/CombatView/utils/polymorphDamage";
-import { parseSignedHpDelta, resolveCombatantHealing } from "@/views/CombatView/utils/hpDelta";
-import { putEncounterCombatant } from "@/services/encounterApi";
+import { parseSignedHpDelta } from "@/views/CombatView/utils/hpDelta";
+import { postEncounterCombatants } from "@/services/encounterApi";
 
 type Props = {
   encounterId: string | undefined;
+  onConcentrationChecks?: (checks: ConcentrationCheck[]) => void;
+  refresh?: () => Promise<void>;
   delta: string;
   setDelta: (v: string) => void;
   orderedCombatants: EncounterActor[];
 };
 
-export function useBulkDamageMode({ encounterId, delta, setDelta, orderedCombatants }: Props) {
+export function useBulkDamageMode({ encounterId, delta, setDelta, orderedCombatants, onConcentrationChecks, refresh }: Props) {
   const [bulkMode, setBulkMode] = React.useState(false);
   const [bulkSelectedIds, setBulkSelectedIds] = React.useState<Set<string>>(new Set());
 
@@ -37,27 +39,14 @@ export function useBulkDamageMode({ encounterId, delta, setDelta, orderedCombata
     if (!encounterId || bulkSelectedIds.size === 0 || !resolvedDelta.trim()) return;
     const { kind, amount } = parseSignedHpDelta(resolvedDelta, defaultKind);
     if (amount <= 0) return;
-    const targets = orderedCombatants.filter((c) => bulkSelectedIds.has(c.id) && c.baseType !== "world");
-    await Promise.all(
-      targets.map(async (c) => {
-        // resolved is only an optimistic preview; the server resolves hpDelta authoritatively
-        // against its own freshly-read state (see combat.ts).
-        const resolved = kind === "heal"
-          ? resolveCombatantHealing(c, amount)
-          : resolveCombatantDamage(c, amount);
-        if (!resolved) return;
-        await putEncounterCombatant(encounterId, c.id, {
-          hpCurrent: resolved.hpCurrent,
-          overrides: resolved.overrides,
-          ...("conditions" in resolved && resolved.conditions ? { conditions: resolved.conditions } : {}),
-          hpDelta: { kind, amount },
-        });
-      })
-    );
+    const ids = orderedCombatants.filter((c) => bulkSelectedIds.has(c.id) && c.baseType !== "world").map(c => c.id);
+    const result = await postEncounterCombatants<{ checks: ConcentrationCheck[] }>(encounterId, "bulkHp", { ids, kind, amount });
+    onConcentrationChecks?.(result.checks ?? []);
+    await refresh?.();
     setDelta("");
     setBulkSelectedIds(new Set());
     setBulkMode(false);
-  }, [encounterId, bulkSelectedIds, delta, orderedCombatants, setDelta]);
+  }, [encounterId, bulkSelectedIds, delta, orderedCombatants, setDelta, onConcentrationChecks, refresh]);
 
   return {
     bulkMode,

@@ -99,3 +99,30 @@ it("does not invalidate a newer session when an old request returns 401", async 
   await expect(request).rejects.toMatchObject({ status: 401 });
   expect(dispatchEvent).not.toHaveBeenCalled();
 });
+
+for (const status of [403, 404, 502]) it(`identifies the failing save endpoint when HTTP ${status} returns HTML`, async () => {
+  const fetch = vi.fn(async () => new Response("<!DOCTYPE html><html>Gateway error</html>", { status, headers: { "content-type": "text/html" } }));
+  vi.stubGlobal("fetch", fetch);
+  const { api } = await import("@beholden/shared/api/browserClient");
+  const path = "/api/binders/binder/mortals/mortal";
+  await expect(api(path, { method: "PATCH", body: JSON.stringify({ notes: "Unsaved backstory" }) })).rejects.toMatchObject({
+    status, code: "unexpected-api-response", message: expect.stringContaining(`HTTP ${status}; PATCH ${path}`),
+  });
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("reports saving until the actual response is decoded and reports failures instead of success", async () => {
+  const events: Array<{ phase: string }> = [];
+  vi.stubGlobal("window", { dispatchEvent: (event: CustomEvent) => { events.push(event.detail); } });
+  let resolve!: (value: Response) => void;
+  vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(done => { resolve = done; })));
+  const { api } = await import("@beholden/shared/api/browserClient");
+  const save = api("/api/notes/note", { method: "PUT", body: "{}" });
+  expect(events.map(event => event.phase)).toEqual(["saving"]);
+  resolve(new Response('{"ok":true}', { headers: { "content-type": "application/json" } }));
+  await save;
+  expect(events.map(event => event.phase)).toEqual(["saving", "saved"]);
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("<!DOCTYPE html><html>offline</html>", { status: 502, headers: { "content-type": "text/html" } })));
+  await expect(api("/api/notes/note", { method: "PUT", body: "{}" })).rejects.toMatchObject({ status: 502 });
+  expect(events.map(event => event.phase)).toEqual(["saving", "saved", "saving", "failed"]);
+});

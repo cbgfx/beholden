@@ -1,3 +1,6 @@
+import { concentrationSaveDc } from "@beholden/shared/domain/conditions";
+import { z } from "zod";
+import { registerCombatUndo } from "../../services/combatUndo.js";
 import type { Express } from "express";
 import type { ServerContext } from "../../server/context.js";
 import type { StoredCombatState } from "../../server/userData.js";
@@ -30,6 +33,7 @@ import {
 } from "../../services/combatTransitions.js";
 
 export function registerCombatRoutes(app: Express, ctx: ServerContext) {
+  registerCombatUndo(app, ctx);
   const { db } = ctx;
   const { now } = ctx.helpers;
 
@@ -249,6 +253,22 @@ export function registerCombatRoutes(app: Express, ctx: ServerContext) {
       res.json(toEncounterActorDto(next));
     }
   );
+
+  app.post("/api/encounters/:encounterId/combatants/bulkHp", dmOrAdmin(db), (req, res) => {
+    const encounterId = requireParam(req, res, "encounterId"); if (!encounterId) return;
+    const body = parseBody(z.object({ ids: z.array(z.string()).min(1).max(1000), kind: z.enum(["damage", "heal"]), amount: z.number().positive() }).strict(), req);
+    const ids = [...new Set(body.ids)];
+    const actors = loadCombatants(db, encounterId).map(entry => hydratePlayerCombatant(db, entry));
+    if (ids.some(id => !actors.some(actor => actor.id === id && actor.baseType !== "world"))) return res.status(400).json({ ok: false, message: "Select creatures in this encounter." });
+    db.transaction(() => {
+      for (const id of ids) updateCombatant(db, ctx.broadcast, encounterId, id, { hpDelta: { kind: body.kind, amount: body.amount } }, now());
+    })();
+    const current = loadCombatants(db, encounterId).map(entry => hydratePlayerCombatant(db, entry));
+    const checks = body.kind === "damage" ? actors.filter(actor => ids.includes(actor.id) && actor.conditions.some(condition => condition.key === "concentration")
+      && current.some(next => next.id === actor.id && (next.hpCurrent ?? 0) > 0 && next.conditions.some(condition => condition.key === "concentration")))
+      .map(actor => ({ id: actor.id, name: actor.label || actor.name, dc: concentrationSaveDc(body.amount), concentrationId: actor.conditions.find(condition => condition.key === "concentration")?.concentrationId ?? null })) : [];
+    res.json({ ok: true, checks });
+  });
 
   // ── Delete combatant ──────────────────────────────────────────────────────
   app.delete(

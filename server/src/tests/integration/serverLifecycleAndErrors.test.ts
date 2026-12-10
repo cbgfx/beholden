@@ -53,6 +53,14 @@ test("real server preserves request errors, credentials, Binder clearing, and cl
     finally { await new Promise<void>((resolve) => proxy.close(() => resolve())); }
   };
 
+  await t.test("missing API reads and writes return JSON rather than Express's HTML error page", async () => {
+    for (const method of ["GET", "PATCH", "PUT"]) {
+      const response = await request("/api/__missing_route__", method, method === "GET" ? undefined : {});
+      assert.equal(response.status, 404);
+      assert.match(response.headers.get("content-type") ?? "", /application\/json/);
+      assert.deepEqual(await response.json(), { ok: false, code: "api-route-not-found", message: `API route not found: ${method} /api/__missing_route__` });
+    }
+  });
   await t.test("an incorrect current password is a validation error and keeps the session usable", async () => {
     const response = await request("/api/me/profile", "PUT", { currentPassword: "mistyped", newPassword: "new-password" });
     assert.equal(response.status, 422);

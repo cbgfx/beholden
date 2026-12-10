@@ -9,13 +9,14 @@ let root: Root | undefined;
 let host: HTMLDivElement;
 let field: ReturnType<typeof useRichTextDraft>;
 let renders: number;
-function Harness({ value, save }: { value: string | null; save: (value: string | null) => Promise<void> }) {
-  field = useRichTextDraft(value, save); renders++; return null;
+function Harness({ value, save, storageKey }: { value: string | null; save: (value: string | null) => Promise<void>; storageKey?: string }) {
+  field = useRichTextDraft(value, save, storageKey); renders++; return null;
 }
-function render(value: string | null, save: (value: string | null) => Promise<void>) {
-  act(() => root!.render(createElement(I18nextProvider, { i18n }, createElement(Harness, { value, save }))));
+function render(value: string | null, save: (value: string | null) => Promise<void>, storageKey?: string) {
+  act(() => root!.render(createElement(I18nextProvider, { i18n }, createElement(Harness, { value, save, storageKey }))));
 }
 beforeEach(() => {
+  sessionStorage.clear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host); renders = 0;
 });
@@ -61,4 +62,17 @@ it("ignores a save completion after unmount", async () => {
   const before = renders;
   await act(async () => { resolve(); await pending; });
   expect(renders).toBe(before);
+});
+
+it("restores a session draft after reload and clears it only after a successful save", async () => {
+  const save = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(undefined);
+  render("original", save, "draft:test");
+  act(() => { field.startEditing(); field.setDraft("Unsaved backstory"); });
+  act(() => root!.unmount()); root = createRoot(host);
+  render("remote update", save, "draft:test");
+  expect(field.editing).toBe(true); expect(field.draft).toBe("Unsaved backstory");
+  await act(() => field.save());
+  expect(field.error).toBe("offline"); expect(sessionStorage.getItem("draft:test")).toBe("Unsaved backstory");
+  await act(() => field.save());
+  expect(field.saved).toBe(true); expect(sessionStorage.getItem("draft:test")).toBeNull();
 });

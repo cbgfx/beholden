@@ -1,5 +1,6 @@
 // Interface copy only; saved content and canonical rule values remain unchanged.
 export default {
+  "Use owner stats for HP and AC": "Calculer les PV et la CA selon les statistiques du propri\u00e9taire",
   "Level-up progress": "Progression de niveau",
   "Choices": "Choix",
   "Review": "Vérification",

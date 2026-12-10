@@ -1,9 +1,9 @@
+import { useSaveFeedback } from "@/services/useSaveFeedback";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 
-import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useStore } from "@/store";
-import { useWs, useWsStatus } from "@/services/ws";
+import { useWsStatus } from "@/services/ws";
 import { theme, withAlpha } from "@/theme/theme";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsNarrow } from "@/hooks/useIsNarrow";
@@ -14,26 +14,6 @@ import { navLinkStyle } from "@beholden/shared/ui/buttonStyles";
 import { ToolsBar } from "@/layout/ToolsBar";
 import { RulesetTag } from "@/ui/RulesetTag";
 import { MobileHeaderMenu, mobileMenuItemStyle } from "@beholden/shared/ui/MobileHeaderMenu";
-
-function useSaveStatus(): "idle" | "saving" | "saved" {
-  const [status, setStatus] = React.useState<"idle" | "saving" | "saved">("idle");
-  const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useWs(
-    React.useCallback((msg) => {
-      if (msg.type === "save:pending") {
-        if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
-        setStatus("saving");
-      } else if (msg.type === "save:complete") {
-        setStatus("saved");
-        timerRef.current = setTimeout(() => setStatus("idle"), 2000);
-      }
-    }, [])
-  );
-
-  return status;
-}
-
 
 function NavLink(props: { to: string; label: string }) {
   const loc = useLocation();
@@ -53,7 +33,7 @@ export function TopBar() {
   const { state } = useStore();
   const { user, logout } = useAuth();
   const connected = useWsStatus();
-  const saveStatus = useSaveStatus();
+  const { status: saveStatus, message: saveMessage } = useSaveFeedback();
   const isPhone = useIsNarrow("(max-width: 1024px)");
   const location = useLocation();
   const { campaigns, selectedCampaignId } = state;
@@ -65,7 +45,7 @@ export function TopBar() {
     const itemStyle = (path: string) => ({ ...mobileMenuItemStyle, background: location.pathname === path ? withAlpha(theme.colors.colorGold, 0.12) : "transparent" });
     return <MobileHeaderMenu text={theme.colors.text} background={theme.colors.bg} border={theme.colors.panelBorder} accent={theme.colors.colorGold}
       brand={<Link to="/" style={{ display: "flex", alignItems: "center", gap: 9, color: theme.colors.text, textDecoration: "none" }}><img src="/beholden_logo.png" alt="" width={32} height={32} /><strong>Beholden</strong><span style={{ color: theme.colors.colorGold, fontWeight: 800 }}>{translateUi("DM")}</span></Link>}
-      status={<><StatusDot active={connected} activeColor={theme.colors.green} inactiveColor={theme.colors.red} title={connected ? translateUi("Server connected") : translateUi("Server disconnected")} />{saveStatus !== "idle" ? <span role="status" style={{ fontSize: "var(--fs-tiny)" }}>{saveStatus === "saving" ? translateUi("Saving…") : translateUi("Saved ✓")}</span> : null}</>}>
+      status={<><StatusDot active={connected} activeColor={theme.colors.green} inactiveColor={theme.colors.red} title={connected ? translateUi("Server connected") : translateUi("Server disconnected")} />{saveStatus !== "idle" ? <span role={saveStatus === "failed" ? "alert" : "status"} title={saveMessage} style={{ fontSize: "var(--fs-tiny)" }}>{saveStatus === "failed" ? translateUi("Save failed") : saveStatus === "saving" ? translateUi("Saving…") : translateUi("Saved ✓")}</span> : null}</>}>
       {(close) => <>
         <nav style={{ display: "grid", gap: 4 }}>
           <Link to="/" style={itemStyle("/")}>{translateUi("Home")}</Link>
@@ -161,12 +141,12 @@ export function TopBar() {
         <NavLink to="/compendium" label={translateUi("Compendium")} />
         {user?.isAdmin && <NavLink to="/admin" label={translateUi("Admin")} />}
         {saveStatus !== "idle" && (
-          <span style={{
+          <span role={saveStatus === "failed" ? "alert" : "status"} title={saveMessage} style={{
             fontSize: "var(--fs-medium)",
-            color: saveStatus === "saved" ? theme.colors.green : theme.colors.muted,
+            color: saveStatus === "failed" ? theme.colors.red : saveStatus === "saved" ? theme.colors.green : theme.colors.muted,
             transition: "color 300ms ease",
           }}>
-            {saveStatus === "saving" ? translateUi("Saving…") : translateUi("Saved ✓")}
+            {saveStatus === "failed" ? translateUi("Save failed") : saveStatus === "saving" ? translateUi("Saving…") : translateUi("Saved ✓")}
           </span>
         )}
         {user && (

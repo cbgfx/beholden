@@ -9,11 +9,31 @@
       "pass": true
     },
     {
+      "name": "DM adds reinforcements during round 3 and rolls only their initiative without resetting combat",
+      "pass": true
+    },
+    {
+      "name": "DM removes an active combatant from Initiative and Undo restores the roster and turn",
+      "pass": true
+    },
+    {
+      "name": "Concentration pass keeps effects; failure removes linked effects and Undo restores them",
+      "pass": true
+    },
+    {
       "name": "Ending combat persists Complete and clears the turn on the actual server",
       "pass": true
     },
     {
       "name": "Binder opens a PC despite an unrelated saved Mortal search",
+      "pass": true
+    },
+    {
+      "name": "Binder Notes and DM Notes save through the real editor and persist after reload",
+      "pass": true
+    },
+    {
+      "name": "Failed Binder save keeps the draft across reload and retries successfully",
       "pass": true
     }
   ],

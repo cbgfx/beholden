@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { CombatOrderPanel } from "./panels/CombatOrderPanel";
 import { CombatantHeader } from "./components/CombatantHeader";
 import { CombatRosterHeader } from "../CombatRosterView/components/CombatRosterHeader";
 import { CombatDeltaControls } from "./components/CombatDeltaControls";
@@ -201,3 +202,27 @@ it.each([["(8+4)/2", "6"], ["+2d1+3", "+5"], ["-2d1+3", "-5"], ["2d1-2", "0"], [
     expect(damage.mock.calls).toEqual(result === null ? [] : [[result]]);
   },
 );
+
+it.each([true, false])("adds reinforcements from the Initiative title bar without resetting the fight (compact: %s)", async compact => {
+  vi.stubGlobal("matchMedia", () => ({ matches: compact, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const add = vi.fn(), roll = vi.fn(), reset = vi.fn();
+  const router = createMemoryRouter([{ path: "/", element: <><CombatantHeader title="Round three" backTo="/roster" started needsInitiative
+    rollLabel="Roll Initiative" onRollOrReset={roll} onResetFight={reset}
+    onEndCombat={vi.fn()} onOpenSpellBook={vi.fn()} onOpenAdventureNotes={vi.fn()} />
+    <CombatOrderPanel combatants={[]} playersById={{}} monsterCrById={{}} activeId={null} targetId={null}
+      onSelectTarget={vi.fn()} onSetInitiative={vi.fn()} onToggleReaction={vi.fn()} onAddMonsters={add} />
+    </> }]);
+  await act(async () => root.render(<RouterProvider router={router} />));
+  const button = host.querySelector<HTMLButtonElement>('button[aria-label="Add monsters"]')!;
+  expect(button).not.toBeNull();
+  expect(button.textContent).toBe("");
+  expect(button.querySelectorAll("svg")).toHaveLength(2);
+  await act(async () => button.click());
+  expect(host.querySelector("[data-initiative-list]")).not.toBeNull();
+  expect(add).toHaveBeenCalledOnce();
+  expect(reset).not.toHaveBeenCalled();
+  expect(roll).not.toHaveBeenCalled();
+  await act(async () => host.querySelector<HTMLButtonElement>('button[title="Roll Initiative"]')!.click());
+  expect(roll).toHaveBeenCalledOnce();
+  expect(reset).not.toHaveBeenCalled();
+});

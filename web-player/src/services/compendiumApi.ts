@@ -1,3 +1,4 @@
+import { repairBattleSmithClass } from "./battleSmithCompatibility";
 import { api } from "@/services/api";
 
 type CatalogFields =
@@ -77,7 +78,8 @@ export function fetchFeatCatalog(ruleset?: Ruleset, fields: readonly CatalogFiel
 
 type JsonRecord = Record<string, any>;
 
-export function classGrandToPlayerView(entry: JsonRecord): JsonRecord {
+export function classGrandToPlayerView(rawEntry: JsonRecord): JsonRecord {
+  const entry = repairBattleSmithClass(rawEntry);
   const proficiencies = entry.proficiencies ?? {};
   const spellcasting = entry.spellcasting ?? {};
   const tools = proficiencies.tools ?? { fixed: [], choices: [], notes: [] };

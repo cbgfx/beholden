@@ -1,3 +1,7 @@
+import { useCombatUndo } from "./hooks/useCombatUndo";
+import { deleteEncounterCombatant } from "@/services/encounterApi";
+import { Button } from "@/ui/Button";
+import { useEncounterActions } from "@/app/useEncounterActions";
 import { DmWorkspace } from "@/layout/workspace/DmWorkspace";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import * as React from "react";
@@ -33,6 +37,9 @@ import { applyMonsterAttackOverrides } from "@/views/CombatView/utils/monsterOve
 import { getSecondsInRound } from "@/views/CombatView/utils/roundTime";
 import { useRosterMetrics } from "@/views/CombatRosterView/hooks/useRosterMetrics";
 
+const MonsterPickerModal = React.lazy(() => import("@/views/CampaignView/monsterPicker/MonsterPickerModal")
+  .then((module) => ({ default: module.MonsterPickerModal })));
+
 export function CombatView() {
   const translateUi = useUiTranslation("dmUi");
   const { campaignId, encounterId } = useParams();
@@ -48,6 +55,7 @@ export function CombatView() {
 
   const [targetId, setTargetId] = React.useState<string | null>(null);
   const [rewardsOpen, setRewardsOpen] = React.useState(false);
+  const [monsterPickerOpen, setMonsterPickerOpen] = React.useState(false);
 
   const {
     encounter,
@@ -64,6 +72,7 @@ export function CombatView() {
   });
 
   const { refresh } = useEncounterCombatants(encounterId, dispatch);
+  const { addMonster } = useEncounterActions(encounterId, refresh);
 
   const {
     loaded,
@@ -77,6 +86,18 @@ export function CombatView() {
     persist: persistCombatState,
   } = useServerCombatState(encounterId);
 
+  const restoreCombat = React.useCallback(async () => { await refresh(); await retryCombatState(); }, [refresh, retryCombatState]);
+  const undoState = useCombatUndo(encounterId, restoreCombat);
+  const [removingId, setRemovingId] = React.useState<string | null>(null);
+  const [actionError, setActionError] = React.useState<string | null>(null);
+  const removeFromCombat = async (id: string) => {
+    if (!encounterId || removingId) return;
+    setRemovingId(id); setActionError(null);
+    try { await deleteEncounterCombatant(encounterId, id); await restoreCombat(); await undoState.refresh(); }
+    catch (cause) { setActionError(cause instanceof Error ? cause.message : "Unable to remove combatant."); }
+    finally { setRemovingId(null); }
+  };
+
   // Stable callbacks so initiative rows can be memoized without thrashing.
   const handleSelectTarget = React.useCallback(
     (id: string) => setTargetId(id),
@@ -85,14 +106,6 @@ export function CombatView() {
 
   const [delta, setDelta] = React.useState<string>("");
   const isNarrow = useIsNarrow("(max-width: 1024px)");
-
-  const {
-    bulkMode,
-    bulkSelectedIds,
-    toggleBulkMode: handleToggleBulkMode,
-    toggleBulkSelect: handleToggleBulkSelect,
-    applyBulkHpDelta,
-  } = useBulkDamageMode({ encounterId, delta, setDelta, orderedCombatants });
 
   const { active, nextTurn, prevTurn } = useCombatNavigation({
     encounterId,
@@ -174,6 +187,8 @@ export function CombatView() {
   const {
     applyHpDelta,
     concentrationAlert,
+    queueConcentrationChecks, clearConcentrationChecks,
+    concentrationBusy, concentrationError, resolveConcentration,
     dismissConcentrationAlert,
     updateCombatant,
     rollInitiativeForMonsters,
@@ -201,6 +216,14 @@ export function CombatView() {
     setMonsterCache,
     dispatch,
   });
+
+  const {
+    bulkMode,
+    bulkSelectedIds,
+    toggleBulkMode: handleToggleBulkMode,
+    toggleBulkSelect: handleToggleBulkSelect,
+    applyBulkHpDelta,
+  } = useBulkDamageMode({ encounterId, delta, setDelta, orderedCombatants, refresh, onConcentrationChecks: queueConcentrationChecks });
 
   const handleSetInitiative = React.useCallback(
     (id: string, initiative: number) => updateCombatant(id, { initiative }),
@@ -232,20 +255,20 @@ export function CombatView() {
   const handleApplyDamage = React.useCallback(
     (resolvedValue?: string) => {
       if (bulkMode) {
-        void applyBulkHpDelta("damage", resolvedValue);
+        void applyBulkHpDelta("damage", resolvedValue).catch((cause) => setActionError(cause.message));
         return;
       }
-      void applyHpDelta("damage", resolvedValue);
+      void applyHpDelta("damage", resolvedValue).catch((cause) => setActionError(cause.message));
     },
     [applyBulkHpDelta, applyHpDelta, bulkMode],
   );
 
   const handleApplyHeal = React.useCallback((resolvedValue?: string) => {
     if (bulkMode) {
-      void applyBulkHpDelta("heal", resolvedValue);
+      void applyBulkHpDelta("heal", resolvedValue).catch((cause) => setActionError(cause.message));
       return;
     }
-    void applyHpDelta("heal", resolvedValue);
+    void applyHpDelta("heal", resolvedValue).catch((cause) => setActionError(cause.message));
   }, [applyBulkHpDelta, applyHpDelta, bulkMode]);
 
   const activeCtx = useCombatantDetailsCtx({
@@ -295,6 +318,7 @@ export function CombatView() {
 
   return (
     <div style={{ padding: "var(--space-page)" }}>
+      {(actionError || undoState.error) && <div role="alert">{actionError || undoState.error}</div>}
       {endCombatError && <div role="alert">{endCombatError}</div>}
       {combatStateError && (
         <div role="alert">
@@ -323,6 +347,11 @@ export function CombatView() {
             {translateUi("is Concentrating — CON Save DC")}{" "}
             <strong>{concentrationAlert.dc}</strong>
           </span>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <Button disabled={concentrationBusy} onClick={() => { void resolveConcentration(true); }}>{translateUi("Passed")}</Button>
+            <Button disabled={concentrationBusy} variant="danger" onClick={() => { void resolveConcentration(false); }}>{translateUi("Failed")}</Button>
+          </div>
+          {concentrationError && <div role="alert">{concentrationError}</div>}
           <IconButton
             title={translateUi("Dismiss")}
             onClick={dismissConcentrationAlert}
@@ -343,6 +372,7 @@ export function CombatView() {
       )}
 
       <CombatantHeader
+        onUndo={() => { void undoState.undo().then(restored => { if (restored) clearConcentrationChecks(); }); }} undoAvailable={undoState.canUndo} undoBusy={undoState.busy}
         backTo={
           campaignId && encounterId
             ? `/campaign/${campaignId}/roster/${encounterId}`
@@ -353,6 +383,7 @@ export function CombatView() {
         backTitle="Back to Roster"
         title={encounter?.name ?? translateUi("Combat")}
         started={started}
+        needsInitiative={!canNavigate}
         rollLabel={initiativeBusy ? "Rolling initiative?" : "Roll Initiative"}
         initiativeBusy={initiativeBusy}
         initiativeFeedback={initiativeFeedback}
@@ -452,6 +483,8 @@ export function CombatView() {
             column: 1,
             content: (
               <CombatOrderPanel
+                onRemoveCombatant={(id) => { void removeFromCombat(id); }} removingId={removingId}
+                onAddMonsters={encounterId ? () => setMonsterPickerOpen(true) : undefined}
                 combatants={orderedCombatants}
                 playersById={playersById}
                 monsterCrById={monsterCrById}
@@ -481,6 +514,10 @@ export function CombatView() {
           },
         ]}
       />
+
+      {monsterPickerOpen && <React.Suspense fallback={<div role="status">{translateUi("Loading…")}</div>}>
+        <MonsterPickerModal isOpen onClose={() => setMonsterPickerOpen(false)} onAddMonster={addMonster} />
+      </React.Suspense>}
 
       <SpellDetailModal
         isOpen={spellLoading || !!spellDetail || !!spellError}

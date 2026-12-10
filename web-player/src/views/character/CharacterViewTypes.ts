@@ -68,6 +68,7 @@ export interface ClassRestDetail {
     savingThrows?: string[];
     armor?: string[];
     weapons?: string[];
+    tools?: { fixed?: string[]; choices?: Array<{ count: number; from: string[] }>; notes?: string[] } | null;
   } | null;
   multiclass?: {
     skills?: { choose: number; from?: string[] } | null;

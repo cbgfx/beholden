@@ -40,6 +40,7 @@ const textInputStyle: React.CSSProperties = {
 
 export function CharacterCreatureDrawer(props: {
   creature: CharacterCreature | null;
+  calculatedStats?: { hpMax: number; ac: number } | null;
   monster: any | null;
   busy: boolean;
   error: string | null;
@@ -103,7 +104,7 @@ export function CharacterCreatureDrawer(props: {
               onClick={async () => {
                 await props.onSave({
                   ...draft,
-                  hpCurrent: Math.max(0, Math.floor(Number(draft.hpCurrent) || 0)),
+                  hpCurrent: Math.max(0, Math.min(Math.max(1, Math.floor(Number(draft.hpMax) || 1)), Math.floor(Number(draft.hpCurrent) || 0))),
                   hpMax: Math.max(1, Math.floor(Number(draft.hpMax) || 1)),
                   ac: Math.max(1, Math.floor(Number(draft.ac) || 1)),
                 });
@@ -127,6 +128,21 @@ export function CharacterCreatureDrawer(props: {
           {translateUi("Manage this creature here. Its compendium stat block stays available below for reference while you track custom HP, AC, notes, and naming.")}
         </div>
 
+        {props.calculatedStats && (
+          <label style={{ ...fieldLabelStyle, display: "flex", alignItems: "center" }}>
+            <input type="checkbox" checked={draft.statMode !== "manual"} onChange={(event) => {
+              const automatic = event.target.checked;
+              const stats = props.calculatedStats!;
+              setDraft((prev) => prev ? {
+                ...prev,
+                ...(automatic ? stats : {}),
+                statMode: automatic ? "owner" : "manual",
+                hpCurrent: automatic ? Math.min(stats.hpMax, prev.hpCurrent) : prev.hpCurrent,
+              } : prev);
+            }} />
+            {translateUi("Use owner stats for HP and AC")}
+          </label>
+        )}
         <div style={{ display: "grid", gap: 12 }}>
           <label style={fieldLabelStyle}>
             <span>{translateUi("Display Name")}</span>
@@ -147,7 +163,7 @@ export function CharacterCreatureDrawer(props: {
             </label>
             <label style={fieldLabelStyle}>
               <span>{translateUi("HP Max")}</span>
-              <input type="number" min={1} value={draft.hpMax} onChange={(e) => setDraft((prev) => prev ? { ...prev, hpMax: Number(e.target.value) || 1 } : prev)} style={numberInputStyle} />
+              <input type="number" min={1} disabled={!!props.calculatedStats && draft.statMode !== "manual"} value={draft.hpMax} onChange={(e) => setDraft((prev) => prev ? { ...prev, hpMax: Number(e.target.value) || 1 } : prev)} style={numberInputStyle} />
             </label>
           </div>
           <label style={fieldLabelStyle}>
@@ -157,7 +173,7 @@ export function CharacterCreatureDrawer(props: {
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <label style={fieldLabelStyle}>
               <span>{translateUi("Armor Class")}</span>
-              <input type="number" min={1} value={draft.ac} onChange={(e) => setDraft((prev) => prev ? { ...prev, ac: Number(e.target.value) || 1 } : prev)} style={numberInputStyle} />
+              <input type="number" min={1} disabled={!!props.calculatedStats && draft.statMode !== "manual"} value={draft.ac} onChange={(e) => setDraft((prev) => prev ? { ...prev, ac: Number(e.target.value) || 1 } : prev)} style={numberInputStyle} />
             </label>
             <label style={fieldLabelStyle}>
               <span>{translateUi("AC Details")}</span>

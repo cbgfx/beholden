@@ -282,7 +282,7 @@ export function SharedNotesPanel(props: {
             </div>
             <div style={{ padding: "12px 16px", borderTop: `1px solid ${theme.colors.panelBorder}`, display: "flex", gap: 8, justifyContent: "flex-end" }}>
               <button onClick={() => setEditTarget(null)} style={{ padding: "8px 14px", borderRadius: theme.radius.control, border: `1px solid ${theme.colors.panelBorder}`, background: "transparent", color: theme.colors.text, cursor: "pointer", fontSize: "var(--fs-medium)", fontWeight: 700 }}>{translateUi("Cancel")}</button>
-              <button onClick={handleSave} disabled={saving} style={{ padding: "8px 14px", borderRadius: theme.radius.control, border: "none", background: accent, color: theme.colors.textDark, cursor: saving ? "wait" : "pointer", fontSize: "var(--fs-medium)", fontWeight: 700, opacity: saving ? 0.7 : 1 }}>{translateUi("Save")}</button>
+              <button onClick={handleSave} disabled={saving} style={{ padding: "8px 14px", borderRadius: theme.radius.control, border: "none", background: accent, color: theme.colors.textDark, cursor: saving ? "wait" : "pointer", fontSize: "var(--fs-medium)", fontWeight: 700, opacity: saving ? 0.7 : 1 }}>{saving ? translateUi("Saving…") : error ? translateUi("Retry save") : translateUi("Save")}</button>
             </div>
           </div>
         </div>

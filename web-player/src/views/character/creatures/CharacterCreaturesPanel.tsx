@@ -1,3 +1,4 @@
+import { applyCreatureOwnerStats, steelDefenderStats, steelDefenderStatblock, type CreatureOwnerStats } from "./CharacterCreatureStats";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useEffect, useMemo, useState } from "react";
 import { C } from "@/lib/theme";
@@ -12,11 +13,16 @@ import { IconButton } from "@/ui/IconButton";
 
 export function CharacterCreaturesPanel(props: {
   charData: CharacterData | null;
+  ownerStats: CreatureOwnerStats;
   accentColor: string;
   onSave: (data: CharacterData) => Promise<unknown>;
 }) {
   const translateUi = useUiTranslation("playerUi");
-  const [creatures, setCreatures] = useState<CharacterCreature[]>(() => props.charData?.creatures ?? []);
+  const [storedCreatures, setCreatures] = useState<CharacterCreature[]>(() => props.charData?.creatures ?? []);
+  const { ruleset, artificerLevel, intelligenceModifier } = props.ownerStats;
+  const creatures = useMemo(() => storedCreatures.map((creature) => applyCreatureOwnerStats(creature, {
+    ruleset, artificerLevel, intelligenceModifier,
+  })), [storedCreatures, ruleset, artificerLevel, intelligenceModifier]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedCreatureId, setSelectedCreatureId] = useState<string | null>(null);
 
@@ -157,6 +163,7 @@ export function CharacterCreaturesPanel(props: {
 
       <CharacterCreaturePickerModal
         isOpen={pickerOpen}
+        ownerStats={props.ownerStats}
         accentColor={props.accentColor}
         onClose={() => setPickerOpen(false)}
         onAdd={(creature) => {
@@ -169,7 +176,8 @@ export function CharacterCreaturesPanel(props: {
 
       <CharacterCreatureDrawer
         creature={selectedCreature}
-        monster={selectedMonsterState.monster}
+        calculatedStats={steelDefenderStats(selectedCreature?.monsterId, props.ownerStats)}
+        monster={steelDefenderStatblock(selectedMonsterState.monster, selectedCreature?.monsterId, props.ownerStats)}
         busy={selectedMonsterState.busy}
         error={selectedMonsterState.error}
         accentColor={props.accentColor}

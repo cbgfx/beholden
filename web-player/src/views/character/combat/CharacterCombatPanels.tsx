@@ -35,6 +35,7 @@ import {
   weaponDamageModifierBonus,
   wornWeaponModifierBonus,
   weaponAbilityMod,
+  weaponAttackAbility,
   weaponDamageDice,
 } from "@/views/character/inventory/CharacterInventory";
 
@@ -49,6 +50,9 @@ export interface CharacterCombatPanelsProps {
   strScore: number | null;
   dexScore: number | null;
   chaScore: number | null;
+  intScore?: number | null;
+  wisScore?: number | null;
+  conScore?: number | null;
   pb: number;
   passivePerc: number;
   accentColor: string;
@@ -119,6 +123,9 @@ export function CharacterCombatPanels({
   strScore,
   dexScore,
   chaScore,
+  intScore = null,
+  wisScore = null,
+  conScore = null,
   pb,
   passivePerc,
   accentColor,
@@ -182,12 +189,6 @@ export function CharacterCombatPanels({
   const unarmedDmg = unarmedDamageDice
     ? `${unarmedDamageDice}${unarmedDamageBonus === 0 ? "" : `${unarmedDamageBonus >= 0 ? "+" : ""}${unarmedDamageBonus}`}`
     : String(1 + unarmedDamageBonus);
-
-  function weaponUsesStrength(item: InventoryItem): boolean {
-    if (isRangedWeapon(item)) return false;
-    if (hasItemProperty(item, "F")) return strMod >= dexMod;
-    return true;
-  }
 
   function splitDamageDiceBonus(value: string | null | undefined): { dice: string; bonus: number } | null {
     const raw = String(value ?? "").trim();
@@ -361,7 +362,9 @@ export function CharacterCombatPanels({
             const state = getEquipState(it);
             const attackState = state === "mainhand-2h" ? "mainhand-2h" : state === "offhand" ? "offhand" : "mainhand-1h";
             const dmg = weaponDamageDice(it, attackState);
-            const ability = weaponAbilityMod(it, { strScore, dexScore, chaScore }, parsedFeatureEffects);
+            const weaponScores = { strScore, dexScore, chaScore, intScore, wisScore, conScore };
+            const attackAbility = weaponAttackAbility(it, weaponScores, parsedFeatureEffects);
+            const ability = weaponAbilityMod(it, weaponScores, parsedFeatureEffects);
             const proficient = hasWeaponProficiency(it, prof ?? undefined);
             const masteryKnown = hasWeaponMastery(it, prof ?? undefined, ruleset);
             const masteryName = masteryKnown ? getWeaponMasteryName(it) : null;
@@ -376,20 +379,20 @@ export function CharacterCombatPanels({
               + wornWeaponModifierBonus(inventory, it, ranged, "damage");
             const featureAttackRollBonus = deriveAttackRollBonusFromEffects(parsedFeatureEffects ?? [], {
               level,
-              scores: { str: strScore, dex: dexScore, cha: chaScore },
+              scores: { str: strScore, dex: dexScore, cha: chaScore, int: intScore, wis: wisScore, con: conScore },
               raging: rageActive,
               item: it,
             });
             const toHit = ability + (proficient ? pb : 0) + attackMagicBonus + featureAttackRollBonus - exhaustionPenalty;
             const damageAbility = attackState === "offhand" && !addsAbilityModToOffhandDamage(it, parsedFeatureEffects) ? 0 : ability;
-            const rageBonus = rageActive && !it.pactWeapon && weaponUsesStrength(it) ? rageDamageBonus : 0;
+            const rageBonus = rageActive && attackAbility === "str" ? rageDamageBonus : 0;
             const featureDamageBonus = deriveAttackDamageBonusFromEffects(parsedFeatureEffects ?? [], {
               level,
-              scores: { str: strScore, dex: dexScore, cha: chaScore },
+              scores: { str: strScore, dex: dexScore, cha: chaScore, int: intScore, wis: wisScore, con: conScore },
               // Rage is added separately above to avoid double-counting.
               raging: false,
               isWeapon: true,
-              attackAbility: it.pactWeapon ? "cha" : weaponUsesStrength(it) ? "str" : "dex",
+              attackAbility,
               item: it,
               hasOtherWeapon: actionItems.some((other) => other.id !== it.id),
             });

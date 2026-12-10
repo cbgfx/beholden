@@ -319,6 +319,25 @@ describe("mergeCatalogItem", () => {
     expect(canEquipOffhand(longsword, [dualWielder])).toBe(true);
   });
 
+  it("allows a Light crossbow offhand with Crossbow Expert but never a two-handed crossbow", () => {
+    const expert = {
+      source: { id: "f_crossbow_expert", kind: "feat" as const, name: "Crossbow Expert" },
+      effects: [{
+        id: "crossbow-expert:0",
+        source: { id: "f_crossbow_expert", kind: "feat" as const, name: "Crossbow Expert" },
+        type: "attack" as const,
+        mode: "add_ability_to_damage" as const,
+        gate: { weaponFilters: ["light_crossbow" as const] },
+      }],
+      choices: [], uses: [], resources: [], sourceModifiers: [],
+    };
+    const hand = item({ name: "Hand Crossbow", proficiency: "martial, hand crossbow", dmg1: "1d6", type: "Martial Ranged Weapon", properties: ["L"] });
+    expect(canEquipOffhand(hand, [])).toBe(false);
+    expect(canEquipOffhand(hand, [expert])).toBe(true);
+    expect(canEquipOffhand({ ...hand, properties: ["L", "2H"] }, [expert])).toBe(false);
+    expect(canEquipOffhand({ ...hand, proficiency: "simple, shortbow" }, [expert])).toBe(false);
+  });
+
   it("hydrates Staff of Defense spells and its live 10-charge maximum onto a stale copy", () => {
     const staff = item({
       itemId: "i_staff_of_defense",

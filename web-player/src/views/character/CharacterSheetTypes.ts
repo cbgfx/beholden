@@ -97,6 +97,8 @@ export interface ResourceCounter {
 }
 
 export interface CharacterCreature {
+  /** Absent on older saves: eligible Steel Defenders follow their owner by default. */
+  statMode?: "owner" | "manual";
   id: string;
   monsterId: string;
   name: string;

@@ -1,3 +1,5 @@
+import { IconButton } from "@/ui/IconButton";
+import { IconTrash } from "@/icons";
 import "./CombatOrderRow.css";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 // web/src/views/CombatView/panels/CombatOrderPanel/components/CombatOrderRow.tsx
@@ -64,6 +66,8 @@ function CombatantAvatar(props: {
 
 export function CombatOrderRow(props: {
   combatant: EncounterActor;
+  onRemoveCombatant?: (id: string) => void;
+  removingId?: string | null;
   section: "upcoming" | "wrapped";
   playersById: Record<string, {
     playerName: string; characterName: string; class: string;
@@ -223,6 +227,13 @@ export function CombatOrderRow(props: {
             </div>
             <div style={{ marginTop: 2 }}>{initDisplay}</div>
           </div>
+
+          {props.onRemoveCombatant && <span onKeyDown={(event) => event.stopPropagation()}>
+            <IconButton title={translateUi("Remove from combat")} aria-label={translateUi("Remove {{name}} from combat", { name: displayName })} disabled={props.removingId === c.id}
+              onClick={(event) => { event.stopPropagation(); props.onRemoveCombatant?.(c.id); }} size="sm">
+              <IconTrash size={16} />
+            </IconButton>
+          </span>}
 
           {/* AC + HP — --fs-body for readability */}
           {!isWorld && <div className="combat-order-stats" style={{ flex: "0 0 auto", display: "flex", alignItems: "center", gap: 12 }}>

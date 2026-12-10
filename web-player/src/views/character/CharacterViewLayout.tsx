@@ -309,6 +309,13 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
     // matter of whether the active view's layout places it, same as every
     // other panel, not a sheetView-specific runtime gate.
     creaturesProps: {
+      ownerStats: {
+        ruleset: char.ruleset,
+        artificerLevel: data.classSelections.reduce((sum, { entry, detail }) =>
+          sum + ((detail.id === "c_artificer" || /^artificer$/i.test(detail.name ?? entry.className ?? "")) ? entry.level : 0), 0),
+        intelligenceModifier: abilityMod(derived.scores.int),
+        proficiencyBonus: derived.pb,
+      },
       charData: char.characterData,
       accentColor: derived.accentColor,
       onSave: notes.saveCharacterData,

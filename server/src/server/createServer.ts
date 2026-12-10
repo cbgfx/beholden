@@ -250,6 +250,12 @@ export function createServer() {
   registerPartyInventoryRoutes(app, ctx);
   registerBastionRoutes(app, ctx);
 
+  // Missing API routes must remain JSON errors, including unsupported write methods.
+  // Express's default HTML 404 otherwise looks like a reverse-proxy failure to both apps.
+  app.use("/api", (req, res) => {
+    res.status(404).json({ ok: false, code: "api-route-not-found", message: `API route not found: ${req.method} ${req.originalUrl.split("?", 1)[0]}` });
+  });
+
   // --- error handling -------------------------------------------------------
   app.use(multerErrorMiddleware);
   app.use(zodErrorMiddleware);

@@ -1,8 +1,11 @@
+import { fetchEncounterActor } from "@/services/actorApi";
 import * as React from "react";
 import type { EncounterActor } from "@/domain/types/domain";
 import { resolveCombatantDamage } from "@/views/CombatView/utils/polymorphDamage";
 import { parseSignedHpDelta, resolveCombatantHealing } from "@/views/CombatView/utils/hpDelta";
 import { concentrationSaveDc } from "@beholden/shared/domain";
+
+export type ConcentrationCheck = { id: string; name: string; dc: number; concentrationId?: string | null };
 
 type Args = {
   encounterId: string | undefined;
@@ -13,7 +16,27 @@ type Args = {
 };
 
 export function useCombatHpActions({ encounterId, delta, setDelta, target, updateCombatant }: Args) {
-  const [concentrationAlert, setConcentrationAlert] = React.useState<{ name: string; dc: number } | null>(null);
+  const [concentrationChecks, setConcentrationChecks] = React.useState<ConcentrationCheck[]>([]);
+  const concentrationAlert = concentrationChecks[0] ?? null;
+  const queueConcentrationChecks = React.useCallback((checks: ConcentrationCheck[]) => setConcentrationChecks(previous => [...previous, ...checks]), []);
+
+  const [concentrationBusy, setConcentrationBusy] = React.useState(false);
+  const [concentrationError, setConcentrationError] = React.useState<string | null>(null);
+  React.useEffect(() => { setConcentrationChecks([]); setConcentrationError(null); }, [encounterId]);
+  const resolveConcentration = async (passed: boolean) => {
+    if (!concentrationAlert || !encounterId || concentrationBusy) return;
+    setConcentrationBusy(true); setConcentrationError(null);
+    try {
+      if (!passed) {
+        const current = await fetchEncounterActor(encounterId, concentrationAlert.id);
+        const concentration = current.conditions.find(condition => condition.key === "concentration");
+        if (concentration && (concentration.concentrationId ?? null) !== (concentrationAlert.concentrationId ?? null)) throw new Error("This creature is concentrating on a new spell. The old check cannot end it.");
+        if (concentration) await updateCombatant(current.id, { conditions: current.conditions.filter(condition => condition.key !== "concentration"), previousConditions: current.conditions });
+      }
+      setConcentrationChecks(previous => previous.slice(1));
+    } catch (cause) { setConcentrationError(cause instanceof Error ? cause.message : "Unable to resolve concentration."); }
+    finally { setConcentrationBusy(false); }
+  };
 
   const applyHpDelta = React.useCallback(
     async (defaultKind: "damage" | "heal", deltaOverride?: string) => {
@@ -37,7 +60,7 @@ export function useCombatHpActions({ encounterId, delta, setDelta, target, updat
 
         if (amount > 0 && resolved.hpCurrent > 0 && target.conditions?.some(c => c.key === "concentration")) {
           const dc = concentrationSaveDc(amount);
-          setConcentrationAlert({ name: target.label || target.name, dc });
+          queueConcentrationChecks([{ id: target.id, name: target.label || target.name, dc, concentrationId: target.conditions.find(condition => condition.key === "concentration")?.concentrationId }]);
         }
         return;
       }
@@ -52,12 +75,15 @@ export function useCombatHpActions({ encounterId, delta, setDelta, target, updat
       });
       setDelta("");
     },
-    [encounterId, target, delta, setDelta, updateCombatant]
+    [encounterId, target, delta, setDelta, updateCombatant, queueConcentrationChecks]
   );
 
   return {
     applyHpDelta,
     concentrationAlert,
-    dismissConcentrationAlert: () => setConcentrationAlert(null),
+    queueConcentrationChecks,
+    clearConcentrationChecks: () => setConcentrationChecks([]),
+    concentrationBusy, concentrationError, resolveConcentration,
+    dismissConcentrationAlert: () => setConcentrationChecks(previous => previous.slice(1)),
   };
 }

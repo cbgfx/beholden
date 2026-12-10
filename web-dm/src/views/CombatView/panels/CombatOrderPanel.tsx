@@ -3,13 +3,17 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import type { EncounterActor } from "@/domain/types/domain";
 import { theme } from "@/theme/theme";
 import { Panel } from "@/ui/Panel";
-import { IconInitiative } from "@/icons";
+import { IconButton } from "@/ui/IconButton";
+import { IconInitiative, IconPlus, IconMonster } from "@/icons";
 
 import { useCombatOrderModel } from "@/views/CombatView/panels/CombatOrderPanel/hooks/useCombatOrderModel";
 import { CombatOrderRow } from "@/views/CombatView/panels/CombatOrderPanel/components/CombatOrderRow";
 
 export function CombatOrderPanel(props: {
   combatants: EncounterActor[];
+  onAddMonsters?: () => void;
+  onRemoveCombatant?: (id: string) => void;
+  removingId?: string | null;
   playersById: Record<
     string,
     {
@@ -48,10 +52,22 @@ export function CombatOrderPanel(props: {
   return (
     <Panel
       storageKey="combat-order"
+      actions={props.onAddMonsters && <IconButton
+            size="sm"
+            title={translateUi("Add monsters")}
+            aria-label={translateUi("Add monsters")}
+            onClick={(event) => { event.stopPropagation(); props.onAddMonsters?.(); }}
+            style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
+          >
+            <IconPlus size={16} />
+            <IconMonster size={18} />
+          </IconButton>}
+
       title={
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <IconInitiative size={18} title={translateUi("Initiative")} />
           <span style={{ fontSize: "var(--fs-title)", color: panelTitleColor, fontWeight: 900 }}>{translateUi("INITIATIVE")}</span>
+
         </div>
       }
     >
@@ -84,6 +100,8 @@ export function CombatOrderPanel(props: {
             playersById={props.playersById}
             activeId={props.activeId}
             targetId={props.targetId}
+            onRemoveCombatant={props.onRemoveCombatant}
+            removingId={props.removingId}
             onSelectTarget={props.onSelectTarget}
             onSetInitiative={props.onSetInitiative}
             onToggleReaction={props.onToggleReaction}
@@ -107,6 +125,8 @@ export function CombatOrderPanel(props: {
             playersById={props.playersById}
             activeId={props.activeId}
             targetId={props.targetId}
+            onRemoveCombatant={props.onRemoveCombatant}
+            removingId={props.removingId}
             onSelectTarget={props.onSelectTarget}
             onSetInitiative={props.onSetInitiative}
             onToggleReaction={props.onToggleReaction}

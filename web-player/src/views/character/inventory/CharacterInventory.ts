@@ -1,3 +1,4 @@
+import type { AbilKey } from "@/views/character/CharacterSheetTypes";
 import {
   canAddAbilityModifierToExtraAttackDamageFromEffects,
   canUseWeaponForBonusAttackFromEffects,
@@ -278,8 +279,10 @@ export function canEquipOffhand(
   parsedFeatureEffects: ParsedFeatureEffects[] | null | undefined
 ): boolean {
   if (isShieldOrHeld(item)) return true;
-  if (!isWeaponItem(item)) return false;
-  if (!isRangedWeapon(item) && !requiresTwoHands(item) && hasItemProperty(item, "L")) return true;
+  if (!isWeaponItem(item) || requiresTwoHands(item)) return false;
+  // Crossbow Expert grants damage on the Light extra attack rather than a triggered attack.
+  if (isRangedWeapon(item) && hasItemProperty(item, "L") && addsAbilityModToOffhandDamage(item, parsedFeatureEffects)) return true;
+  if (!isRangedWeapon(item) && hasItemProperty(item, "L")) return true;
   if (canUseWeaponForBonusAttackFromEffects(parsedFeatureEffects ?? [], item)) return true;
   return false;
 }
@@ -310,23 +313,33 @@ export function isCompatibleAmmunition(weapon: InventoryItem, ammunition: Invent
   return weapon.weaponAmmo != null && weapon.weaponAmmo === ammunition.ammo;
 }
 
+export function weaponAttackAbility(
+  item: InventoryItem,
+  char: CharacterLike,
+  parsedFeatureEffects?: ParsedFeatureEffects[] | null,
+): AbilKey {
+  if (item.pactWeapon) return "cha";
+  const strMod = abilityMod(char.strScore);
+  const dexMod = abilityMod(char.dexScore);
+  const normal: AbilKey = hasItemProperty(item, "F") ? (strMod >= dexMod ? "str" : "dex") : isRangedWeapon(item) ? "dex" : "str";
+  const override = deriveAttackAbilityOverrideFromEffects(parsedFeatureEffects ?? [], {
+    isWeapon: true,
+    isMonkWeapon: isMonkWeapon(item),
+    item,
+  });
+  if (!override) return normal;
+  const score = char[`${override}Score` as keyof CharacterLike];
+  const normalScore = char[`${normal}Score` as keyof CharacterLike];
+  // Substitution is optional: retain the ordinary ability when it is at least as good.
+  return score != null && abilityMod(score) > abilityMod(normalScore) ? override : normal;
+}
+
 export function weaponAbilityMod(
   item: InventoryItem,
   char: CharacterLike,
-  parsedFeatureEffects?: ParsedFeatureEffects[] | null | undefined,
+  parsedFeatureEffects?: ParsedFeatureEffects[] | null,
 ): number {
-  const strMod = abilityMod(char.strScore);
-  const dexMod = abilityMod(char.dexScore);
-  if (item.pactWeapon) return abilityMod(char.chaScore);
-  const abilityOverride = deriveAttackAbilityOverrideFromEffects(parsedFeatureEffects ?? [], {
-    isWeapon: true,
-    isMonkWeapon: isMonkWeapon(item),
-  });
-  if (abilityOverride === "dex") return dexMod;
-  if (abilityOverride === "str") return strMod;
-  if (hasItemProperty(item, "F")) return Math.max(strMod, dexMod);
-  if (isRangedWeapon(item)) return dexMod;
-  return strMod;
+  return abilityMod(char[`${weaponAttackAbility(item, char, parsedFeatureEffects)}Score` as keyof CharacterLike]);
 }
 
 export function weaponDamageDice(item: InventoryItem, state: "mainhand-1h" | "mainhand-2h" | "offhand"): string | null {

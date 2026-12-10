@@ -24,6 +24,7 @@ import {
   collectDefensesFromEffects,
   collectMovementModesFromEffects,
   collectSensesFromEffects,
+  collectTaggedGrantsFromEffects,
   deriveArmorClassBonusFromEffects,
   deriveAttackDamageBonusFromEffects,
   deriveHitPointMaxBonusFromEffects,
@@ -99,6 +100,7 @@ export function mergeFixedClassProficiencies(
   const weapons = classDetail.proficiencies?.weapons ?? split(classDetail.weapons);
   for (const name of armor) add(merged.armor, name);
   for (const name of weapons) add(merged.weapons, name);
+  for (const name of classDetail.proficiencies?.tools?.fixed ?? []) add(merged.tools, name);
   for (const name of classDetail.proficiencies?.savingThrows ?? []) add(merged.saves, name);
   return merged;
 }
@@ -338,6 +340,17 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     })
     .filter((entry): entry is ReturnType<typeof parseFeatureEffects> => Boolean(entry));
   const parsedAllEffects = [...parsedFeatureEffects, ...parsedItemEffects];
+  // Reconcile fixed feature grants for older saves as well as freshly created characters.
+  const featureGrants = collectTaggedGrantsFromEffects(parsedAllEffects);
+  for (const key of Object.keys(featureGrants) as Array<keyof typeof featureGrants>) {
+    if (featureGrants[key].length === 0) continue;
+    prof ??= emptyProficiencyMap();
+    for (const grant of featureGrants[key]) {
+      if (!prof[key].some((existing) => existing.name.trim().toLowerCase() === grant.name.trim().toLowerCase())) {
+        prof[key].push(grant);
+      }
+    }
+  }
   const progressionGrantedSpells = buildPreparedSpellProgressionGrants(appliedFeatures, args.char.level, currentCharacterData.chosenFeatureChoices).map((entry) => ({
     key: entry.key,
     spellName: entry.spellName,

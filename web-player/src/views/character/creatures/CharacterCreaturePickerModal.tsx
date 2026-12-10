@@ -1,3 +1,4 @@
+import { steelDefenderStats, steelDefenderStatblock, type CreatureOwnerStats } from "./CharacterCreatureStats";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { averageHpFromFormula } from "@beholden/shared/domain/monsters";
 import { useEffect, useState } from "react";
@@ -43,6 +44,7 @@ function parseLeadingNumber(value: unknown): number | null {
 
 export function CharacterCreaturePickerModal(props: {
   isOpen: boolean;
+  ownerStats: CreatureOwnerStats;
   accentColor: string;
   onClose: () => void;
   onAdd: (creature: CharacterCreature) => void;
@@ -114,6 +116,7 @@ export function CharacterCreaturePickerModal(props: {
       return;
     }
     let alive = true;
+    setDetail(null);
     setDetailBusy(true);
     api<any>(`/api/compendium/monsters/${encodeURIComponent(selectedId)}`)
       .then((data) => {
@@ -181,13 +184,15 @@ export function CharacterCreaturePickerModal(props: {
               variant="primary"
               onClick={() => {
                 if (!selectedRow) return;
-                const ac = Math.max(1, parseLeadingNumber(detail?.ac) ?? 10);
-                const hpMax = Math.max(1, parseLeadingNumber(detail?.hp) ?? 1);
+                const scaled = steelDefenderStats(selectedRow.id, props.ownerStats);
+                const ac = scaled?.ac ?? Math.max(1, parseLeadingNumber(detail?.ac) ?? 10);
+                const hpMax = scaled?.hpMax ?? Math.max(1, parseLeadingNumber(detail?.hp) ?? 1);
                 props.onAdd({
                   id: uid(),
                   monsterId: selectedRow.id,
                   name: selectedRow.name,
                   friendly: true,
+                  statMode: scaled ? "owner" : undefined,
                   hpMax,
                   hpCurrent: hpMax,
                   ac,
@@ -197,7 +202,7 @@ export function CharacterCreaturePickerModal(props: {
                   notes: null,
                 });
               }}
-              disabled={!selectedRow}
+              disabled={!selectedRow || detailBusy || !detail || detail.id !== selectedRow.id}
             >
               {translateUi("Add")}
             </Button>
@@ -207,7 +212,7 @@ export function CharacterCreaturePickerModal(props: {
           {detailBusy ? (
             <div style={{ color: C.muted }}>{translateUi("Loading creature details...")}</div>
           ) : detail ? (
-            <MonsterStatblock monster={detail} />
+            <MonsterStatblock monster={steelDefenderStatblock(detail, selectedRow?.id, props.ownerStats)} />
           ) : (
             <div style={{ color: C.muted, lineHeight: 1.5 }}>
               {translateUi("Pick a monster on the left to preview its stat block before adding it to the character.")}

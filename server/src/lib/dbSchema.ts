@@ -51,6 +51,14 @@ CREATE TABLE IF NOT EXISTS encounters (
   updated_at INTEGER NOT NULL
 );
 
+-- One guarded, durable undo record per encounter. Entries contain only fields changed by a combat action.
+CREATE TABLE IF NOT EXISTS combat_undo (
+  encounter_id TEXT PRIMARY KEY REFERENCES encounters(id) ON DELETE CASCADE,
+  version TEXT NOT NULL,
+  label TEXT NOT NULL,
+  changes_json TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS players (
   id TEXT PRIMARY KEY,
   campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,

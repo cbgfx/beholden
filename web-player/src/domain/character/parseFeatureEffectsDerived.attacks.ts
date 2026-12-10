@@ -156,6 +156,7 @@ export function deriveAttackAbilityOverrideFromEffects(
     isWeapon?: boolean;
     isUnarmed?: boolean;
     isMonkWeapon?: boolean;
+    item?: WeaponLike | null;
   }
 ): AbilKey | null {
   for (const parsedFeature of parsed) {
@@ -165,6 +166,7 @@ export function deriveAttackAbilityOverrideFromEffects(
       if (effect.gate?.notes === "weapon_or_unarmed" && !opts?.isWeapon && !opts?.isUnarmed) continue;
       if (effect.gate?.notes === "unarmed_only" && !opts?.isUnarmed) continue;
       if (effect.gate?.notes === "unarmed_or_monk_weapon" && !opts?.isUnarmed && !opts?.isMonkWeapon) continue;
+      if (effect.gate?.weaponFilters?.length && !weaponMatchesFilters(opts?.item, effect.gate.weaponFilters)) continue;
       if (effect.ability) return effect.ability;
     }
   }

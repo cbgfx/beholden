@@ -7,6 +7,9 @@ export interface CharacterLike {
   strScore: number | null;
   dexScore: number | null;
   chaScore?: number | null;
+  intScore?: number | null;
+  wisScore?: number | null;
+  conScore?: number | null;
 }
 
 export interface InventoryItem {

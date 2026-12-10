@@ -363,3 +363,64 @@ test("completing a fight clears its turn atomically and rejects delayed turn wri
   });
   db.close();
 });
+
+test("undo restores HP, protects newer writes, and is DM-only", async () => {
+  const db = seedDb();
+  await withServer(db, async call => {
+    const dm = call(DM), path = "/api/encounters/enc-1";
+    await dm("PUT", `${path}/combatants/c-boss`, { hpDelta: { kind: "damage", amount: 17 } });
+    const undo = (await dm("GET", `${path}/undo`)).body;
+    assert.equal(undo.canUndo, true);
+    assert.equal((await call(PLAYER)("POST", `${path}/undo`, { version: undo.version })).status, 403);
+    assert.equal((await dm("POST", `${path}/undo`, { version: undo.version })).status, 200);
+    assert.equal((await dm("GET", `${path}/combatants/c-boss`)).body.live.hpCurrent, 367);
+    assert.equal((await dm("GET", `${path}/undo`)).body.canUndo, false);
+    await dm("PUT", `${path}/combatants/c-boss`, { hpDelta: { kind: "damage", amount: 10 } });
+    const latest = (await dm("GET", `${path}/undo`)).body;
+    db.prepare("UPDATE combatants SET live_json=json_set(live_json,'$.hpCurrent',100) WHERE id='c-boss'").run();
+    assert.equal((await dm("POST", `${path}/undo`, { version: latest.version })).status, 409);
+    assert.equal((await dm("GET", `${path}/combatants/c-boss`)).body.live.hpCurrent, 100);
+  }); db.close();
+});
+test("undoing removal restores the active turn without deleting the player or character", async () => {
+  const db = seedDb();
+  await withServer(db, async call => {
+    const dm = call(DM), path = "/api/encounters/enc-1";
+    await dm("PUT", `${path}/combatState`, { round: 3, activeCombatantId: "c-player" });
+    assert.equal((await dm("DELETE", `${path}/combatants/c-player`)).status, 200);
+    assert.ok(db.prepare("SELECT id FROM players WHERE id='p-1'").get());
+    assert.ok(db.prepare("SELECT id FROM user_characters WHERE id='char-1'").get());
+    const undo = (await dm("GET", `${path}/undo`)).body;
+    assert.equal((await dm("POST", `${path}/undo`, { version: undo.version })).status, 200);
+    assert.equal((await dm("GET", `${path}/combatants/c-player`)).status, 200);
+    assert.deepEqual((await dm("GET", `${path}/combatState`)).body, { round: 3, activeCombatantId: "c-player" });
+  }); db.close();
+});
+test("undoing a turn restores expired conditions and spent reactions", async () => {
+  const db = seedDb();
+  await withServer(db, async call => {
+    const dm = call(DM), path = "/api/encounters/enc-1";
+    await dm("PUT", `${path}/combatState`, { round: 1, activeCombatantId: "c-player" });
+    await dm("PUT", `${path}/combatants/c-boss`, { usedReaction: true, conditions: [{ key: "poisoned", expiresAtRound: 2 }] });
+    await dm("PUT", `${path}/combatState`, { round: 2, activeCombatantId: "c-boss" });
+    assert.deepEqual((await dm("GET", `${path}/combatants/c-boss`)).body.live.conditions, []);
+    const undo = (await dm("GET", `${path}/undo`)).body;
+    assert.equal((await dm("POST", `${path}/undo`, { version: undo.version })).status, 200);
+    const restored = (await dm("GET", `${path}/combatants/c-boss`)).body.live;
+    assert.equal(restored.usedReaction, true);
+    assert.equal(restored.conditions[0].key, "poisoned");
+    assert.deepEqual((await dm("GET", `${path}/combatState`)).body, { round: 1, activeCombatantId: "c-player" });
+  }); db.close();
+});
+test("bulk damage is one undo action", async () => {
+  const db = seedDb();
+  await withServer(db, async call => {
+    const dm = call(DM), path = "/api/encounters/enc-1";
+    const before = (await dm("GET", `${path}/combatants`)).body;
+    assert.equal((await dm("POST", `${path}/combatants/bulkHp`, { ids: ["c-player", "c-boss"], kind: "damage", amount: 3 })).status, 200);
+    const undo = (await dm("GET", `${path}/undo`)).body;
+    assert.equal((await dm("POST", `${path}/undo`, { version: undo.version })).status, 200);
+    const after = (await dm("GET", `${path}/combatants`)).body;
+    for (const actor of before) assert.equal(after.find((entry: any) => entry.id === actor.id).live.hpCurrent, actor.live.hpCurrent);
+  }); db.close();
+});

@@ -7,10 +7,14 @@ import { IconChest, IconDice, IconNotes, IconSpells } from "@/icons";
 import { useIsNarrow } from "@/hooks/useIsNarrow";
 
 type Props = {
+  onUndo?: () => void;
+  undoAvailable?: boolean;
+  undoBusy?: boolean;
   backTo: string;
   backTitle?: string;
   title: string;
   started: boolean;
+  needsInitiative?: boolean;
   rollLabel: string;
   initiativeBusy?: boolean;
   initiativeFeedback?: string;
@@ -69,6 +73,9 @@ export function CombatantHeader(props: Props) {
         width: "100%",
       }}
     >
+      {props.onUndo && <Button style={compactButton} variant="ghost" onClick={props.onUndo} disabled={!props.undoAvailable || props.undoBusy} title={translateUi("Undo last action")}>
+        {translateUi("Undo")}
+      </Button>}
       {props.started && props.onResetFight ? (
         <Button
           style={compactButton}
@@ -78,7 +85,8 @@ export function CombatantHeader(props: Props) {
         >
           {isPhone ? <IconDice size={18} /> : translateUi("Reset Fight")}
         </Button>
-      ) : (
+      ) : null}
+      {(!props.started || !props.onResetFight || props.needsInitiative) && (
         <Button
           style={compactButton}
           variant="primary"
@@ -94,6 +102,7 @@ export function CombatantHeader(props: Props) {
           </span>
         </Button>
       )}
+
 
       {props.onOpenRewards && (
         <Button

@@ -48,7 +48,14 @@ interface ApiError extends Error {
 }
 
 /** Try to pull a human-readable message out of a non-OK response body. */
-async function apiError(res: Response): Promise<ApiError> {
+function htmlResponseError(res: Response, path: string, init?: RequestInit): ApiError {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const endpoint = path.split("?", 1)[0];
+  return Object.assign(new Error(`Server returned HTML instead of JSON (HTTP ${res.status}; ${method} ${endpoint}). Keep your draft open. The running API or proxy must be checked.`),
+    { status: res.status, code: "unexpected-api-response" });
+}
+
+async function apiError(res: Response, path: string, init?: RequestInit): Promise<ApiError> {
   const contentType = res.headers.get("content-type") ?? "";
   const retryAfter = Number(res.headers.get("retry-after"));
   const retryText = Number.isFinite(retryAfter) && retryAfter > 0
@@ -66,7 +73,7 @@ async function apiError(res: Response): Promise<ApiError> {
       const text = (await res.text()).trim();
       if (text) {
         if (text.startsWith("<!DOCTYPE") || text.startsWith("<html")) {
-          return finish(new Error("Server returned HTML instead of JSON. Check the API/reverse-proxy route for /api."));
+          return finish(htmlResponseError(res, path, init));
         }
         return finish(new Error(text.slice(0, 200)));
       }
@@ -112,7 +119,7 @@ function mergeInit(init?: RequestInit): RequestInit {
 export async function apiRaw<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(resolveApiPath(path), { credentials: "include", ...init });
   if (!res.ok) {
-    const error = await apiError(res);
+    const error = await apiError(res, path, init);
     Object.assign(error, { status: res.status });
     throw error;
   }
@@ -120,7 +127,7 @@ export async function apiRaw<T>(path: string, init?: RequestInit): Promise<T> {
   if (!contentType.includes("application/json")) {
     const text = (await res.text()).trim();
     if (text.startsWith("<!DOCTYPE") || text.startsWith("<html")) {
-      throw new Error("Server returned HTML instead of JSON. Check the API/reverse-proxy route for /api.");
+      throw htmlResponseError(res, path, init);
     }
     throw new Error(text || "Server returned a non-JSON response.");
   }
@@ -141,13 +148,35 @@ async function fetchApi(path: string, init?: RequestInit): Promise<Response> {
     if (response.status === 401 && localStorage.getItem(CSRF_STORAGE_KEY) === sessionProof && typeof window.dispatchEvent === "function") {
       window.dispatchEvent(new Event(AUTH_INVALID_EVENT));
     }
-    throw await apiError(response);
+    throw await apiError(response, path, init);
   }
   return response;
 }
 
+export const SAVE_FEEDBACK_EVENT = "beholden:save-feedback";
+export type SaveFeedback = { id: number; path: string; phase: "saving" | "saved" | "failed"; message?: string };
+let saveSequence = 0;
+function sendSaveFeedback(detail: SaveFeedback) {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") window.dispatchEvent(new CustomEvent(SAVE_FEEDBACK_EVENT, { detail }));
+}
+async function trackSave<T>(path: string, init: RequestInit | undefined, read: (response: Response) => Promise<T>): Promise<T> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const mutation = !["GET", "HEAD", "OPTIONS"].includes(method) && !/\/(?:lookup|search|exists)(?:\?|$)/.test(path);
+  const id = mutation ? ++saveSequence : null;
+  if (id !== null) sendSaveFeedback({ id, path, phase: "saving" });
+  try {
+    const response = await fetchApi(path, init);
+    if (response.headers.get("content-type")?.includes("text/html")) throw htmlResponseError(response, path, init);
+    const result = await read(response);
+    if (id !== null) sendSaveFeedback({ id, path, phase: "saved" });
+    return result;
+  } catch (cause) {
+    if (id !== null) sendSaveFeedback({ id, path, phase: "failed", message: cause instanceof Error ? cause.message : "Unable to save." });
+    throw cause;
+  }
+}
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  return (await (await fetchApi(path, init)).json()) as T;
+  return trackSave(path, init, response => response.json() as Promise<T>);
 }
 
 const inFlightReads = new Map<string, Promise<unknown>>();
@@ -166,7 +195,7 @@ export function apiCoalesced<T>(path: string): Promise<T> {
 
 /** Authenticated binary download using the same safe-read transport policy. */
 export async function apiBlob(path: string, init?: RequestInit): Promise<Blob> {
-  return (await fetchApi(path, init)).blob();
+  return trackSave(path, init, response => response.blob());
 }
 
 export function jsonInit(method: string, body: unknown): RequestInit {

@@ -18,6 +18,10 @@ export function NoteDrawer(props: {
 }): DrawerContent {
   const translateUi = useUiTranslation("dmUi");
   const { state } = useStore();
+  const draftKey = `campaign-note-draft:${props.drawer.type === "editNote" ? props.drawer.noteId : `${props.drawer.scope}:${props.drawer.scope === "campaign" ? props.drawer.campaignId : props.drawer.adventureId}`}`;
+  const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(draftKey) ?? "null") as { title: string; text: string } | null; } catch { return null; } };
+  const clearDraft = () => { try { sessionStorage.removeItem(draftKey); } catch { /* optional storage */ } };
+  const keepDraft = (nextTitle: string, nextText: string) => { try { sessionStorage.setItem(draftKey, JSON.stringify({ title: nextTitle, text: nextText })); } catch { /* optional storage */ } };
   const [title, setTitle] = React.useState("");
   const [text, setText] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -38,7 +42,8 @@ export function NoteDrawer(props: {
 
   React.useEffect(() => {
     const d = props.drawer;
-    const opened = d.type === "editNote" ? d.noteId : "new";
+    const opened = draftKey;
+    const cached = readDraft();
     if (filledFrom.current === opened) return;
 
     if (d.type !== "editNote") {
@@ -46,8 +51,9 @@ export function NoteDrawer(props: {
       edited.current = false;
       loaded.current = { title: "", text: "" };
       setError(null);
-      setTitle("");
-      setText("");
+      setTitle(cached?.title ?? "");
+      setText(cached?.text ?? "");
+      edited.current = cached !== null;
       setDerivedTitle("");
       return;
     }
@@ -63,9 +69,10 @@ export function NoteDrawer(props: {
     loaded.current = { title: n.titleIsDerived ? "Note" : n.title, text: n.text ?? "" };
     // A title worked out from the text belongs in the placeholder, not the box. Putting it in the
     // box meant opening a note and saving it froze that first line as the title for good.
-    setTitle(n.titleIsDerived ? "" : n.title);
+    setTitle(cached?.title ?? (n.titleIsDerived ? "" : n.title));
     setDerivedTitle(n.titleIsDerived ? n.title : "");
-    setText(n.text ?? "");
+    setText(cached?.text ?? n.text ?? "");
+    edited.current = cached !== null;
     if (n.text) return;
     let cancelled = false;
     setLoading(true);
@@ -84,7 +91,9 @@ export function NoteDrawer(props: {
     return () => {
       cancelled = true;
     };
-  }, [props.drawer, state.adventureNotes, state.campaignNotes]);
+  // Draft functions read the current key; only a different note triggers hydration.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.drawer, state.adventureNotes, state.campaignNotes, draftKey]);
 
   // A failed save keeps the drawer open with everything still in it, and says what went wrong.
   // It used to close regardless, so the note simply did not save and nothing said so.
@@ -102,6 +111,7 @@ export function NoteDrawer(props: {
           const aid = d.adventureId!;
           await createAdventureNote(aid, { title: t, text: body });
         }
+        clearDraft();
         props.close();
         return;
       }
@@ -115,25 +125,27 @@ export function NoteDrawer(props: {
       if (Object.keys(changes).length > 0) {
         await api(`/api/notes/${d.noteId}`, jsonInit("PUT", changes));
       }
+      clearDraft();
       props.close();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : translateUi("Could not save this note."));
     } finally {
       setSaving(false);
     }
-  }, [props, text, title, translateUi]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props, text, title, translateUi, draftKey]);
 
   return {
     body: (
       <div style={{ display: "grid", gap: 10 }}>
         {loading ? <div style={{ fontSize: "var(--fs-small)", opacity: 0.7 }}>{translateUi("Loading note content...")}</div> : null}
-        {error ? <div role="alert" style={{ fontSize: "var(--fs-small)", color: theme.colors.red }}>{error}</div> : null}
+        {error ? <div role="alert" style={{ fontSize: "var(--fs-small)", color: theme.colors.red }}>{error} {translateUi("Your draft is kept. Try saving again.")}</div> : null}
         <NoteEditorFields
           {...(derivedTitle ? { titlePlaceholder: derivedTitle } : {})}
           title={title}
           text={text}
-          onTitleChange={(value) => { edited.current = true; setTitle(value); }}
-          onTextChange={(value) => { edited.current = true; setText(value); }}
+          onTitleChange={(value) => { edited.current = true; setTitle(value); keepDraft(value, text); }}
+          onTextChange={(value) => { edited.current = true; setText(value); keepDraft(title, value); }}
           textRows={10}
           labelColor={theme.colors.muted}
           textColor={theme.colors.text}
@@ -145,10 +157,10 @@ export function NoteDrawer(props: {
     ),
     footer: (
       <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-        <Button variant="ghost" onClick={props.close}>
+        <Button variant="ghost" disabled={saving} onClick={() => { clearDraft(); props.close(); }}>
           {translateUi("Cancel")}
         </Button>
-        <Button onClick={submit} disabled={saving}>{translateUi("Save")}</Button>
+        <Button onClick={submit} disabled={saving}>{saving ? translateUi("Saving…") : error ? translateUi("Retry save") : translateUi("Save")}</Button>
       </div>
     )
   };

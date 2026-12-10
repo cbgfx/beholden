@@ -48,7 +48,7 @@ export function useCombatActions({
   dispatch
 }: Args) {
   const { updateCombatant } = useCombatantPatchActions({ encounterId, combatants: orderedCombatants, dispatch, refresh });
-  const { applyHpDelta, concentrationAlert, dismissConcentrationAlert } = useCombatHpActions({ encounterId, delta, setDelta, target, updateCombatant });
+  const { applyHpDelta, concentrationAlert, dismissConcentrationAlert, concentrationBusy, concentrationError, resolveConcentration, queueConcentrationChecks, clearConcentrationChecks } = useCombatHpActions({ encounterId, delta, setDelta, target, updateCombatant });
   const { rollInitiativeForMonsters, initiativeBusy, initiativeFeedback, initiativeError } = useCombatInitiativeActions({
     encounterId,
     orderedCombatants,
@@ -71,6 +71,8 @@ export function useCombatActions({
   return {
     applyHpDelta,
     concentrationAlert,
+    queueConcentrationChecks, clearConcentrationChecks,
+    concentrationBusy, concentrationError, resolveConcentration,
     dismissConcentrationAlert,
     updateCombatant,
     rollInitiativeForMonsters,

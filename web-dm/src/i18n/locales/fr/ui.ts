@@ -1046,4 +1046,13 @@ export default {
   "Edit compendium details": "Modifier les d?tails du compendium",
   "Compendium changes will be saved with this Binder item.": "Les modifications du compendium seront enregistr?es avec cet objet du classeur.",
   "Calculated roll": "Résultat du jet",
+  "Add monsters": "Ajouter des monstres",
+  "Undo": "Annuler",
+  "Undo last action": "Annuler la dernière action",
+  "Remove from combat": "Retirer du combat",
+  "Remove {{name}} from combat": "Retirer {{name}} du combat",
+  "Passed": "Réussi",
+  "Failed": "Échoué",
+  "Retry save": "Réessayer l’enregistrement",
+  "Your draft is kept. Try saving again.": "Votre brouillon est conservé. Réessayez de l’enregistrer.",
 };

@@ -67,6 +67,7 @@ const titleInput = () => host.querySelector("input") as HTMLInputElement;
 const textBox = () => host.querySelector("[contenteditable], textarea") as HTMLElement | null;
 
 beforeEach(() => {
+  sessionStorage.clear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   host = document.createElement("div");
   document.body.appendChild(host);
@@ -145,7 +146,7 @@ it("keeps the drawer open with the text intact when the save is refused", async 
 
   expect(close).not.toHaveBeenCalled();
   expect(titleInput().value).toBe("The cult of the drowned god");
-  expect(host.querySelector("[role=alert]")?.textContent).toBe("Network request failed");
+  expect(host.querySelector("[role=alert]")?.textContent).toContain("Network request failed");
 });
 
 it("says nothing to the server when nothing was changed", async () => {
