@@ -146,6 +146,7 @@ export function classGrandToPlayerView(rawEntry: JsonRecord): JsonRecord {
           optional: choiceFeatureIds.has(String(feature.id)),
           effects: feature.effects ?? [],
           scalingRolls: feature.scalingRolls ?? [],
+          attacks: feature.attacks,
           preparedSpellProgression: feature.preparedSpellProgression ?? [],
           resolution: feature.resolution,
           resolutionNotes: feature.resolutionNotes ?? [],

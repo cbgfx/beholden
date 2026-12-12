@@ -9,6 +9,9 @@ import { CharacterPermanentBuffsDrawer } from "./CharacterPermanentBuffsDrawer";
 import { CharacterSpellRow } from "./spells/CharacterSpellRow";
 import { CharacterHudXpPopup } from "./combat/CharacterHudXpPopup";
 import { CharacterHudDeathSaves } from "./combat/CharacterHudDeathSaves";
+import { CharacterCombatPanels } from "./combat/CharacterCombatPanels";
+import { buildDisplayPlayerFeatures } from "@/domain/character/characterFeatures";
+import { classGrandToPlayerView } from "@/services/compendiumApi";
 import { CharacterInfoDrawer } from "./CharacterInfoDrawer";
 import { InventoryCurrencyBar } from "./inventory/CharacterInventoryCurrencyBar";
 import type { SheetOverrides } from "./CharacterViewTypes";
@@ -26,16 +29,57 @@ afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi
 async function render(element: React.ReactNode) { await act(async () => root.render(element)); }
 async function enter(input: HTMLInputElement, value: string) { await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value); input.dispatchEvent(new Event("input", { bubbles: true })); }); }
 async function click(text: string) { await act(async () => { [...host.querySelectorAll("button")].find((b) => b.textContent === text)!.click(); }); }
+// The DOM may write a zero length as "0" or "0px" (jsdom 31 switched to "0px"); compare either way.
+const columns = (element: HTMLElement) => element.style.gridTemplateColumns.replace(/\b0px\b/g, "0");
 async function resize(matches: boolean) { media.matches = matches; await act(async () => { media.addEventListener.mock.calls.forEach(([, fn]) => fn()); }); }
+
+it("renders compendium-defined feature attacks alongside an equipped crossbow", async () => {
+  const props = {
+    effectiveAc: 15, speed: 30, level: 3, initiativeBonus: 3, strScore: 8, dexScore: 16,
+    chaScore: 10, pb: 2, passivePerc: 10, accentColor: "#fff", nonProficientArmorPenalty: false,
+    inventory: [{ id: "crossbow", name: "Light Crossbow", type: "Simple Ranged Weapon", quantity: 1, equipped: true, equipState: "mainhand-2h" as const, dmg1: "1d8" }],
+    showStats: false, showActions: true,
+  };
+  const attack = {
+    name: "Tidal Lash", range: "30 ft.", usage: "Requires a free hand",
+    properties: ["Pull"], abilities: ["dex" as const], proficient: true, damageDice: "1d4", damageType: "Cold",
+  };
+  const detail = classGrandToPlayerView({
+    id: "c_test",
+    levels: [{ level: 3, features: [
+      { id: "water-shaping", name: "Water Shaping", description: "", attacks: [attack, { ...attack, name: "Tidal Lash (Bonus Action)" }] },
+    ] }],
+  });
+  const classFeaturesList = buildDisplayPlayerFeatures({
+    charData: { classes: [] }, characterLevel: 3, classDetail: null,
+    classSelections: [{ entry: { id: "test", level: 3 }, detail: { id: detail.id, autolevels: detail.autolevels } }],
+    raceDetail: null, backgroundDetail: null, bgOriginFeatDetail: null, raceFeatDetail: null, levelUpFeatDetails: [], invocationDetails: [],
+  });
+  await render(<CharacterCombatPanels {...props} classFeaturesList={classFeaturesList} />);
+  expect(host.textContent).toContain("Light Crossbow");
+  expect(host.textContent).toContain("Unarmed Strike");
+  expect(host.textContent).toContain("30 ft.");
+  expect(host.textContent).toContain("Pull");
+  expect(host.textContent).toContain("Tidal Lash (Bonus Action)");
+  await act(async () => host.querySelector<HTMLButtonElement>('button[title="Damage roll"]')!.click());
+  expect(host.textContent).toMatch(/Damage roll \u00b7 [4-7]/);
+
+  await render(<CharacterCombatPanels {...props} classFeaturesList={[
+    { id: "blades", name: "Psychic Blades (Soulknife)", text: "" },
+  ]} />);
+  expect(host.textContent).toContain("Light Crossbow");
+  expect(host.textContent).not.toContain("Psychic Blade");
+  expect(host.textContent).not.toContain("Tidal Lash");
+});
 
 it("keeps counter increment/deletion persistence and restores the desktop row after resizing", async () => {
   const save = vi.fn().mockResolvedValue(undefined);
   await render(<CharacterCountersPanel counters={[{ id: "one", title: "Arrows", numCount: 2 }]} accentColor="#fff" onSave={save} />);
   const row = host.querySelector<HTMLElement>(".character-counter-row")!;
-  expect(row.style.gridTemplateColumns).toBe("repeat(4, minmax(0, 1fr))");
+  expect(columns(row)).toBe("repeat(4, minmax(0, 1fr))");
   await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Increase Arrows"]')!.click());
   expect(save).toHaveBeenLastCalledWith([{ id: "one", title: "Arrows", numCount: 3 }]);
-  await resize(false); expect(row.style.gridTemplateColumns).toBe("minmax(0, 1fr) auto auto auto auto");
+  await resize(false); expect(columns(row)).toBe("minmax(0, 1fr) auto auto auto auto");
   await act(async () => host.querySelector<HTMLButtonElement>('button[title="Delete Arrows"]')!.click());
   expect(save).toHaveBeenLastCalledWith([]);
 });

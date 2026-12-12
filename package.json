@@ -45,12 +45,11 @@
     "eslint-plugin-react-hooks": "^7.1.1"
   },
   "overrides": {
-    "readdir-glob": "^4.0.0",
     "shell-quote": "^1.11.0"
   },
   "allowScripts": {
-    "better-sqlite3@13.0.3": true,
-    "esbuild@0.28.1": true
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.28.2": true
   },
   "license": "PolyForm-Noncommercial-1.0.0",
   "author": "cbgfx (https://github.com/cbgfx)"

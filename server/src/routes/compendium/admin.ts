@@ -2,8 +2,7 @@
 // Admin routes for the canonical Beholden compendium.
 
 import type { Express } from "express";
-import { ZipArchive } from "archiver";
-import { finished } from "node:stream/promises";
+import { streamZipResponse } from "../../lib/zipStream.js";
 import type { ServerContext } from "../../server/context.js";
 import { requireAdmin, recheckRequestAccess } from "../../middleware/auth.js";
 import { errorMessage } from "../../lib/errors.js";
@@ -82,22 +81,18 @@ export function registerCompendiumAdminRoutes(app: Express, ctx: ServerContext) 
   });
 
   // MARK: - GET /api/compendium/native/export-all.zip
-  app.get("/api/compendium/native/export-all.zip", requireAdmin, async (_req, res, next) => {
-    const archive = new ZipArchive({ zlib: { level: 9 } });
-    archive.on("error", next);
+  app.get("/api/compendium/native/export-all.zip", requireAdmin, async (_req, res) => {
     res.setHeader("Content-Type", "application/zip");
     res.setHeader(
       "Content-Disposition",
       "attachment; filename=beholden-compendium-all.zip",
     );
-    archive.pipe(res);
-    for (const category of NATIVE_COMPENDIUM_CATEGORIES) {
-      const stream = streamNativeCompendiumCategory(db, category);
-      archive.append(stream, { name: nativeCompendiumExportFilename(category) });
-      // Do not queue multiple active SQLite iterators behind the archive.
-      await finished(stream);
-    }
-    await archive.finalize();
+    await streamZipResponse(res, async (zip) => {
+      for (const category of NATIVE_COMPENDIUM_CATEGORIES) {
+        // Entries are added one after another, so only one SQLite iterator is ever active.
+        await zip.addStream(nativeCompendiumExportFilename(category), streamNativeCompendiumCategory(db, category));
+      }
+    });
   });
 
   function parseUploadedJson(file: Express.Multer.File): unknown {

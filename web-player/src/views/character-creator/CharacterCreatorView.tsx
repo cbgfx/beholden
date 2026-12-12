@@ -7,7 +7,6 @@ import { reconcileCreatorHp } from "@beholden/shared/domain/progressionHp";
 import { evaluateChoiceRequirement, requirementBlocks, retainPendingRequirements, type ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
 import { creatorRequirements, requirementNotification } from "./creatorRequirements";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import { useTranslation } from "react-i18next";
 import React from "react";
 import { getInvocationFeatChoices } from "@/domain/character/invocationFeatChoices";
 import { useInvocationGrantedFeatChoices } from "@/views/shared/useInvocationGrantedFeatChoices";
@@ -85,7 +84,6 @@ function displayNameFromCompendiumId(value: string | null | undefined): string {
 
 export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {}) {
   const translateUi = useUiTranslation("playerUi");
-  const { t } = useTranslation("player");
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -648,7 +646,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
   function renderStep(): { main: React.ReactNode; side: React.ReactNode } {
     return renderCharacterCreatorStep({
     hpReview,
-    t,
+    t: translateUi,
       step,
       form,
       setForm,

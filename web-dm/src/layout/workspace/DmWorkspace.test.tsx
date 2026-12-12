@@ -23,6 +23,14 @@ const panels = [
 ];
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  // Render the desktop layout: the DOM's default 1024px window counts as narrow, which would
+  // switch the workspace to compact mode. Tests that want compact pass `compact` explicitly.
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
   host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);

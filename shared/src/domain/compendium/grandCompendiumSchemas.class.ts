@@ -18,6 +18,19 @@ import {
 } from "./grandCompendiumSchemas.shared.js";
 import { EquipmentSchema } from "./grandCompendiumSchemas.background.js";
 
+const FeatureAttackSchema = z.object({
+  name: z.string().min(1),
+  range: z.string().min(1),
+  usage: z.string().min(1),
+  properties: z.array(z.string().min(1)).optional(),
+  abilities: z.array(ABILITY).min(1),
+  proficient: z.boolean(),
+  damageDice: z.string().regex(/^[1-9]\d*d[1-9]\d*$/u),
+  damageType: z.string().min(1),
+}).strict();
+
+export type FeatureAttack = z.infer<typeof FeatureAttackSchema>;
+
 const CLASS_FEATURE_ID = z.string().regex(/^fc_[a-z0-9_]+$/u);
 const SUBCLASS_ID = z.string().regex(/^sc_[a-z0-9_]+$/u);
 
@@ -115,6 +128,7 @@ const ClassFeatureSchema = z
     }).strict().optional(),
     effects: z.array(StructuredFeatureEffectSchema).min(1).optional(),
     scalingRolls: z.array(CompactScalingRollSchema).min(1).optional(),
+    attacks: z.array(FeatureAttackSchema).min(1).optional(),
     preparedSpellProgression: z.array(PreparedSpellProgressionSchema).min(1).optional(),
     ...resolutionFields,
     /** Pure rules-reference/boilerplate card (e.g. "Starting Rogue", "Multiclass Features") with no

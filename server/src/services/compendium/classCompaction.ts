@@ -31,6 +31,8 @@ function compactFeature(raw: unknown): JsonRecord {
   if (choices.length > 0) compact.choices = choices;
   const effects = list(feature.effects);
   if (effects.length > 0) compact.effects = effects;
+  const attacks = list(feature.attacks);
+  if (attacks.length > 0) compact.attacks = attacks;
   const scalingRolls = list(feature.scalingRolls).map(compactScalingRoll);
   if (scalingRolls.length > 0) compact.scalingRolls = scalingRolls;
   const psp = list(feature.preparedSpellProgression);

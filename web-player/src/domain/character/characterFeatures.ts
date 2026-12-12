@@ -1,3 +1,4 @@
+import type { FeatureAttack } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import type { FeatureSourceKind } from "@/domain/character/featureEffects";
 import type { PreparedSpellProgressionTable } from "@/types/preparedSpellProgression";
 import type { StructuredFeatMechanicsLike } from "@/domain/character/structuredFeatureEffects";
@@ -12,6 +13,7 @@ import type { CreatorFeatureLike } from "@/views/character-creator/utils/Charact
 import { resolveSpeciesTraitEffects } from "@/domain/character/speciesTraitChoices";
 
 interface CharacterFeatureLike {
+  attacks?: FeatureAttack[];
   id?: string;
   name: string;
   text?: string | null;
@@ -247,7 +249,7 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
       if (!featureMatchesSubclass(feature, selectedSubclass) || isSubclassChoiceFeature(feature)) continue;
       const name = String(feature.name ?? "").trim();
       const text = cleanedText(feature.text);
-      if (!name || !text) continue;
+      if (!name || (!text && !feature.attacks?.length)) continue;
       const isSubclassFeature = Boolean(getFeatureSubclassName(feature));
       const isChosenClassChoiceFeature = Boolean(feature.id) && selectedClassChoiceFeatureIds.has(String(feature.id));
       if (feature.optional && !isSubclassFeature && !isChosenClassChoiceFeature && !isOptionalFeatureChosen(name, chosenOptionals, chosenOptionalsNormalized)) continue;
@@ -267,6 +269,7 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
         text,
         preparedSpellProgression: feature.preparedSpellProgression,
         scalingRolls: feature.scalingRolls,
+        attacks: feature.attacks,
         classEffects: feature.effects,
         classChoices: feature.choices,
         spellcastingAbility: normalizeAbilityKey(selection.detail.spellAbility),
@@ -416,13 +419,14 @@ export function buildDisplayPlayerFeatures(args: BuildDisplayPlayerFeaturesArgs)
       // without a resolution label (homebrew) is shown, not filtered by keyword.
       || feature.resolution !== "manual"
     )
-    .map(({ id, name, text, selections, progressionLevel, scalingRolls, preparedSpellProgression }) => ({
+    .map(({ id, name, text, selections, progressionLevel, scalingRolls, preparedSpellProgression, attacks }) => ({
       selections,
       id,
       name,
       text,
       progressionLevel,
       scalingRolls,
+      attacks,
       preparedSpellProgression,
     }));
 }

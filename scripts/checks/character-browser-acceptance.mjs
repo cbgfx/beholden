@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { writeFile, mkdir, readdir, readFile } from "node:fs/promises";
+import { writeFile, mkdir, readdir, readFile, stat, copyFile } from "node:fs/promises";
 import path from "node:path";
 import { startCharacterBrowserSession } from "./character-browser-session.mjs";
 const repo=path.resolve(import.meta.dirname,"../.."),test=await startCharacterBrowserSession(repo),results=[];
@@ -144,7 +144,25 @@ try {
   const previous=await test.api('/api/me/characters'),ids=new Set(previous.map(c=>c.id));
   await test.evaluate("(()=>{const button=[...document.querySelectorAll('button[title=\"Export character\"]')].find(b=>b.parentElement.parentElement.innerText.includes('Chrome Warlock baseline'));if(!button)throw Error('Export control not found');button.click();})()");
   let filename;for(let i=0;i<60&&!filename;i++){filename=(await readdir(downloads)).find(f=>f.endsWith('.json'));if(!filename)await new Promise(resolve=>setTimeout(resolve,100));}
-  assert.ok(filename,'The browser did not download the export');const file=path.join(downloads,filename),document=JSON.parse(await readFile(file,'utf8'));assert.ok(document.portrait?.base64);
+  assert.ok(filename,'The browser did not download the export');
+  // The .json name can appear while Chrome is still finishing the download. Wait until no partial
+  // download remains and the size has stopped changing, then import a private copy: Chrome refuses
+  // to read a selected file ("could not be read") if it changes after being chosen.
+  const downloaded=path.join(downloads,filename);
+  let lastSize=0, complete=false;
+  for(let i=0;i<50;i++){
+    const pending=(await readdir(downloads)).some(f=>f.endsWith('.crdownload'));
+    const size=(await stat(downloaded).catch(error=>{
+      if(error.code!=='ENOENT')throw error;
+      return null;
+    }))?.size ?? 0;
+    if(!pending&&size>0&&size===lastSize){complete=true;break;}
+    lastSize=pending?0:size;
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  assert.ok(complete,'Chrome did not finish the character export download');
+  const file=path.join(test.directory,'portrait-import.json');await copyFile(downloaded,file);
+  const document=JSON.parse(await readFile(file,'utf8'));assert.ok(document.portrait?.base64);
   const dom=await test.call('DOM.getDocument');const input=await test.call('DOM.querySelector',{nodeId:dom.root.nodeId,selector:'input[type=file]'});
   await test.call('Network.setBlockedURLs',{urls:[`${test.origin}/api/me/characters/*/image`]});
   try {

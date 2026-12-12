@@ -58,6 +58,10 @@ it.each(["items", "events"] as const)("retains %s metadata and navigation in com
   await act(async () => row.click());
   expect(router.state.location.pathname).toBe(`/binder/binder/${type}/${type === "items" ? "item" : "event"}`);
 });
+// The DOM may write a zero length as "0" or "0px" and may normalize spacing (jsdom 31 does both);
+// compare the meaning, not the formatting.
+const gridColumns = (element: HTMLElement) => element.style.gridTemplateColumns.replace(/\b0px\b/g, "0").replace(/,\s*/g, ", ");
+
 it("retains player class/campaign/owner metadata and record navigation through resizing", async () => {
   const router = await render(<BinderPlayersWorkspace binderId="binder" accent="#fff" binderCurrentDate={1} />);
   expect(button("Adventurer").textContent).toContain("Wizard");
@@ -73,7 +77,7 @@ it("retains player class/campaign/owner metadata and record navigation through r
 it("stacks health issues without changing their correction links", async () => {
   const router = await render(<BinderHealthWorkspace binderId="binder" accent="#fff" />);
   const link = host.querySelector("a")!;
-  expect(link.style.gridTemplateColumns).toBe("minmax(0,1fr)");
+  expect(gridColumns(link)).toBe("minmax(0, 1fr)");
   expect(link.textContent).toContain("Missing description");
   await act(async () => link.click());
   expect(router.state.location.pathname).toBe("/binder/binder/mortals/record");
@@ -81,7 +85,7 @@ it("stacks health issues without changing their correction links", async () => {
 it("stacks workspace columns without writing layout preferences", async () => {
   const panels = [{ id: "a", title: "First", column: 0, content: <div>First panel</div> }, { id: "b", title: "Second", column: 1, content: <div>Second panel</div> }];
   await render(<DmWorkspace workspace="preview" panels={panels} defaultColumns={2} compact />);
-  expect(host.querySelector<HTMLElement>(".dm-workspace-columns")!.style.gridTemplateColumns).toBe("minmax(0, 1fr)");
+  expect(gridColumns(host.querySelector<HTMLElement>(".dm-workspace-columns")!)).toBe("minmax(0, 1fr)");
   expect(host.textContent).toContain("First panel"); expect(host.textContent).toContain("Second panel");
   expect(host.querySelector('button[title="Customize layout"]')).toBeNull();
   expect(mock.api.mock.calls.every(([, options]) => !options?.method || options.method === "GET")).toBe(true);

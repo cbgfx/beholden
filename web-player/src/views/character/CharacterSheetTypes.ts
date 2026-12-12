@@ -1,3 +1,4 @@
+import type { FeatureAttack } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import type {
   SharedConditionInstance,
   SharedDeathSaves,
@@ -67,6 +68,7 @@ export interface PlayerNote {
 }
 
 export interface ClassFeatureEntry {
+  attacks?: FeatureAttack[];
   selections?: string[];
   id: string;
   name: string;

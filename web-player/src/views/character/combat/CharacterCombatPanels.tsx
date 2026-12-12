@@ -1,6 +1,8 @@
+import type { FeatureAttack } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
+import { rollDiceExpr } from "@beholden/shared/domain/dice";
 import type { ClassFeatureEntry } from "@/views/character/CharacterSheetTypes";
 import { C } from "@/lib/theme";
 import type { ParsedFeatureEffects } from "@/domain/character/featureEffects";
@@ -113,6 +115,53 @@ function PassiveDamageRow({
   );
 }
 
+function FeatureAttackRow({ attack, toHit, modifier, disadvantage }: {
+  attack: FeatureAttack;
+  toHit: number;
+  modifier: number;
+  disadvantage: boolean;
+}) {
+  const translateUi = useUiTranslation("playerUi");
+  const [result, setResult] = React.useState<{ label: "Attack roll" | "Damage roll"; total: number } | null>(null);
+  const damage = `${attack.damageDice}${modifier ? formatModifier(modifier) : ""}`;
+
+  function rollAttack() {
+    const first = rollDiceExpr("1d20");
+    const die = disadvantage ? Math.min(first, rollDiceExpr("1d20")) : first;
+    setResult({ label: "Attack roll", total: die + toHit });
+  }
+
+  return (
+    <div className="character-hover-row" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto minmax(0,1fr)", gap: "0 8px", alignItems: "center", margin: "0 -8px", padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+      <div>
+        <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text }}>
+          {attack.name}
+        </div>
+        <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>
+          {attack.usage}
+        </div>
+      </div>
+      <div style={{ fontSize: "var(--fs-small)", color: C.muted, textAlign: "center" }}>{attack.range}</div>
+      <div>
+        <button type="button" title={translateUi("Attack roll")} onClick={rollAttack}>
+          {formatModifier(toHit)}{disadvantage ? " D" : ""}
+        </button>
+      </div>
+      <div>
+        <button type="button" title={translateUi("Damage roll")} onClick={() => setResult({ label: "Damage roll", total: rollDiceExpr(damage) })}>
+          {damage} {attack.damageType}
+        </button>
+        <div style={{ fontSize: "var(--fs-small)", color: C.muted }}>
+          {attack.properties?.join(", ")}
+        </div>
+      </div>
+      <div aria-live="polite" style={{ gridColumn: "3 / -1", fontSize: "var(--fs-small)", color: C.text }}>
+        {result && `${translateUi(result.label)} · ${result.total}`}
+      </div>
+    </div>
+  );
+}
+
 export function CharacterCombatPanels({
   ruleset,
   effectiveAc,
@@ -169,6 +218,11 @@ export function CharacterCombatPanels({
   const nonProficientArmorItems = inventory.filter((it) => getEquipState(it) !== "backpack" && (isShieldItem(it) || /\barmor\b/i.test(it.type ?? "")) && !hasArmorProficiency(it, prof ?? undefined));
   const strMod = abilityMod(strScore);
   const dexMod = abilityMod(dexScore);
+  const featureAttacks = classFeaturesList.flatMap((feature) =>
+    (feature.attacks ?? []).map((attack, index) => ({ key: `${feature.id}:${index}`, attack })),
+  );
+  const attackCount = actionItems.length + featureAttacks.length + 1;
+  const abilityModifiers = { str: strMod, dex: dexMod, con: abilityMod(conScore ?? null), int: abilityMod(intScore ?? null), wis: abilityMod(wisScore ?? null), cha: abilityMod(chaScore) };
   const unarmedAbilityOverride = deriveAttackAbilityOverrideFromEffects(parsedFeatureEffects ?? [], { raging: rageActive, isUnarmed: true });
   const unarmedAttackAbilityMod = unarmedAbilityOverride === "dex" ? dexMod : strMod;
   const unarmedDamageDice = deriveAttackDamageDiceOverrideFromEffects(parsedFeatureEffects ?? [], {
@@ -304,7 +358,7 @@ export function CharacterCombatPanels({
         title={translateUi("Actions")}
         color={accentColor}
         storageKey={PANEL_IDS.actions}
-        summary={`${actionItems.length + 1} attack${actionItems.length === 0 ? "" : "s"}`}
+        summary={`${attackCount} attack${attackCount === 1 ? "" : "s"}`}
       >
         {onToggleReaction ? (
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
@@ -440,6 +494,19 @@ export function CharacterCombatPanels({
                   {props && <div style={{ fontSize: "var(--fs-small)", color: C.muted }}>{props}</div>}
                 </div>
               </div>
+            );
+          })}
+
+          {featureAttacks.map(({ key, attack }) => {
+            const modifier = Math.max(...attack.abilities.map((ability) => abilityModifiers[ability]));
+            return (
+              <FeatureAttackRow
+                key={key}
+                attack={attack}
+                toHit={modifier + (attack.proficient ? pb : 0) - exhaustionPenalty}
+                modifier={modifier}
+                disadvantage={Boolean(attackDisadvantage)}
+              />
             );
           })}
 

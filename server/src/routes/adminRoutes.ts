@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import type { Express } from "express";
-import { ZipArchive } from "archiver";
+import { streamZipResponse } from "../lib/zipStream.js";
 import { extractDatabaseArchive } from "../services/databaseArchive.js";
 import type { ServerContext } from "../server/context.js";
 import { parseBody } from "../lib/validate.js";
@@ -53,24 +53,21 @@ export function registerAdminRoutes(app: Express, ctx: ServerContext) {
   app.get("/api/admin/database/export", requireAuth, requireAdmin, (_req, res, next) => {
     const tmpFile = ctx.path.join(ctx.os.tmpdir(), `beholden-export-${uid()}.db`);
     db.backup(tmpFile)
-      .then(() => {
+      .then(async () => {
         const stamp = new Date(now()).toISOString().slice(0, 10);
         res.setHeader("Content-Type", "application/zip");
         res.setHeader("Content-Disposition", `attachment; filename=beholden-${stamp}.zip`);
-        const archive = new ZipArchive({ zlib: { level: 9 } });
-        const cleanup = () => ctx.fs.unlink(tmpFile, () => {});
-        archive.on("error", (error: Error) => {
-          cleanup();
-          if (!res.headersSent) res.status(500);
-          res.end(error.message);
-        });
-        archive.on("end", cleanup);
-        archive.pipe(res);
-        archive.file(tmpFile, { name: "beholden.db" });
-        for (const { name, absolutePath } of existingImageDirectories(ctx.paths.dataDir)) {
-          archive.directory(absolutePath, name);
+        try {
+          await streamZipResponse(res, async (zip) => {
+            await zip.addFile("beholden.db", tmpFile);
+            for (const { name, absolutePath } of existingImageDirectories(ctx.paths.dataDir)) {
+              await zip.addDirectory(absolutePath, name);
+            }
+          });
+        } finally {
+          // The snapshot is only needed while it is being zipped.
+          ctx.fs.unlink(tmpFile, () => {});
         }
-        void archive.finalize();
       })
       .catch((cause) => {
         ctx.fs.unlink(tmpFile, () => {});

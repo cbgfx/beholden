@@ -12,16 +12,11 @@ import { dmOrAdmin } from "../../middleware/campaignAuth.js";
 import { requireCampaignExists, requireParam } from "../../lib/routeHelpers.js";
 import { parseBody } from "../../lib/validate.js";
 import { exportBinderDocument, importBinderDocument, previewBinderDocument } from "../../services/binders/nativeBinder.js";
-import * as archiverModule from "archiver";
 import { Unzip, UnzipInflate } from "fflate";
+import { streamZipResponse } from "../../lib/zipStream.js";
 import { EntityNameSchema } from "../../lib/schemas.js";
 import { errorMessage } from "../../lib/errors.js";
 import { prepareUploadedImage } from "../../lib/imageHelpers.js";
-
-const createArchive = ((archiverModule as unknown as { default?: unknown }).default ?? archiverModule) as unknown as (
-  format: "zip",
-  options?: { zlib?: { level: number } },
-) => import("archiver").Archiver;
 
 const MAX_BINDER_ARCHIVE_ENTRIES = 2_000;
 const MAX_BINDER_ARCHIVE_BYTES = 100 * 1024 * 1024;
@@ -371,7 +366,7 @@ export function registerBinderRoutes(app: Express, ctx: ServerContext) {
   });
 
   // MARK: - GET /api/binders/:binderId/export
-  app.get("/api/binders/:binderId/export", reader, (req, res) => {
+  app.get("/api/binders/:binderId/export", reader, async (req, res) => {
     const binderId = requireParam(req, res, "binderId");
     if (!binderId) return;
     const document = exportBinderDocument(db, binderId);
@@ -382,10 +377,6 @@ export function registerBinderRoutes(app: Express, ctx: ServerContext) {
     }
     res.setHeader("Content-Type", "application/zip");
     res.setHeader("Content-Disposition", `attachment; filename=binder_${binderId}.zip`);
-    const archive = createArchive("zip", { zlib: { level: 9 } });
-    archive.on("error", (error: Error) => { if (!res.headersSent) res.status(500); res.end(error.message); });
-    archive.pipe(res);
-    archive.append(JSON.stringify(document, null, 2), { name: "binder.json" });
     const imageRows = db.prepare(`
       SELECT br.id, br.record_type, COALESCE(m.image_url,d.image_url) image_url
       FROM binder_records br
@@ -393,6 +384,7 @@ export function registerBinderRoutes(app: Express, ctx: ServerContext) {
       WHERE br.binder_id=? AND COALESCE(m.image_url,d.image_url) IS NOT NULL
     `).all(binderId) as Array<{ id: string; record_type: string; image_url: string }>;
     const dataRoot = ctx.path.resolve(ctx.paths.dataDir);
+    const images: Array<{ name: string; absolute: string }> = [];
     for (const row of imageRows) {
       const relative = row.image_url.replace(/^\/+/, "");
       if (!/^binder-(?:mortal|deity)-images[\\/]/.test(relative)) continue;
@@ -400,9 +392,12 @@ export function registerBinderRoutes(app: Express, ctx: ServerContext) {
       const fromDataRoot = ctx.path.relative(dataRoot, absolute);
       if (fromDataRoot.startsWith("..") || ctx.path.isAbsolute(fromDataRoot) || !ctx.fs.existsSync(absolute)) continue;
       const extension = ctx.path.extname(absolute) || ".webp";
-      archive.file(absolute, { name: `images/${row.record_type === "mortal" ? "mortals" : "deities"}/${row.id}${extension}` });
+      images.push({ absolute, name: `images/${row.record_type === "mortal" ? "mortals" : "deities"}/${row.id}${extension}` });
     }
-    void archive.finalize();
+    await streamZipResponse(res, async (zip) => {
+      await zip.addText("binder.json", JSON.stringify(document, null, 2));
+      for (const image of images) await zip.addFile(image.name, image.absolute);
+    });
   });
 
   // MARK: - PATCH /api/binders/:binderId

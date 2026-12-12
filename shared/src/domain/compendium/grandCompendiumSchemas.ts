@@ -15,7 +15,7 @@ export { MonsterSchema } from "./grandCompendiumSchemas.monster.js";
 export { ItemSchema } from "./grandCompendiumSchemas.item.js";
 export { SpellSchema } from "./grandCompendiumSchemas.spell.js";
 export { ClassTalentSchema } from "./grandCompendiumSchemas.classTalent.js";
-export { ClassSchema } from "./grandCompendiumSchemas.class.js";
+export { ClassSchema, type FeatureAttack } from "./grandCompendiumSchemas.class.js";
 export { SpeciesSchema } from "./grandCompendiumSchemas.species.js";
 export { BackgroundSchema } from "./grandCompendiumSchemas.background.js";
 export { FeatSchema } from "./grandCompendiumSchemas.feat.js";

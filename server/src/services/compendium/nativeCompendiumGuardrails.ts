@@ -408,6 +408,7 @@ function checkClassFeatureResolutionIsComplete(entry: JsonRecord, owner: string,
           : false;
       const hasMechanics = hasNonEmptyArray(feature.effects)
         || hasNonEmptyArray(feature.scalingRolls)
+        || hasNonEmptyArray(feature.attacks)
         || hasNonEmptyArray(feature.preparedSpellProgression)
         || hasNonEmptyArray(feature.choices)
         || Boolean(feature.talent && typeof feature.talent === "object")
@@ -415,7 +416,7 @@ function checkClassFeatureResolutionIsComplete(entry: JsonRecord, owner: string,
         || classChoiceGroupNames.has(String(feature.name))
         || knownMapLevels.has(String(level.level));
       if (!hasMechanics) {
-        issues.push(`${owner}.levels.${levelIndex}.features.${featureIndex} is marked automatic but has no effects, scalingRolls, preparedSpellProgression, choices, talent, or class-level progression`);
+        issues.push(`${owner}.levels.${levelIndex}.features.${featureIndex} is marked automatic but has no effects, scalingRolls, attacks, preparedSpellProgression, choices, talent, or class-level progression`);
       }
     }
   }
