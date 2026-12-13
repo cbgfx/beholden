@@ -41,9 +41,9 @@ function useCoinSetup(items: Array<Partial<InventoryItem> & { id: string }>) {
 it("replaces every stack of a coin, not just the first", async () => {
   // A class and a background can each grant GP, leaving two stacks that the bar adds up to 58.
   const { actions, persist, saved } = useCoinSetup([
-    { id: "class-gp", name: "GP", quantity: 50 },
+    { id: "class-gp", name: "GP", currencyCode: "GP", quantity: 50 },
     { id: "rope", name: "Rope", quantity: 1 },
-    { id: "bg-gp", name: "GP", quantity: 8 },
+    { id: "bg-gp", name: "GP", currencyCode: "GP", quantity: 8 },
   ]);
   await actions.saveCurrencyAmount("GP", 100);
   expect(persist).toHaveBeenCalledOnce();
@@ -53,8 +53,8 @@ it("replaces every stack of a coin, not just the first", async () => {
 
 it("removes every stack of a coin when it is set to zero", async () => {
   const { actions, saved } = useCoinSetup([
-    { id: "class-gp", name: "GP", quantity: 50 },
-    { id: "bg-gp", name: "GP", quantity: 8 },
+    { id: "class-gp", name: "GP", currencyCode: "GP", quantity: 50 },
+    { id: "bg-gp", name: "GP", currencyCode: "GP", quantity: 8 },
     { id: "rope", name: "Rope", quantity: 1 },
   ]);
   await actions.saveCurrencyAmount("GP", 0);
@@ -64,5 +64,5 @@ it("removes every stack of a coin when it is set to zero", async () => {
 it("starts a stack when the character has none of that coin", async () => {
   const { actions, saved } = useCoinSetup([{ id: "rope", name: "Rope", quantity: 1 }]);
   await actions.saveCurrencyAmount("SP", 12);
-  expect(saved().map((item) => ({ name: item.name, quantity: item.quantity }))).toContainEqual({ name: "SP", quantity: 12 });
+  expect(saved()).toContainEqual(expect.objectContaining({ name: "SP", currencyCode: "SP", quantity: 12 }));
 });

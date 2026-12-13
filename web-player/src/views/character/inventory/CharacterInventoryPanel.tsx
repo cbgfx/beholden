@@ -31,7 +31,6 @@ import {
 import { ItemRow, type PartyStashItem } from "@/views/character/inventory/CharacterInventoryPanelRows";
 import { InventoryPartyStashSection } from "@/views/character/inventory/CharacterInventoryPartyStashSection";
 import { InventoryItemPickerModal } from "@/views/character/inventory/CharacterInventoryPickerModal";
-import { resolvePactBoonFromChosenOptionals } from "@/views/character/CharacterSheetUtils";
 import { CollapsiblePanel } from "@/views/character/CharacterViewParts";
 import { PANEL_IDS } from "@/views/character/layout/panelRegistry";
 import { useCharacterInventoryContainers } from "@/views/character/inventory/useCharacterInventoryContainers";
@@ -130,8 +129,13 @@ export function InventoryPanel({
   const deleteItem = sync.items.find((item) => item.id === deleteItemId);
 
   const ammoItems = sync.items.filter(isAmmunitionItem);
-  const hasHexWarrior = (charData?.classes ?? []).some((entry) => /hexblade/i.test(String(entry.subclass ?? "")));
-  const hasPactBlade = resolvePactBoonFromChosenOptionals(charData?.chosenOptionals) === "blade";
+  const selectedItem = derived.selectedItem;
+  const canDesignateWeapon = selectedItem && isWeaponItem(selectedItem) && parsedFeatureEffects?.some(({ effects }) =>
+    effects.some((effect) => effect.type === "attack" && effect.mode === "designate_weapon"
+      && (effect.designation === "any" || (effect.designation === "proficient_one_handed"
+        && !hasItemProperty(selectedItem, "2H")
+        && hasWeaponProficiency(selectedItem, proficiencies)))),
+  );
 
   const stashWeight = sync.partyStashItems.reduce((sum, item) => sum + (item.weight ?? 0) * item.quantity, 0);
   const weightUnit = t("lb");
@@ -248,7 +252,7 @@ export function InventoryPanel({
               onToggleCollapsed={() => itemActions.toggleContainerCollapsed(container.id)}
               onNameChange={(name) => sync.setContainers((previous) => previous.map((entry) => entry.id === container.id ? { ...entry, name } : entry))}
               onRename={(name) => containerActions.renameContainer(container.id, name)}
-              onResetName={() => sync.setContainers(normalizeContainers(charData?.inventoryContainers ?? sync.containers, undefined, { backpack: t("Backpack"), container: t("Container") }))}
+              onResetName={() => sync.setContainers(normalizeContainers(charData?.inventoryContainers ?? sync.containers, { backpack: t("Backpack"), container: t("Container") }))}
               onToggleIgnoreWeight={() => containerActions.toggleContainerIgnoreWeight(container.id)}
               onRemove={!isDefault ? () => containerActions.removeContainer(container.id) : undefined}
               onReorder={(ids) => rowActions.reorderItemsByIds(ids, (item: InventoryItem) => {
@@ -287,7 +291,7 @@ export function InventoryPanel({
             accentColor={accentColor}
             otherAttunedCount={derived.otherAttunedCount}
             editMode={sync.itemEditMode}
-            canDesignatePactWeapon={isWeaponItem(derived.selectedItem) && (hasPactBlade || (hasHexWarrior && !hasItemProperty(derived.selectedItem, "2H") && !hasItemProperty(derived.selectedItem, "H") && hasWeaponProficiency(derived.selectedItem, proficiencies)))}
+            canDesignatePactWeapon={Boolean(canDesignateWeapon)}
             onStartEdit={() => sync.setItemEditMode(true)}
             onCancelEdit={() => sync.setItemEditMode(false)}
             onClose={() => sync.setExpandedItemId(null)}

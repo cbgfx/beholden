@@ -1,8 +1,8 @@
+import type { Db } from "../db.js";
+import { computeContentHashSync } from "@beholden/shared/domain/compendium/computeContentHashSync";
+
 type JsonRecord = Record<string, any>;
 
-/** Repair the original 2024 pack's fixed Jolt count and mislabeled healing tier on read.
- * Existing imports receive the correction without requiring a compendium re-import.
- */
 export function repairBattleSmithClass(entry: JsonRecord): JsonRecord {
   if (entry.id !== "c_artificer" || entry.ruleset !== "5.5e") return entry;
   return {
@@ -30,4 +30,20 @@ export function repairBattleSmithClass(entry: JsonRecord): JsonRecord {
       }),
     })),
   };
+}
+
+
+export function migrateBattleSmithFacts(db: Db): boolean {
+  const rows = db.prepare("SELECT rowid, data_json FROM compendium_classes WHERE id = ? AND ruleset = ?")
+    .all("c_artificer", "5.5e") as { rowid: number; data_json: string }[];
+  const update = db.prepare("UPDATE compendium_classes SET data_json = ?, content_hash = ? WHERE rowid = ?");
+  for (const row of rows) {
+    let entry: JsonRecord;
+    try { entry = JSON.parse(row.data_json); } catch { return false; }
+    const next = repairBattleSmithClass(entry);
+    if (JSON.stringify(next) !== JSON.stringify(entry)) {
+      update.run(JSON.stringify(next), computeContentHashSync(next), row.rowid);
+    }
+  }
+  return true;
 }

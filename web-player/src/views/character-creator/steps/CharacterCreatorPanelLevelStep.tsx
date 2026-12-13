@@ -1,3 +1,5 @@
+import { selectableFeats } from "@/domain/character/featCatalog";
+import { featMeetsLevelPrerequisite } from "@beholden/shared/domain/featEligibility";
 import { scoresBeforeEachAsi, validAsiAllocation } from "@beholden/shared/domain/progressionRequirements";
 import { UiText } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
@@ -373,11 +375,6 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
   const features = (ctx.classDetail ? featuresUpToLevelForSubclass(ctx.classDetail, ctx.form.level, ctx.form.subclass) : []).map((f) => ({ ...f, text: f.text ?? "" }));
   const optGroups = ctx.classDetail
     ? getOptionalGroups(ctx.classDetail, ctx.form.level)
-        .map((group) => ({
-          ...group,
-          features: group.features.filter((feature) => !/ability score improvement/i.test(feature.name.trim())),
-        }))
-        .filter((group) => group.features.length > 0)
     : [];
   const classEquipmentOptions = parseStartingEquipmentOptions(ctx.classDetail?.equipmentOptions);
   const raceAbilityBonusesForLevelStep = deriveRaceAbilityBonuses(ctx.raceDetail, ctx.raceDetail?.parsedChoices?.abilityScoreChoice, ctx.form);
@@ -422,7 +419,7 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
         level,
         mode: entry?.type ?? null,
         selectedFeatId: entry?.featId ?? null,
-        options: ctx.availableLevelUpFeats.filter((feat) => ctx.form.ruleset !== "5.5e" || (entry?.characterLevel ?? level) >= 19 || !/^boon of\b/i.test(feat.name)),
+        options: selectableFeats(ctx.availableLevelUpFeats, [entry?.featId]).filter((feat) => featMeetsLevelPrerequisite(feat.minimumLevel, entry?.characterLevel ?? level)),
         asiBonuses: entry?.abilityBonuses ?? {},
       };
     }),

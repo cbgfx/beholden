@@ -1,3 +1,4 @@
+import { classGrantsInvocations } from "@/views/character-creator/utils/CharacterCreatorClassCoreUtils";
 import React, { useEffect, useState } from "react";
 import { api } from "@/services/api";
 import { fetchLevelUpSpellOptions } from "./fetchLevelUpSpellOptions";
@@ -152,7 +153,7 @@ export function useLevelUpInitialData(id: string | undefined) {
       fetchSpellsByName(expandedSpellNames, ruleset),
     ])
       .then(([baseSpells, expandedSpells]) => { if (alive) setClassSpells(mergeSpellsById(baseSpells, expandedSpells)); });
-    const invocationsDone = /warlock/i.test(classDetail.name)
+    const invocationsDone = classGrantsInvocations(classDetail)
       ? api<SpellSummary[]>(`/api/class-talents/search?kind=invocation&limit=150&includeText=1${rulesetParam}`)
         .then((rows) => { if (alive) setClassInvocations(rows); })
       : Promise.resolve(setClassInvocations([]));

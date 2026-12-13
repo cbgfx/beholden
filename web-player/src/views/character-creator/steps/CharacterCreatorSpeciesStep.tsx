@@ -1,3 +1,4 @@
+import { featCategoryMatches, selectableFeats } from "@/domain/character/featCatalog";
 import { translateUi } from "@/i18n";
 import { UiText } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
@@ -603,8 +604,8 @@ export function renderSpeciesFromContext(ctx: CharacterCreatorStepRenderContext)
   // runtime. A species missing `choices` data has no choices to make, not a guess.
   const raceChoices = ctx.raceDetail?.parsedChoices ?? null;
   const allowedFeatIds = new Set(ctx.bgDetail?.proficiencies?.featChoiceFrom ?? []);
-  const originFeats = ctx.featSummaries.filter((f) =>
-    allowedFeatIds.size > 0 ? allowedFeatIds.has(f.id) : /\borigin\b/i.test(f.name));
+  const originFeats = selectableFeats(ctx.featSummaries, [ctx.form.chosenRaceFeatId]).filter((f) =>
+    allowedFeatIds.size > 0 ? allowedFeatIds.has(f.id) : featCategoryMatches(f.category, "origin"));
   const filteredFeats = ctx.raceFeatSearch
     ? originFeats.filter((f) => f.name.toLowerCase().includes(ctx.raceFeatSearch.toLowerCase()))
     : originFeats;

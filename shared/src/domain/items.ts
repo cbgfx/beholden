@@ -85,7 +85,15 @@ export function formatItemProperties(properties: string[] | null | undefined): s
   return (properties ?? []).map(formatItemProperty).filter(Boolean).join(", ");
 }
 
-export function currencyCodeForName(name: string | null | undefined): "PP" | "GP" | "EP" | "SP" | "CP" | null {
+export type CurrencyCode = "PP" | "GP" | "EP" | "SP" | "CP";
+
+export function currencyCodeForItem(item: { currencyCode?: unknown; name?: string | null } | null | undefined): CurrencyCode | null {
+  const code = item?.currencyCode;
+  if (code === "PP" || code === "GP" || code === "EP" || code === "SP" || code === "CP") return code;
+  return null;
+}
+
+export function currencyCodeForName(name: string | null | undefined): CurrencyCode | null {
   const normalized = String(name ?? "").trim().toUpperCase();
   if (normalized === "PP" || normalized === "GP" || normalized === "EP" || normalized === "SP" || normalized === "CP") return normalized;
   const named = /^(PLATINUM|GOLD|ELECTRUM|SILVER|COPPER) PIECES?(?: \((PP|GP|EP|SP|CP)\))?$/.exec(normalized);

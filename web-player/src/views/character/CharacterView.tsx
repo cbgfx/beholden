@@ -15,6 +15,8 @@ import { buildCharacterHpActions } from "@/views/character/combat/CharacterViewH
 import { useCharacterSyncEffects } from "@/views/character/state/useCharacterSyncEffects";
 import { useCharacterPolymorphControls } from "@/views/character/creatures/useCharacterPolymorphControls";
 import type { CharacterCombatPanelsProps } from "@/views/character/combat/CharacterCombatPanels";
+import { useSpellConditions } from "@beholden/shared/domain/compendium/useSpellConditions";
+import { api } from "@/services/api";
 import { hasIncapacitatingCondition } from "@beholden/shared/domain";
 import { getExhaustionD20Penalty } from "@/views/character/combat/CharacterExhaustion";
 import { useCharacterLiveUpdates } from "@/views/character/state/useCharacterLiveUpdates";
@@ -41,6 +43,8 @@ export function CharacterView() {
     "Failed to load transformed form.",
   );
 
+  const spellConditions = useSpellConditions(api, char?.ruleset);
+
   const derived = useMemo(() => !loading && !error && char
     ? buildCharacterViewDerivedState({
         char,
@@ -57,19 +61,22 @@ export function CharacterView() {
         subclass: primaryClassEntry?.subclass ?? null,
         polymorphCondition,
         polymorphMonsterState,
+        spellConditions,
       })
     : null,
     [
       loading, error, char, classDetail, classSelections, raceDetail, backgroundDetail, bgOriginFeatDetail,
       raceFeatDetail, classFeatDetails, levelUpFeatDetails, extraFeatDetails,
-      invocationDetails, primaryClassEntry?.subclass, polymorphCondition, polymorphMonsterState,
+      invocationDetails, primaryClassEntry?.subclass, polymorphCondition, polymorphMonsterState, spellConditions,
     ],
   );
   useCharacterSyncEffects({
     char,
     setChar,
     fetchChar,
-    syncedAcValue: derived
+    // An active condition may set AC (Mage Armor). Until the compendium says which ones do, hold the
+    // AC back rather than tell the DM a number that is too low.
+    syncedAcValue: derived && (spellConditions || !char?.conditions?.length)
       ? derived.effectiveAc - (derived.overrides?.acBonus ?? 0)
       : null,
     syncedHpMaxValue: derived ? derived.effectiveHpMax - (derived.overrides?.hpMaxBonus ?? 0) : null,
@@ -187,6 +194,7 @@ export function CharacterView() {
     rageDamageBonus: derived.rageDamageBonus,
     unarmedRageDamageBonus: derived.unarmedRageDamageBonus,
     rageActive: derived.rageActive,
+    activeConditionKeys: char.conditions?.map((condition) => condition.key),
     exhaustion,
     showActions: !polymorphCondition,
     reactionUsed: live.combatStatus?.usedReaction ?? false,

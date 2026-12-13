@@ -1,3 +1,4 @@
+import { classGrantsInvocations } from "@/views/character-creator/utils/CharacterCreatorClassCoreUtils";
 import React from "react";
 import { buildClassLevelReduction } from "@beholden/shared/domain/progressionReduction";
 import { api, jsonInit } from "@/services/api";
@@ -23,18 +24,19 @@ export function LevelDownClassSection(props: {
   const [classEntryId, setClassEntryId] = React.useState(classes.at(-1)?.id ?? classes[0]?.id ?? "");
   const [saving, setSaving] = React.useState(false);
   const selected = classes.find((entry) => entry.id === classEntryId);
-  const isWarlock = /warlock/i.test(selected?.className ?? props.classDetails[classEntryId]?.name ?? "");
+  const classDetail = props.classDetails[classEntryId];
+  const needsInvocationDetails = classGrantsInvocations(classDetail);
   const [invocationDetails, setInvocationDetails] = React.useState<Array<{ id: string; prerequisite?: { level?: number; talent?: string } | null }> | null>(null);
   const [invocationError, setInvocationError] = React.useState<string | null>(null);
   React.useEffect(() => {
-    if (!isWarlock) return;
+    if (!needsInvocationDetails) return;
     let cancelled = false;
     setInvocationDetails(null); setInvocationError(null);
     api<Array<{ id: string; prerequisite?: { level?: number; talent?: string } | null }>>(`/api/class-talents/search?kind=invocation&limit=150&includeText=1&ruleset=${encodeURIComponent(props.char.ruleset ?? "5.5e")}`)
       .then((entries) => { if (!cancelled) setInvocationDetails(entries); })
       .catch(() => { if (!cancelled) setInvocationError("Could not check invocation requirements. Reopen level reduction to retry."); });
     return () => { cancelled = true; };
-  }, [isWarlock, props.char.ruleset]);
+  }, [needsInvocationDetails, props.char.ruleset]);
   const transition = buildClassLevelReduction({
     classEntryId, classes, characterData: props.char.characterData ?? {}, level: props.char.level,
     hpMax: props.char.hpMax, hpCurrent: props.char.hpCurrent,
@@ -85,7 +87,7 @@ export function LevelDownClassSection(props: {
   }, [props.char, props.classDetails, selected, transition]);
 
   const confirm = async () => {
-    if (!selected || "error" in transition || saving || (isWarlock && !invocationDetails)) return;
+    if (!selected || !classDetail || "error" in transition || saving || (needsInvocationDetails && !invocationDetails)) return;
     if (!window.confirm(preview ? formatLevelDownPreview(preview) : `Reduce ${selected.className ?? "this class"}?`)) return;
     setSaving(true);
     try {
@@ -114,7 +116,8 @@ export function LevelDownClassSection(props: {
         </ChoiceBtn>)}
       </div>
       {"error" in transition && <p role="alert" style={{ color: C.red }}>{transition.error}</p>}
-      {isWarlock && !invocationDetails && <p role={invocationError ? "alert" : "status"}>{invocationError ?? "Checking invocation requirements…"}</p>}
+      {selected && !classDetail && <p role="status">Loading class details…</p>}
+      {needsInvocationDetails && !invocationDetails && <p role={invocationError ? "alert" : "status"}>{invocationError ?? "Checking invocation requirements…"}</p>}
       {!("error" in transition) && selected && <div style={{ marginTop: 14, color: C.muted }}>
         Character level {props.char.level} → {transition.level} · HP Max {props.char.hpMax} → {transition.hpMax}
       </div>}
@@ -127,7 +130,7 @@ export function LevelDownClassSection(props: {
     </Section>
     <div style={{ display: "flex", gap: 10 }}>
       <Button variant="ghost" onClick={props.onCancel}>Cancel</Button>
-      <Button onClick={confirm} disabled={saving || "error" in transition || (isWarlock && !invocationDetails)}>{saving ? "Saving…" : selected?.level === 1 ? "Remove class" : "Reduce level"}</Button>
+      <Button onClick={confirm} disabled={!selected || !classDetail || saving || "error" in transition || (needsInvocationDetails && !invocationDetails)}>{saving ? "Saving…" : selected?.level === 1 ? "Remove class" : "Reduce level"}</Button>
     </div>
   </>;
 }

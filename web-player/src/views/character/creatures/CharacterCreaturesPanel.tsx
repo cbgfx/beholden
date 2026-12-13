@@ -1,4 +1,4 @@
-import { applyCreatureOwnerStats, steelDefenderStats, steelDefenderStatblock, type CreatureOwnerStats } from "./CharacterCreatureStats";
+import { applyCreatureOwnerStats, scaledCompanionStats, scaledCompanionStatblock, type CreatureOwnerStats } from "./CharacterCreatureStats";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useEffect, useMemo, useState } from "react";
 import { C } from "@/lib/theme";
@@ -19,10 +19,10 @@ export function CharacterCreaturesPanel(props: {
 }) {
   const translateUi = useUiTranslation("playerUi");
   const [storedCreatures, setCreatures] = useState<CharacterCreature[]>(() => props.charData?.creatures ?? []);
-  const { ruleset, artificerLevel, intelligenceModifier } = props.ownerStats;
-  const creatures = useMemo(() => storedCreatures.map((creature) => applyCreatureOwnerStats(creature, {
-    ruleset, artificerLevel, intelligenceModifier,
-  })), [storedCreatures, ruleset, artificerLevel, intelligenceModifier]);
+  const creatures = useMemo(
+    () => storedCreatures.map((creature) => applyCreatureOwnerStats(creature, props.ownerStats)),
+    [storedCreatures, props.ownerStats],
+  );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [selectedCreatureId, setSelectedCreatureId] = useState<string | null>(null);
 
@@ -176,8 +176,8 @@ export function CharacterCreaturesPanel(props: {
 
       <CharacterCreatureDrawer
         creature={selectedCreature}
-        calculatedStats={steelDefenderStats(selectedCreature?.monsterId, props.ownerStats)}
-        monster={steelDefenderStatblock(selectedMonsterState.monster, selectedCreature?.monsterId, props.ownerStats)}
+        calculatedStats={scaledCompanionStats(selectedCreature?.monsterId, props.ownerStats)}
+        monster={scaledCompanionStatblock(selectedMonsterState.monster, selectedCreature?.monsterId, props.ownerStats)}
         busy={selectedMonsterState.busy}
         error={selectedMonsterState.error}
         accentColor={props.accentColor}

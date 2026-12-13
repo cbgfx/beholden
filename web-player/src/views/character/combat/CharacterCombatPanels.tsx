@@ -1,6 +1,6 @@
 import type { FeatureAttack } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
-import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
+import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { rollDiceExpr } from "@beholden/shared/domain/dice";
 import type { ClassFeatureEntry } from "@/views/character/CharacterSheetTypes";
@@ -67,6 +67,7 @@ export interface CharacterCombatPanelsProps {
   rageDamageBonus?: number;
   unarmedRageDamageBonus?: number;
   rageActive?: boolean;
+  activeConditionKeys?: string[];
   embeddedStats?: boolean;
   showStats?: boolean;
   showActions?: boolean;
@@ -76,36 +77,33 @@ export interface CharacterCombatPanelsProps {
   incapacitated?: boolean;
 }
 
-export function divineFuryDamageForFeature(
-  feature: ClassFeatureEntry | undefined,
-  fallbackLevel: number,
-): string | null {
-  if (!feature || !/(?:^|:\s*)divine fury(?:\s|$)/i.test(feature.name.trim())) return null;
-  const barbarianLevel = Math.max(0, Math.floor(feature.progressionLevel ?? fallbackLevel));
-  return `1d6+${Math.floor(barbarianLevel / 2)}`;
+export function featureBonusDamageFormula(feature: ClassFeatureEntry, fallbackLevel: number): string | undefined {
+  const level = feature.progressionLevel ?? fallbackLevel;
+  return feature.bonusDamage?.rolls
+    .filter((roll) => (roll.level ?? 0) <= level)
+    .sort((a, b) => (b.level ?? 0) - (a.level ?? 0))[0]?.formula;
 }
 
-// A once/turn conditional bonus-damage feature (Sneak Attack, Divine Fury, and future
-// features of the same shape) rendered as one row in the weapons grid.
 function PassiveDamageRow({
   name,
   subtitle,
   damage,
   typeLabel,
+  appliesTo,
 }: {
   name: string;
   subtitle: string;
   damage: string;
   typeLabel: string;
+  appliesTo: string;
 }) {
-  const translateUi = useUiTranslation("playerUi");
   return (
     <div className="character-hover-row" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto minmax(0,1fr)", gap: "0 8px", alignItems: "center", margin: "0 -8px", padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
       <div>
         <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text }}>{name}</div>
         <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{subtitle}</div>
       </div>
-      <div style={{ fontSize: "var(--fs-small)", color: C.muted, textAlign: "center" }}>{translateUi("Weapon")}</div>
+      <div style={{ fontSize: "var(--fs-small)", color: C.muted, textAlign: "center" }}>{appliesTo}</div>
       <div style={{ fontSize: "var(--fs-small)", color: C.muted, textAlign: "center" }}>-</div>
       <div>
         <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 700, color: C.text }}>+{damage}</div>
@@ -187,6 +185,7 @@ export function CharacterCombatPanels({
   rageDamageBonus = 0,
   unarmedRageDamageBonus = 0,
   rageActive = false,
+  activeConditionKeys = [],
   embeddedStats = false,
   showStats = true,
   showActions = true,
@@ -195,7 +194,6 @@ export function CharacterCombatPanels({
   onToggleReaction = null,
   incapacitated = false,
 }: CharacterCombatPanelsProps) {
-  const translateMessage = useUiMessages("playerUi");
   const translateUi = useUiTranslation("playerUi");
   const compact = useIsNarrow("(max-width: 1024px)");
   const exhaustionPenalty = getExhaustionD20Penalty(ruleset, exhaustion);
@@ -204,12 +202,6 @@ export function CharacterCombatPanels({
   const speedAccent = exhaustion >= 6 ? "#dc2626" : exhaustion > 0 ? "#f59e0b" : undefined;
   const attackDisadvantage = nonProficientArmorPenalty || hasDisadvantage || exhaustionAttackDisadvantage;
   const actionItems = inventory.filter((it) => getEquipState(it) !== "backpack" && isWeaponItem(it) && (!it.attunement || it.attuned));
-  const sneakAttackFeature = classFeaturesList.find((feature) => /^sneak attack$/i.test(feature.name.trim()));
-  const sneakAttackRoll = sneakAttackFeature?.scalingRolls
-    ?.filter((roll) => (roll.level ?? 0) <= (sneakAttackFeature.progressionLevel ?? level))
-    .sort((a, b) => (b.level ?? 0) - (a.level ?? 0))[0] ?? null;
-  const divineFuryFeature = classFeaturesList.find((feature) => /(?:^|:\s*)divine fury(?:\s|$)/i.test(feature.name.trim()));
-  const divineFuryDamage = rageActive ? divineFuryDamageForFeature(divineFuryFeature, level) : null;
   const heldShield = inventory.some((it) =>
     getEquipState(it) !== "backpack"
     && isShieldItem(it)
@@ -420,7 +412,7 @@ export function CharacterCombatPanels({
             const attackAbility = weaponAttackAbility(it, weaponScores, parsedFeatureEffects);
             const ability = weaponAbilityMod(it, weaponScores, parsedFeatureEffects);
             const proficient = hasWeaponProficiency(it, prof ?? undefined);
-            const masteryKnown = hasWeaponMastery(it, prof ?? undefined, ruleset);
+            const masteryKnown = hasWeaponMastery(it, prof ?? undefined);
             const masteryName = masteryKnown ? getWeaponMasteryName(it) : null;
             const ranged = isRangedWeapon(it);
             const linkedAmmoCandidate = ranged && it.linkedAmmoId ? inventory.find((entry) => entry.id === it.linkedAmmoId) ?? null : null;
@@ -510,23 +502,21 @@ export function CharacterCombatPanels({
             );
           })}
 
-          {sneakAttackFeature && sneakAttackRoll ? (
-            <PassiveDamageRow
-              name="Sneak Attack"
-              subtitle={translateMessage("Once per turn, qualifying weapon hit")}
-              damage={sneakAttackRoll.formula}
-              typeLabel="Weapon damage type"
-            />
-          ) : null}
-
-          {divineFuryDamage ? (
-            <PassiveDamageRow
-              name="Divine Fury"
-              subtitle={translateMessage("First qualifying hit on each of your turns")}
-              damage={divineFuryDamage}
-              typeLabel="Necrotic or Radiant"
-            />
-          ) : null}
+          {classFeaturesList.map((feature) => {
+            const bonus = feature.bonusDamage;
+            if (!bonus || (bonus.requiredCondition && !activeConditionKeys.includes(bonus.requiredCondition))) return null;
+            const damage = featureBonusDamageFormula(feature, level);
+            return damage && (
+              <PassiveDamageRow
+                key={feature.id}
+                name={bonus.name}
+                subtitle={bonus.usage}
+                damage={damage}
+                typeLabel={bonus.damageType}
+                appliesTo={bonus.appliesTo}
+              />
+            );
+          })}
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto minmax(0,1fr)", gap: "0 8px", alignItems: "center", padding: "6px 0" }}>
             <div>

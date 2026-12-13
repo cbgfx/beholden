@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { initI18n } from "@beholden/shared/i18n/config";
-import legacyClass from "./__fixtures__/battleSmithLegacy2024.json";
+import battleSmithClass from "./__fixtures__/battleSmith2024.json";
 import { classGrandToPlayerView } from "@/services/compendiumApi";
 import { buildCharacterViewDerivedState } from "@/views/character/CharacterViewDerivedState";
 import type { CharacterViewDerivedStateArgs } from "@/views/character/CharacterViewDerivedTypes";
@@ -11,7 +11,7 @@ import { hasWeaponProficiency, weaponAbilityMod } from "@/views/character/invent
 import { CharacterCombatPanels } from "@/views/character/combat/CharacterCombatPanels";
 import { deriveAttackAbilityOverrideFromEffects } from "./parseFeatureEffectsDerived";
 import { shouldResetOnRest } from "@/views/character/CharacterViewResourceHelpers";
-import { steelDefenderStats, steelDefenderStatblock } from "@/views/character/creatures/CharacterCreatureStats";
+import { scaledCompanionStats, scaledCompanionStatblock } from "@/views/character/creatures/CharacterCreatureStats";
 
 beforeAll(async () => {
   await initI18n({ defaultNS: "player", defaultLanguage: "en", supportedLngs: ["en"],
@@ -20,7 +20,7 @@ beforeAll(async () => {
 });
 
 function sheet(level: number, intelligence = 18, subclass = "Battle Smith") {
-  const detail = classGrandToPlayerView(legacyClass) as ClassRestDetail;
+  const detail = classGrandToPlayerView(battleSmithClass) as ClassRestDetail;
   const entry = { id: "artificer", classId: detail.id, className: detail.name, level, subclass };
   const args: CharacterViewDerivedStateArgs = {
     char: {
@@ -122,9 +122,14 @@ describe("5.5e Battle Smith from imported class data to the sheet", () => {
     args.char.characterData!.classes!.push(fighter);
     args.char.level += 4;
     const state = buildCharacterViewDerivedState(args);
-    const owner = { ruleset: "5.5e" as const, artificerLevel, intelligenceModifier: 4, proficiencyBonus: state.pb };
-    expect(steelDefenderStats("m_steel_defender", owner)?.hpMax).toBe(5 + 5 * artificerLevel);
-    const monster = steelDefenderStatblock({ action: [{ name: "Force-Empowered Rend" }] }, "m_steel_defender", owner);
+    const owner = {
+      companions: state.appliedFeatures.flatMap((feature) => feature.companionScaling ? [{
+        rules: feature.companionScaling, classLevel: feature.progressionLevel ?? 0, abilityModifier: 4,
+      }] : []),
+      proficiencyBonus: state.pb,
+    };
+    expect(scaledCompanionStats("m_steel_defender", owner)?.hpMax).toBe(5 + 5 * artificerLevel);
+    const monster = scaledCompanionStatblock({ action: [{ id: "action_1", name: "Force-Empowered Rend" }] }, "m_steel_defender", owner);
     expect(monster.action[0].attack.toHit).toBe(state.pb + 4);
     expect(state.classResourcesWithSpellCasts.some((r) => r.name === "Arcane Jolt")).toBe(artificerLevel >= 9);
   });

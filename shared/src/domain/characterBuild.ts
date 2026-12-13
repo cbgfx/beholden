@@ -305,7 +305,7 @@ export function projectCharacterBuild<T extends Data>(data: T): T & Data {
         sourceKey: `class:${owner}:invocations`, classEntryId: owner, classLevel: record.acquiredAt?.classLevel ?? null,
         characterLevel: record.acquiredAt?.characterLevel ?? null, ...(record.acquiredAt ? { acquisitionSource: "level-up" } : {}) });
       if (record.kind === "invocation") result.proficiencies.invocations.push({ id:record.value,name:record.label ?? record.value,
-        source:build.classes.find((entry)=>entry.id===owner)?.className ?? "Warlock",classEntryId:owner,level:record.acquiredAt?.classLevel ?? null,buildParentId:record.id,sourceKey:`class:${owner}` });
+        source:build.classes.find((entry)=>entry.id===owner)?.className ?? "Class talent",classEntryId:owner,level:record.acquiredAt?.classLevel ?? null,buildParentId:record.id,sourceKey:`class:${owner}` });
       continue;
     }
     if (record.kind === "feat") {

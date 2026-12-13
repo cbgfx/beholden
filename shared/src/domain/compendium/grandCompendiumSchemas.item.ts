@@ -151,6 +151,7 @@ export const ItemSchema = z
   .object({
     ...compendiumEntryFields,
     type: z.string().min(1),
+    currencyCode: z.enum(["PP", "GP", "EP", "SP", "CP"]).optional(),
     rarity: z.string().min(1),
     magical: z.literal(true).optional(),
     attunement: z.union([z.literal(true), z.string().min(1)]).optional(),

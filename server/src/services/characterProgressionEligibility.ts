@@ -112,7 +112,6 @@ export function characterProgressionEligibilityProblem(db: Db, args: {
     const acquisitionLevel = Number(entry.characterLevel ?? entry.classLevel ?? entry.level);
     const acquisitionProblem = featEligibilityProblem(detail.prerequisite as FeatPrerequisite | undefined, { ...facts, level: acquisitionLevel });
     if (acquisitionProblem) return `${String(detail.name ?? entry.featId)} ${acquisitionProblem}.`;
-    if (args.ruleset === "5.5e" && /^(?:E|Epic Boon)$/i.test(String(detail.category ?? detail.mechanics?.category ?? "")) && acquisitionLevel < 19) return `${String(detail.name ?? entry.featId)} requires character level 19.`;
     for (const choice of array(detail.mechanics?.choices)) {
       const selected = Array.from(levels).flatMap((level) => {
         const value = featOptions[`levelupfeat:${level}:${entry.featId}:${choice.id}`];
@@ -162,6 +161,7 @@ export function characterProgressionEligibilityProblem(db: Db, args: {
   const selections = data.classSpellSelections && typeof data.classSpellSelections === "object" ? data.classSpellSelections as Record<string, Json> : {};
   const featureSelections = data.chosenFeatureChoices && typeof data.chosenFeatureChoices === "object" ? data.chosenFeatureChoices as Record<string, unknown> : {};
   for (const classEntry of classes) {
+    const selectedPactBoons = new Set<string>();
     if (classEntry?.classId) {
       const classRow = db.prepare("SELECT data_json FROM compendium_classes WHERE id = ? AND ruleset = ?").get(classEntry.classId, args.ruleset) as { data_json: string } | undefined;
       const classDetail = classRow ? parse(classRow.data_json) : null;
@@ -175,7 +175,8 @@ export function characterProgressionEligibilityProblem(db: Db, args: {
       for (const level of array(classDetail.levels ?? classDetail.autolevels).filter((candidate) => Number(candidate?.level) <= Number(classEntry.level))) {
         for (const feature of array(level?.features).filter((candidate) =>
           (classFeatureSubclassMatch(classDetail, candidate?.subclass, classEntry.subclass) === true)
-          && (!optionalFeatureIds.has(candidate?.id) || selectedFeatureIds.has(candidate?.id) || array(data.chosenOptionals).includes(candidate?.name)))) {
+          && (!optionalFeatureIds.has(candidate?.id) || selectedFeatureIds.has(candidate?.id) || array(data.chosenOptionals).includes(candidate?.name) || array(data.chosenOptionals).includes(candidate?.id)))) {
+          if (typeof feature.pactBoon === "string") selectedPactBoons.add(feature.pactBoon);
           for (const choice of array(feature?.choices)) {
             if (typeof choice?.id !== "string") continue;
             const selected = array(featureSelections[`classfeature:${choice.id}`]).map(String);
@@ -204,7 +205,7 @@ export function characterProgressionEligibilityProblem(db: Db, args: {
       if (count > 1 && detail.repeatable !== true) return `${row.name} cannot be selected more than once.`;
       if (detail.prerequisite?.level && Number(classEntry.level) < detail.prerequisite.level) return `${row.name} requires class level ${detail.prerequisite.level}.`;
       if (detail.prerequisite?.talent && !selected.includes(detail.prerequisite.talent)) return `${row.name} requires ${detail.prerequisite.talent}.`;
-      if (detail.prerequisite?.pactBoon && !array(data.chosenOptionals).some((value) => String(value).toLowerCase().includes(detail.prerequisite.pactBoon))) return `${row.name} requires the ${detail.prerequisite.pactBoon} pact boon.`;
+      if (detail.prerequisite?.pactBoon && !selectedPactBoons.has(detail.prerequisite.pactBoon)) return `${row.name} requires the ${detail.prerequisite.pactBoon} pact boon.`;
       if (detail.prerequisite?.cantrip) {
         const cantripIds = ids(selections[classEntry?.id]?.chosenCantrips);
         const eligible = cantripIds.some((cantripId) => {

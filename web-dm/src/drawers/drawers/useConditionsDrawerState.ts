@@ -1,10 +1,12 @@
 // web-dm/src/drawers/drawers/useConditionsDrawerState.ts
-// Condition business rules (caster association, hex-ability claiming, expiry cycling) and the
+// Condition business rules (caster association, ability claiming, expiry cycling) and the
 // debounced-commit state machine behind CombatantConditionsDrawer. No rendering here.
 import React from "react";
 import type { EncounterActorDto } from "@beholden/shared/api";
 import type { SharedAbilityKey, SharedConditionInstance } from "@beholden/shared/domain";
 import { putEncounterCombatant } from "@/services/encounterApi";
+import { api } from "@/services/api";
+import { useSpellConditions } from "@beholden/shared/domain/compendium/useSpellConditions";
 import { useStore, type DrawerState } from "@/store";
 import { CONDITION_DEFS } from "@/domain/conditions";
 
@@ -12,10 +14,7 @@ export type ConditionsDrawerState = Exclude<Extract<DrawerState, { type: "combat
 
 export type ConditionInstance = SharedConditionInstance & { expiresAtRound?: number | null };
 
-// Only these conditions require a caster association.
-const NEEDS_CASTER_KEYS = new Set(["hexed", "marked"]);
-const REPEATABLE_CASTER_KEYS = new Set(["hexed", "marked"]);
-export const HEX_ABILITIES: Array<{ key: SharedAbilityKey; label: string }> = [
+export const CONDITION_ABILITIES: Array<{ key: SharedAbilityKey; label: string }> = [
   { key: "str", label: "Strength (Str)" },
   { key: "dex", label: "Dexterity (Dex)" },
   { key: "con", label: "Constitution (Con)" },
@@ -23,12 +22,6 @@ export const HEX_ABILITIES: Array<{ key: SharedAbilityKey; label: string }> = [
   { key: "wis", label: "Wisdom (Wis)" },
   { key: "cha", label: "Charisma (Cha)" },
 ];
-export function needsCasterForKey(key: string) {
-  return NEEDS_CASTER_KEYS.has(String(key ?? "").trim().toLowerCase());
-}
-export function isRepeatableCasterKey(key: string) {
-  return REPEATABLE_CASTER_KEYS.has(String(key ?? "").trim().toLowerCase());
-}
 
 /** Cycle the expiry round: null → cr+1 → cr+2 → cr+3 → cr+4 → null */
 export function cycleExpiry(current: number | null | undefined, cr: number): number | null {
@@ -44,6 +37,19 @@ export function useConditionsDrawerState(
   refreshEncounter: (eid: string | null) => Promise<void>,
 ) {
   const { state } = useStore();
+  // Hexed, Marked, Mage Armor and the like are defined by their spells in the compendium.
+  const campaignRuleset = state.campaigns.find((campaign) => campaign.id === state.selectedCampaignId)?.ruleset;
+  const spellConditions = useSpellConditions(api, campaignRuleset);
+  const spellConditionByKey = React.useMemo(
+    () => new Map((spellConditions ?? []).map((condition) => [condition.key, condition])),
+    [spellConditions],
+  );
+  // A condition the compendium doesn't describe (still loading, or its pack was removed) keeps the
+  // caster it was saved with.
+  const needsCaster = React.useCallback(
+    (condition: ConditionInstance) => spellConditionByKey.get(condition.key)?.needsCaster ?? Boolean(condition.casterId),
+    [spellConditionByKey],
+  );
   const [conds, setConds] = React.useState<ConditionInstance[]>([]);
   const debounceRef = React.useRef<number | null>(null);
   const skipNextCommitRef = React.useRef<boolean>(true);
@@ -61,20 +67,18 @@ export function useConditionsDrawerState(
   React.useEffect(() => {
     if (!combatant) { setConds([]); return; }
     const raw = Array.isArray(combatant.conditions) ? combatant.conditions : [];
-    const claimedHexAbilities = new Set<SharedAbilityKey>();
+    // One creature can't have the same ability picked twice for the same condition.
+    const claimedAbilities = new Set<string>();
     skipNextCommitRef.current = true;
     setConds(raw.map((x) => {
       const key = String(x.key ?? "");
       const requestedHexAbility = x.hexAbility;
-      const validHexAbility = HEX_ABILITIES.some((ability) => ability.key === requestedHexAbility)
+      const validHexAbility = CONDITION_ABILITIES.some((ability) => ability.key === requestedHexAbility)
         ? requestedHexAbility as SharedAbilityKey
         : undefined;
-      const hexAbility = key === "hexed"
-        && validHexAbility
-        && !claimedHexAbilities.has(validHexAbility)
-        ? validHexAbility
-        : undefined;
-      if (hexAbility) claimedHexAbilities.add(hexAbility);
+      const claim = `${key}:${validHexAbility}`;
+      const hexAbility = validHexAbility && !claimedAbilities.has(claim) ? validHexAbility : undefined;
+      if (hexAbility) claimedAbilities.add(claim);
 
       return {
         ...x,
@@ -98,7 +102,7 @@ export function useConditionsDrawerState(
       try {
         const casterIds = [...new Set(
           next
-            .filter((condition) => needsCasterForKey(condition.key) && condition.casterId)
+            .filter((condition) => needsCaster(condition) && condition.casterId)
             .map((condition) => condition.casterId as string),
         )];
         for (const casterId of casterIds) {
@@ -113,7 +117,7 @@ export function useConditionsDrawerState(
           const concentrationId = updatedCaster.live.conditions
             .find((condition) => condition.key === "concentration")?.concentrationId ?? null;
           for (const condition of next) {
-            if (condition.casterId === casterId && needsCasterForKey(condition.key)) {
+            if (condition.casterId === casterId && needsCaster(condition)) {
               condition.concentrationId = concentrationId;
             }
           }
@@ -128,7 +132,7 @@ export function useConditionsDrawerState(
         await refreshEncounter(d.encounterId);
       }
     },
-    [combatant?.conditions, drawer, refreshEncounter, state.combatants]
+    [combatant?.conditions, drawer, needsCaster, refreshEncounter, state.combatants]
   );
 
   // Keep latest-value refs in sync (needed for the unmount flush).
@@ -157,12 +161,16 @@ export function useConditionsDrawerState(
     };
   }, []); // intentionally empty — runs only on unmount
 
+  const conditionDefs = React.useMemo(
+    () => [...CONDITION_DEFS, ...(spellConditions ?? []).map(({ key, name }) => ({ key, name }))],
+    [spellConditions],
+  );
   const allowedKeys = React.useMemo(() => {
     if (drawer.role === "active") return new Set<string>(["concentration", "invisible"]);
-    const s = new Set(CONDITION_DEFS.map((c) => c.key));
+    const s = new Set(conditionDefs.map((c) => c.key));
     s.delete("concentration");
     return s;
-  }, [drawer.role]);
+  }, [conditionDefs, drawer.role]);
 
   const toggle = React.useCallback((key: string) => {
     setConds((prev) => {
@@ -216,14 +224,15 @@ export function useConditionsDrawerState(
   }, []);
 
   const selectedKeys = new Set(conds.map((c) => c.key));
-  const hexCount = conds.filter((c) => c.key === "hexed").length;
-  const specialConditionKeys = new Set(["concentration", "hexed", "marked"]);
-  const visibleDefs = CONDITION_DEFS
+  // Concentration and whatever depends on it are grouped apart from ordinary conditions.
+  const isConcentrationLinked = (key: string) =>
+    key === "concentration" || spellConditionByKey.get(key)?.needsCaster === true;
+  const visibleDefs = conditionDefs
     .filter((c) => allowedKeys.has(c.key))
     .sort((a, b) => a.name.localeCompare(b.name));
   const conditionGroups = [
-    visibleDefs.filter((condition) => !specialConditionKeys.has(condition.key)),
-    visibleDefs.filter((condition) => specialConditionKeys.has(condition.key)),
+    visibleDefs.filter((condition) => !isConcentrationLinked(condition.key)),
+    visibleDefs.filter((condition) => isConcentrationLinked(condition.key)),
   ].filter((group) => group.length > 0);
 
   return {
@@ -231,7 +240,9 @@ export function useConditionsDrawerState(
     conds,
     currentRound,
     selectedKeys,
-    hexCount,
+    conditionDefs,
+    spellConditionByKey,
+    needsCaster,
     conditionGroups,
     toggle,
     addCasterCondition,

@@ -14,7 +14,7 @@ it.each([{ inventory: [] }, { inventory: [{ id: "sword", name: "Sword", quantity
   const onDone = vi.fn(); const onError = vi.fn();
   const char = { id: "hero", updatedAt: 123, level: 2, hpMax: 16, hpCurrent: 13, characterData: { classes: [{ id: "fighter", classId: "fighter", className: "Fighter", level: 2 }], inventory, inventoryContainers: [], inventoryRev: 4, hpProgressionHistory: buildInitialHpProgressionHistory({ level: 2, hitDie: 10, constitution: 10, hpMax: 16, classEntryId: "fighter" }) } };
   try {
-    await act(async () => root.render(<LevelDownClassSection char={char as never} classDetails={{}} onDone={onDone} onError={onError} onCancel={() => {}} />));
+    await act(async () => root.render(<LevelDownClassSection char={char as never} classDetails={{ fighter: { id: "fighter", name: "Fighter", hd: 10, autolevels: [] } }} onDone={onDone} onError={onError} onCancel={() => {}} />));
     await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Reduce level")!.click());
     expect(api).toHaveBeenCalledOnce();
     const body = JSON.parse(api.mock.calls[0][1].body);

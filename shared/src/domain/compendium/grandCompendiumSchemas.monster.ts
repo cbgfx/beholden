@@ -54,6 +54,8 @@ const ActionEntrySchema = z
     name: z.string().min(1),
     description: z.string(),
     recharge: RechargeSchema.optional(),
+    tracking: z.literal("legendary_resistance").optional(),
+    hideInTraitList: z.literal(true).optional(),
     spellSlots: z.record(z.string(), nonnegInt).optional(),
     attack: AttackSchema.optional(),
     damage: DamageSchema.optional(),

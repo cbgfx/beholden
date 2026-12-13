@@ -10,7 +10,7 @@ import { useMonsterSpells, type MonsterSpells } from "./useMonsterSpells";
 /** A per-encounter change to one attack's numbers (DM combat only). */
 export type AttackOverride = { toHit?: number; damage?: string; damageType?: string };
 type MonsterRecord = Record<string, unknown>;
-type MonsterTextEntry = { name?: string; title?: string; text?: string | string[]; description?: string; attack?: unknown };
+type MonsterTextEntry = { hideInTraitList?: boolean; name?: string; title?: string; text?: string | string[]; description?: string; attack?: unknown };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -188,7 +188,7 @@ export function MonsterStatblock(props: {
   const cr = formatCr(monster.cr ?? monster.challenge_rating);
 
   const withoutSpellcasting = (entries: MonsterTextEntry[]) => entries.filter((entry) => !isSpellSection(entryName(entry)));
-  const traits = withoutSpellcasting(asTextEntries(monster.traits ?? monster.trait)).filter((entry) => !/^proficiency bonus$/i.test(entryName(entry).trim()));
+  const traits = withoutSpellcasting(asTextEntries(monster.traits ?? monster.trait)).filter((entry) => !entry.hideInTraitList);
   const actions = withoutSpellcasting(asTextEntries(monster.actions ?? monster.action));
   const reactions = withoutSpellcasting(asTextEntries(monster.reactions ?? monster.reaction));
   const legendary = asTextEntries(monster.legendary ?? monster.legendaryActions);

@@ -1,6 +1,7 @@
 export type { ParsedFeatChoiceLike } from "@/views/character-creator/utils/FeatChoiceTypes";
 
 export interface RaceChoices {
+  coreLanguageChoice?: { fixed: string[]; count: number; from: string[] };
   hasChosenSize: boolean;
   skillChoice: { count: number; from: string[] | null } | null;
   toolChoice: { count: number; from: string[] | null } | null;

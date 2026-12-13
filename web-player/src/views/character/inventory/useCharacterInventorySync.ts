@@ -6,7 +6,7 @@ import {
   initializeItemUsesMaximum,
   isCurrencyItem,
   mergeCatalogItem,
-  resolveItemUses,
+
   type CompendiumItemDetail,
   type InventoryContainer,
   type InventoryItem,
@@ -69,7 +69,7 @@ export function useCharacterInventorySync({
   const [items, setItems] = useState<InventoryItem[]>(() =>
     (inventory ?? []).map((item) => ({ ...item, equipState: getEquipState(item), properties: item.properties ?? [] }))
   );
-  const [containers, setContainers] = useState(() => normalizeContainers(inventoryContainers, inventory));
+  const [containers, setContainers] = useState(() => normalizeContainers(inventoryContainers));
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [itemIndex, setItemIndex] = useState<ItemSummaryRow[]>([]);
@@ -97,7 +97,7 @@ export function useCharacterInventorySync({
     })));
   }, [inventory]);
   useEffect(() => {
-    const normalized = normalizeContainers(inventoryContainers, inventory);
+    const normalized = normalizeContainers(inventoryContainers);
     setContainers(normalized);
     // Normalize for display. Persist with the next explicit inventory change;
     // opening Gear must not race another background enrichment write.
@@ -118,7 +118,7 @@ export function useCharacterInventorySync({
       const next = previous.map((item) => {
         const summary = matchInventorySummary(item, itemIndex);
         if (!summary) return item;
-        const resolvedUses = resolveItemUses(summary.id, summary.uses);
+        const resolvedUses = summary.uses ?? null;
         const chargesMax = initializeItemUsesMaximum(resolvedUses) ?? item.chargesMax ?? null;
         const patched = mergeCatalogItem(item, { ...summary, uses: resolvedUses }, chargesMax);
         if (JSON.stringify(patched) !== JSON.stringify(item)) {

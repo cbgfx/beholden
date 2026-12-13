@@ -1,4 +1,4 @@
-import type { FeatureAttack } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
+import type { FeatureAttack, FeatureBonusDamage } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import type { FeatureSourceKind } from "@/domain/character/featureEffects";
 import type { PreparedSpellProgressionTable } from "@/types/preparedSpellProgression";
 import type { StructuredFeatMechanicsLike } from "@/domain/character/structuredFeatureEffects";
@@ -13,7 +13,11 @@ import type { CreatorFeatureLike } from "@/views/character-creator/utils/Charact
 import { resolveSpeciesTraitEffects } from "@/domain/character/speciesTraitChoices";
 
 interface CharacterFeatureLike {
+  companionScaling?: import("@beholden/shared/domain/compendium/grandCompendiumSchemas").CompanionScaling;
+  progressionRole?: "ability_score_improvement" | "spellcasting";
+  stacking?: { group: string; rank?: number };
   attacks?: FeatureAttack[];
+  bonusDamage?: FeatureBonusDamage;
   id?: string;
   name: string;
   text?: string | null;
@@ -229,8 +233,7 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
     : classDetail
       ? [{ entry: { id: String(charData?.classes?.[0]?.id ?? classDetail.id), level: classLevel, subclass: charData?.classes?.[0]?.subclass }, detail: classDetail }]
       : [];
-  let unarmoredDefenseClaimed = false;
-  let bestExtraAttack: { rank: number; feature: AppliedCharacterFeatureEntry } | null = null;
+  const stackingGroups = new Map<string, { rank: number; feature: AppliedCharacterFeatureEntry }>();
   for (const selection of selectedClasses) {
     const selectedSubclass = String(selection.entry.subclass ?? "").trim();
     // Features belonging to a class-level exclusive-choice group (e.g. Cleric's Blessed Strikes:
@@ -249,14 +252,10 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
       if (!featureMatchesSubclass(feature, selectedSubclass) || isSubclassChoiceFeature(feature)) continue;
       const name = String(feature.name ?? "").trim();
       const text = cleanedText(feature.text);
-      if (!name || (!text && !feature.attacks?.length)) continue;
+      if (!name || (!text && !feature.attacks?.length && !feature.bonusDamage)) continue;
       const isSubclassFeature = Boolean(getFeatureSubclassName(feature));
       const isChosenClassChoiceFeature = Boolean(feature.id) && selectedClassChoiceFeatureIds.has(String(feature.id));
       if (feature.optional && !isSubclassFeature && !isChosenClassChoiceFeature && !isOptionalFeatureChosen(name, chosenOptionals, chosenOptionalsNormalized)) continue;
-      if (/^unarmored defense$/i.test(name)) {
-        if (unarmoredDefenseClaimed) continue;
-        unarmoredDefenseClaimed = true;
-      }
       const appliedFeature: AppliedCharacterFeatureEntry = {
         selections: (feature.choices ?? []).flatMap((raw) => {
           const choice = raw as { id?: string; kind: string; label?: string };
@@ -270,6 +269,8 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
         preparedSpellProgression: feature.preparedSpellProgression,
         scalingRolls: feature.scalingRolls,
         attacks: feature.attacks,
+        bonusDamage: feature.bonusDamage,
+        companionScaling: feature.companionScaling,
         classEffects: feature.effects,
         classChoices: feature.choices,
         spellcastingAbility: normalizeAbilityKey(selection.detail.spellAbility),
@@ -278,17 +279,17 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
         resolutionNotes: feature.resolutionNotes,
         hidden: feature.hidden,
       };
-      if (/^extra attack(?:\s|$)/i.test(name)) {
-        const numericRank = name.match(/^extra attack\s*\((\d+)\)$/i)?.[1];
-        const rank = numericRank ? Number(numericRank) : 1;
-        if (!bestExtraAttack || rank > bestExtraAttack.rank) bestExtraAttack = { rank, feature: appliedFeature };
+      if (feature.stacking) {
+        const { group, rank = 0 } = feature.stacking;
+        const previous = stackingGroups.get(group);
+        if (!previous || rank > previous.rank) stackingGroups.set(group, { rank, feature: appliedFeature });
         continue;
       }
       addFeature(appliedFeature);
       }
     }
   }
-  addFeature(bestExtraAttack?.feature);
+  for (const { feature } of stackingGroups.values()) addFeature(feature);
 
   // A species' spellcasting ability is either a single fixed value (e.g. Aasimar: Cha) or a
   // player choice among several (e.g. elf lineages, tiefling legacies: Int/Wis/Cha) — the choice
@@ -419,7 +420,7 @@ export function buildDisplayPlayerFeatures(args: BuildDisplayPlayerFeaturesArgs)
       // without a resolution label (homebrew) is shown, not filtered by keyword.
       || feature.resolution !== "manual"
     )
-    .map(({ id, name, text, selections, progressionLevel, scalingRolls, preparedSpellProgression, attacks }) => ({
+    .map(({ id, name, text, selections, progressionLevel, scalingRolls, preparedSpellProgression, attacks, bonusDamage }) => ({
       selections,
       id,
       name,
@@ -427,6 +428,7 @@ export function buildDisplayPlayerFeatures(args: BuildDisplayPlayerFeaturesArgs)
       progressionLevel,
       scalingRolls,
       attacks,
+      bonusDamage,
       preparedSpellProgression,
     }));
 }

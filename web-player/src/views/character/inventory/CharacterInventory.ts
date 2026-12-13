@@ -4,7 +4,7 @@ import {
   canUseWeaponForBonusAttackFromEffects,
   deriveAttackAbilityOverrideFromEffects,
 } from "@/domain/character/parseFeatureEffects";
-import { formatItemDamageType, formatItemProperties, isCurrencyName, normalizeInventoryItemLookupName, itemModifierBonus } from "@beholden/shared/domain";
+import { formatItemDamageType, formatItemProperties, currencyCodeForItem, normalizeInventoryItemLookupName, itemModifierBonus } from "@beholden/shared/domain";
 import type { ParsedFeatureEffects } from "@/domain/character/featureEffects";
 import { abilityMod, normalizeWeaponProficiencyName, splitArmorProficiencyNames } from "@/views/character/CharacterSheetUtils";
 import { rollDiceExpr } from "@beholden/shared/domain/dice";
@@ -62,6 +62,7 @@ export function mergeCatalogItem(item: InventoryItem, summary: ItemSummaryRow, c
     itemId: item.itemId ?? summary.id,
     itemRuleset: item.itemRuleset ?? summary.ruleset,
     type: catalog(summary.type, item.type),
+    currencyCode: catalog(summary.currencyCode, item.currencyCode),
     rarity: catalog(summary.rarity, item.rarity),
     magic: catalog(summary.magic, item.magic) ?? undefined,
     attunement: catalog(summary.attunement, item.attunement) ?? undefined,
@@ -133,11 +134,10 @@ export function weaponDamageModifierBonus(
 // 5e (2014) items can also carry a `mastery` value baked in (they're shared/deduped against their
 // 5.5e equivalents at import time), so this must be gated on the character's ruleset too.
 export function hasWeaponMastery(
-  item: Pick<InventoryItem, "name"> | null | undefined,
+  item: Pick<InventoryItem, "name" | "mastery"> | null | undefined,
   prof: ProficiencyMapLike | undefined,
-  ruleset?: "5e" | "5.5e",
 ): boolean {
-  if (ruleset === "5e" || !item) return false;
+  if (!item?.mastery) return false;
   const itemName = normalizeWeaponProficiencyName(item.name).toLowerCase();
   return (prof?.weaponMasteries ?? []).some((name) => normalizeWeaponProficiencyName(name).toLowerCase() === itemName);
 }
@@ -154,8 +154,8 @@ export function hasStealthDisadvantage(item: { stealthDisadvantage?: boolean }):
   return item.stealthDisadvantage === true;
 }
 
-export function isCurrencyItem(item: Pick<InventoryItem, "name"> | null | undefined): boolean {
-  return isCurrencyName(item?.name);
+export function isCurrencyItem(item: Pick<InventoryItem, "name" | "currencyCode"> | null | undefined): boolean {
+  return currencyCodeForItem(item) != null;
 }
 
 export function addsAbilityModToOffhandDamage(
@@ -246,15 +246,6 @@ export function getStoredItemSpells(spells: InventoryItem["storedSpells"]): Pars
   }));
 }
 
-/** Compatibility for catalog records imported before the Pact Keeper's once-per-rest use was
- * represented structurally. */
-export function resolveItemUses(itemId: string | null | undefined, uses: ItemUses | null | undefined): ItemUses | null {
-  if (uses != null) return uses;
-  return /^i_rod_of_the_pact_keeper_plus_[123]$/.test(String(itemId ?? ""))
-    ? { max: 1, recover: 1 }
-    : null;
-}
-
 // Charge rules are shared with the DM's party-wide Full Rest, which recovers charges on the server.
 export function initializeItemUsesMaximum(
   uses: ItemUses | null | undefined,
@@ -318,11 +309,15 @@ export function weaponAttackAbility(
   char: CharacterLike,
   parsedFeatureEffects?: ParsedFeatureEffects[] | null,
 ): AbilKey {
-  if (item.pactWeapon) return "cha";
+  const designation = item.pactWeapon
+    ? parsedFeatureEffects?.flatMap(({ effects }) => effects).find((effect) =>
+        effect.type === "attack" && effect.mode === "designate_weapon")
+    : undefined;
+  const designatedAbility = designation?.type === "attack" ? designation.ability : undefined;
   const strMod = abilityMod(char.strScore);
   const dexMod = abilityMod(char.dexScore);
   const normal: AbilKey = hasItemProperty(item, "F") ? (strMod >= dexMod ? "str" : "dex") : isRangedWeapon(item) ? "dex" : "str";
-  const override = deriveAttackAbilityOverrideFromEffects(parsedFeatureEffects ?? [], {
+  const override = designatedAbility ?? deriveAttackAbilityOverrideFromEffects(parsedFeatureEffects ?? [], {
     isWeapon: true,
     isMonkWeapon: isMonkWeapon(item),
     item,

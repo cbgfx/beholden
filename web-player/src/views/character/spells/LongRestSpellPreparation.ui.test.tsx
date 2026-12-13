@@ -17,7 +17,7 @@ afterEach(async () => { await act(async () => root.render(null)); });
 it("saves one replacement, protects always-prepared spells, and preserves other classes and cantrips", async () => {
   const save = vi.fn(async (_spells: unknown[]) => {});
   const close = vi.fn();
-  const selection = { entry: { id: "paladin", level: 2 }, detail: { name: "Paladin", preparedSpellChanges: "long_rest", autolevels: [{ level: 2, slots: [0, 2] }] } } as CharacterClassDetailSelection;
+  const selection = { entry: { id: "paladin", level: 2 }, detail: { name: "Paladin", preparedSpellChanges: "long_rest", preparedSpellChangeLimit: 1, autolevels: [{ level: 2, slots: [0, 2] }] } } as CharacterClassDetailSelection;
   const spells = [
     { name: "Alpha", source: "Paladin", prepared: true },
     { name: "Beta", source: "Paladin", prepared: true },

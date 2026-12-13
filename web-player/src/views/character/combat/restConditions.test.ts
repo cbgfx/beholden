@@ -10,8 +10,8 @@
 import { describe, expect, it } from "vitest";
 import { clearsOnRest, conditionsAfterRest, SHARED_CONDITION_DEFS } from "@beholden/shared/domain/conditions";
 
-/** Every condition key that can sit on a character, including the two outside the shared defs. */
-const ALL_KEYS = [...SHARED_CONDITION_DEFS.map((def) => def.key), "rage", "polymorphed"];
+/** Every condition key that can sit on a character, including those defined outside the shared defs. */
+const ALL_KEYS = [...SHARED_CONDITION_DEFS.map((def) => def.key), "rage", "polymorphed", "hexed", "marked", "mage_armor"];
 
 const SURVIVES_SHORT_REST = [
   "blinded",

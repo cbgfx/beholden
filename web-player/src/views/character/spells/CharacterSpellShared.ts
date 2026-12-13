@@ -13,6 +13,7 @@ export interface FetchedSpellDetail {
   duration?: string | null;
   ritual?: boolean;
   concentration?: boolean;
+  selfCastCondition?: string | null;
   components?: string | null;
   text?: string | string[];
   classes?: string | null;
@@ -24,13 +25,6 @@ export interface FetchedSpellDetail {
 
 export const SPELL_ROW_GRID_WITH_MARKER = "24px minmax(0, 1fr) 108px 68px 92px";
 export const SPELL_ROW_GRID = "minmax(0, 1fr) 108px 68px 92px";
-
-/** Spells (by normalized tracking key) with a self-toggle effect surfaced as a CAST/END button
- * in a spell row's Effect column, backed by a condition the DM and player can both see. Shared
- * between the class Spells panel (spends a spell slot) and item-granted spells (spends a charge). */
-export const SELF_CAST_SPELL_CONDITIONS: Record<string, string> = {
-  magearmor: "mage_armor",
-};
 
 export const spellColumnHeaderStyle: React.CSSProperties = {
   minWidth: 0,
@@ -81,10 +75,7 @@ export function getScaledSpellDamage(
     const describedType = String(roll.description ?? "").toLowerCase().match(/\b(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)\b/)?.[1];
     return roll.effect || !describedType ? roll : { ...roll, effect: describedType };
   });
-  const fallbackRolls = normalizedRolls.length === 0 && /green[- ]flame blade/i.test(detail.name)
-    ? [5, 11, 17].map((level, index) => ({ formula: `${index + 1}d8`, effect: "fire", level }))
-    : normalizedRolls;
-  const rolls = fallbackRolls.filter((roll) => {
+  const rolls = normalizedRolls.filter((roll) => {
     const effects = Array.isArray(roll.effect) ? roll.effect : [roll.effect];
     return effects.some((effect) => effect && damageTypes.has(effect));
   });

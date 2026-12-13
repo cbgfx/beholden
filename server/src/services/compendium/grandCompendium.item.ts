@@ -14,6 +14,7 @@ export function projectGrandItem(entry: JsonRecord): JsonRecord {
     name: compact.name,
     source: compact.source ?? null,
     type: compact.type,
+    currencyCode: compact.currencyCode ?? null,
     typeKey: itemTypeKey(compact),
     rarity: compact.rarity,
     magic: compact.magical === true,

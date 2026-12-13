@@ -57,9 +57,9 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
     if (message.type !== "players:delta") return;
     const payload = message.payload as { longRestCharacterIds?: string[] } | undefined;
     if (!payload?.longRestCharacterIds?.includes(char.id)) return;
-    if (!restClassSelections.some((selection) => restPreparationLimit(selection, char.ruleset) !== null)) return;
+    if (!restClassSelections.some((selection) => restPreparationLimit(selection) !== null)) return;
     void fetchRestedCharacter().then(() => setRestPreparationOpen(true));
-  }, [char.id, char.ruleset, restClassSelections, fetchRestedCharacter]));
+  }, [char.id, restClassSelections, fetchRestedCharacter]));
   const layoutEditMode = ui.layoutEditMode && !phone;
   const currentData = derived.currentCharacterData;
   const appearance = normalizeAppearance(ui.appearanceDraft);
@@ -264,7 +264,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
       onShortRest: runtime.handleShortRest,
       onLongRest: async () => {
         await runtime.handleLongRest();
-        if (!char.isDead && data.classSelections.some((selection) => restPreparationLimit(selection, char.ruleset) !== null
+        if (!char.isDead && data.classSelections.some((selection) => restPreparationLimit(selection) !== null
           && derived.classSpellcastingStates.some((state) => state.classEntryId === selection.entry.id && state.preparedLimit > 0))) setRestPreparationOpen(true);
       },
       onExhaustionChange: (value) => { void notes.saveCharacterData({ exhaustion: value }); },
@@ -310,10 +310,11 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
     // other panel, not a sheetView-specific runtime gate.
     creaturesProps: {
       ownerStats: {
-        ruleset: char.ruleset,
-        artificerLevel: data.classSelections.reduce((sum, { entry, detail }) =>
-          sum + ((detail.id === "c_artificer" || /^artificer$/i.test(detail.name ?? entry.className ?? "")) ? entry.level : 0), 0),
-        intelligenceModifier: abilityMod(derived.scores.int),
+        companions: derived.appliedFeatures.flatMap((feature) => feature.companionScaling ? [{
+          rules: feature.companionScaling,
+          classLevel: feature.progressionLevel ?? 0,
+          abilityModifier: abilityMod(derived.scores[feature.companionScaling.ability]),
+        }] : []),
         proficiencyBonus: derived.pb,
       },
       charData: char.characterData,
@@ -630,7 +631,8 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
                             ...(derived.prof?.spells ?? []).map((spell) => spell.name),
                           ]),
                         ).sort((a, b) => a.localeCompare(b)),
-                        hasRageResource: derived.classResourcesWithSpellCasts.some((resource) => /^rage$/i.test(resource.name)),
+                        resourceConditions: derived.classResourcesWithSpellCasts.flatMap((resource) => resource.spendCondition
+                          ? [{ key: resource.spendCondition, name: resource.name }] : []),
                       }}
                     />
                   </div>

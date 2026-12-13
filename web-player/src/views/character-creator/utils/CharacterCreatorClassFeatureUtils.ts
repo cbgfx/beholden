@@ -51,6 +51,7 @@ export function parseAppliedClassFeatureEffects(
           parentName: classDetail.name,
           text: feature.text,
           rawFeatureId: feature.id,
+          progressionRole: feature.progressionRole,
         },
         text: feature.text,
         classEffects: feature.effects,

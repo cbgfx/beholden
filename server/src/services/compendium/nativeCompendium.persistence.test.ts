@@ -67,6 +67,7 @@ test("native imports replace matching IDs", () => {
     "twoHandedDamage": "1d10",
     "damageType": "S",
     "properties": [
+      "M",
       "V"
     ]
   },
@@ -116,6 +117,7 @@ test("native import skips writing rows that are byte-identical to what's already
     "twoHandedDamage": "1d10",
     "damageType": "S",
     "properties": [
+      "M",
       "V"
     ]
   },
@@ -136,6 +138,7 @@ test("native import skips writing rows that are byte-identical to what's already
     "twoHandedDamage": "1d10",
     "damageType": "S",
     "properties": [
+      "M",
       "V"
     ]
   },

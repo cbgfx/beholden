@@ -183,7 +183,9 @@ export function registerLoreRoutes(app: Express, ctx: ServerContext) {
     const wantMetadata = [
       "category",
       "prerequisite",
+      "minimumlevel",
       "repeatable",
+      "aliasof",
       "source",
       "abilities",
     ].some((field) => includeField(fields, field));
@@ -206,7 +208,11 @@ export function registerLoreRoutes(app: Express, ctx: ServerContext) {
       const parsed: any = wantMetadata
         ? (data.parsed ?? {})
         : null;
-      const prerequisite = featPrerequisiteLabel(parsed?.prerequisite ?? data.prerequisite);
+      const prerequisiteRule = parsed?.prerequisite ?? data.prerequisite;
+      const prerequisite = featPrerequisiteLabel(prerequisiteRule);
+      const minimumLevel = typeof prerequisiteRule === "number"
+        ? prerequisiteRule
+        : typeof prerequisiteRule?.level === "number" ? prerequisiteRule.level : null;
       const category = data.category ?? parsed?.category ?? null;
       const abilityNames = new Map([
         ["str", "Strength"],
@@ -230,7 +236,9 @@ export function registerLoreRoutes(app: Express, ctx: ServerContext) {
         ...(includeField(fields, "name") ? { name: row.name } : {}),
         ...(includeField(fields, "category") ? { category } : {}),
         ...(includeField(fields, "prerequisite") ? { prerequisite } : {}),
+        ...(includeField(fields, "minimumlevel") ? { minimumLevel } : {}),
         ...(includeField(fields, "repeatable") ? { repeatable: Boolean(parsed?.repeatable) } : {}),
+        ...(includeField(fields, "aliasof") ? { aliasOf: data.aliasOf ?? null } : {}),
         ...(includeField(fields, "source") ? { source: parsed?.source ?? null } : {}),
         ...(includeField(fields, "abilities") ? { abilities } : {}),
       };

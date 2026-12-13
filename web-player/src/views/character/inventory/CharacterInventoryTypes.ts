@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@beholden/shared/domain/items";
 import type { CharacterData, ProficiencyMap } from "@/views/character/CharacterSheetTypes";
 
 export type ProficiencyMapLike = Pick<ProficiencyMap, "weapons" | "armor" | "weaponMasteries">;
@@ -13,6 +14,7 @@ export interface CharacterLike {
 }
 
 export interface InventoryItem {
+  currencyCode?: CurrencyCode | null;
   id: string;
   name: string;
   quantity: number;
@@ -64,6 +66,7 @@ export interface InventoryContainer {
 }
 
 export interface InventoryPickerPayload {
+  currencyCode?: CurrencyCode | null;
   source: "compendium" | "custom";
   name: string;
   quantity: number;
@@ -145,6 +148,7 @@ export type ItemSpellTemplate =
 export type ItemSpellTemplates = ItemSpellTemplate | ItemSpellTemplate[];
 
 export interface CompendiumItemDetail {
+  currencyCode?: CurrencyCode | null;
   id: string;
   name: string;
   ruleset?: "5e" | "5.5e";
@@ -180,6 +184,7 @@ export interface CompendiumItemDetail {
 }
 
 export interface ItemSummaryRow {
+  currencyCode?: CurrencyCode | null;
   id: string;
   ruleset?: "5e" | "5.5e";
   name: string;

@@ -20,13 +20,13 @@ export interface ExclusiveGroupReplacementChoice {
 }
 
 export function getExclusiveGroupReplacementChoice(args: {
-  choices?: Array<{ id: string; name: string; options: Array<{ id: string; name: string; features: string[] }> }>;
+  choices?: Array<{ id: string; name: string; replacementKind?: "fighting_style" | "pact_boon"; options: Array<{ id: string; name: string; features: string[] }> }>;
   autolevels: Array<{ level: number | null; features?: Array<{ id?: string; name: string }> }>;
-  groupName: string;
+  replacementKind: "fighting_style" | "pact_boon";
   level: number;
   chosenOptionals: string[];
 }): ExclusiveGroupReplacementChoice | null {
-  const group = (args.choices ?? []).find((entry) => entry.name === args.groupName);
+  const group = args.choices?.find((entry) => entry.replacementKind === args.replacementKind);
   if (!group) return null;
 
   const byId = new Map<string, { id?: string; name: string; level: number }>();

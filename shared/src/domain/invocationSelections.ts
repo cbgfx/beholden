@@ -12,7 +12,7 @@ export function projectInvocationSelections<T extends Data>(data: T): T {
   const projected = old.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [entry];
     const candidates = owners.filter((owner) => entry.classEntryId === owner.id || (!entry.classEntryId &&
-      ((entry.source && entry.source === owner.className) || (entry.source === "Warlock" && /warlock/i.test(String(owner.classId)))
+      ((entry.source && entry.source === owner.className)
         || records.some((record) => record.kind === "invocation" && record.classEntryId === owner.id && record.valueId === entry.id))));
     if (candidates.length !== 1) return [entry];
     const owner = candidates[0]!;

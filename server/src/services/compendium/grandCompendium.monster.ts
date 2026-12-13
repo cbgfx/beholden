@@ -40,6 +40,8 @@ function projectActions(value: unknown) {
       text: text(entry.description) ?? "",
       category: text(entry.category),
       recharge: Object.keys(recharge).length ? recharge : null,
+      ...(entry.tracking ? { tracking: entry.tracking } : {}),
+      ...(entry.hideInTraitList === true ? { hideInTraitList: true } : {}),
       attack: number(attack.toHit) !== null ? {
         toHit: number(attack.toHit),
         reach: text(attack.reach),

@@ -17,7 +17,7 @@ describe("class-aware feature progression", () => {
         autolevels: [
           { level: 2, features: [{ name: "Action Surge", text: "Take one additional action." }] },
           { level: 3, features: [{ name: "Subclass Feature", text: "A third-level class feature." }] },
-          { level: 5, features: [{ name: "Extra Attack", text: "Attack twice." }] },
+          { level: 5, features: [{ name: "Extra Attack", stacking: { group: "extra-attack", rank: 1 }, text: "Attack twice." }] },
         ],
       },
       raceDetail: null,
@@ -68,8 +68,8 @@ describe("class-aware feature progression", () => {
     const features = buildAppliedCharacterFeatures({
       charData: { classes: [] }, characterLevel: 2, classDetail: null,
       classSelections: [
-        { entry: { id: "barbarian", level: 1 }, detail: { id: "c_barbarian", autolevels: [{ level: 1, features: [{ name: "Unarmored Defense", text: "Dexterity and Constitution.", effects: [{ type: "armor_class", abilities: ["dex", "con"] }] }] }] } },
-        { entry: { id: "monk", level: 1 }, detail: { id: "c_monk", autolevels: [{ level: 1, features: [{ name: "Unarmored Defense", text: "Dexterity and Wisdom.", effects: [{ type: "armor_class", abilities: ["dex", "wis"] }] }] }] } },
+        { entry: { id: "barbarian", level: 1 }, detail: { id: "c_barbarian", autolevels: [{ level: 1, features: [{ name: "Unarmored Defense", stacking: { group: "unarmored-defense" }, text: "Dexterity and Constitution.", effects: [{ type: "armor_class", abilities: ["dex", "con"] }] }] }] } },
+        { entry: { id: "monk", level: 1 }, detail: { id: "c_monk", autolevels: [{ level: 1, features: [{ name: "Unarmored Defense", stacking: { group: "unarmored-defense" }, text: "Dexterity and Wisdom.", effects: [{ type: "armor_class", abilities: ["dex", "wis"] }] }] }] } },
       ],
       raceDetail: null, backgroundDetail: null, bgOriginFeatDetail: null, raceFeatDetail: null, levelUpFeatDetails: [], invocationDetails: [],
     });
@@ -83,10 +83,10 @@ describe("class-aware feature progression", () => {
     const features = buildAppliedCharacterFeatures({
       charData: { classes: [] }, characterLevel: 16, classDetail: null,
       classSelections: [
-        { entry: { id: "paladin", level: 5 }, detail: { id: "c_paladin", autolevels: [{ level: 5, features: [{ name: "Extra Attack", text: "Attack twice." }] }] } },
+        { entry: { id: "paladin", level: 5 }, detail: { id: "c_paladin", autolevels: [{ level: 5, features: [{ name: "Extra Attack", stacking: { group: "extra-attack", rank: 1 }, text: "Attack twice." }] }] } },
         { entry: { id: "fighter", level: 11 }, detail: { id: "c_fighter", autolevels: [
-          { level: 5, features: [{ name: "Extra Attack", text: "Attack twice." }] },
-          { level: 11, features: [{ name: "Extra Attack (2)", text: "Attack three times." }] },
+          { level: 5, features: [{ name: "Extra Attack", stacking: { group: "extra-attack", rank: 1 }, text: "Attack twice." }] },
+          { level: 11, features: [{ name: "Extra Attack (2)", stacking: { group: "extra-attack", rank: 2 }, text: "Attack three times." }] },
         ] } },
       ],
       raceDetail: null, backgroundDetail: null, bgOriginFeatDetail: null, raceFeatDetail: null, levelUpFeatDetails: [], invocationDetails: [],

@@ -9,13 +9,11 @@ import { CollapsiblePanel, inventoryRarityColor } from "@/views/character/Charac
 import { PANEL_IDS } from "@/views/character/layout/panelRegistry";
 import { type InventoryItem, type ParsedItemSpell, getEquipState, getItemSpells, getStoredItemSpells } from "@/views/character/inventory/CharacterInventory";
 import type { ConditionInstance } from "@/views/character/CharacterSheetTypes";
-import { normalizeSpellTrackingKey } from "@/views/character/CharacterSheetUtils";
 import {
   FetchedSpellDetail,
   DMG_COLORS,
   DMG_EMOJI,
   LEVEL_LABELS,
-  SELF_CAST_SPELL_CONDITIONS,
   SPELL_ROW_GRID_WITH_MARKER,
   abbrevTime,
   getScaledSpellDamage,
@@ -230,7 +228,7 @@ export function ItemSpellsPanel({
                     const usesSave = Boolean(check && check !== "attack");
                     const usesAtk = check === "attack";
                     const compactComponents = detail?.components ? detail.components.replace(/\s*\([^)]*\)/g, "").trim() : null;
-                    const selfCastConditionKey = detail ? SELF_CAST_SPELL_CONDITIONS[normalizeSpellTrackingKey(detail.name)] : undefined;
+                    const selfCastConditionKey = detail?.selfCastCondition;
                     const isSelfCastActive = Boolean(selfCastConditionKey) && conditions.some((condition) => condition.key === selfCastConditionKey);
                     const chargeCost = spell.cost === "level" ? (detail?.level ?? 1) : spell.cost;
                     const canAffordCast = charges >= chargeCost;

@@ -31,6 +31,17 @@ const FeatureAttackSchema = z.object({
 
 export type FeatureAttack = z.infer<typeof FeatureAttackSchema>;
 
+const FeatureBonusDamageSchema = z.object({
+  name: z.string().min(1),
+  usage: z.string().min(1),
+  appliesTo: z.string().min(1),
+  damageType: z.string().min(1),
+  requiredCondition: z.string().min(1).optional(),
+  rolls: z.array(CompactScalingRollSchema).min(1),
+}).strict();
+
+export type FeatureBonusDamage = z.infer<typeof FeatureBonusDamageSchema>;
+
 const CLASS_FEATURE_ID = z.string().regex(/^fc_[a-z0-9_]+$/u);
 const SUBCLASS_ID = z.string().regex(/^sc_[a-z0-9_]+$/u);
 
@@ -107,6 +118,24 @@ const ClassFeatureChoiceSchema = z.discriminatedUnion("kind", [
   }).strict().refine((choice) => choice.level == null || choice.maxLevel == null, "Use level or maxLevel, not both"),
 ]);
 
+const CompanionScalingSchema = z.object({
+  monsterId: z.string().min(1),
+  ability: ABILITY,
+  hpBase: z.number().int().nonnegative(),
+  hpPerClassLevel: z.number().int().nonnegative(),
+  acBase: z.number().int(),
+  savesUseOwnerProficiency: z.boolean().optional(),
+  passivePerceptionBase: z.number().int().optional(),
+  traits: z.record(z.string(), z.string()).optional(),
+  attack: z.object({
+    id: z.string(), dice: z.string(), flatBonus: z.number().int(), damageType: z.string(), label: z.string(), reach: z.string(),
+  }).strict().optional(),
+  healing: z.object({ id: z.string(), dice: z.string(), text: z.string() }).strict().optional(),
+  reaction: z.object({ id: z.string(), fromLevel: CharacterLevelSchema, dice: z.string(), text: z.string() }).strict().optional(),
+}).strict();
+
+export type CompanionScaling = z.infer<typeof CompanionScalingSchema>;
+
 const ClassFeatureSchema = z
   .object({
     id: z.string().min(1).optional(),
@@ -129,6 +158,13 @@ const ClassFeatureSchema = z
     effects: z.array(StructuredFeatureEffectSchema).min(1).optional(),
     scalingRolls: z.array(CompactScalingRollSchema).min(1).optional(),
     attacks: z.array(FeatureAttackSchema).min(1).optional(),
+    bonusDamage: FeatureBonusDamageSchema.optional(),
+    companionScaling: CompanionScalingSchema.optional(),
+    choiceGroupId: z.string().regex(/^cc_[a-z0-9_]+$/u).optional(),
+    pactBoon: z.enum(["blade", "chain", "tome", "talisman"]).optional(),
+    progressionRole: z.enum(["ability_score_improvement", "spellcasting"]).optional(),
+    stacking: z.object({ group: z.string().min(1), rank: z.number().int().nonnegative().optional() }).strict().optional(),
+    replacesSpellChoices: z.array(z.string().min(1)).min(1).optional(),
     preparedSpellProgression: z.array(PreparedSpellProgressionSchema).min(1).optional(),
     ...resolutionFields,
     /** Pure rules-reference/boilerplate card (e.g. "Starting Rogue", "Multiclass Features") with no
@@ -141,6 +177,7 @@ const ClassFeatureSchema = z
 const ClassChoiceSchema = z
   .object({
     id: z.string().regex(/^cc_[a-z0-9_]+$/u),
+    replacementKind: z.enum(["fighting_style", "pact_boon"]).optional(),
     name: z.string().min(1),
     options: z.array(z.object({
       id: z.string().regex(/^cco_[a-z0-9_]+$/u),
@@ -154,6 +191,8 @@ const ClassResourceSchema = z
   .object({
     name: z.string().min(1),
     uses: nonnegInt,
+    sharedPool: z.string().min(1).optional(),
+    spendCondition: z.string().min(1).optional(),
     recovery: RECOVERY.optional(),
     subclass: SUBCLASS_ID.optional(),
   })
@@ -246,6 +285,7 @@ export const ClassSchema = z
         .refine(isNonEmptyObject, "Subclass options must not be empty"),
     }).strict().optional(),
     choices: z.array(ClassChoiceSchema).min(1).optional(),
+    weaponMasteryOptions: z.array(z.string().min(1)).min(1).optional(),
     spellLists: z.record(SpellListIdSchema, z.string().min(1)).optional(),
     proficiencies: z
       .object({
@@ -268,6 +308,9 @@ export const ClassSchema = z
         ability: ABILITY.optional(),
         list: SpellListIdSchema.optional(),
         slotRecovery: RECOVERY.optional(),
+        cantripReplacement: z.object({ fromLevel: CharacterLevelSchema, count: z.number().int().positive() }).strict().optional(),
+        prepareNewSpells: z.boolean().optional(),
+        prepareFromSpellbook: z.literal(true).optional(),
         preparedSpellChanges: RECOVERY.optional(),
         preparedSpellChangeLimit: z.number().int().positive().optional(),
         preparedFormula: z.object({

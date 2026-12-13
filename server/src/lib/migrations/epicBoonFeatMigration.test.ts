@@ -14,8 +14,10 @@ const grantsFeat = (entry: Record<string, unknown>) =>
   (entry.levels as Array<{ level: number; abilityScoreImprovement?: boolean }>).filter((level) => level.abilityScoreImprovement).map((level) => level.level);
 
 test("an imported Epic Boon level grants a feat choice, and other features do not", () => {
-  assert.deepEqual(grantsFeat(compactClassEntry(boonClass({ name: "Level 19: Epic Boon" }))), [19]);
-  assert.deepEqual(grantsFeat(compactClassEntry(boonClass({ name: "Epic Boon" }))), [19]);
+  const authored = boonClass({ name: "Gift of the Stars" });
+  const explicit = { ...authored, levels: authored.levels.map((level) => ({ ...level, abilityScoreImprovement: level.level === 19 })) };
+  assert.deepEqual(grantsFeat(compactClassEntry(explicit)), [19]);
+  assert.deepEqual(grantsFeat(compactClassEntry(boonClass({ name: "Epic Boon" }))), []);
   assert.deepEqual(grantsFeat(compactClassEntry(boonClass({ name: "Level 19: Epic Boon Mastery" }))), []);
   assert.deepEqual(grantsFeat(compactClassEntry(boonClass({ name: "Epic Boon", subclass: "sc_test_path" }))), []);
 });

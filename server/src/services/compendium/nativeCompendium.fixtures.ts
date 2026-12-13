@@ -67,6 +67,7 @@ export const samples: Record<NativeCompendiumCategory, Array<Record<string, unkn
         "twoHandedDamage": "1d10",
         "damageType": "S",
         "properties": [
+          "M",
           "V"
         ]
       },

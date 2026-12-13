@@ -1,7 +1,5 @@
 import React from "react";
 import {
-  STANDARD_55E_LANGUAGES,
-  getEligibleWeaponMasteryKinds,
 } from "@/views/character-creator/constants/CharacterCreatorConstants";
 import {
   getClassExpertiseChoices,
@@ -87,7 +85,7 @@ export function useCreatorProficiencyChoices(args: {
     [classDetail]
   );
   const step5CoreLanguageChoice = React.useMemo(
-    () => getCoreLanguageChoiceFromRules(raceDetail?.parsedChoices ?? null, STANDARD_55E_LANGUAGES),
+    () => getCoreLanguageChoiceFromRules(raceDetail?.parsedChoices ?? null),
     [raceDetail]
   );
   const step5ClassFeatChoices = React.useMemo(
@@ -110,7 +108,7 @@ export function useCreatorProficiencyChoices(args: {
     [classDetail, form.level]
   );
   const step5WeaponOptions = React.useMemo(
-    () => getEligibleWeaponMasteryKinds(classDetail?.proficiencies?.weapons).sort((a, b) => a.localeCompare(b)),
+    () => [...(classDetail?.weaponMasteryOptions ?? [])].sort((a, b) => a.localeCompare(b)),
     [classDetail]
   );
   const step5ChoiceState = React.useMemo(() => getStep5ChoiceState({

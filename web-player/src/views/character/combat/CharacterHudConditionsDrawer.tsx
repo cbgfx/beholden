@@ -10,9 +10,6 @@ interface ConditionDef {
   name: string;
 }
 
-// mage_armor is only ever toggled from the Cast button on the Mage Armor spell row, never picked manually.
-const HIDDEN_CONDITION_KEYS = new Set(["hexed", "marked", "mage_armor"]);
-
 export function CharacterHudConditionsDrawer(props: {
   condPickerOpen: boolean;
   availableConditions: ConditionDef[];
@@ -28,8 +25,7 @@ export function CharacterHudConditionsDrawer(props: {
 
   if (!condPickerOpen) return null;
 
-  const sortedConditions = availableConditions
-    .filter((condition) => !HIDDEN_CONDITION_KEYS.has(condition.key))
+  const sortedConditions = [...availableConditions]
     .sort((a, b) => a.name.localeCompare(b.name));
   const conditionGroups = [sortedConditions];
 

@@ -130,6 +130,10 @@ export const StructuredFeatureEffectSchema = z.union([
       "rest_rule",
       "breathing",
     ]),
+    displayRolls: z.array(z.object({
+      level: CharacterLevelSchema,
+      formula: z.string().min(1),
+    }).strict()).min(1).optional(),
   }).passthrough(),
 ]);
 
@@ -211,6 +215,7 @@ export const SpeciesChoiceSchema = z
     skillChoice: z.object({ count: nonnegInt, from: z.array(z.string()).nullable() }).strict().optional(),
     toolChoice: z.object({ count: nonnegInt, from: z.array(z.string()).nullable() }).strict().optional(),
     languageChoice: z.object({ count: nonnegInt, from: z.array(z.string()).nullable() }).strict().optional(),
+    coreLanguageChoice: z.object({ fixed: z.array(z.string()), count: nonnegInt, from: z.array(z.string()) }).strict().optional(),
     hasFeatChoice: z.literal(true).optional(),
     /** Present only when a species trait's spell(s) use a player-chosen governing ability (e.g. elf lineages, tiefling legacies: "Int, Wis, or Cha"). Omit for species with a single fixed `spellcastingAbility`. */
     spellcastingAbilityChoice: z.object({ options: z.array(ABILITY).min(2) }).strict().optional(),
@@ -237,6 +242,7 @@ export const CompactScalingRollSchema = RollSchema.extend({
 
 export const TraitSchema = z
   .object({
+    progressionRole: z.literal("ability_score_increase").optional(),
     id: z.string().min(1),
     name: z.string().min(1),
     description: z.string(),

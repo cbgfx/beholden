@@ -26,6 +26,8 @@ export const ONE_TIME_MIGRATIONS = {
   compendiumClassFeatCanonical: "compendiumClassFeatCanonical.v1",
   compendiumLegacyEffectKinds: "compendiumLegacyEffectKinds.v1",
   epicBoonFeat: "epicBoonFeat.v1",
+  legacyInventoryFacts: "legacyInventoryFacts.v1",
+  battleSmithFacts: "battleSmithFacts.v1",
   spellFactCorrections: "spellFactCorrections.v1",
   monsterTreasureField: "monsterTreasureField.v1",
 } as const;

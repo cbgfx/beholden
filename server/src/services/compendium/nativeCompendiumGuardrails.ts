@@ -15,12 +15,12 @@ const SKILLS = new Set([
   "investigation", "medicine", "nature", "perception", "performance", "persuasion", "religion", "sleight of hand",
   "stealth", "survival",
 ]);
-const SPELL_FILTERS = new Set([
-  "artificer", "bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard",
+const SPELL_SCHOOLS = new Set([
   "abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation",
 ]);
 const FAKE_FEAT_CHOICE_NAME = /feat of your choice|\sor a dark gift feat/iu;
 const ABILITIES = new Set(["str", "dex", "con", "int", "wis", "cha", "strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]);
+const NAMED_PROGRESSIONS = new Set(["equal_to_speed"]);
 const FEAT_CATEGORIES = new Set(["O", "E", "F"]);
 const CORRUPTION = /(?:\uFFFD|Ã.|â€|â€™|â€œ|â€|\b(?:sleight|proficiency|strength|dexterity|constitution|intelligence|wisdom|charisma)\s*[0O]\b)/u;
 
@@ -85,14 +85,25 @@ export function assertNativeCompendiumGuardrails(db: Database.Database, batches:
     itemNamesById.set(identity(entry.ruleset, entry.id), String(entry.name ?? ""));
   }
   const spellAccessIds = new Set<string>();
+  const spellListLabels = new Set<string>();
+  function collectSpellLists(entry: JsonRecord, ruleset: unknown): void {
+    if (!entry.spellLists || typeof entry.spellLists !== "object" || Array.isArray(entry.spellLists)) return;
+    for (const [id, label] of Object.entries(entry.spellLists)) {
+      spellAccessIds.add(identity(ruleset, id));
+      spellListLabels.add(identity(ruleset, normalized(label)));
+    }
+    const mainList = (entry.spellcasting as JsonRecord | undefined)?.list;
+    if (typeof mainList === "string" && Object.hasOwn(entry.spellLists, mainList)) {
+      spellListLabels.add(identity(ruleset, normalized(entry.name)));
+    }
+  }
   for (const row of db.prepare("SELECT ruleset, data_json FROM compendium_classes").all() as Array<{ ruleset: string; data_json: string }>) {
     try {
-      const stored = JSON.parse(row.data_json) as JsonRecord;
-      if (stored.spellLists && typeof stored.spellLists === "object" && !Array.isArray(stored.spellLists)) Object.keys(stored.spellLists as JsonRecord).forEach((id) => spellAccessIds.add(identity(row.ruleset, id)));
+      collectSpellLists(JSON.parse(row.data_json) as JsonRecord, row.ruleset);
     } catch { /* stored canonical validation reports malformed rows elsewhere */ }
   }
   for (const batch of batches) if (batch.category === "classes") for (const entry of batch.entries) {
-    if (entry.spellLists && typeof entry.spellLists === "object" && !Array.isArray(entry.spellLists)) Object.keys(entry.spellLists as JsonRecord).forEach((id) => spellAccessIds.add(identity(entry.ruleset, id)));
+    collectSpellLists(entry, entry.ruleset);
   }
   const issues: string[] = [];
   const requireSpell = (value: unknown, owner: string, path: string, ruleset: string) => {
@@ -128,6 +139,10 @@ export function assertNativeCompendiumGuardrails(db: Database.Database, batches:
         requireSpell(spell, owner, `${path.join(".")}.rows.${rowIndex}.spells.${spellIndex}`, ruleset);
       }
     }
+    // The apps resolve these by key, so an unknown one would silently count as nothing.
+    if (record.kind === "named_progression" && !NAMED_PROGRESSIONS.has(String(record.key))) {
+      issues.push(`${owner}.${path.join(".")}.key is an unknown progression ${JSON.stringify(record.key)}; use one of ${[...NAMED_PROGRESSIONS].join(", ")}`);
+    }
     if (record.kind === "item") {
       if (!record.itemId) issues.push(`${owner}.${path.join(".")} uses legacy name-only equipment; itemId is required`);
       else requireItem(record.itemId, owner, `${path.join(".")}.itemId`, ruleset);
@@ -146,7 +161,7 @@ export function assertNativeCompendiumGuardrails(db: Database.Database, batches:
     if (record.type === "spell" && Array.isArray(record.options)) record.options.forEach((spell, index) => {
       const option = String(spell);
       if (option.startsWith("s_")) requireSpell(option, owner, `${path.join(".")}.options.${index}`, ruleset);
-      else if (!SPELL_FILTERS.has(normalized(option))) issues.push(`${owner}.${path.join(".")}.options.${index} contains unknown spell filter ${JSON.stringify(option)}`);
+      else if (!hasScopedOrUniqueReference(spellAccessIds, ruleset, option) && !hasScopedOrUniqueReference(spellListLabels, ruleset, normalized(option)) && !SPELL_SCHOOLS.has(normalized(option))) issues.push(`${owner}.${path.join(".")}.options.${index} contains unknown spell filter ${JSON.stringify(option)}`);
     });
     if (record.grants && typeof record.grants === "object") {
       const grants = record.grants as JsonRecord;
@@ -221,6 +236,10 @@ export function assertNativeCompendiumGuardrails(db: Database.Database, batches:
       for (const [rollIndex, roll] of (entry.rolls as JsonRecord[]).entries()) {
         if (String(roll.formula ?? "").includes("%0")) issues.push(`${owner}.rolls.${rollIndex}.formula contains the broken %0 ability placeholder`);
       }
+    }
+    if (batch.category === "feats" && entry.aliasOf !== undefined) {
+      requireFeat(entry.aliasOf, owner, "aliasOf", ruleset);
+      if (entry.aliasOf === entry.id) issues.push(`${owner}.aliasOf points at itself`);
     }
     if (batch.category === "feats" && FAKE_FEAT_CHOICE_NAME.test(String(entry.name ?? ""))) issues.push(`${owner}.name is a choice sentence, not a catalog feat`);
     if (batch.category === "classTalents") {
@@ -374,7 +393,7 @@ function checkAutomaticResolutionIsComplete(
  * `preparedSpellProgression`/`choices`/`talent`; the enclosing `ClassLevelSchema`'s
  * `abilityScoreImprovement`/`spellSlots`/`cantripsKnown`/`spellsPrepared` (e.g. the "Ability Score
  * Improvement" and "Spellcasting"/"Pact Magic" header features); a class-wide `ClassSchema.choices`
- * group sharing the feature's name (e.g. "Fighting Style", granted through named sub-feature
+ * group referenced by its ID (e.g. "Fighting Style", granted through named sub-feature
  * options rather than the header's own fields); or a `talent.known`/`choices[].known` cumulative
  * level-count map on a different feature in the same class (e.g. "Additional Invocation" at 5th
  * level is a reminder — the counts already live on 2nd-level "Eldritch Invocations").
@@ -383,8 +402,8 @@ function checkClassFeatureResolutionIsComplete(entry: JsonRecord, owner: string,
   const hasNonEmptyArray = (value: unknown): boolean => Array.isArray(value) && value.length > 0;
   const levels = entry.levels as JsonRecord[];
 
-  const classChoiceGroupNames = new Set(
-    (Array.isArray(entry.choices) ? entry.choices as JsonRecord[] : []).map((choice) => String(choice.name)),
+  const classChoiceGroupIds = new Set(
+    (Array.isArray(entry.choices) ? entry.choices as JsonRecord[] : []).map((choice) => String(choice.id)),
   );
 
   const knownMapLevels = new Set<string>();
@@ -401,22 +420,24 @@ function checkClassFeatureResolutionIsComplete(entry: JsonRecord, owner: string,
     for (const [featureIndex, rawFeature] of (level.features as JsonRecord[]).entries()) {
       const feature = rawFeature as JsonRecord;
       if (feature.resolution !== "automatic") continue;
-      const hasLevelProgression = feature.name === "Ability Score Improvement"
+      const hasLevelProgression = feature.progressionRole === "ability_score_improvement"
         ? level.abilityScoreImprovement === true
-        : (feature.name === "Spellcasting" || feature.name === "Pact Magic")
+        : feature.progressionRole === "spellcasting"
           ? Boolean(level.spellSlots) || level.cantripsKnown != null || level.spellsPrepared != null
           : false;
       const hasMechanics = hasNonEmptyArray(feature.effects)
         || hasNonEmptyArray(feature.scalingRolls)
         || hasNonEmptyArray(feature.attacks)
+        || feature.bonusDamage != null
+        || feature.companionScaling != null
         || hasNonEmptyArray(feature.preparedSpellProgression)
         || hasNonEmptyArray(feature.choices)
         || Boolean(feature.talent && typeof feature.talent === "object")
         || hasLevelProgression
-        || classChoiceGroupNames.has(String(feature.name))
+        || classChoiceGroupIds.has(String(feature.choiceGroupId))
         || knownMapLevels.has(String(level.level));
       if (!hasMechanics) {
-        issues.push(`${owner}.levels.${levelIndex}.features.${featureIndex} is marked automatic but has no effects, scalingRolls, attacks, preparedSpellProgression, choices, talent, or class-level progression`);
+        issues.push(`${owner}.levels.${levelIndex}.features.${featureIndex} is marked automatic but has no effects, scalingRolls, attacks, bonusDamage, preparedSpellProgression, choices, talent, or class-level progression`);
       }
     }
   }
@@ -439,7 +460,7 @@ function checkSpeciesTraitResolutionIsComplete(entry: JsonRecord, owner: string,
     const hasMechanics = hasNonEmptyArray(trait.effects)
       || hasNonEmptyArray(trait.scalingRolls)
       || hasNonEmptyArray(trait.preparedSpellProgression)
-      || (trait.name === "Ability Score Increase" && hasAbilityScoreIncrease);
+      || (trait.progressionRole === "ability_score_increase" && hasAbilityScoreIncrease);
     if (!hasMechanics) {
       issues.push(`${owner}.traits.${index} is marked automatic but has no effects, scalingRolls, preparedSpellProgression, or species-level ability score increase`);
     }

@@ -28,6 +28,7 @@ interface RaceLanguageDetailLike {
    * read from the compendium's structured `choices.languageChoice`, never inferred from a trait
    * named "Language(s)" or its prose. */
   languageChoice?: { count: number; from: string[] | null } | null;
+  coreLanguageChoice?: { fixed: string[]; count: number; from: string[] };
 }
 
 /**
@@ -59,15 +60,8 @@ export function getClassLanguages(
   return { fixed: [...fixed], source };
 }
 
-export function getCoreLanguageChoice(
-  raceDetail: RaceLanguageDetailLike | null,
-  standardLanguages: string[],
-) {
-  if (raceDetail?.languageChoice != null) return null;
-  return {
-    fixed: ["Common"],
-    choose: 2,
-    from: standardLanguages.map(normalizeLanguageName),
-    source: "Core Rules",
-  };
+export function getCoreLanguageChoice(raceDetail: RaceLanguageDetailLike | null) {
+  if (raceDetail?.languageChoice || !raceDetail?.coreLanguageChoice) return null;
+  const { fixed, count, from } = raceDetail.coreLanguageChoice;
+  return { fixed, choose: count, from: from.map(normalizeLanguageName), source: "Core Rules" };
 }

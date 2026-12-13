@@ -1,5 +1,4 @@
 import { getWeaponMasteryChoice } from "@/views/character-creator/utils/CharacterCreatorClassFeatureUtils";
-import { getEligibleWeaponMasteryKinds } from "@/views/character-creator/constants/CharacterCreatorConstants";
 import { classOptionGroups } from "@beholden/shared/domain/classFeatureChoices";
 import React from "react";
 import { classFeatureChoiceDefinitions } from "@beholden/shared/domain/classFeatureChoices";
@@ -28,7 +27,7 @@ import { buildResolvedSpellChoiceEntry, buildSpellListChoiceEntry } from "@/view
 import { getFeatSpellcastingAbilityChoice } from "@/views/character-creator/utils/FeatSpellcastingUtils";
 import { deriveAllowedInvocationIds } from "@/views/level-up/LevelUpUtils";
 import { getExclusiveGroupReplacementChoice } from "@/views/level-up/LevelUpExclusiveChoiceUtils";
-import { getMysticArcanumRevisitChoices } from "@/views/level-up/MysticArcanumRevisitUtils";
+import { getSpellChoiceReplacements } from "@/views/level-up/SpellChoiceReplacementUtils";
 import type {
   LevelUpCharacter as Character,
   LevelUpClassDetail as ClassDetail,
@@ -106,9 +105,6 @@ export function useLevelUpDerivedState(args: {
     () => mergedAutolevels.find((al) => al.level === nextClassLevel) ?? null,
     [mergedAutolevels, nextClassLevel]
   );
-  const hasAsiFeature = Boolean(
-    autoLevel?.features?.some((feature) => /ability score improvement/i.test(feature.name))
-  );
   const usesFlexiblePreparedSpellsModel = usesFlexiblePreparedSpells(classDetail);
   const classChoiceGroups = React.useMemo(() => {
     if (!classDetail || !autoLevel) return [];
@@ -127,7 +123,7 @@ export function useLevelUpDerivedState(args: {
     ) ?? [],
     [autoLevel, selectedClassChoiceFeatureIds, subclass]
   );
-  const isAsiLevel = Boolean(autoLevel?.scoreImprovement ?? hasAsiFeature);
+  const isAsiLevel = autoLevel?.scoreImprovement === true;
   const newSlots = classDetail ? getSpellSlotsAtLevel(classDetail, nextClassLevel, subclass) : null;
   const subclassLevel = classDetail ? getSubclassLevel(classDetail) : null;
   const subclassOptions = classDetail ? getSubclassList(classDetail) : [];
@@ -253,6 +249,7 @@ export function useLevelUpDerivedState(args: {
           text: feature.text,
           level: nextClassLevel,
           rawFeatureId: feature.id,
+          progressionRole: feature.progressionRole,
         },
         text: feature.text,
         classEffects: feature.effects,
@@ -282,15 +279,14 @@ export function useLevelUpDerivedState(args: {
       })),
     [classDetail, nextClassLevel, nextLevel, primaryClassEntry?.subclass, subclass]
   );
-  const mysticArcanumRevisitChoices = React.useMemo(
-    () => getMysticArcanumRevisitChoices({
-      ruleset: char?.ruleset ?? "5.5e",
-      className: classDetail?.name ?? null,
-      newFeatureNames: newFeatures.map((f) => f.name),
+  const spellChoiceReplacements = React.useMemo(
+    () => getSpellChoiceReplacements({
+      replacementFeatures: newFeatures,
       autolevels: mergedAutolevels,
       nextClassLevel,
+      subclass,
     }),
-    [char?.ruleset, classDetail?.name, mergedAutolevels, newFeatures, nextClassLevel]
+    [mergedAutolevels, newFeatures, nextClassLevel, subclass]
   );
   const newFeatureSpellChoiceEffects = React.useMemo(
     () => collectSpellChoicesFromEffects(parsedNewFeatureEffects),
@@ -302,11 +298,11 @@ export function useLevelUpDerivedState(args: {
         // Replacement cantrips are handled by unlocking one existing choice in the main
         // class cantrip picker; rendering them here would incorrectly add another cantrip.
         .filter((choice) => !(choice.canReplace && choice.level === 0 && choice.mode === "learn"))
-        .filter((choice) => !/^(level\s+\d+:\s+)?(spellcasting|pact magic)\b/i.test(choice.source.name))
+        .filter((choice) => choice.source.progressionRole !== "spellcasting")
         .filter((choice) => !choice.ifKnown || existingClassSpellNames.some((name) => name.trim().toLowerCase() === choice.ifKnown!.trim().toLowerCase()))
         .map((choice) => ({
           // Canonical key: `classfeature:<compendium choice id>`, the same scheme the creator/
-          // editor and MysticArcanumRevisitUtils use for this exact choice. The compendium's raw
+          // editor and SpellChoiceReplacementUtils use for this exact choice. The compendium's raw
           // choiceId is already unique per feature occurrence (e.g. distinct ids per level for a
           // repeatable feature like Eldritch Versatility), so no level number needs to be baked
           // into the key -- doing so previously produced a different key per entry point for what
@@ -327,15 +323,15 @@ export function useLevelUpDerivedState(args: {
           ritualOnly: false,
         })),
       ...slotLevelTriggeredSpellChoices,
-      ...mysticArcanumRevisitChoices,
+      ...spellChoiceReplacements,
     ],
-    [existingClassSpellNames, maxSpellLevel, newFeatureSpellChoiceEffects, slotLevelTriggeredSpellChoices, mysticArcanumRevisitChoices]
+    [existingClassSpellNames, maxSpellLevel, newFeatureSpellChoiceEffects, slotLevelTriggeredSpellChoices, spellChoiceReplacements]
   );
   const cantripReplacementCount = React.useMemo(
-    () => Math.max(char?.ruleset === "5.5e" && classDetail?.name === "Warlock" && nextClassLevel > 1 ? 1 : 0, newFeatureSpellChoiceEffects
+    () => Math.max(classDetail?.cantripReplacement && nextClassLevel >= classDetail.cantripReplacement.fromLevel ? classDetail.cantripReplacement.count : 0, newFeatureSpellChoiceEffects
       .filter((choice) => choice.canReplace && choice.level === 0 && choice.mode === "learn")
       .reduce((total, choice) => total + (choice.count.kind === "fixed" ? choice.count.value : 0), 0)),
-    [newFeatureSpellChoiceEffects, char?.ruleset, classDetail?.name, nextClassLevel],
+    [newFeatureSpellChoiceEffects, classDetail?.cantripReplacement, nextClassLevel],
   );
   const classFeatureProficiencyChoices = React.useMemo(
     () => collectProficiencyChoiceEffectsFromEffects(parsedNewFeatureEffects)
@@ -362,7 +358,7 @@ export function useLevelUpDerivedState(args: {
       .concat(classDetail && (getWeaponMasteryChoice(classDetail,nextClassLevel)?.count ?? 0) > (getWeaponMasteryChoice(classDetail,nextClassLevel-1)?.count ?? 0) ? [{
         key: `classmasteries:${targetClassEntryId}`, sourceLabel: "Weapon Mastery", category: "selection" as const,
         count: getWeaponMasteryChoice(classDetail,nextClassLevel)!.count,
-        options: getEligibleWeaponMasteryKinds(classDetail.proficiencies?.weapons),
+        options: classDetail.weaponMasteryOptions ?? [],
       }] : []),
     [parsedNewFeatureEffects, proficientSaves, classDetail, targetClassEntryId, nextClassLevel, char?.characterData?.chosenFeatureChoices]
   );
@@ -424,13 +420,13 @@ export function useLevelUpDerivedState(args: {
   );
   const fightingStyleReplacementChoice = React.useMemo(
     () => fightingStyleReplacementAvailable && classDetail
-      ? getExclusiveGroupReplacementChoice({ choices: classDetail.choices, autolevels: mergedAutolevels, groupName: "Fighting Style", level: nextClassLevel, chosenOptionals })
+      ? getExclusiveGroupReplacementChoice({ choices: classDetail.choices, autolevels: mergedAutolevels, replacementKind: "fighting_style", level: nextClassLevel, chosenOptionals })
       : null,
     [chosenOptionals, classDetail, fightingStyleReplacementAvailable, mergedAutolevels, nextClassLevel]
   );
   const pactBoonReplacementChoice = React.useMemo(
     () => pactBoonReplacementAvailable && classDetail
-      ? getExclusiveGroupReplacementChoice({ choices: classDetail.choices, autolevels: mergedAutolevels, groupName: "Pact Boon", level: nextClassLevel, chosenOptionals })
+      ? getExclusiveGroupReplacementChoice({ choices: classDetail.choices, autolevels: mergedAutolevels, replacementKind: "pact_boon", level: nextClassLevel, chosenOptionals })
       : null,
     [chosenOptionals, classDetail, mergedAutolevels, nextClassLevel, pactBoonReplacementAvailable]
   );
@@ -499,8 +495,8 @@ export function useLevelUpDerivedState(args: {
     [classInvocations, featSummaries, classGrantedFeatChoices],
   );
   const allowedInvocationIds = React.useMemo(
-    () => deriveAllowedInvocationIds({ classCantrips, classInvocations, chosenCantrips, chosenInvocations, nextLevel: nextClassLevel, chosenOptionals }),
-    [chosenCantrips, chosenInvocations, classCantrips, classInvocations, nextClassLevel, chosenOptionals]
+    () => deriveAllowedInvocationIds({ classCantrips, classInvocations, chosenCantrips, chosenInvocations, nextLevel: nextClassLevel, chosenOptionals, autolevels: mergedAutolevels }),
+    [chosenCantrips, chosenInvocations, classCantrips, classInvocations, nextClassLevel, chosenOptionals, mergedAutolevels]
   );
   const {
     featSpellChoiceOptions,

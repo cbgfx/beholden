@@ -43,10 +43,10 @@ describe("typed spell display rolls", () => {
     expect(getScaledSpellDamage(spell, 11, 0)).toEqual({ dice: "3d8", type: "thunder", types: ["thunder"] });
   });
 
-  it("supplies Green-Flame Blade's missing cantrip scaling rolls", () => {
+  it("does not infer cantrip scaling from a spell name", () => {
     const spell = { id: "s_green_flame_blade", name: "Green-Flame Blade", level: 0, rolls: [] };
     expect(getScaledSpellDamage(spell, 4, 0)).toBeNull();
-    expect(getScaledSpellDamage(spell, 11, 0)).toEqual({ dice: "2d8", type: "fire", types: ["fire"] });
+    expect(getScaledSpellDamage(spell, 11, 0)).toBeNull();
   });
 
   it("preserves every icon type for a mixed damage display", () => {

@@ -8,7 +8,7 @@ import { toTreasureDto } from "../../lib/apiCollections.js";
 import { dmOrAdmin } from "../../middleware/campaignAuth.js";
 import { parseStoredPresentationEntry } from "../../services/compendium/storedCompendium.js";
 import { hydrateTreasureEntry, treasureRuleset } from "./core.js";
-import { currencyCodeForName } from "@beholden/shared/domain/items";
+import { currencyCodeForItem, currencyCodeForName } from "@beholden/shared/domain/items";
 import { readPartyCurrency } from "../partyInventory.js";
 import { inventoryValidationProblem } from "../../services/inventoryValidation.js";
 
@@ -64,6 +64,7 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
               modifiers: Array.isArray(data.modifiers) ? data.modifiers : [],
               effects: Array.isArray(data.effects) ? data.effects : null,
               resolution: data.resolution ?? null,
+              currencyCode: data.currencyCode ?? null,
             };
           } catch {
             itemDetail = {};
@@ -74,7 +75,7 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
       let characterId: string | null = null;
       let partyItemId: string | null = null;
 
-      const currency = currencyCodeForName(treasure.name);
+      const currency = currencyCodeForItem({ currencyCode: itemDetail.currencyCode }) ?? currencyCodeForName(treasure.name);
       if (isPartyStash && currency) {
         const balance = readPartyCurrency(db, treasure.campaignId);
         // The party purse has no electrum column: credit its exact silver value.
@@ -146,18 +147,21 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
         // second one is what broke a player's gold before: every later edit kept the first stack and
         // dropped the rest, so awarded coins would quietly vanish. A currency award therefore adds to
         // the stack the character already has.
-        const currency = currencyCodeForName(treasure.name);
         const existingCoins = currency
-          ? inventory.findIndex((entry) => currencyCodeForName((entry as { name?: string })?.name) === currency)
+          ? inventory.findIndex((entry) => {
+              const coin = entry as { name?: string; currencyCode?: unknown } | null;
+              return (currencyCodeForItem(coin) ?? currencyCodeForName(coin?.name)) === currency;
+            })
           : -1;
         if (existingCoins >= 0) {
           const stack = inventory[existingCoins] as { quantity?: unknown };
           const current = Number(stack.quantity);
-          inventory[existingCoins] = { ...stack, quantity: (Number.isFinite(current) ? current : 0) + quantity };
+          inventory[existingCoins] = { ...stack, currencyCode: currency, quantity: (Number.isFinite(current) ? current : 0) + quantity };
         } else {
           inventory.push({
             id: uid(),
             name: currency ?? treasure.name,
+            ...(currency ? { currencyCode: currency } : {}),
             quantity,
             equipped: false,
             equipState: "backpack",
@@ -187,7 +191,7 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
       const remaining = treasure.qty - quantity;
       if (remaining === 0) {
         db.prepare("DELETE FROM treasure WHERE id = ?").run(treasureId);
-        return { treasure, characterId, partyItemId, remaining, treasureDto: null } as const;
+        return { treasure, characterId, partyItemId, currency, remaining, treasureDto: null } as const;
       }
 
       db.prepare(
@@ -200,6 +204,7 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
         treasure,
         characterId,
         partyItemId,
+        currency,
         remaining,
         treasureDto: toTreasureDto(hydrateTreasureEntry(db, rowToTreasure(updatedRow))),
       } as const;
@@ -218,7 +223,7 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
       treasureId,
       ...(result.treasureDto ? { treasure: result.treasureDto } : {}),
     });
-    if (isPartyStash && currencyCodeForName(result.treasure.name)) {
+    if (isPartyStash && result.currency) {
       ctx.broadcast("partyCurrency:delta", { campaignId: result.treasure.campaignId });
     } else if (result.partyItemId) {
       ctx.broadcast("partyInventory:delta", {

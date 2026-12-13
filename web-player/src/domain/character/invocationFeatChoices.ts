@@ -1,3 +1,5 @@
+import { featCategoryMatches, selectableFeats } from "./featCatalog";
+
 export type InvocationFeatChoiceEntry = {
   key: string;
   title: string;
@@ -21,16 +23,8 @@ type FeatSummaryLike = {
   name: string;
   category?: string | null;
   repeatable?: boolean;
+  aliasOf?: string | null;
 };
-
-function categoryMatches(actual: string | null | undefined, wanted: unknown): boolean {
-  const normalized = String(actual ?? "").trim().toLowerCase();
-  if (wanted === "origin") return normalized === "origin" || normalized === "o";
-  if (wanted === "general") return normalized === "general" || normalized === "g" || normalized === "";
-  if (wanted === "fighting_style") return normalized === "fighting style" || normalized === "f";
-  if (wanted === "epic_boon") return normalized === "epic boon" || normalized === "e";
-  return true;
-}
 
 /** Feats granted directly by a class feature, including a multiclass Fighter's first style. */
 export function getClassFeatureFeatChoices(
@@ -46,7 +40,7 @@ export function getClassFeatureFeatChoices(
       sourceLabel: feature.name, count: choice.count ?? 1, classLevel: level.level, sourceKind: "class-feature" as const,
       readOnly: level.level < classLevel && !choice.replace,
       replacement: level.level < classLevel && choice.replace === true,
-      options: feats.filter((feat) => categoryMatches(feat.category, categories[choice.category ?? ""] ?? choice.category)),
+      options: selectableFeats(feats, Object.values(selectedOptions).flat()).filter((feat) => featCategoryMatches(feat.category, categories[choice.category ?? ""] ?? choice.category)),
     }] : []),
   ));
   return choices.map((choice) => {
@@ -74,19 +68,13 @@ export function getInvocationFeatChoices(
       if (countRecord?.kind !== "fixed" || !Number.isInteger(countRecord.value) || Number(countRecord.value) < 1) return [];
       const choiceId = String(effect.choiceId ?? "").trim();
       if (!choiceId) return [];
-      const matchingFeats = feats.filter((feat) => categoryMatches(feat.category, effect.category));
-      const byDisplayName = new Map<string, FeatSummaryLike>();
-      for (const feat of matchingFeats) {
-        const key = feat.name.replace(/^Origin:\s*/i, "").trim().toLowerCase();
-        const current = byDisplayName.get(key);
-        if (!current || (/^Origin:\s*/i.test(current.name) && !/^Origin:\s*/i.test(feat.name))) byDisplayName.set(key, feat);
-      }
+      const matchingFeats = selectableFeats(feats).filter((feat) => featCategoryMatches(feat.category, effect.category));
       return [{
         key: `invocation:${choiceId}`,
         title: "Invocation Feat",
         sourceLabel: invocation.name.replace(/^Invocation:\s*/i, "").trim(),
         count: Number(countRecord.value) * copies,
-        options: Array.from(byDisplayName.values()).sort((a, b) => a.name.replace(/^Origin:\s*/i, "").localeCompare(b.name.replace(/^Origin:\s*/i, ""))),
+        options: matchingFeats.sort((a, b) => a.name.localeCompare(b.name)),
       }];
     });
   });

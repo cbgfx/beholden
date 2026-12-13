@@ -48,11 +48,8 @@ export function MonsterTraits(props: {
 }) {
   const translateUi = useUiTranslation("dmUi");
   const allTraits = Array.isArray(props.monster.trait) ? props.monster.trait : [];
-  const legendaryResistanceTrait = allTraits.find((t) => /legendary resistance/i.test(String(t?.name ?? "")));
-  const otherTraits = allTraits.filter((t) => {
-    const name = String(t?.name ?? "").trim();
-    return !/legendary resistance/i.test(name) && !/^proficiency bonus$/i.test(name);
-  });
+  const legendaryResistanceTrait = allTraits.find((t) => t?.tracking === "legendary_resistance");
+  const otherTraits = allTraits.filter((t) => t.tracking !== "legendary_resistance" && !t.hideInTraitList);
 
   const recharge = legendaryResistanceTrait?.recharge as { uses?: unknown; period?: unknown } | undefined;
   const resistanceCount = recharge?.period === "day" && Number.isInteger(recharge.uses) ? Number(recharge.uses) : 0;

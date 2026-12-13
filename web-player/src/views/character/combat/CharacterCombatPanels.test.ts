@@ -1,24 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { divineFuryDamageForFeature } from "./CharacterCombatPanels";
+import { featureBonusDamageFormula } from "./CharacterCombatPanels";
+import { buildGrantedSpellDataFromEffects, parseFeatureEffects } from "@/domain/character/parseFeatureEffects";
 
-describe("Divine Fury combat action", () => {
-  it("recognizes both compendium name formats and scales from the class progression level", () => {
-    expect(divineFuryDamageForFeature({
-      id: "divine-fury-2014",
-      name: "Divine Fury (Path of the Zealot)",
-      text: "",
-      progressionLevel: 7,
-    }, 12)).toBe("1d6+3");
+describe("Compendium bonus damage", () => {
+  const feature = {
+    id: "explosive-impact",
+    name: "Explosive Impact",
+    text: "",
+    progressionLevel: 7,
+    bonusDamage: {
+      name: "Impact", usage: "First hit this turn", appliesTo: "Weapon", damageType: "Fire",
+      rolls: [{ level: 9, formula: "3d6" }, { level: 1, formula: "1d6" }, { level: 5, formula: "2d6" }],
+    },
+  };
 
-    expect(divineFuryDamageForFeature({
-      id: "divine-fury-2024",
-      name: "Level 3: Divine Fury (Path of the Zealot)",
-      text: "",
-      progressionLevel: 10,
-    }, 14)).toBe("1d6+5");
+  it("uses the best authored roll at the granting class level", () => {
+    expect(featureBonusDamageFormula(feature, 12)).toBe("2d6");
   });
 
-  it("does not create an action for unrelated features", () => {
-    expect(divineFuryDamageForFeature({ id: "rage", name: "Rage", text: "" }, 5)).toBeNull();
+  it("does not infer bonus damage from a feature name or show it before its first roll", () => {
+    expect(featureBonusDamageFormula({ id: "sneak", name: "Sneak Attack", text: "" }, 5)).toBeUndefined();
+    expect(featureBonusDamageFormula({ ...feature, progressionLevel: 0 }, 12)).toBeUndefined();
   });
+});
+
+it("scales a resource display roll by class level and retains it when recovery changes", () => {
+  const source = { id: "rune", kind: "class" as const, name: "Rune Pool", progressionLevel: 5 };
+  const grant = {
+    type: "resource_grant", resourceKey: "runes", label: "Runes", max: { kind: "fixed", value: 3 },
+  };
+  const parsed = [
+    parseFeatureEffects({ source, text: "", classEffects: [{
+      ...grant, displayRolls: [{ level: 1, formula: "d6" }, { level: 5, formula: "d8" }, { level: 10, formula: "d10" }],
+    }] }),
+    parseFeatureEffects({ source, text: "", classEffects: [{ ...grant, reset: "short_or_long_rest" }] }),
+  ];
+  const { resources } = buildGrantedSpellDataFromEffects(parsed, {
+    str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10,
+  }, 12);
+  expect(resources).toMatchObject([{ key: "runes", displayRoll: "d8", reset: "SL", max: 3 }]);
 });

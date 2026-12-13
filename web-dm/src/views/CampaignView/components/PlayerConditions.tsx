@@ -16,7 +16,7 @@ export function PlayerConditions({
     <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", gap: 4, paddingTop: 2 }}>
       {conditions.map((c, i) => {
         const CondIcon = conditionIconByKey[c.key as keyof typeof conditionIconByKey];
-        const hexAbility = c.key === "hexed" && c.hexAbility
+        const hexAbility = c.hexAbility
           ? c.hexAbility.toUpperCase()
           : null;
         const label = c.key === "concentration" && concentrationSpell

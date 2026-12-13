@@ -3,7 +3,7 @@ export type SharedAbilityKey = "str" | "dex" | "con" | "int" | "wis" | "cha";
 export type SharedConditionInstance = {
   key: string;
   casterId?: string | null;
-  /** Ability whose checks are disadvantaged by Hex. Only applies when key is "hexed". */
+  /** Ability the caster picked when applying the condition (Hex). Set only when its spell asks for one. */
   hexAbility?: SharedAbilityKey;
   /** Identifies a specific concentration session — lets a dependent condition (e.g. Hexed, Marked)
    * be tied to the exact casting it came from, not just its caster. */

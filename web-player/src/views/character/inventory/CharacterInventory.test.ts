@@ -7,7 +7,7 @@ import {
   initializeItemUsesMaximum,
   mergeCatalogItem,
   recoverItemCharges,
-  resolveItemUses,
+
   getWeaponMasteryName,
   hasWeaponMastery,
   hasWeaponProficiency,
@@ -94,13 +94,13 @@ describe("character inventory calculations", () => {
       armor: [],
       weaponMasteries: ["Longsword"],
     };
-    expect(hasWeaponMastery(item({ name: "Longsword" }), prof, "5.5e")).toBe(true);
-    expect(hasWeaponMastery(item({ name: "Greatsword" }), prof, "5.5e")).toBe(false);
+    expect(hasWeaponMastery(item({ name: "Longsword", mastery: "Sap" }), prof)).toBe(true);
+    expect(hasWeaponMastery(item({ name: "Greatsword", mastery: "Graze" }), prof)).toBe(false);
   });
 
   it("never shows Weapon Mastery on 5e characters, even if the underlying item carries a mastery value", () => {
     const prof = { weapons: [], armor: [], weaponMasteries: ["Longsword"] };
-    expect(hasWeaponMastery(item({ name: "Longsword" }), prof, "5e")).toBe(false);
+    expect(hasWeaponMastery(item({ name: "Longsword" }), prof)).toBe(false);
   });
 
   it("matches a magic weapon through its canonical base proficiency", () => {
@@ -181,11 +181,7 @@ describe("character inventory calculations", () => {
     }]);
   });
 
-  it("backfills the Pact Keeper's singular long-rest use for older catalog records", () => {
-    expect(resolveItemUses("i_rod_of_the_pact_keeper_plus_1", null)).toEqual({ max: 1, recover: 1 });
-    expect(resolveItemUses("i_other_rod", null)).toBeNull();
-    expect(resolveItemUses("i_rod_of_the_pact_keeper_plus_1", 3)).toBe(3);
-  });
+
 
   it("multiplies weight by quantity and ignores extradimensional containers", () => {
     const items = [
@@ -373,7 +369,10 @@ describe("mergeCatalogItem", () => {
 
   it("uses Charisma for a designated pact weapon", () => {
     const character = { strScore: 12, dexScore: 14, chaScore: 18 };
-    expect(weaponAbilityMod(item({ pactWeapon: true, type: "Martial Melee Weapon" }), character)).toBe(4);
+    const source = { id: "bond", kind: "class" as const, name: "Bond" };
+    expect(weaponAbilityMod(item({ pactWeapon: true, type: "Martial Melee Weapon" }), character, [{
+      source, effects: [{ id: "bond:weapon", source, type: "attack", mode: "designate_weapon", designation: "any", ability: "cha" }],
+    }])).toBe(4);
   });
 
   it("preserves edits to a player-owned copy that retains its catalog item id", () => {

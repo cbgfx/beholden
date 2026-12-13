@@ -243,16 +243,17 @@ export interface ClassTalentPrerequisite {
   pactBoon?: PactBoon;
 }
 
-/** 2014's Pact Boon is a class `choices` pick (not a `ct_` talent id), so its selection lives
- * in `chosenOptionals` as a `cf_..._pact_of_the_<x>` feature id rather than in the chosen-
- * invocations list. Extracts which boon (if any) that implies. 5.5e represents Pact Boons as
- * invocations instead, so this always returns null for 5.5e characters — harmless, since their
- * invocations gate on `prerequisite.talent`/`chosenTalentIds`, not `pactBoon`. */
-export function resolvePactBoonFromChosenOptionals(chosenOptionals: string[] | null | undefined): PactBoon | null {
-  for (const value of chosenOptionals ?? []) {
-    const normalized = value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_");
-    const match = /pact_of_(?:the_)?(blade|chain|tome|talisman)/.exec(normalized);
-    if (match) return match[1] as PactBoon;
+export function resolvePactBoonFromChosenOptionals(
+  chosenOptionals: string[] | null | undefined,
+  levels: Array<{ level: number; features?: Array<{ id?: string; name: string; pactBoon?: PactBoon }> }> = [],
+  classLevel = Infinity,
+): PactBoon | null {
+  const chosen = new Set(chosenOptionals ?? []);
+  for (const level of levels) {
+    if (level.level > classLevel) continue;
+    for (const feature of level.features ?? []) {
+      if (feature.pactBoon && (chosen.has(feature.name) || Boolean(feature.id && chosen.has(feature.id)))) return feature.pactBoon;
+    }
   }
   return null;
 }
@@ -283,13 +284,13 @@ export function invocationPrerequisitesMet(
 interface FeatPrerequisiteFacts {
   level?: number;
   ability?: { any: readonly AbilKey[]; min?: number } | ReadonlyArray<{ any: readonly AbilKey[]; min?: number }>;
-  class?: "paladin";
+  class?: string;
   feature?: "spellcasting" | "fighting_style";
   training?: "martial_weapon" | "heavy_weapon" | "light_armor" | "medium_armor" | "heavy_armor" | "shield";
   feat?: string;
   anyOfFeats?: string[];
   noneOfFeats?: string[];
-  campaign?: "eberron";
+  campaign?: string;
   any?: Array<Pick<FeatPrerequisiteFacts, "feat" | "feature" | "training">>;
 }
 
@@ -336,7 +337,7 @@ export function featPrerequisitesMet(
       : [facts.ability as { any: readonly AbilKey[]; min?: number }];
     if (!requirements.every((requirement) => requirement.any.some((key) => Number(opts.scores?.[key] ?? 0) >= (requirement.min ?? 13)))) return false;
   }
-  if (facts.class && !String(opts.className ?? "").toLowerCase().includes(facts.class)) return false;
+  if (facts.class && String(opts.className ?? "").trim().toLowerCase() !== facts.class.trim().toLowerCase()) return false;
   if (!featRequirementMet(facts, opts)) return false;
   const featIds = opts.featIds ?? [];
   if (facts.anyOfFeats && !facts.anyOfFeats.some((id) => featIds.includes(id))) return false;
@@ -362,7 +363,7 @@ export function formatFeatPrerequisite(prerequisite: FeatPrerequisite | null | u
   if (facts.training) parts.push(facts.training.replaceAll("_", " "));
   if (facts.feat) parts.push(`Feat ${facts.feat}`);
   if (facts.anyOfFeats) parts.push("a required Feat");
-  if (facts.noneOfFeats) parts.push("no other Dragonmark Feat");
+  if (facts.noneOfFeats) parts.push("no conflicting feat");
   if (facts.campaign) parts.push(`${facts.campaign[0].toUpperCase()}${facts.campaign.slice(1)} campaign`);
   if (facts.any) parts.push("one listed requirement");
   return parts.join(", ");

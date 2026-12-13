@@ -2,15 +2,13 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { Button } from "@/ui/Button";
 import { theme, withAlpha } from "@/theme/theme";
 import type { DrawerContent } from "@/drawers/types";
-import { CONDITION_DEFS } from "@/domain/conditions";
+import { conditionLabel } from "@/domain/conditions";
 import { conditionIconByKey } from "@beholden/shared/icons";
 import { Select } from "@/ui/Select";
 import type { SharedAbilityKey } from "@beholden/shared/domain";
 import {
   cycleExpiry,
-  HEX_ABILITIES,
-  isRepeatableCasterKey,
-  needsCasterForKey,
+  CONDITION_ABILITIES,
   useConditionsDrawerState,
   type ConditionsDrawerState,
 } from "./useConditionsDrawerState";
@@ -23,7 +21,7 @@ export function CombatantConditionsDrawer(props: {
   const translateUi = useUiTranslation("dmUi");
   const { drawer } = props;
   const {
-    combatants, conds, currentRound, selectedKeys, hexCount, conditionGroups,
+    combatants, conds, currentRound, selectedKeys, conditionGroups, conditionDefs, spellConditionByKey, needsCaster: conditionNeedsCaster,
     toggle, addCasterCondition, setCasterForIndex, setHexAbilityForIndex, setExpiryForIndex, removeAt,
   } = useConditionsDrawerState(drawer, props.refreshEncounter);
 
@@ -48,7 +46,11 @@ export function CombatantConditionsDrawer(props: {
               >
                 {group.map((c) => {
               const on = selectedKeys.has(c.key);
-              const addDisabled = c.key === "hexed" && hexCount >= HEX_ABILITIES.length;
+              const spellCondition = spellConditionByKey.get(c.key);
+              const repeatable = spellCondition?.repeatablePerCaster === true;
+              // Each copy needs an ability of its own, so there can't be more copies than abilities.
+              const addDisabled = repeatable && spellCondition?.selectAbility === true
+                && conds.filter((applied) => applied.key === c.key).length >= CONDITION_ABILITIES.length;
               const CondIcon = conditionIconByKey[c.key as keyof typeof conditionIconByKey];
               return (
                 <button
@@ -56,13 +58,13 @@ export function CombatantConditionsDrawer(props: {
                   disabled={addDisabled}
                   onClick={() => {
                     if (addDisabled) return;
-                    if (isRepeatableCasterKey(c.key)) addCasterCondition(c.key);
+                    if (repeatable || (spellCondition?.needsCaster && !on)) addCasterCondition(c.key);
                     else toggle(c.key);
                   }}
                   title={
                     addDisabled
-                      ? translateUi("All six abilities are already assigned to Hex sources")
-                      : isRepeatableCasterKey(c.key) && on
+                      ? translateUi("All six abilities are already assigned")
+                      : repeatable && on
                         ? translateUi("Add another {{value1}} source", { value1: c.name })
                         : undefined
                   }
@@ -106,13 +108,13 @@ export function CombatantConditionsDrawer(props: {
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {conds.map((c, idx) => {
-                const def = CONDITION_DEFS.find((x) => x.key === c.key);
-                const needsCaster = needsCasterForKey(c.key);
+                const def = conditionDefs.find((x) => x.key === c.key);
+                const needsCaster = conditionNeedsCaster(c);
                 const CondIcon = conditionIconByKey[c.key as keyof typeof conditionIconByKey];
                 const caster = c.casterId ? combatants.find((x) => x.id === c.casterId) : undefined;
-                const availableHexAbilities = HEX_ABILITIES.filter((ability) => {
+                const availableAbilities = CONDITION_ABILITIES.filter((ability) => {
                   const ownerIdx = conds.findIndex((other) =>
-                    other.key === "hexed" && other.hexAbility === ability.key
+                    other.key === c.key && other.hexAbility === ability.key
                   );
                   return ownerIdx < 0 || ownerIdx === idx;
                 });
@@ -145,13 +147,13 @@ export function CombatantConditionsDrawer(props: {
                       fontWeight: 800,
                     }}>
                       {CondIcon ? <CondIcon size={15} /> : null}
-                      <span>{def?.name ?? c.key}</span>
+                      <span>{def?.name ?? conditionLabel(c.key)}</span>
                       {needsCaster && caster && (
                         <span style={{ color: theme.colors.muted, fontWeight: 600, fontSize: "var(--fs-tiny)" }}>
                           · {caster.label ?? "Caster"}
                         </span>
                       )}
-                      {c.key === "hexed" && c.hexAbility && (
+                      {c.hexAbility && (
                         <span style={{ color: theme.colors.muted, fontWeight: 700, fontSize: "var(--fs-tiny)", textTransform: "uppercase" }}>
                           · {c.hexAbility}
                         </span>
@@ -219,7 +221,7 @@ export function CombatantConditionsDrawer(props: {
                     {needsCaster && (
                       <div style={{ display: "grid", gap: 4, width: "100%", minWidth: 140 }}>
                         <Select
-                          aria-label={`${def?.name ?? c.key} source`}
+                          aria-label={`${def?.name ?? conditionLabel(c.key)} source`}
                           value={c.casterId ?? ""}
                           onChange={(e) => setCasterForIndex(idx, (e.target as HTMLSelectElement).value || null)}
                           style={{ fontSize: "var(--fs-tiny)", padding: "2px 6px", width: "100%" }}
@@ -229,9 +231,9 @@ export function CombatantConditionsDrawer(props: {
                             <option key={r.id} value={r.id}>{String(r.label || "Combatant")}</option>
                           ))}
                         </Select>
-                        {c.key === "hexed" && (
+                        {spellConditionByKey.get(c.key)?.selectAbility && (
                           <Select
-                            aria-label={translateUi("Hexed ability")}
+                            aria-label={translateUi("Affected ability")}
                             value={c.hexAbility ?? ""}
                             onChange={(e) => setHexAbilityForIndex(
                               idx,
@@ -239,8 +241,8 @@ export function CombatantConditionsDrawer(props: {
                             )}
                             style={{ fontSize: "var(--fs-tiny)", padding: "2px 6px", width: "100%" }}
                           >
-                            <option value="">{translateUi("— hexed ability —")}</option>
-                            {availableHexAbilities.map((ability) => (
+                            <option value="">{translateUi("— affected ability —")}</option>
+                            {availableAbilities.map((ability) => (
                               <option key={ability.key} value={ability.key}>{ability.label}</option>
                             ))}
                           </Select>

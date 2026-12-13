@@ -12,6 +12,7 @@ interface ClassToolProficiency {
 }
 
 export interface ClassDetail {
+  weaponMasteryOptions?: string[];
   id: string; name: string; hd: number | null;
   primaryAbility?: string | { any?: string[]; all?: string[] } | null;
   spellLists?: Record<string, string>;
@@ -44,7 +45,7 @@ export interface ClassDetail {
   autolevels: {
     level: number; scoreImprovement: boolean; spellsPrepared?: number | null;
     slots: number[] | null;
-    features: { id?: string; name: string; text: string; optional: boolean; subclass?: string | null; effects?: unknown[]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: Array<
+    features: { id?: string; pactBoon?: "blade" | "chain" | "tome" | "talisman"; progressionRole?: "ability_score_improvement" | "spellcasting"; name: string; text: string; optional: boolean; subclass?: string | null; effects?: unknown[]; talent?: import("./CharacterCreatorClassCoreUtils").CreatorFeatureLike["talent"]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: Array<
       | { id: string; kind: "selection"; label?: string; count: number; options: string[] }
       | { kind: "feat"; category: "F"; count?: number; replace?: true }
       | { kind: "weapon_mastery"; known: Record<string, number>; melee?: true }
@@ -71,6 +72,7 @@ export interface SpellSummary {
 }
 
 export interface ItemSummary {
+  currencyCode?: import("@beholden/shared/domain/items").CurrencyCode | null;
   id: string;
   name: string;
   type: string | null;

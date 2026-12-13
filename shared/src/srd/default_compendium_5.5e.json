@@ -82,6 +82,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -97,6 +98,7 @@
         {
           "id": "action_5",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the aboleth fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -271,6 +273,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -281,6 +284,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -469,11 +473,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -668,11 +674,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -877,6 +885,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -887,6 +896,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -1092,11 +1102,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -1303,6 +1315,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "6"
         },
         {
@@ -1313,6 +1326,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -1518,6 +1532,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -1528,6 +1543,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -1711,11 +1727,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "6"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -1900,11 +1918,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -2107,6 +2127,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -2117,6 +2138,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -2273,6 +2295,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -2369,6 +2392,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -2480,6 +2504,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
@@ -2490,6 +2515,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (4/Day, or  5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -2681,11 +2707,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (4/Day, or  5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -2880,11 +2908,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "6"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (4/Day, or  5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -3089,6 +3119,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
@@ -3099,6 +3130,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (4/Day, or  5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -3310,11 +3342,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (4/Day, or  5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -3524,6 +3558,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
@@ -3534,6 +3569,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (4/Day, or  5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -3742,6 +3778,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
@@ -3752,6 +3789,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (4/Day, or  5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -3932,11 +3970,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (4/Day, or  5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -4118,11 +4158,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (4/Day, or 5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -4328,6 +4370,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "6"
         },
         {
@@ -4338,6 +4381,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (4/Day, or  5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -4480,6 +4524,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -4579,6 +4624,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -4657,6 +4703,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -4723,6 +4770,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -4810,6 +4858,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -4893,6 +4942,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -4991,6 +5041,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -5104,6 +5155,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -5300,6 +5352,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -5440,6 +5493,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "Equals its summoner's"
         },
         {
@@ -5528,6 +5582,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -5597,6 +5652,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -5659,6 +5715,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -5740,6 +5797,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -5823,6 +5881,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -5904,6 +5963,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -6006,6 +6066,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "6"
         },
         {
@@ -6035,6 +6096,7 @@
         {
           "id": "action_5",
           "name": "Legendary Resistance (3/Day)",
+          "tracking": "legendary_resistance",
           "description": "If the balor fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 3,
@@ -6153,6 +6215,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -6268,6 +6331,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -6428,6 +6492,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -6545,6 +6610,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -6627,6 +6693,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -6724,6 +6791,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -6841,6 +6909,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         }
       ],
@@ -6955,6 +7024,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -7043,6 +7113,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -7151,6 +7222,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -7268,6 +7340,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -7373,6 +7446,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -7455,6 +7529,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -7563,6 +7638,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -7655,6 +7731,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -7777,6 +7854,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -7918,6 +7996,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -8034,6 +8113,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -8143,6 +8223,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -8263,6 +8344,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -8386,6 +8468,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -8481,6 +8564,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -8576,6 +8660,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -8661,6 +8746,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -8745,6 +8831,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -8885,6 +8972,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -9003,6 +9091,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -9158,6 +9247,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -9274,6 +9364,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -9395,6 +9486,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -9528,6 +9620,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         }
       ],
@@ -9667,6 +9760,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -9730,6 +9824,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -9824,6 +9919,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -9930,6 +10026,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -10044,6 +10141,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -10183,6 +10281,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -10265,6 +10364,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -10352,6 +10452,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -10454,6 +10555,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -10574,6 +10676,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -10668,6 +10771,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -10751,6 +10855,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -10857,6 +10962,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -10997,6 +11103,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -11090,6 +11197,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -11270,6 +11378,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -11358,6 +11467,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -11445,6 +11555,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "6"
         },
         {
@@ -11580,6 +11691,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -11671,6 +11783,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -11815,6 +11928,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -11967,6 +12081,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -12125,6 +12240,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -12229,6 +12345,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -12311,6 +12428,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -12435,6 +12553,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -12575,6 +12694,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -12668,6 +12788,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -12781,6 +12902,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -12914,6 +13036,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -13057,6 +13180,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -13178,6 +13302,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -13316,6 +13441,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         }
       ],
@@ -13437,6 +13563,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -13547,6 +13674,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -13634,6 +13762,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -13740,6 +13869,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -13875,6 +14005,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -13968,6 +14099,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -14082,6 +14214,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -14204,6 +14337,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -14336,6 +14470,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -14445,6 +14580,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -14550,6 +14686,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -14617,6 +14754,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -14687,6 +14825,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -14757,6 +14896,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -14832,6 +14972,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -14926,6 +15067,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -15002,6 +15144,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -15116,6 +15259,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -15228,6 +15372,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -15307,6 +15452,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -15426,6 +15572,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -15524,6 +15671,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -15605,6 +15753,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -15690,6 +15839,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -15771,6 +15921,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -15883,6 +16034,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -15985,6 +16137,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -16053,6 +16206,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -16147,6 +16301,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -16230,6 +16385,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -16320,6 +16476,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -16412,6 +16569,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -16514,6 +16672,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -16602,6 +16761,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -16670,6 +16830,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -16762,6 +16923,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -16844,6 +17006,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -16924,6 +17087,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -17057,6 +17221,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -17212,6 +17377,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -17326,6 +17492,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -17430,6 +17597,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -17517,6 +17685,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -17655,6 +17824,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -17748,6 +17918,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -17882,6 +18053,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -17997,6 +18169,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -18105,6 +18278,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -18214,6 +18388,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -18341,6 +18516,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -18469,6 +18645,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -18573,6 +18750,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -18664,6 +18842,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -18741,6 +18920,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -18829,6 +19009,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -18990,6 +19171,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -19151,6 +19333,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -19259,6 +19442,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -19338,6 +19522,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -19420,6 +19605,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -19551,6 +19737,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -19660,6 +19847,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -19760,6 +19948,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -19853,6 +20042,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -19942,6 +20132,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -20066,6 +20257,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -20185,6 +20377,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -20287,6 +20480,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -20418,6 +20612,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -20501,6 +20696,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -20601,6 +20797,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -20717,6 +20914,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -20870,6 +21068,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -21007,6 +21206,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -21137,6 +21337,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -21286,6 +21487,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -21408,6 +21610,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -21547,6 +21750,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -21623,6 +21827,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -21708,6 +21913,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -21841,6 +22047,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -21972,6 +22179,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
@@ -21982,6 +22190,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (4/Day, or 5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the kraken fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -22151,6 +22360,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -22290,6 +22500,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -22416,6 +22627,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
@@ -22426,6 +22638,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (4/Day, or 5/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the lich fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 5,
@@ -22650,6 +22863,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -22749,6 +22963,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -22844,6 +23059,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -23011,6 +23227,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -23110,6 +23327,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -23196,6 +23414,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -23287,6 +23506,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -23423,6 +23643,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -23555,6 +23776,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -23644,6 +23866,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -23759,6 +23982,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -23842,6 +24066,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -23973,6 +24198,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -24083,6 +24309,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -24184,6 +24411,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -24267,6 +24495,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -24361,6 +24590,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -24498,6 +24728,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -24508,6 +24739,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the mummy fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -24726,6 +24958,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -24877,6 +25110,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -25035,6 +25269,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -25135,6 +25370,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -25235,6 +25471,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -25327,6 +25564,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -25423,6 +25661,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -25530,6 +25769,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -25644,6 +25884,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -25795,6 +26036,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -25910,6 +26152,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -25988,6 +26231,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -26076,6 +26320,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -26178,6 +26423,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -26262,6 +26508,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -26364,6 +26611,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -26439,6 +26687,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -26566,6 +26815,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -26719,6 +26969,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "6"
         },
         {
@@ -26734,6 +26985,7 @@
         {
           "id": "action_5",
           "name": "Legendary Resistance (4/Day)",
+          "tracking": "legendary_resistance",
           "description": "If the pit fiend fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -26914,6 +27166,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -27068,6 +27321,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -27154,6 +27408,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -27233,6 +27488,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -27313,6 +27569,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -27470,6 +27727,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -27616,6 +27874,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -27714,6 +27973,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -27797,6 +28057,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -27931,6 +28192,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -28051,6 +28313,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -28200,6 +28463,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -28276,6 +28540,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -28379,6 +28644,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -28481,6 +28747,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -28563,6 +28830,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -28653,6 +28921,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -28713,6 +28982,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -28797,6 +29067,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         }
       ],
@@ -28912,6 +29183,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -29014,6 +29286,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -29136,6 +29409,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -29239,6 +29513,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -29344,6 +29619,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -29475,6 +29751,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -29552,6 +29829,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -29642,6 +29920,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -29751,6 +30030,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -29862,6 +30142,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -29955,6 +30236,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -30056,6 +30338,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -30172,6 +30455,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -30282,6 +30566,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -30369,6 +30654,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -30476,6 +30762,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -30585,6 +30872,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "7"
         },
         {
@@ -30600,6 +30888,7 @@
         {
           "id": "action_5",
           "name": "Legendary Resistance (4/Day)",
+          "tracking": "legendary_resistance",
           "description": "If the solar fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -30803,6 +31092,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -30919,6 +31209,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -30929,6 +31220,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the sphinx fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -31133,6 +31425,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "6"
         },
         {
@@ -31143,6 +31436,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the sphinx fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -31317,6 +31611,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -31427,6 +31722,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -31541,6 +31837,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -31690,6 +31987,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -31813,6 +32111,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -31941,6 +32240,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -32045,6 +32345,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -32148,6 +32449,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -32271,6 +32573,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -32442,6 +32745,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -32613,6 +32917,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -32743,6 +33048,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -32839,6 +33145,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -32930,6 +33237,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -33021,6 +33329,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -33110,6 +33419,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -33203,6 +33513,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -33302,6 +33613,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -33422,11 +33734,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "9"
         },
         {
           "id": "action_2",
           "name": "Legendary Resistance (6/Day)",
+          "tracking": "legendary_resistance",
           "description": "If the tarrasque fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 6,
@@ -33600,6 +33914,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -33669,6 +33984,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -33778,6 +34094,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -33894,6 +34211,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -33993,6 +34311,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -34083,6 +34402,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -34181,6 +34501,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -34269,6 +34590,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -34376,11 +34698,13 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
           "id": "action_3",
           "name": "Legendary Resistance (3/Day)",
+          "tracking": "legendary_resistance",
           "description": "If the unicorn fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 3,
@@ -34577,6 +34901,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "5"
         },
         {
@@ -34587,6 +34912,7 @@
         {
           "id": "action_4",
           "name": "Legendary Resistance (3/Day, or 4/Day in Lair)",
+          "tracking": "legendary_resistance",
           "description": "If the vampire fails a saving throw, it can choose to succeed instead.",
           "recharge": {
             "uses": 4,
@@ -34767,6 +35093,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -34901,6 +35228,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -35019,6 +35347,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -35097,6 +35426,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -35205,6 +35535,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -35331,6 +35662,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -35403,6 +35735,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -35478,6 +35811,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -35541,6 +35875,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -35634,6 +35969,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -35769,6 +36105,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -35889,6 +36226,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -35967,6 +36305,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -36105,6 +36444,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -36250,6 +36590,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -36393,6 +36734,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -36540,6 +36882,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -36705,6 +37048,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -36835,6 +37179,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -36995,6 +37340,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -37105,6 +37451,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -37199,6 +37546,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -37283,6 +37631,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         }
       ],
@@ -37377,6 +37726,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -37474,6 +37824,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -37599,6 +37950,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -37740,6 +38092,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -37874,6 +38227,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         }
       ],
@@ -38006,6 +38360,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -38144,6 +38499,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -38286,6 +38642,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         }
       ],
@@ -38428,6 +38785,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         },
         {
@@ -38573,6 +38931,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -38707,6 +39066,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         }
       ],
@@ -38839,6 +39199,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "4"
         }
       ],
@@ -38973,6 +39334,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "3"
         },
         {
@@ -39093,6 +39455,7 @@
         {
           "id": "action_1",
           "name": "Proficiency Bonus",
+          "hideInTraitList": true,
           "description": "2"
         },
         {
@@ -42783,6 +43146,7 @@
       "name": "Copper Piece (CP)",
       "source": "System Reference Document v5.2.1",
       "type": "Currency",
+      "currencyCode": "CP",
       "rarity": "common",
       "weight": 0.02,
       "description": "Characters often find coins on their adventures and can spend those coins in shops, inns, and other businesses. Coins come in different denominations based on the relative worth of t heir material. The Coin Values table lists coins and how much they're worth relative to the Gold Piece, which is the game's main coin. For example, 100 Copper Pieces are worth 1 Gold Piece.\n\nA coin weighs about a third of an ounce, so fifty coins weigh a pound.\n\nCoin | Value in GP\nCopper Piece (CP) | 1/100\nSilver Piece (SP) | 1/10\nElectrum Piece (EP) | 1/2\nGold Piece (GP) | 1\nPlatinum Piece (PP) | 10"
@@ -46590,6 +46954,7 @@
       "name": "Electrum Piece (EP)",
       "source": "System Reference Document v5.2.1",
       "type": "Currency",
+      "currencyCode": "EP",
       "rarity": "common",
       "weight": 0.02,
       "description": "Characters often find coins on their adventures and can spend those coins in shops, inns, and other businesses. Coins come in different denominations based on the relative worth of t heir material. The Coin Values table lists coins and how much they're worth relative to the Gold Piece, which is the game's main coin. For example, 100 Copper Pieces are worth 1 Gold Piece.\n\nA coin weighs about a third of an ounce, so fifty coins weigh a pound.\n\nCoin | Value in GP\nCopper Piece (CP) | 1/100\nSilver Piece (SP) | 1/10\nElectrum Piece (EP) | 1/2\nGold Piece (GP) | 1\nPlatinum Piece (PP) | 10"
@@ -47199,8 +47564,9 @@
       "rarity": "common",
       "weight": 2,
       "value": 10,
-      "proficiency": "simple, flail",
+      "proficiency": "martial, flail",
       "weapon": {
+        "properties": ["M"],
         "damage": "1d8",
         "damageType": "B",
         "mastery": "Sap"
@@ -50395,6 +50761,7 @@
       "name": "Gold Piece (GP)",
       "source": "System Reference Document v5.2.1",
       "type": "Currency",
+      "currencyCode": "GP",
       "rarity": "common",
       "weight": 0.02,
       "description": "Characters often find coins on their adventures and can spend those coins in shops, inns, and other businesses. Coins come in different denominations based on the relative worth of t heir material. The Coin Values table lists coins and how much they're worth relative to the Gold Piece, which is the game's main coin. For example, 100 Copper Pieces are worth 1 Gold Piece.\n\nA coin weighs about a third of an ounce, so fifty coins weigh a pound.\n\nCoin | Value in GP\nCopper Piece (CP) | 1/100\nSilver Piece (SP) | 1/10\nElectrum Piece (EP) | 1/2\nGold Piece (GP) | 1\nPlatinum Piece (PP) | 10"
@@ -57169,8 +57536,9 @@
       "rarity": "common",
       "weight": 4,
       "value": 15,
-      "proficiency": "simple, morningstar",
+      "proficiency": "martial, morningstar",
       "weapon": {
+        "properties": ["M"],
         "damage": "1d8",
         "damageType": "P",
         "mastery": "Sap"
@@ -60870,6 +61238,7 @@
       "name": "Platinum Piece (PP)",
       "source": "System Reference Document v5.2.1",
       "type": "Currency",
+      "currencyCode": "PP",
       "rarity": "common",
       "weight": 0.02,
       "description": "Characters often find coins on their adventures and can spend those coins in shops, inns, and other businesses. Coins come in different denominations based on the relative worth of t heir material. The Coin Values table lists coins and how much they're worth relative to the Gold Piece, which is the game's main coin. For example, 100 Copper Pieces are worth 1 Gold Piece.\n\nA coin weighs about a third of an ounce, so fifty coins weigh a pound.\n\nCoin | Value in GP\nCopper Piece (CP) | 1/100\nSilver Piece (SP) | 1/10\nElectrum Piece (EP) | 1/2\nGold Piece (GP) | 1\nPlatinum Piece (PP) | 10"
@@ -65141,6 +65510,7 @@
       "name": "Silver Piece (SP)",
       "source": "System Reference Document v5.2.1",
       "type": "Currency",
+      "currencyCode": "SP",
       "rarity": "common",
       "weight": 0.02,
       "description": "Characters often find coins on their adventures and can spend those coins in shops, inns, and other businesses. Coins come in different denominations based on the relative worth of t heir material. The Coin Values table lists coins and how much they're worth relative to the Gold Piece, which is the game's main coin. For example, 100 Copper Pieces are worth 1 Gold Piece.\n\nA coin weighs about a third of an ounce, so fifty coins weigh a pound.\n\nCoin | Value in GP\nCopper Piece (CP) | 1/100\nSilver Piece (SP) | 1/10\nElectrum Piece (EP) | 1/2\nGold Piece (GP) | 1\nPlatinum Piece (PP) | 10"
@@ -75572,6 +75942,8 @@
     },
     {
       "id": "s_hex",
+      "concentrationCondition": "hexed",
+      "conditionOptions": {"name": "Hexed", "repeatablePerCaster": true, "selectAbility": true},
       "ruleset": "5.5e",
       "name": "Hex",
       "source": "System Reference Document v5.2.1",
@@ -75732,6 +76104,8 @@
     },
     {
       "id": "s_hunters_mark",
+      "concentrationCondition": "marked",
+      "conditionOptions": {"name": "Marked", "repeatablePerCaster": true},
       "ruleset": "5.5e",
       "name": "Hunter's Mark",
       "source": "System Reference Document v5.2.1",
@@ -76487,6 +76861,8 @@
     },
     {
       "id": "s_mage_armor",
+      "selfCastCondition": "mage_armor",
+      "conditionOptions": {"name": "Mage Armor", "unarmoredAc": {"base": 13, "ability": "dex"}},
       "ruleset": "5.5e",
       "name": "Mage Armor",
       "source": "System Reference Document v5.2.1",
@@ -81092,6 +81468,7 @@
       },
       "repeatable": true,
       "effects": [
+        {"type": "modifier", "target": "spell_damage", "mode": "bonus", "amount": {"kind": "ability_mod", "ability": "cha"}, "spellChoiceId": "agonizing_blast_cantrip"},
         {
           "type": "spell_choice",
           "choiceId": "agonizing_blast_cantrip",
@@ -81541,6 +81918,7 @@
       "id": "ct_invocation_pact_of_the_blade",
       "ruleset": "5.5e",
       "name": "Invocation: Pact of the Blade",
+      "effects": [{"type": "attack", "mode": "designate_weapon", "ability": "cha", "designation": "any"}],
       "source": "System Reference Document v5.2.1",
       "description": [
         "As a Bonus Action, you can conjure a pact weapon in your hand- a Simple or Martial Melee weapon of your choice with which you bond-or create a bond with a magic weapon you touch; you can't bond with a magic weapon if someone else is attuned to it or another Warlock is bonded with it. Until the bond ends, you have proficiency with the weapon, and you can use it as a Spellcasting Focus.\n\tWhenever you attack with the bonded weapon, you can use your Charisma modifier for the attack and damage rolls instead of using Strength or Dexterity; and you can cause the weapon to deal Necrotic, Psychic, or Radiant damage or its normal damage type.\n\tYour bond with the weapon ends if you use this feature's Bonus Action again, if the weapon is more than 5 feet away from you for 1 minute or more, or if you die. A conjured weapon disappears when the bond ends."
@@ -81831,6 +82209,7 @@
   "classes": [
     {
       "id": "c_barbarian",
+      "weaponMasteryOptions": ["Battleaxe", "Club", "Dagger", "Flail", "Glaive", "Greataxe", "Greatclub", "Greatsword", "Halberd", "Handaxe", "Javelin", "Lance", "Light Hammer", "Longsword", "Mace", "Maul", "Morningstar", "Pike", "Quarterstaff", "Rapier", "Scimitar", "Shortsword", "Sickle", "Spear", "Trident", "War Pick", "Warhammer", "Whip"],
       "ruleset": "5.5e",
       "name": "Barbarian",
       "source": "System Reference Document v5.2.1",
@@ -81907,8 +82286,8 @@
                   "type": "attack",
                   "mode": "bonus_damage",
                   "amount": {
-                    "kind": "named_progression",
-                    "key": "barbarian_rage_damage"
+                    "kind": "level_table",
+                    "rows": [{"level": 1, "value": 2}, {"level": 9, "value": 3}, {"level": 16, "value": 4}]
                   },
                   "gate": {
                     "duration": "while_raging",
@@ -81948,6 +82327,7 @@
             {
               "id": "level_1_feature_4",
               "name": "Level 1: Unarmored Defense",
+              "stacking": {"group": "unarmored-defense"},
               "description": "While you aren't wearing any armor, your base Armor Class equals 10 plus your Dexterity and Constitution modifiers. You can use a Shield and still gain this benefit.",
               "source": "Player's Handbook (5.5e) p. 51",
               "effects": [
@@ -81990,6 +82370,7 @@
           "resources": [
             {
               "name": "Rage",
+              "spendCondition": "rage",
               "uses": 2
             }
           ]
@@ -82056,6 +82437,7 @@
           "resources": [
             {
               "name": "Rage",
+              "spendCondition": "rage",
               "uses": 3
             }
           ]
@@ -82070,6 +82452,7 @@
             {
               "id": "level_5_feature_1",
               "name": "Level 5: Extra Attack",
+              "stacking": {"group": "extra-attack", "rank": 1},
               "description": "You can attack twice instead of once whenever you take the Attack action on your turn.",
               "source": "Player's Handbook (5.5e) p. 53",
               "resolution": "manual"
@@ -82124,6 +82507,7 @@
           "resources": [
             {
               "name": "Rage",
+              "spendCondition": "rage",
               "uses": 4
             }
           ]
@@ -82194,6 +82578,7 @@
           "resources": [
             {
               "name": "Rage",
+              "spendCondition": "rage",
               "uses": 5
             }
           ]
@@ -82266,6 +82651,7 @@
           "resources": [
             {
               "name": "Rage",
+              "spendCondition": "rage",
               "uses": 6
             }
           ]
@@ -82289,6 +82675,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Irresistible Offense is recommended.",
               "source": "Player's Handbook (5.5e) p. 53",
               "resolution": "manual"
@@ -82445,6 +82832,24 @@
                   "type": "resource_grant",
                   "resourceKey": "bardic-inspiration",
                   "label": "Bardic Inspiration",
+                  "displayRolls": [
+                    {
+                      "level": 1,
+                      "formula": "d6"
+                    },
+                    {
+                      "level": 5,
+                      "formula": "d8"
+                    },
+                    {
+                      "level": 10,
+                      "formula": "d10"
+                    },
+                    {
+                      "level": 15,
+                      "formula": "d12"
+                    }
+                  ],
                   "max": {
                     "kind": "ability_mod",
                     "ability": "cha",
@@ -82838,6 +83243,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Spell Recall is recommended.",
               "source": "Player's Handbook (5.5e) p. 61",
               "resolution": "manual"
@@ -83530,6 +83936,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Fate is recommended.",
               "source": "Player's Handbook (5.5e) p. 71",
               "resolution": "manual"
@@ -84435,6 +84842,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Dimensional Travel is recommended.",
               "source": "Player's Handbook (5.5e) p. 81",
               "resolution": "manual"
@@ -84470,6 +84878,7 @@
     },
     {
       "id": "c_fighter",
+      "weaponMasteryOptions": ["Battleaxe", "Blowgun", "Club", "Dagger", "Dart", "Flail", "Glaive", "Greataxe", "Greatclub", "Greatsword", "Halberd", "Hand Crossbow", "Handaxe", "Heavy Crossbow", "Javelin", "Lance", "Light Crossbow", "Light Hammer", "Longbow", "Longsword", "Mace", "Maul", "Morningstar", "Musket", "Pike", "Pistol", "Quarterstaff", "Rapier", "Scimitar", "Shortbow", "Shortsword", "Sickle", "Sling", "Spear", "Trident", "War Pick", "Warhammer", "Whip"],
       "ruleset": "5.5e",
       "name": "Fighter",
       "source": "System Reference Document v5.2.1",
@@ -84657,6 +85066,7 @@
             {
               "id": "level_5_feature_1",
               "name": "Level 5: Extra Attack",
+              "stacking": {"group": "extra-attack", "rank": 1},
               "description": "You can attack twice instead of once whenever you take the Attack action on your turn.",
               "source": "Player's Handbook (5.5e) p. 92",
               "resolution": "manual"
@@ -84846,6 +85256,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Combat Prowess is recommended.",
               "source": "Player's Handbook (5.5e) p. 92",
               "resolution": "manual"
@@ -84981,6 +85392,7 @@
             {
               "id": "level_1_feature_4",
               "name": "Level 1: Unarmored Defense",
+              "stacking": {"group": "unarmored-defense"},
               "description": "While you aren't wearing armor or wielding a Shield, your base Armor Class equals 10 plus your Dexterity and Wisdom modifiers.",
               "source": "Player's Handbook (5.5e) p. 101",
               "effects": [
@@ -85162,6 +85574,7 @@
             {
               "id": "level_5_feature_1",
               "name": "Level 5: Extra Attack",
+              "stacking": {"group": "extra-attack", "rank": 1},
               "description": "You can attack twice instead of once whenever you take the Attack action on your turn.",
               "source": "Player's Handbook (5.5e) p. 103",
               "resolution": "manual"
@@ -85470,6 +85883,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Irresistible Offense is recommended.",
               "source": "Player's Handbook (5.5e) p. 103",
               "resolution": "manual"
@@ -85536,6 +85950,7 @@
     },
     {
       "id": "c_paladin",
+      "weaponMasteryOptions": ["Battleaxe", "Blowgun", "Club", "Dagger", "Dart", "Flail", "Glaive", "Greataxe", "Greatclub", "Greatsword", "Halberd", "Hand Crossbow", "Handaxe", "Heavy Crossbow", "Javelin", "Lance", "Light Crossbow", "Light Hammer", "Longbow", "Longsword", "Mace", "Maul", "Morningstar", "Musket", "Pike", "Pistol", "Quarterstaff", "Rapier", "Scimitar", "Shortbow", "Shortsword", "Sickle", "Sling", "Spear", "Trident", "War Pick", "Warhammer", "Whip"],
       "ruleset": "5.5e",
       "name": "Paladin",
       "source": "System Reference Document v5.2.1",
@@ -85840,6 +86255,7 @@
             {
               "id": "level_5_feature_1",
               "name": "Level 5: Extra Attack",
+              "stacking": {"group": "extra-attack", "rank": 1},
               "description": "You can attack twice instead of once whenever you take the Attack action on your turn.",
               "source": "Player's Handbook (5.5e) p. 111",
               "resolution": "manual"
@@ -86243,6 +86659,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Truesight is recommended.",
               "source": "Player's Handbook (5.5e) p. 111",
               "resolution": "manual"
@@ -86287,6 +86704,7 @@
     },
     {
       "id": "c_ranger",
+      "weaponMasteryOptions": ["Battleaxe", "Blowgun", "Club", "Dagger", "Dart", "Flail", "Glaive", "Greataxe", "Greatclub", "Greatsword", "Halberd", "Hand Crossbow", "Handaxe", "Heavy Crossbow", "Javelin", "Lance", "Light Crossbow", "Light Hammer", "Longbow", "Longsword", "Mace", "Maul", "Morningstar", "Musket", "Pike", "Pistol", "Quarterstaff", "Rapier", "Scimitar", "Shortbow", "Shortsword", "Sickle", "Sling", "Spear", "Trident", "War Pick", "Warhammer", "Whip"],
       "ruleset": "5.5e",
       "name": "Ranger",
       "source": "System Reference Document v5.2.1",
@@ -86519,6 +86937,7 @@
             {
               "id": "level_5_feature_1",
               "name": "Level 5: Extra Attack",
+              "stacking": {"group": "extra-attack", "rank": 1},
               "description": "You can attack twice instead of once whenever you take the Attack action on your turn.",
               "source": "Player's Handbook (5.5e) p. 120",
               "resolution": "manual"
@@ -86563,7 +86982,7 @@
                   "movementMode": "climb",
                   "amount": {
                     "kind": "named_progression",
-                    "key": "walking_speed"
+                    "key": "equal_to_speed"
                   },
                   "gate": {
                     "armorState": "not_heavy"
@@ -86575,7 +86994,7 @@
                   "movementMode": "swim",
                   "amount": {
                     "kind": "named_progression",
-                    "key": "walking_speed"
+                    "key": "equal_to_speed"
                   },
                   "gate": {
                     "armorState": "not_heavy"
@@ -86854,6 +87273,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Dimensional Travel is recommended.",
               "source": "Player's Handbook (5.5e) p. 121",
               "resolution": "manual"
@@ -86885,6 +87305,7 @@
     },
     {
       "id": "c_rogue",
+      "weaponMasteryOptions": ["Club", "Dagger", "Dart", "Greatclub", "Hand Crossbow", "Handaxe", "Javelin", "Light Crossbow", "Light Hammer", "Mace", "Quarterstaff", "Rapier", "Scimitar", "Shortbow", "Shortsword", "Sickle", "Sling", "Spear", "Whip"],
       "ruleset": "5.5e",
       "name": "Rogue",
       "source": "System Reference Document v5.2.1",
@@ -86981,6 +87402,54 @@
             {
               "id": "level_1_feature_4",
               "name": "Level 1: Sneak Attack",
+              "bonusDamage": {
+                "name": "Sneak Attack",
+                "usage": "Once per turn, qualifying weapon hit",
+                "appliesTo": "Weapon",
+                "damageType": "Weapon damage type",
+                "rolls": [
+                  {
+                    "level": 1,
+                    "formula": "1d6"
+                  },
+                  {
+                    "level": 3,
+                    "formula": "2d6"
+                  },
+                  {
+                    "level": 5,
+                    "formula": "3d6"
+                  },
+                  {
+                    "level": 7,
+                    "formula": "4d6"
+                  },
+                  {
+                    "level": 9,
+                    "formula": "5d6"
+                  },
+                  {
+                    "level": 11,
+                    "formula": "6d6"
+                  },
+                  {
+                    "level": 13,
+                    "formula": "7d6"
+                  },
+                  {
+                    "level": 15,
+                    "formula": "8d6"
+                  },
+                  {
+                    "level": 17,
+                    "formula": "9d6"
+                  },
+                  {
+                    "level": 19,
+                    "formula": "10d6"
+                  }
+                ]
+              },
               "description": "You know how to strike subtly and exploit a foe's distraction. Once per turn, you can deal an extra ld6 damage to one creature you hit with an attack roll if you have Advantage on the roll and the attack uses a Finesse or a Ranged weapon. The extra damage's type is the same as the weapon's type. You don't need Advantage on the attack roll if at least one of your allies is within 5 feet of the target, the ally doesn't have the Incapacitated condition, and you don't have Disadvantage on the attack roll. The extra damage increases as you gain Rogue levels, as shown in the Sneak Attack column of the Rogue Features table.",
               "source": "Player's Handbook (5.5e) p. 129",
               "resolution": "manual"
@@ -87070,7 +87539,7 @@
                   "movementMode": "climb",
                   "amount": {
                     "kind": "named_progression",
-                    "key": "walking_speed"
+                    "key": "equal_to_speed"
                   }
                 }
               ],
@@ -87276,6 +87745,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of the Night Spirit is recommended.",
               "source": "Player's Handbook (5.5e) p. 131",
               "resolution": "manual"
@@ -87869,6 +88339,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Dimensional Travel is recommended.",
               "source": "Player's Handbook (5.5e) p. 141",
               "resolution": "manual"
@@ -87978,6 +88449,8 @@
         ]
       },
       "spellcasting": {
+        "prepareNewSpells": false,
+        "cantripReplacement": { "fromLevel": 2, "count": 1 },
         "ability": "cha",
         "list": "sl_warlock",
         "slotRecovery": "short_rest"
@@ -88015,6 +88488,7 @@
             {
               "id": "level_1_feature_4",
               "name": "Level 1: Pact Magic",
+              "progressionRole": "spellcasting",
               "description": "Through occult ceremony, you have formed a pact with a mysterious entity to gain magical powers. The entity is a voice in the shadows —its identity unclear— but its boon to you is concrete: the ability to cast spells. See chapter 7 for the rules on spellcasting. The information below details how you use those rules with Warlock spells, which appear in the Warlock spell list later in the class's description.\n\nCantrips. You know two Warlock cantrips of your choice. Eldritch Blast and Prestidigitation are recommended. Whenever you gain a Warlock level, you can replace one of your cantrips from this feature with another Warlock cantrip of your choice. When you reach Warlock levels 4 and 10, you learn another Warlock cantrip of your choice, as shown in the Cantrips column of the Warlock Features table.\n\nSpell Slots. The Warlock Features table shows how many spell slots you have to cast your Warlock spells of levels 1-5. The table also shows the level of those slots, all of which are the same level. You regain all expended Pact Magic spell slots when you finish a Short or Long Rest. For example, when you're a level 5 Warlock, you have two level 3 spell slots. To cast the level 1 spell Witch Bolt, you must spend one of those slots, and you cast it as a level 3 spell.\n\nPrepared Spells of Level 1+. You prepare the list of level 1+ spells that are available for you to cast with this feature. To start, choose two level 1 Warlock spells. Charm Person and Hex are recommended. The number of spells on your list increases as you gain Warlock levels, as shown in the Prepared Spells column of the Warlock Features table. Whenever that number increases, choose additional Warlock spells until the number of spells on your list matches the number in the table. The chosen spells must be of a level no higher than what's shown in the table's Slot Level column for your level. When you reach level 6, for example, you learn a new Warlock spell, which can be of levels 1-3. If another Warlock feature gives you spells that you always have prepared, those spells don't count against the number of spells you can prepare with this feature, but those spells otherwise count as Warlock spells for you.\n\nChanging Your Prepared Spells. Whenever you gain a Warlock level, you can replace one spell on your list with another Warlock spell of an eligible level.\n\nSpellcasting Ability. Charisma is the spellcasting ability for your Warlock spells.\n\nSpellcasting Focus. You can use an Arcane Focus as a Spellcasting Focus for your Warlock spells.\n\nPrepared Spells:\nLevel | Prepared Spells\n1 | 2\n2 | 3\n3 | 4\n4 | 5\n5 | 6\n6 | 7\n7 | 8\n8 | 9\n9 | 10\n11 | 11\n13 | 12\n15 | 13\n17 | 14\n19 | 15",
               "source": "Player's Handbook (5.5e) p. 153",
               "resolution": "manual"
@@ -88483,6 +88957,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Fate is recommended.",
               "source": "Player's Handbook (5.5e) p. 155",
               "resolution": "manual"
@@ -88554,6 +89029,7 @@
         ]
       },
       "spellcasting": {
+        "prepareFromSpellbook": true,
         "ability": "int",
         "list": "sl_wizard",
         "slotRecovery": "long_rest",
@@ -88935,6 +89411,7 @@
             {
               "id": "level_19_feature_1",
               "name": "Level 19: Epic Boon",
+              "progressionRole": "ability_score_improvement",
               "description": "You gain an Epic Boon feat (see chapter 5) or another feat of your choice for which you qualify. Boon of Spell Recall is recommended.",
               "source": "Player's Handbook (5.5e) p. 167",
               "resolution": "manual"
@@ -88981,6 +89458,7 @@
   "species": [
     {
       "id": "r_dragonborn",
+      "choices": { "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]} },
       "ruleset": "5.5e",
       "name": "Dragonborn",
       "source": "System Reference Document v5.2.1",
@@ -89260,6 +89738,7 @@
     },
     {
       "id": "r_dwarf",
+      "choices": { "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]} },
       "ruleset": "5.5e",
       "name": "Dwarf",
       "source": "System Reference Document v5.2.1",
@@ -89382,6 +89861,7 @@
       "size": "M",
       "speed": 30,
       "choices": {
+        "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]},
         "skillChoice": {
           "count": 1,
           "from": [
@@ -89538,6 +90018,7 @@
       "size": "M",
       "speed": 30,
       "choices": {
+        "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]},
         "skillChoice": {
           "count": 1,
           "from": [
@@ -89695,6 +90176,7 @@
       "size": "M",
       "speed": 35,
       "choices": {
+        "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]},
         "skillChoice": {
           "count": 1,
           "from": [
@@ -89846,6 +90328,7 @@
     },
     {
       "id": "r_gnome_forest",
+      "choices": { "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]} },
       "ruleset": "5.5e",
       "name": "Gnome, Forest",
       "source": "System Reference Document v5.2.1",
@@ -89948,6 +90431,7 @@
     },
     {
       "id": "r_gnome_rock",
+      "choices": { "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]} },
       "ruleset": "5.5e",
       "name": "Gnome, Rock",
       "source": "System Reference Document v5.2.1",
@@ -90051,6 +90535,7 @@
     },
     {
       "id": "r_goliath",
+      "choices": { "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]} },
       "ruleset": "5.5e",
       "name": "Goliath",
       "source": "System Reference Document v5.2.1",
@@ -90264,6 +90749,7 @@
     },
     {
       "id": "r_halfling",
+      "choices": { "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]} },
       "ruleset": "5.5e",
       "name": "Halfling",
       "source": "System Reference Document v5.2.1",
@@ -90352,6 +90838,7 @@
       "size": "M",
       "speed": 30,
       "choices": {
+        "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]},
         "hasChosenSize": true,
         "hasFeatChoice": true,
         "skillChoice": {
@@ -90438,6 +90925,7 @@
     },
     {
       "id": "r_orc",
+      "choices": { "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]} },
       "ruleset": "5.5e",
       "name": "Orc",
       "source": "System Reference Document v5.2.1",
@@ -90543,6 +91031,7 @@
       "size": "M",
       "speed": 30,
       "choices": {
+        "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]},
         "hasChosenSize": true,
         "spellcastingAbilityChoice": {
           "options": [
@@ -90669,6 +91158,7 @@
       "size": "M",
       "speed": 30,
       "choices": {
+        "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]},
         "hasChosenSize": true,
         "spellcastingAbilityChoice": {
           "options": [
@@ -90795,6 +91285,7 @@
       "size": "M",
       "speed": 30,
       "choices": {
+        "coreLanguageChoice": {"fixed": ["Common"], "count": 2, "from": ["Common Sign Language", "Draconic", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc"]},
         "hasChosenSize": true,
         "spellcastingAbilityChoice": {
           "options": [
@@ -91793,6 +92284,7 @@
     },
     {
       "id": "f_origin_alert",
+      "aliasOf": "f_alert",
       "ruleset": "5.5e",
       "name": "Origin: Alert",
       "source": "System Reference Document v5.2.1",
@@ -91871,6 +92363,7 @@
     },
     {
       "id": "f_origin_savage_attacker",
+      "aliasOf": "f_savage_attacker",
       "ruleset": "5.5e",
       "name": "Origin: Savage Attacker",
       "source": "System Reference Document v5.2.1",

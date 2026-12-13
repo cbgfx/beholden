@@ -10,10 +10,45 @@ import { parseStoredGrandEntry, parseStoredPresentationEntry } from "../../servi
 import { grandEntryId, saveGrandEntry } from "../../services/compendium/grandEditor.js";
 import { normalizeLookupName, parseRulesetFilter } from "./helpers.js";
 import { z } from "zod";
+import { conditionLabel } from "@beholden/shared/domain/conditions";
 import { readSpellAccessRegistry, resolveSpellAccessFilters } from "../../services/compendium/spellAccess.js";
 
 export function registerSpellRoutes(app: Express, ctx: ServerContext, anyDm: RequestHandler) {
   const { db } = ctx;
+
+  // MARK: - GET /api/compendium/spell-conditions
+  // Every condition a spell applies, read from the spells themselves. Two spells (or two rulesets)
+  // can share a condition; the caller's ruleset wins, and the rest fills in what it lacks.
+  app.get("/api/compendium/spell-conditions", requireAuth, (req, res) => {
+    const ruleset = parseRulesetFilter(req.query.ruleset) ?? "5.5e";
+    const rows = db.prepare(`
+      SELECT
+        json_extract(data_json, '$.concentrationCondition') AS concentrationKey,
+        json_extract(data_json, '$.selfCastCondition') AS selfCastKey,
+        json_extract(data_json, '$.conditionOptions') AS options
+      FROM compendium_spells
+      WHERE json_extract(data_json, '$.concentrationCondition') IS NOT NULL
+         OR json_extract(data_json, '$.selfCastCondition') IS NOT NULL
+      ORDER BY CASE WHEN ruleset = ? THEN 0 ELSE 1 END, name_key ASC
+    `).all(ruleset) as Array<{ concentrationKey: string | null; selfCastKey: string | null; options: string | null }>;
+    const byKey = new Map<string, Record<string, unknown>>();
+    for (const row of rows) {
+      const key = row.concentrationKey ?? row.selfCastKey!;
+      if (byKey.has(key)) continue;
+      const options = row.options ? JSON.parse(row.options) : {};
+      byKey.set(key, {
+        key,
+        name: options.name ?? conditionLabel(key),
+        // A condition held up by Concentration has to know whose Concentration it is.
+        needsCaster: row.concentrationKey != null,
+        repeatablePerCaster: options.repeatablePerCaster === true,
+        selectAbility: options.selectAbility === true,
+        unarmoredAc: options.unarmoredAc ?? null,
+      });
+    }
+    res.json([...byKey.values()]);
+  });
+
   const MAX_SPELL_SEARCH_LIMIT = 250;
   const MAX_SPELL_LOOKUP_NAMES = 250;
   const displayAccessWith = (registry: Map<string, string>, value: unknown): string | null => {
@@ -420,6 +455,7 @@ export function registerSpellRoutes(app: Express, ctx: ServerContext, anyDm: Req
               school: row.school ?? null,
               ritual: row.ritual === 1,
               concentration: row.concentration === 1,
+              selfCastCondition: parsed.selfCastCondition ?? null,
               components: row.components ?? null,
               classes: displayAccessWith(lookupAccessRegistry, row.classes),
               time,

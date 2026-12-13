@@ -1,4 +1,4 @@
-import type { FeatureAttack } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
+import type { FeatureAttack, FeatureBonusDamage } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import type {
   SharedConditionInstance,
   SharedDeathSaves,
@@ -68,7 +68,9 @@ export interface PlayerNote {
 }
 
 export interface ClassFeatureEntry {
+  companionScaling?: import("@beholden/shared/domain/compendium/grandCompendiumSchemas").CompanionScaling;
   attacks?: FeatureAttack[];
+  bonusDamage?: FeatureBonusDamage;
   selections?: string[];
   id: string;
   name: string;
@@ -86,6 +88,9 @@ export interface ClassFeatureEntry {
 }
 
 export interface ResourceCounter {
+  sharedPool?: string;
+  spendCondition?: string;
+  displayRoll?: string;
   key: string;
   name: string;
   current: number;

@@ -7,6 +7,8 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { LevelUpView } from "./LevelUpView";
+import { LevelDownClassSection } from "./LevelDownClassSection";
+import type { LevelUpClassDetail } from "./LevelUpTypes";
 import fs from "node:fs";
 import path from "node:path";
 import { classGrandToPlayerView } from "@/services/compendiumApi";
@@ -19,6 +21,41 @@ vi.mock("@/services/actorApi", () => ({ fetchMyCharacter: mocks.character }));
 vi.mock("@/services/api", async (actual) => ({ ...await actual<object>(), api: mocks.api }));
 vi.mock("@/services/compendiumApi", async (actual) => ({ ...await actual<object>(), fetchGrandClassDetail: mocks.detail, fetchClassCatalog: async () => [], fetchFeatCatalog: async () => mocks.feats() ?? [] }));
 vi.mock("@beholden/shared/i18n/useUiTranslation", () => ({ useUiTranslation: () => (text: string) => text, useUiMessages: () => (text: string) => text }));
+
+it("keeps level reduction disabled until class details and invocation prerequisites load", async () => {
+  const entry = { id: "scholar", classId: "c_scholar", className: "Scholar", level: 2 };
+  const detail = classGrandToPlayerView({
+    id: entry.classId, name: entry.className, hitDie: 8,
+    levels: [{ level: 1, features: [{ id: "talents", name: "Studies", talent: { kind: "invocation", known: { 1: 1 } } }] }],
+  });
+  const char = {
+    id: "hero", name: "Hero", className: entry.className, ruleset: "5.5e" as const, level: 2, hpMax: 13, hpCurrent: 13,
+    strScore: 10, dexScore: 10, conScore: 10, intScore: 10, wisScore: 10, chaScore: 10,
+    characterData: {
+      classes: [entry],
+      hpProgressionHistory: buildInitialHpProgressionHistory({ level: 2, hitDie: 8, constitution: 10, hpMax: 13, classEntryId: entry.id, hpMethod: "average" }),
+    },
+  };
+  let finishInvocations!: (rows: []) => void;
+  mocks.api.mockReset();
+  mocks.api.mockReturnValue(new Promise<[]>((resolve) => { finishInvocations = resolve; }));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const callbacks = { onDone: vi.fn(), onError: vi.fn(), onCancel: vi.fn() };
+  const confirm = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Reduce level");
+  try {
+    await act(async () => root.render(<LevelDownClassSection char={char} classDetails={{}} {...callbacks} />));
+    expect(confirm()?.disabled).toBe(true);
+    expect(mocks.api).not.toHaveBeenCalled();
+    await act(async () => root.render(<LevelDownClassSection char={char} classDetails={{ [entry.id]: detail as LevelUpClassDetail }} {...callbacks} />));
+    expect(confirm()?.disabled).toBe(true);
+    expect(mocks.api).toHaveBeenCalledWith(expect.stringContaining("kind=invocation"));
+    await act(async () => finishInvocations([]));
+    expect(confirm()?.disabled).toBe(false);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
 
 it("chooses Tough through Lessons on the full page and sends its HP gain in the real wire payload",async()=>{
   const detail=classGrandToPlayerView({id:"warlock",name:"Warlock",hitDie:8,levels:[{level:1,features:[{id:"invocations",name:"Eldritch Invocations",talent:{kind:"invocation",known:{1:1,2:3,5:5}}}]}]});
@@ -105,7 +142,9 @@ it("advances Ranger 5 through the full page, saves in the editor, then reverses 
     expect(payload.characterData.chosenFeatureChoices["classfeature:fc_ranger_favored_enemy_6"]).toEqual(["Fey"]);
     const data = payload.characterData;
     const edit = await buildCreatorSubmissionBody({ form: { ...initForm(null, new URLSearchParams()), ruleset: "5e", classId: ranger.id, classEntryId: "ranger", level: 6, subclass: "Hunter", hpMax: String(payload.hpMax), chosenFeatureChoices: data.chosenFeatureChoices, chosenOptionals: data.chosenOptionals },
-      classDetail: ranger as unknown as ClassDetail, selectedClassSummary: null, raceDetail: null, bgDetail: null, featDetailCache: {}, resolvedRaceFeatDetail: null, resolvedBgOriginFeatDetail: null, classFeatDetails: {}, levelUpFeatDetails: [], featSpellChoiceOptions: {}, growthOptionEntriesByKey: {}, classCantrips: [], classSpells: [], classInvocations: [], isEditing: true,
+      classDetail: ranger as unknown as ClassDetail, selectedClassSummary: null,
+      raceDetail: { id: "sp_human", name: "Human", size: "Medium", speed: 30, traits: [], parsedChoices: { hasChosenSize: false, skillChoice: null, toolChoice: null, languageChoice: null, hasFeatChoice: false, spellcastingAbilityChoice: null, abilityScoreChoice: null, coreLanguageChoice: { fixed: ["Common"], count: 2, from: ["Elvish", "Dwarvish"] } } },
+      bgDetail: null, featDetailCache: {}, resolvedRaceFeatDetail: null, resolvedBgOriginFeatDetail: null, classFeatDetails: {}, levelUpFeatDetails: [], featSpellChoiceOptions: {}, growthOptionEntriesByKey: {}, classCantrips: [], classSpells: [], classInvocations: [], isEditing: true,
       existingExtraFeatIds: [], existingInvocationFeatIds: [], existingClasses: data.classes, existingProficiencies: data.proficiencies, existingHpCurrent: payload.hpCurrent, existingHpMax: payload.hpMax, existingHpProgressionHistory: data.hpProgressionHistory, classifyFeatSelection: () => null, api: mocks.api });
     const edited = { ...data, ...edit.body.characterData };
     expect(edited.proficiencies.languages.find((entry: any) => entry.name === "Elvish")).toMatchObject({ classEntryId: "ranger", level: 6 });
@@ -174,7 +213,7 @@ it.each(["5e", "5.5e"])("replaces one invocation through the full page and rever
 });
 
 it.each([["Fighter", 3], ["Barbarian", 2]] as const)("requests and persists the new level-four mastery for %s", async (name, initialCount) => {
-  const detail = classGrandToPlayerView({ id: "martial", name, hitDie: 10, proficiencies: { weapons: ["Simple Weapons", "Martial Weapons"] }, levels: [{ level: 1, features: [{ id: "mastery", name: "Weapon Mastery", choices: [{ kind: "weapon_mastery", known: { 1: initialCount, 4: initialCount + 1 } }] }] }, { level: 4, abilityScoreImprovement: true }] });
+  const detail = classGrandToPlayerView({ id: "martial", name, hitDie: 10, weaponMasteryOptions: ["Club", "Dagger", "Longsword", "Spear"], proficiencies: { weapons: ["Simple Weapons", "Martial Weapons"] }, levels: [{ level: 1, features: [{ id: "mastery", name: "Weapon Mastery", choices: [{ kind: "weapon_mastery", known: { 1: initialCount, 4: initialCount + 1 } }] }] }, { level: 4, abilityScoreImprovement: true }] });
   const initial = ["Club", "Dagger", "Spear"].slice(0, initialCount);
   const data = withCharacterBuild({ classes: [{ id: "martial", classId: "martial", className: name, level: 3 }], chosenWeaponMasteries: initial, hpProgressionHistory: buildInitialHpProgressionHistory({ level: 3, hitDie: 10, constitution: 10, hpMax: 22, classEntryId: "martial", hpMethod: "average" }) }, { classes: [{ owner: "martial", detail, level: 3 }] });
   mocks.api.mockReset(); mocks.feats.mockResolvedValue([]); mocks.detail.mockResolvedValue(detail);

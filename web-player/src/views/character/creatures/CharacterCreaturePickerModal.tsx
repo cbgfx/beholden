@@ -1,4 +1,4 @@
-import { steelDefenderStats, steelDefenderStatblock, type CreatureOwnerStats } from "./CharacterCreatureStats";
+import { scaledCompanionStats, scaledCompanionStatblock, type CreatureOwnerStats } from "./CharacterCreatureStats";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { averageHpFromFormula } from "@beholden/shared/domain/monsters";
 import { useEffect, useState } from "react";
@@ -184,7 +184,7 @@ export function CharacterCreaturePickerModal(props: {
               variant="primary"
               onClick={() => {
                 if (!selectedRow) return;
-                const scaled = steelDefenderStats(selectedRow.id, props.ownerStats);
+                const scaled = scaledCompanionStats(selectedRow.id, props.ownerStats);
                 const ac = scaled?.ac ?? Math.max(1, parseLeadingNumber(detail?.ac) ?? 10);
                 const hpMax = scaled?.hpMax ?? Math.max(1, parseLeadingNumber(detail?.hp) ?? 1);
                 props.onAdd({
@@ -212,7 +212,7 @@ export function CharacterCreaturePickerModal(props: {
           {detailBusy ? (
             <div style={{ color: C.muted }}>{translateUi("Loading creature details...")}</div>
           ) : detail ? (
-            <MonsterStatblock monster={steelDefenderStatblock(detail, selectedRow?.id, props.ownerStats)} />
+            <MonsterStatblock monster={scaledCompanionStatblock(detail, selectedRow?.id, props.ownerStats)} />
           ) : (
             <div style={{ color: C.muted, lineHeight: 1.5 }}>
               {translateUi("Pick a monster on the left to preview its stat block before adding it to the character.")}

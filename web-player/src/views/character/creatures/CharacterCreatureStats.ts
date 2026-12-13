@@ -1,34 +1,33 @@
+import type { CompanionScaling } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import type { CharacterCreature } from "../CharacterSheetTypes";
 
 export interface CreatureOwnerStats {
-  ruleset: "5e" | "5.5e";
-  artificerLevel: number;
-  intelligenceModifier: number;
-  proficiencyBonus?: number;
+  companions: Array<{ rules: CompanionScaling; classLevel: number; abilityModifier: number }>;
+  proficiencyBonus: number;
   spellAttackBonus?: number;
 }
 
-/** Eberron: Forge of the Artificer, Steel Defender (2024). */
-export function steelDefenderStats(
-  monsterId: string | undefined,
-  owner: CreatureOwnerStats,
-): { hpMax: number; ac: number } | null {
-  if (monsterId !== "m_steel_defender" || owner.ruleset !== "5.5e" || owner.artificerLevel < 3) return null;
+function getCompanion(monsterId: string | undefined, owner: CreatureOwnerStats) {
+  return owner.companions.find(({ rules }) => rules.monsterId === monsterId);
+}
+
+export function scaledCompanionStats(monsterId: string | undefined, owner: CreatureOwnerStats): { hpMax: number; ac: number } | null {
+  const companion = getCompanion(monsterId, owner);
+  if (!companion) return null;
   return {
-    hpMax: 5 + 5 * owner.artificerLevel,
-    ac: Math.max(1, 12 + owner.intelligenceModifier),
+    hpMax: Math.max(1, companion.rules.hpBase + companion.rules.hpPerClassLevel * companion.classLevel),
+    ac: Math.max(1, companion.rules.acBase + companion.abilityModifier),
   };
 }
 
 export function applyCreatureOwnerStats(creature: CharacterCreature, owner: CreatureOwnerStats): CharacterCreature {
-  const stats = steelDefenderStats(creature.monsterId, owner);
+  const stats = scaledCompanionStats(creature.monsterId, owner);
   if (!stats || creature.statMode === "manual") return creature;
   const missingHp = Math.max(0, creature.hpMax - creature.hpCurrent);
   return {
     ...creature,
     ...stats,
     statMode: "owner",
-    // Leveling does not revive a destroyed defender; retain damage on a living one.
     hpCurrent: creature.hpCurrent <= 0 ? 0 : Math.max(0, stats.hpMax - missingHp),
   };
 }
@@ -37,50 +36,56 @@ function signed(value: number): string {
   return `${value >= 0 ? "+" : ""}${value}`;
 }
 
-/** Resolve the projected monster API shape without changing the shared catalog record. */
-export function steelDefenderStatblock(monster: any, monsterId: string | undefined, owner: CreatureOwnerStats): any {
-  const stats = steelDefenderStats(monsterId, owner);
-  if (!monster || !stats) return monster;
-  const pb = owner.proficiencyBonus ?? 2 + Math.floor((owner.artificerLevel - 1) / 4);
-  const intelligence = owner.intelligenceModifier;
-  const attackBonus = owner.spellAttackBonus ?? pb + intelligence;
-  const damage = `1d8${signed(2 + intelligence)}`;
-  const repair = `2d8${signed(intelligence)}`;
-  const savingThrows = ["str", "dex", "con", "int", "wis", "cha"].map((name) => ({
+function fillTemplate(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (token, key: string) => String(values[key] ?? token));
+}
+
+export function scaledCompanionStatblock(monster: any, monsterId: string | undefined, owner: CreatureOwnerStats): any {
+  const companion = getCompanion(monsterId, owner);
+  const stats = scaledCompanionStats(monsterId, owner);
+  if (!monster || !companion || !stats) return monster;
+
+  const { rules, abilityModifier, classLevel } = companion;
+  const pb = owner.proficiencyBonus;
+  const savingThrows = rules.savesUseOwnerProficiency ? ["str", "dex", "con", "int", "wis", "cha"].map((name) => ({
     name, bonus: Math.floor((Number(monster[name] ?? 10) - 10) / 2) + pb,
-  }));
-  const traits = (monster.trait ?? []).map((trait: any) => {
-    if (trait.name === "Armor Class") return { ...trait, text: `${stats.ac} (12 + your Intelligence modifier).` };
-    if (trait.name === "Hit Points") return { ...trait, text: `${stats.hpMax} (5 + five times your Artificer level); ${owner.artificerLevel}d8 Hit Dice.` };
-    if (trait.name === "Proficiency Bonus") return { ...trait, text: `PB ${signed(pb)} (your Proficiency Bonus).` };
-    return trait;
-  });
+  })) : null;
   return {
     ...monster,
     ac: stats.ac,
     hp: stats.hpMax,
-    // Steel Bond adds the owner's PB to every check and save, including passive Perception.
-    passivePerception: 10 + pb,
-    save: savingThrows.map(({ name, bonus }) => `${name.toUpperCase()} ${signed(bonus)}`).join(", "),
-    proficiencies: { ...monster.proficiencies, savingThrows },
-    trait: traits,
+    ...(rules.passivePerceptionBase != null ? { passivePerception: rules.passivePerceptionBase + pb } : {}),
+    ...(savingThrows ? {
+      save: savingThrows.map(({ name, bonus }) => `${name.toUpperCase()} ${signed(bonus)}`).join(", "),
+      proficiencies: { ...monster.proficiencies, savingThrows },
+    } : {}),
+    trait: (monster.trait ?? []).map((trait: any) => {
+      const template = rules.traits?.[trait.id];
+      return template ? { ...trait, text: fillTemplate(template, { ac: stats.ac, hp: stats.hpMax, classLevel, proficiency: signed(pb) }) } : trait;
+    }),
     action: (monster.action ?? []).map((action: any) => {
-      if (action.name === "Force-Empowered Rend") return {
-        ...action,
-        text: `Melee Attack Roll: ${signed(attackBonus)}, reach 5 ft. Hit: ${damage} Force damage.`,
-        damage: { roll: damage, type: "force" },
-        attacks: [`Force Damage||${damage}`],
-        attack: { toHit: attackBonus, reach: "5 ft.", melee: true, ranged: false, damage, damageType: "force" },
-      };
-      if (/^Repair\b/.test(action.name ?? "")) return {
-        ...action,
-        text: `The defender, or one Construct or object it can see within 5 feet of it, regains ${repair} Hit Points.`,
-      };
+      const attack = rules.attack;
+      if (attack && action.id === attack.id) {
+        const toHit = owner.spellAttackBonus ?? pb + abilityModifier;
+        const damage = `${attack.dice}${signed(attack.flatBonus + abilityModifier)}`;
+        return {
+          ...action,
+          text: `Melee Attack Roll: ${signed(toHit)}, reach ${attack.reach} Hit: ${damage} ${attack.damageType} damage.`,
+          damage: { roll: damage, type: attack.damageType },
+          attacks: [`${attack.label}||${damage}`],
+          attack: { toHit, reach: attack.reach, melee: true, ranged: false, damage, damageType: attack.damageType },
+        };
+      }
+      const healing = rules.healing;
+      if (healing && action.id === healing.id) {
+        return { ...action, text: fillTemplate(healing.text, { roll: `${healing.dice}${signed(abilityModifier)}` }) };
+      }
       return action;
     }),
     reaction: (monster.reaction ?? []).map((reaction: any) => {
-      if (reaction.name !== "Deflect Attack" || owner.artificerLevel < 15) return reaction;
-      return { ...reaction, text: `${reaction.text ?? ""} The attacker also takes 1d4${signed(intelligence)} Force damage (Improved Defender).` };
+      const upgrade = rules.reaction;
+      if (!upgrade || reaction.id !== upgrade.id || classLevel < upgrade.fromLevel) return reaction;
+      return { ...reaction, text: `${reaction.text ?? ""} ${fillTemplate(upgrade.text, { roll: `${upgrade.dice}${signed(abilityModifier)}` })}` };
     }),
   };
 }

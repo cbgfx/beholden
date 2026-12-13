@@ -5,6 +5,7 @@ import type { AttackEffect, FeatureEffect, ScalingValue, WeaponFilter } from "@/
 export interface ScalingResolutionContext {
   scores?: Partial<Record<AbilKey, number | null>>;
   level?: number | null;
+  classLevel?: number | null;
 }
 
 export interface EffectStateContext {
@@ -23,7 +24,7 @@ export interface WeaponLike {
   pactWeapon?: boolean | null;
 }
 
-export type ScalingDice = Extract<AttackEffect["amount"], { kind: "fixed" | "per_scalar" | "named_progression" }>;
+export type ScalingDice = Extract<AttackEffect["amount"], { kind: "fixed" | "per_scalar" | "dice_level_table" }>;
 
 export function isEffectActive(effect: FeatureEffect, opts?: EffectStateContext): boolean {
   const duration = effect.gate?.duration;
@@ -110,6 +111,13 @@ function clampScalingValue(value: number, scaling: Extract<ScalingValue, { min?:
   return scaling.max != null ? Math.min(scaling.max, withMin) : withMin;
 }
 
+function levelTableRow<T extends { level: number }>(rows: T[], context: ScalingResolutionContext): T | undefined {
+  const level = context.classLevel ?? context.level;
+  if (level == null || !Array.isArray(rows)) return undefined;
+  return rows.reduce<T | undefined>((best, row) =>
+    row.level <= level && (!best || row.level > best.level) ? row : best, undefined);
+}
+
 export function resolveScalingValueInContext(value: ScalingValue | undefined, context: ScalingResolutionContext): number | null {
   if (!value) return null;
   if (value.kind === "fixed") return value.value;
@@ -128,26 +136,27 @@ export function resolveScalingValueInContext(value: ScalingValue | undefined, co
     const total = context.level * (value.multiplier ?? 1);
     return clampScalingValue(total, value);
   }
-  if (value.kind === "half_character_level") {
-    if (context.level == null) return null;
-    const raw = context.level / 2;
+  // Class levels never fall back to the character level: for a multiclass character that would
+  // silently over-count. An effect with no owning class resolves to nothing instead.
+  if (value.kind === "class_level") {
+    if (context.classLevel == null) return null;
+    const total = context.classLevel * (value.multiplier ?? 1);
+    return clampScalingValue(total, value);
+  }
+  if (value.kind === "half_character_level" || value.kind === "half_class_level") {
+    const level = value.kind === "half_class_level" ? context.classLevel : context.level;
+    if (level == null) return null;
+    const raw = level / 2;
     const total = value.round === "up" ? Math.ceil(raw) : Math.floor(raw);
     return clampScalingValue(total, value);
   }
-  if (value.kind === "named_progression") {
-    if (value.key === "barbarian_rage_damage") {
-      if (context.level == null) return null;
-      if (context.level >= 16) return 4;
-      if (context.level >= 9) return 3;
-      return 2;
-    }
-  }
+  if (value.kind === "level_table") return levelTableRow(value.rows, context)?.value ?? null;
   return null;
 }
 
 export function resolveScalingDiceInContext(
   value: ScalingDice | undefined,
-  context: { level?: number | null; scores?: Partial<Record<AbilKey, number | null>> }
+  context: ScalingResolutionContext
 ): string | null {
   if (!value) return null;
   if (value.kind === "fixed") return "dice" in value ? value.dice : null;
@@ -155,23 +164,6 @@ export function resolveScalingDiceInContext(
     const scalar = resolveScalingValueInContext(value.scalar, context);
     return scalar != null && scalar > 0 ? `${scalar}${value.die}` : null;
   }
-  if (value.kind === "named_progression") {
-    if (value.key === "monk_martial_arts_die") {
-      const level = context.level ?? null;
-      if (level == null) return null;
-      if (level >= 17) return "1d12";
-      if (level >= 11) return "1d10";
-      if (level >= 5) return "1d8";
-      return "1d6";
-    }
-    if (value.key === "bardic_inspiration_die") {
-      const level = context.level ?? null;
-      if (level == null) return null;
-      if (level >= 15) return "1d12";
-      if (level >= 10) return "1d10";
-      if (level >= 5) return "1d8";
-      return "1d6";
-    }
-  }
+  if (value.kind === "dice_level_table") return levelTableRow(value.rows, context)?.dice ?? null;
   return null;
 }

@@ -11,10 +11,12 @@ export type FeatureSourceKind =
   | "other";
 
 export interface FeatureEffectSource {
+  progressionRole?: "ability_score_improvement" | "spellcasting";
   id: string;
   kind: FeatureSourceKind;
   name: string;
   level?: number | null;
+  progressionLevel?: number;
   parentName?: string | null;
   text?: string | null;
   /** The compendium's own feature id (e.g. "cf_ranger_1_deft_explorer"), when known -- stable
@@ -76,12 +78,13 @@ export type ScalingValue =
   | { kind: "character_level"; multiplier?: number; min?: number; max?: number }
   | { kind: "half_class_level"; className?: string | null; round: RoundingMode; min?: number; max?: number }
   | { kind: "half_character_level"; round: RoundingMode; min?: number; max?: number }
+  | { kind: "level_table"; rows: Array<{ level: number; value: number }> }
   | { kind: "named_progression"; key: string };
 
 type ScalingDice =
   | { kind: "fixed"; dice: string }
   | { kind: "per_scalar"; scalar: ScalingValue; die: string }
-  | { kind: "named_progression"; key: string };
+  | { kind: "dice_level_table"; rows: Array<{ level: number; dice: string }> };
 
 interface EffectGate {
   duration?: EffectDuration;
@@ -135,6 +138,7 @@ interface ResourceGrantEffect extends FeatureEffectBase {
   reset?: ResetKind;
   restoreAmount?: "all" | "one" | ScalingValue;
   linkedSpellName?: string;
+  displayRolls?: Array<{ level: number; formula: string }>;
   /** Typed fact: spending a use of this resource is itself the Reaction (e.g. Warding Flare) --
    * never inferred from prose. Omit for resources that fund a Bonus Action, a no-action rider, or
    * (like Giant Ancestry, which shares one pool across five differently-costed benefits) more than
@@ -278,11 +282,13 @@ export interface AttackEffect extends FeatureEffectBase {
     | "damage_die_override"
     | "add_ability_to_damage"
     | "weapon_ability_override"
+    | "designate_weapon"
     | "replace_attack_with_cantrip"
     | "triggered_attack";
   amount?: ScalingValue | ScalingDice;
   alternateAmount?: ScalingDice;
   alternateWhen?: "no_weapon_or_shield";
+  designation?: "any" | "proficient_one_handed";
   ability?: AbilKey;
   damageType?: "same_as_attack" | string;
   frequency?: "once_per_turn" | "first_hit_each_turn" | "once_per_rage" | "special";

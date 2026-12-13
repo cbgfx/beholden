@@ -89,6 +89,21 @@ function buildArgs(): CharacterViewDerivedStateArgs {
 }
 
 describe("buildCharacterViewDerivedState", () => {
+  it("reads half proficiency on untrained checks from the feature effect", () => {
+    const args = buildArgs();
+    const feature = { name: "Broad Education", text: "Add half proficiency to untrained checks.", optional: false, effects: [
+      { type: "modifier", target: "ability_check", mode: "bonus", amount: { kind: "proficiency_bonus", multiplier: 0.5 } },
+    ] };
+    args.classDetail = {
+      id: "c_scholar", name: "Scholar", hd: 8,
+      autolevels: [{ level: 1, slots: null, counters: [], features: [feature] }],
+    };
+    expect(buildCharacterViewDerivedState(args).hasJackOfAllTrades).toBe(true);
+    feature.effects = [];
+    feature.name = "Jack of All Trades";
+    expect(buildCharacterViewDerivedState(args).hasJackOfAllTrades).toBe(false);
+  });
+
   it("uses full proficiencies for the first class and reduced grants for later classes", () => {
     const proficiencies = mergeAllClassProficiencies(undefined, [
       {
@@ -173,6 +188,27 @@ describe("buildCharacterViewDerivedState", () => {
     const state = buildCharacterViewDerivedState(args);
     expect(state.nonProficientArmorPenalty).toBe(false);
     expect(state.prof?.armor.map((entry) => entry.name)).toContain("Medium Armor");
+  });
+
+  it("takes a spell's unarmored AC from the compendium, and only while unarmored", () => {
+    const spellConditions = [{
+      key: "mage_armor", name: "Mage Armor", needsCaster: false, repeatablePerCaster: false, selectAbility: false,
+      unarmoredAc: { base: 15, ability: "dex" as const },
+    }];
+    const unarmored = buildArgs();
+    unarmored.char.characterData!.inventory = [];
+    const before = buildCharacterViewDerivedState({ ...unarmored, spellConditions }).effectiveAc;
+    unarmored.char.conditions = [{ key: "mage_armor" }];
+    // 15 replaces the natural base of 10; Dexterity counts toward both.
+    expect(buildCharacterViewDerivedState({ ...unarmored, spellConditions }).effectiveAc).toBe(before + 5);
+    // The app knows no numbers of its own: without the compendium's entry nothing is added.
+    expect(buildCharacterViewDerivedState(unarmored).effectiveAc).toBe(before);
+
+    const armored = buildArgs();
+    const armoredAc = buildCharacterViewDerivedState(armored).effectiveAc;
+    armored.char.conditions = [{ key: "mage_armor" }];
+    const high = [{ ...spellConditions[0]!, unarmoredAc: { base: 30, ability: "dex" as const } }];
+    expect(buildCharacterViewDerivedState({ ...armored, spellConditions: high }).effectiveAc).toBe(armoredAc);
   });
 
   it("combines feats, equipped items, armor, shield, and manual overrides", () => {

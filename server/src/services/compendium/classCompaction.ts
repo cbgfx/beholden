@@ -15,6 +15,15 @@ function compactScalingRoll(raw: unknown): JsonRecord {
   return compact;
 }
 
+/** Older packs wrote "walking_speed" for what every other record calls "equal_to_speed". */
+function currentProgressionKey(raw: unknown): unknown {
+  const effect = record(raw);
+  const amount = record(effect.amount);
+  return amount.kind === "named_progression" && amount.key === "walking_speed"
+    ? { ...effect, amount: { ...amount, key: "equal_to_speed" } }
+    : raw;
+}
+
 function compactFeature(raw: unknown): JsonRecord {
   const feature = record(raw);
   const compact: JsonRecord = {
@@ -29,10 +38,17 @@ function compactFeature(raw: unknown): JsonRecord {
   if (feature.talent && typeof feature.talent === "object" && !Array.isArray(feature.talent)) compact.talent = feature.talent;
   const choices = list(feature.choices);
   if (choices.length > 0) compact.choices = choices;
-  const effects = list(feature.effects);
+  const effects = list(feature.effects).map(currentProgressionKey);
   if (effects.length > 0) compact.effects = effects;
   const attacks = list(feature.attacks);
   if (attacks.length > 0) compact.attacks = attacks;
+  if (feature.bonusDamage !== undefined) compact.bonusDamage = feature.bonusDamage;
+  if (feature.pactBoon !== undefined) compact.pactBoon = feature.pactBoon;
+  if (feature.choiceGroupId !== undefined) compact.choiceGroupId = feature.choiceGroupId;
+  if (feature.companionScaling !== undefined) compact.companionScaling = feature.companionScaling;
+  if (feature.progressionRole !== undefined) compact.progressionRole = feature.progressionRole;
+  if (feature.stacking !== undefined) compact.stacking = feature.stacking;
+  if (feature.replacesSpellChoices !== undefined) compact.replacesSpellChoices = feature.replacesSpellChoices;
   const scalingRolls = list(feature.scalingRolls).map(compactScalingRoll);
   if (scalingRolls.length > 0) compact.scalingRolls = scalingRolls;
   const psp = list(feature.preparedSpellProgression);
@@ -49,6 +65,8 @@ function compactFeature(raw: unknown): JsonRecord {
 function compactResource(raw: unknown): JsonRecord {
   const r = record(raw);
   const compact: JsonRecord = { name: r.name, uses: r.uses };
+  if (r.sharedPool !== undefined) compact.sharedPool = r.sharedPool;
+  if (r.spendCondition !== undefined) compact.spendCondition = r.spendCondition;
   if (r.recovery && r.recovery !== "long_rest") compact.recovery = r.recovery;
   const subclass = text(r.subclass);
   if (subclass) compact.subclass = subclass;
@@ -67,7 +85,7 @@ export function levelGrantsEpicBoon(raw: unknown): boolean {
 function compactLevel(raw: unknown): JsonRecord {
   const level = record(raw);
   const compact: JsonRecord = { level: level.level };
-  if (level.abilityScoreImprovement === true || levelGrantsEpicBoon(level)) compact.abilityScoreImprovement = true;
+  if (level.abilityScoreImprovement === true) compact.abilityScoreImprovement = true;
   if (level.cantripsKnown != null) compact.cantripsKnown = level.cantripsKnown;
   if (level.spellsPrepared != null) compact.spellsPrepared = level.spellsPrepared;
   const spellSlots = record(level.spellSlots);
@@ -104,6 +122,7 @@ export function compactClassEntry(entry: JsonRecord): JsonRecord {
   compact.descriptions = descriptions.length > 0 ? descriptions : [String(entry.description ?? "")].filter(Boolean);
   if (entry.hitDie != null) compact.hitDie = entry.hitDie;
   if (entry.startingWealth != null) compact.startingWealth = entry.startingWealth;
+  if (entry.weaponMasteryOptions !== undefined) compact.weaponMasteryOptions = entry.weaponMasteryOptions;
   compact.primaryAbility = entry.primaryAbility;
   if (entry.equipment && typeof entry.equipment === "object" && !Array.isArray(entry.equipment)) compact.equipment = entry.equipment;
   if (entry.multiclass && typeof entry.multiclass === "object" && !Array.isArray(entry.multiclass)) compact.multiclass = entry.multiclass;
@@ -125,7 +144,11 @@ export function compactClassEntry(entry: JsonRecord): JsonRecord {
     const spellcastingCompact: JsonRecord = { ability: spellcasting.ability };
     if (spellcasting.list != null) spellcastingCompact.list = spellcasting.list;
     if (spellcasting.slotRecovery && spellcasting.slotRecovery !== "long_rest") spellcastingCompact.slotRecovery = spellcasting.slotRecovery;
+    if (spellcasting.cantripReplacement !== undefined) spellcastingCompact.cantripReplacement = spellcasting.cantripReplacement;
+    if (spellcasting.prepareNewSpells !== undefined) spellcastingCompact.prepareNewSpells = spellcasting.prepareNewSpells;
+    if (spellcasting.prepareFromSpellbook !== undefined) spellcastingCompact.prepareFromSpellbook = spellcasting.prepareFromSpellbook;
     if (spellcasting.preparedSpellChanges) spellcastingCompact.preparedSpellChanges = spellcasting.preparedSpellChanges;
+    if (spellcasting.preparedSpellChangeLimit !== undefined) spellcastingCompact.preparedSpellChangeLimit = spellcasting.preparedSpellChangeLimit;
     if (spellcasting.preparedFormula) spellcastingCompact.preparedFormula = spellcasting.preparedFormula;
     compact.spellcasting = spellcastingCompact;
   }

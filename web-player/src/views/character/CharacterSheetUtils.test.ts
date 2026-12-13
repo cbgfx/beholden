@@ -44,20 +44,19 @@ describe("invocationPrerequisitesMet canonical facts", () => {
 });
 
 describe("resolvePactBoonFromChosenOptionals", () => {
-  it("extracts the chosen 2014 Pact Boon from a cf_ feature id", () => {
-    expect(resolvePactBoonFromChosenOptionals(["cf_warlock_3_pact_boon_pact_of_the_blade"])).toBe("blade");
-    expect(resolvePactBoonFromChosenOptionals(["cf_fighter_1_fighting_style_defense", "cf_warlock_3_pact_boon_pact_of_the_chain"])).toBe("chain");
+  const levels = [{ level: 3, features: [
+    { id: "cf_patron_gift", name: "Gift of Iron", pactBoon: "blade" as const },
+    { id: "cf_patron_book", name: "Library Access", pactBoon: "tome" as const },
+  ] }];
+
+  it("resolves authored Pact Boon facts from selected feature IDs or display labels", () => {
+    expect(resolvePactBoonFromChosenOptionals(["cf_patron_gift"], levels, 3)).toBe("blade");
+    expect(resolvePactBoonFromChosenOptionals(["Library Access"], levels, 3)).toBe("tome");
   });
 
-  it("extracts Pact Boons saved as character-creator display names", () => {
-    expect(resolvePactBoonFromChosenOptionals(["Pact Boon: Pact of the Blade"])).toBe("blade");
-    expect(resolvePactBoonFromChosenOptionals(["Pact of the Tome"])).toBe("tome");
-  });
-
-  it("returns null when no Pact Boon feature is present, including for 5.5e characters (which choose it as an invocation instead)", () => {
-    expect(resolvePactBoonFromChosenOptionals([])).toBeNull();
-    expect(resolvePactBoonFromChosenOptionals(undefined)).toBeNull();
-    expect(resolvePactBoonFromChosenOptionals(["cf_fighter_1_fighting_style_defense"])).toBeNull();
+  it("ignores unearned and name-only choices", () => {
+    expect(resolvePactBoonFromChosenOptionals(["cf_patron_gift"], levels, 2)).toBeNull();
+    expect(resolvePactBoonFromChosenOptionals(["Pact of the Blade"], levels, 3)).toBeNull();
   });
 });
 

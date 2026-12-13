@@ -21,7 +21,7 @@ describe("deriveInventoryDisplayState", () => {
         item({ id: "default", containerId: "missing" }),
         item({ id: "pouch", containerId: "pouch" }),
         item({ id: "worn", equipState: "worn" }),
-        item({ id: "coins", name: "GP", quantity: 12 }),
+        item({ id: "coins", name: "Crown", currencyCode: "GP", quantity: 12 }),
       ],
       containers: [{ id: DEFAULT_CONTAINER_ID, name: "Backpack" }, { id: "pouch", name: "Pouch" }],
       strengthScore: 10,
@@ -52,7 +52,7 @@ describe("deriveInventoryDisplayState", () => {
   });
 });
 
-it('B2: counts older named coin awards together with ordinary GP stacks',()=>{
- const result=deriveInventoryDisplayState({items:[item({name:'GP',quantity:11}),item({id:'award',name:'Gold Piece (GP)',quantity:25})],containers:[],strengthScore:10,selectedItemId:null});
+it('B2: counts catalog coin awards together with ordinary GP stacks',()=>{
+ const result=deriveInventoryDisplayState({items:[item({name:'GP', currencyCode: "GP",quantity:11}),item({id:'award',name:'Gold Piece (GP)',currencyCode:'GP',quantity:25})],containers:[],strengthScore:10,selectedItemId:null});
  expect(result.currencyTotals.GP).toBe(36);expect([...result.itemsByContainer.values()].flat()).toEqual([]);
 });

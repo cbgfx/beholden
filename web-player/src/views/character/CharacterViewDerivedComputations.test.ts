@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildClassFeatureCantripDamageBonuses, buildInvocationSpellDamageBonuses } from "./CharacterViewDerivedComputations";
 
-const invocationDetails = [{ name: "Agonizing Blast", text: "Add your Charisma modifier to damage rolls." }];
+const modifier = { type: "modifier", target: "spell_damage", mode: "bonus", amount: { kind: "ability_mod", ability: "cha" } };
 const prof = {
   skills: [],
   expertise: [],
@@ -25,29 +25,26 @@ const prof = {
 describe("edition-gated invocation mechanics", () => {
   it("binds 2014 Agonizing Blast to Eldritch Blast", () => {
     expect(buildInvocationSpellDamageBonuses({
-      ruleset: "5e",
-      invocationDetails,
+      invocationDetails: [{ effects: [{ ...modifier, spellId: "spell_eldritch_blast" }] }],
       prof,
       currentCharacterData: { chosenFeatOptions: {} },
-      scoresCha: 18,
+      scores: { cha: 18 },
     })).toEqual({ eldritchblast: 4 });
   });
 
   it("requires the explicit 2024 cantrip choice and never falls back by name", () => {
     expect(buildInvocationSpellDamageBonuses({
-      ruleset: "5.5e",
-      invocationDetails,
+      invocationDetails: [{ effects: [{ ...modifier, spellChoiceId: "damage-cantrip" }] }],
       prof,
       currentCharacterData: { chosenFeatOptions: {} },
-      scoresCha: 18,
+      scores: { cha: 18 },
     })).toEqual({});
 
     expect(buildInvocationSpellDamageBonuses({
-      ruleset: "5.5e",
-      invocationDetails,
+      invocationDetails: [{ effects: [{ ...modifier, spellChoiceId: "damage-cantrip" }] }],
       prof,
-      currentCharacterData: { chosenFeatOptions: { "invocation:agonizing-blast": ["spell_fire_bolt"] } },
-      scoresCha: 18,
+      currentCharacterData: { chosenFeatOptions: { "invocation:damage-cantrip": ["spell_fire_bolt"] } },
+      scores: { cha: 18 },
     })).toEqual({ firebolt: 4 });
   });
 });

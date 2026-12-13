@@ -2,6 +2,7 @@ import type { ParsedFeatChoiceLike as CreatorParsedFeatChoiceLike, ParsedFeatDet
 import type { StructuredStartingEquipmentOption } from "./CharacterCreatorClassCoreUtils";
 
 export interface CreatorItemSummaryLike {
+  currencyCode?: import("@beholden/shared/domain/items").CurrencyCode | null;
   id: string;
   name: string;
   type: string | null;
@@ -20,6 +21,7 @@ export interface CreatorItemSummaryLike {
 }
 
 export interface CreatorInventoryItemSeed {
+  currencyCode?: import("@beholden/shared/domain/items").CurrencyCode | null;
   id: string;
   name: string;
   quantity: number;
@@ -65,7 +67,7 @@ export interface CreatorClassDetailLike {
   };
   autolevels: Array<{
     level: number | null;
-    features: Array<{ id?: string; name: string; text: string; optional: boolean; subclass?: string | null; effects?: unknown[]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: Array<
+    features: Array<{ id?: string; progressionRole?: "ability_score_improvement" | "spellcasting"; name: string; text: string; optional: boolean; subclass?: string | null; effects?: unknown[]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: Array<
         | { id: string; kind: "selection"; label?: string; count: number; options: string[] }
         | { kind: "feat"; category: "F"; count?: number; replace?: true }
       | { kind: "weapon_mastery"; known: Record<string, number>; melee?: true }
@@ -81,7 +83,10 @@ export interface CreatorRaceDetailLike {
   name: string;
   speed?: number | null;
   traits: Array<{ name: string; text: string; modifier: string[]; effects?: unknown[] }>;
-  parsedChoices?: { languageChoice?: { count: number; from: string[] | null } | null } | null;
+  parsedChoices?: {
+    languageChoice?: { count: number; from: string[] | null } | null;
+    coreLanguageChoice?: { fixed: string[]; count: number; from: string[] };
+  } | null;
 }
 
 export interface CreatorBgDetailLike {

@@ -121,6 +121,8 @@ export function compactFeatEntry(entry: JsonRecord): JsonRecord {
   if (category !== "G") compact.category = category;
   if (entry.prerequisite != null || legacyMechanics.prerequisite != null) compact.prerequisite = entry.prerequisite ?? legacyMechanics.prerequisite;
   if (entry.repeatable === true || legacyMechanics.repeatable === true) compact.repeatable = true;
+  const aliasOf = text(entry.aliasOf);
+  if (aliasOf) compact.aliasOf = aliasOf;
   compact.description = String(entry.description ?? "");
   const resolution = entry.resolution ?? legacyMechanics.resolution;
   if (["automatic", "manual", "mixed"].includes(String(resolution))) {

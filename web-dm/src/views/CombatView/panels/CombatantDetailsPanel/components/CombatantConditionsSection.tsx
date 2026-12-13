@@ -63,7 +63,6 @@ export function CombatantConditionsSection(props: {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         {selectedConditions.length ? (
           selectedConditions.map((c, idx) => {
-            const needsCaster = c.key === "hexed" || c.key === "marked";
             const caster = c.casterId ? rosterById[c.casterId] : null;
             const casterLabel = caster ? displayName(caster) : "";
 
@@ -93,10 +92,10 @@ export function CombatantConditionsSection(props: {
                 {c.key === "polymorphed"
                   ? `✦ ${String((props.selected.conditions?.find((x) => x.key === "polymorphed") as any)?.polymorphName ?? "Polymorphed")}`
                   : conditionLabel(c.key)}
-                {needsCaster && casterLabel ? (
+                {casterLabel ? (
                   <span style={{ color: theme.colors.muted, fontWeight: 900 }}>({casterLabel})</span>
                 ) : null}
-                {c.key === "hexed" && c.hexAbility ? (
+                {c.hexAbility ? (
                   <span style={{ color: theme.colors.muted, fontWeight: 900, textTransform: "uppercase" }}>
                     {String(c.hexAbility)}
                   </span>

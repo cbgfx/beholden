@@ -4,6 +4,7 @@ import { normalizeInventoryItemLookupName } from "@/views/character/inventory/Ch
 import type { StructuredStartingEquipmentOption } from "./CharacterCreatorClassCoreUtils";
 
 export interface ItemSummaryLike {
+  currencyCode?: import("@beholden/shared/domain/items").CurrencyCode | null;
   id: string;
   name: string;
   type: string | null;
@@ -27,6 +28,7 @@ export interface ItemSummaryLike {
 }
 
 export interface InventoryItemSeedLike {
+  currencyCode?: import("@beholden/shared/domain/items").CurrencyCode | null;
   id: string;
   name: string;
   quantity: number;
@@ -122,7 +124,6 @@ export function collectEquipmentLookupIds(
   )));
 }
 /** The coin names starting equipment can grant. */
-const CURRENCY_ITEM_NAMES = new Set(["PP", "GP", "EP", "SP", "CP"]);
 
 /**
  * Folds coins of the same kind into a single stack, keeping the first one's position and id.
@@ -131,12 +132,12 @@ const CURRENCY_ITEM_NAMES = new Set(["PP", "GP", "EP", "SP", "CP"]);
  * sheet treats coins as one stack per denomination -- two stacks display as their total but can only
  * be edited one at a time -- so they are merged once both lists are known.
  */
-export function mergeCurrencyItems<T extends { name?: string | null; quantity?: number }>(seeds: T[]): T[] {
+export function mergeCurrencyItems<T extends { name?: string | null; currencyCode?: string | null; quantity?: number }>(seeds: T[]): T[] {
   const byCurrency = new Map<string, T>();
   const merged: T[] = [];
   for (const seed of seeds) {
-    const code = String(seed.name ?? "").trim().toUpperCase();
-    if (!CURRENCY_ITEM_NAMES.has(code)) {
+    const code = seed.currencyCode;
+    if (!code) {
       merged.push(seed);
       continue;
     }
@@ -179,6 +180,7 @@ export function buildEquipmentItems(
       equipped: false,
       source: matched ? "compendium" as const : "custom" as const,
       itemId: matched?.id,
+      ...(matched?.currencyCode ? { currencyCode: matched.currencyCode } : {}),
       type: matched?.type ?? null,
       rarity: matched?.rarity ?? null,
       magic: matched?.magic ?? false,
@@ -219,7 +221,7 @@ export function buildEquipmentItems(
   function pushCurrency(code: "PP" | "GP" | "EP" | "SP" | "CP", quantity: number) {
     const amount = Math.max(0, Math.floor(Number(quantity) || 0));
     if (amount <= 0) return;
-    const existing = seeds.find((seed) => seed.name === code);
+    const existing = seeds.find((seed) => seed.currencyCode === code);
     if (existing) {
       existing.quantity += amount;
       return;
@@ -227,6 +229,7 @@ export function buildEquipmentItems(
     seeds.push({
       id: `${prefix}-eq-${autoId++}`,
       name: code,
+      currencyCode: code,
       quantity: amount,
       equipped: false,
       source: "custom",

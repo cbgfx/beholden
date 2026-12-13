@@ -11,58 +11,38 @@ import { abilityMod, getPassiveScore, getSkillBonus, normalizeSpellTrackingKey }
 type ParsedFeatureEffects = ReturnType<typeof import("@/domain/character/parseFeatureEffects").parseFeatureEffects>;
 
 export function buildInvocationSpellDamageBonuses({
-  ruleset,
   invocationDetails,
   prof,
   currentCharacterData,
-  scoresCha,
+  scores,
 }: {
-  ruleset: "5e" | "5.5e";
-  invocationDetails: Array<{ name?: string | null; text?: string | null }>;
+  invocationDetails: Array<{ effects?: unknown[] }>;
   prof: ProficiencyMap | undefined;
   currentCharacterData: { chosenFeatOptions?: Record<string, unknown> };
-  scoresCha: number | null;
-}) {
-  const hasAgonizingBlast = invocationDetails.some((invocation) => {
-    const name = String(invocation.name ?? "");
-    const text = String(invocation.text ?? "");
-    return /agonizing blast/i.test(name) || (/charisma modifier/i.test(text) && /damage rolls/i.test(text));
-  }) || (prof?.invocations ?? []).some((invocation) => /agonizing blast/i.test(String(invocation.name ?? "")));
-  if (!hasAgonizingBlast) return {};
-
-  const chosenFeatOptions = currentCharacterData.chosenFeatOptions ?? {};
-  const selectedInvocationSpellTokens = Object.entries(chosenFeatOptions)
-    .filter(([key]) => key.startsWith("invocation:"))
-    .flatMap(([, values]) => Array.isArray(values) ? values : [])
-    .map((value) => String(value ?? "").trim())
-    .filter(Boolean);
-
-  const selectedTokens = new Set(selectedInvocationSpellTokens.map((value) => value.toLowerCase()));
-  const bySpellKey: Record<string, number> = {};
-  const chaMod = abilityMod(scoresCha);
-  if (chaMod === 0) return bySpellKey;
-
-  const eldritchBlastEntry = (prof?.spells ?? []).find((spell) => /eldritch blast/i.test(String(spell.name ?? "")));
-  // 2014 Agonizing Blast is fixed to Eldritch Blast. The 2024 invocation requires an
-  // explicit eligible-cantrip selection; never let a missing 2024 choice silently fall
-  // back to Eldritch Blast merely because the names happen to overlap.
-  if (ruleset === "5e") {
-    if (eldritchBlastEntry) bySpellKey[normalizeSpellTrackingKey(eldritchBlastEntry.name)] = chaMod;
-    return bySpellKey;
-  }
-  if (selectedTokens.size === 0) {
-    return bySpellKey;
-  }
-  for (const spell of prof?.spells ?? []) {
-    const spellId = spell.id ? String(spell.id).trim().toLowerCase() : "";
-    const spellName = String(spell.name ?? "").trim();
-    const normalizedName = normalizeSpellTrackingKey(spellName);
-    if (!normalizedName) continue;
-    if (selectedTokens.has(spellId) || selectedTokens.has(spellName.toLowerCase()) || selectedTokens.has(normalizedName)) {
-      bySpellKey[normalizedName] = chaMod;
+  scores: Partial<Record<AbilKey, number | null>>;
+}): Record<string, number> {
+  const bonuses: Record<string, number> = {};
+  for (const invocation of invocationDetails) {
+    for (const raw of invocation.effects ?? []) {
+      const effect = raw as {
+        type?: string; target?: string; mode?: string; spellId?: string; spellChoiceId?: string;
+        amount?: Parameters<typeof resolveScalingValueInContext>[0];
+      } | null;
+      if (effect?.type !== "modifier" || effect.target !== "spell_damage" || effect.mode !== "bonus") continue;
+      const bonus = resolveScalingValueInContext(effect.amount, { scores });
+      if (!bonus) continue;
+      const selections = effect.spellChoiceId ? currentCharacterData.chosenFeatOptions?.[`invocation:${effect.spellChoiceId}`] : undefined;
+      const selectedKeys = new Set(Array.isArray(selections) ? selections.map(normalizeSpellTrackingKey) : []);
+      for (const spell of prof?.spells ?? []) {
+        const key = normalizeSpellTrackingKey(spell.name);
+        if (!key) continue;
+        const fixedSpell = effect.spellId && spell.id === effect.spellId;
+        const selectedSpell = selectedKeys.has(key) || Boolean(spell.id && selectedKeys.has(normalizeSpellTrackingKey(spell.id)));
+        if (fixedSpell || selectedSpell) bonuses[key] = (bonuses[key] ?? 0) + bonus;
+      }
     }
   }
-  return bySpellKey;
+  return bonuses;
 }
 
 export function buildClassFeatureCantripDamageBonuses({

@@ -32,7 +32,7 @@ export function deriveAttackRollBonusFromEffects(
       if (effect.appliesTo?.length && opts?.appliesTo && !effect.appliesTo.some((value) => value.toLowerCase() === opts.appliesTo?.toLowerCase())) continue;
       if (effect.appliesTo?.length && !opts?.appliesTo) continue;
       if (effect.gate?.weaponFilters?.length && !weaponMatchesFilters(opts?.item, effect.gate.weaponFilters)) continue;
-      const resolved = resolveScalingValueInContext(effect.amount, { level: opts?.level, scores: opts?.scores });
+      const resolved = resolveScalingValueInContext(effect.amount, { level: opts?.level, classLevel: effect.source.progressionLevel, scores: opts?.scores });
       if (resolved != null) total += resolved;
     }
   }
@@ -123,7 +123,7 @@ export function deriveAttackDamageBonusFromEffects(
           })
         ) continue;
         const amount = resolveScalingValueInContext(effect.amount, {
-          level: opts?.level,
+          level: opts?.level, classLevel: effect.source.progressionLevel,
           scores: opts?.scores,
         });
         if (amount != null) total += amount;
@@ -140,7 +140,7 @@ export function deriveAttackDamageBonusFromEffects(
         })
       ) continue;
       const amount = "kind" in (effect.amount ?? {}) ? resolveScalingValueInContext(effect.amount as ScalingValue, {
-        level: opts?.level,
+        level: opts?.level, classLevel: effect.source.progressionLevel,
         scores: opts?.scores,
       }) : null;
       if (amount != null) total += amount;
@@ -193,13 +193,13 @@ export function deriveAttackDamageDiceOverrideFromEffects(
       if (effect.gate?.notes === "unarmed_or_monk_weapon" && !opts?.isUnarmed && !opts?.isMonkWeapon) continue;
       if (effect.alternateWhen === "no_weapon_or_shield" && opts?.noWeaponOrShield) {
         const alternateDice = resolveScalingDiceInContext(effect.alternateAmount, {
-          level: opts?.level,
+          level: opts?.level, classLevel: effect.source.progressionLevel,
           scores: opts?.scores,
         });
         if (alternateDice) return alternateDice;
       }
       const dice = resolveScalingDiceInContext(effect.amount as ScalingDice | undefined, {
-        level: opts?.level,
+        level: opts?.level, classLevel: effect.source.progressionLevel,
         scores: opts?.scores,
       });
       if (dice) return dice;

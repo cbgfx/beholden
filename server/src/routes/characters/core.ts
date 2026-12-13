@@ -56,6 +56,7 @@ import { BUILD_VIEW_FIELDS, stripCharacterBuildViews } from "@beholden/shared/do
 import { inventoryValidationProblem } from "../../services/inventoryValidation.js";
 import { spellStateValidationProblem } from "../../services/spellStateValidation.js";
 import { foldLegacyPreparedSpells } from "@beholden/shared/domain/spellPreparation";
+import { tagLegacyCoins } from "../../lib/migrations/legacyInventoryFacts.js";
 import { foldLegacyHitDice } from "@beholden/shared/domain/hitDice";
 import { hitDieMaximaFor } from "../../services/hitDieMaxima.js";
 import { mergeLiveJson, takeSheetColumnKeys } from "../../lib/sheetLiveColumns.js";
@@ -356,6 +357,8 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
     // The creator sends its worked-out HP maximum (and possibly AC or speed) in the data: those, and
     // any live state, belong in their columns (lib/sheetLiveColumns.ts), not the blob.
     const incomingData = p.characterData ? (foldLegacyPreparedSpells(p.characterData) ?? p.characterData) : null;
+    // A file exported before coins carried a currency code would otherwise show no gold.
+    if (p.restoreFromExport && incomingData) tagLegacyCoins(incomingData.inventory);
     const createColumns = incomingData ? takeSheetColumnKeys(incomingData) : null;
     const normalized = normalizeCharacterSheetForStorage({
       name: p.name,

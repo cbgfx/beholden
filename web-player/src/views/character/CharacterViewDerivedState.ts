@@ -295,7 +295,7 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
   const spellLinkedResourceKeys = new Set<string>();
   const parsedFeatureEffects = appliedFeatures.map((feature, index) => {
     const parsed = parseFeatureEffects({
-      source: { id: `feature:${index}:${feature.id}`, kind: feature.kind, name: feature.name, text: feature.text },
+      source: { id: `feature:${index}:${feature.id}`, kind: feature.kind, name: feature.name, text: feature.text, progressionLevel: feature.progressionLevel },
       text: feature.text,
       suppressStructuredSpellGrants: Boolean(feature.preparedSpellProgression?.length),
       classEffects: feature.classEffects,
@@ -446,11 +446,10 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     : preparedSpellKeys(trackedSpellEntries);
   const spellDamageAbilityBonuses = {
     ...buildInvocationSpellDamageBonuses({
-      ruleset: args.char.ruleset,
       invocationDetails: args.invocationDetails,
       prof: prof ?? undefined,
       currentCharacterData,
-      scoresCha: scores.cha,
+      scores,
     }),
     ...buildClassFeatureCantripDamageBonuses({
       parsedFeatureEffects: parsedAllEffects,
@@ -502,12 +501,10 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
   const stealthDisadvantage = Boolean((wornArmor && hasStealthDisadvantage(wornArmor)) || nonProficientArmorPenalty);
   const dexMod = abilityMod(scores.dex);
   const conMod = abilityMod(scores.con);
-  const hasJackOfAllTrades = Boolean(
-    (classSelections.length > 0 ? classSelections : args.classDetail ? [{ entry: { level: primaryClassLevel }, detail: args.classDetail }] : [])
-      .some(({ entry, detail }) => detail.autolevels
-        ?.filter((autolevel) => autolevel.level <= entry.level)
-        .some((autolevel) => (autolevel.features ?? []).some((feature) => /jack of all trades/i.test(feature.name))))
-  );
+  const hasJackOfAllTrades = parsedAllEffects.some(({ effects }) => effects.some((effect) =>
+    effect.type === "modifier" && effect.target === "ability_check" && effect.mode === "bonus"
+    && effect.amount?.kind === "proficiency_bonus" && effect.amount.multiplier === 0.5,
+  ));
   const scoresByAbility: Record<AbilKey, number | null> = {
     str: scores.str,
     dex: scores.dex,
@@ -548,12 +545,13 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     scores: scoresByAbility,
   });
   const naturalAc = 10 + dexMod;
-  // Mage Armor: AC 13 + Dex modifier while unarmored. Doesn't stack with real armor — folded
-  // into the same "best base AC" comparison as natural/worn/Unarmored Defense, same as those.
-  const mageArmorAc = !wornArmor && (args.char.conditions ?? []).some((condition) => condition.key === "mage_armor")
-    ? 13 + dexMod
-    : null;
-  const effectiveAc = Math.max(naturalAc, wornArmorAc ?? 0, unarmoredDefenseAc ?? 0, mageArmorAc ?? 0)
+  // Spells such as Mage Armor set a base AC while unarmored; the numbers come from the spell's
+  // compendium entry. It doesn't stack with real armor — folded into the same "best base AC"
+  // comparison as natural/worn/Unarmored Defense.
+  const activeConditionKeys = new Set((args.char.conditions ?? []).map((condition) => condition.key));
+  const spellConditionAc = wornArmor ? 0 : Math.max(0, ...(args.spellConditions ?? []).map(({ key, unarmoredAc }) =>
+    unarmoredAc && activeConditionKeys.has(key) ? unarmoredAc.base + abilityMod(scoresByAbility[unarmoredAc.ability]) : 0));
+  const effectiveAc = Math.max(naturalAc, wornArmorAc ?? 0, unarmoredDefenseAc ?? 0, spellConditionAc)
     + featureAcBonus
     + otherEquippedAcBonus
     + (overrides.acBonus ?? 0)

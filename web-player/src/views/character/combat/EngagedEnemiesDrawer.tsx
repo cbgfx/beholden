@@ -9,7 +9,7 @@ import type { CombatAlly, EngagedEnemy } from "@/views/character/state/useCharac
 
 function conditionText(condition: { key: string; hexAbility?: string }): string {
   const label = conditionLabel(condition.key);
-  if (condition.key === "hexed" && condition.hexAbility) {
+  if (condition.hexAbility) {
     const abilityLabel = ABILITY_LABELS[condition.hexAbility as AbilKey] ?? condition.hexAbility.toUpperCase();
     return `${label} (${abilityLabel})`;
   }

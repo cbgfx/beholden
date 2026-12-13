@@ -2,7 +2,6 @@ import { collectFeatTaggedEntries } from "./FeatGrantUtils";
 import { buildAcquisitionLevelIndex, tagAcquisitionLevel } from "@/domain/character/spellAcquisition";
 import {
   ABILITY_SCORE_NAMES,
-  STANDARD_55E_LANGUAGES,
 } from "../constants/CharacterCreatorConstants";
 import {
   getClassExpertiseChoices,
@@ -349,7 +348,7 @@ export function buildProficiencyMap(args: {
     }
     stampGrants(start, { sourceKind: "background" });
   }
-  const coreLanguageChoice = getCoreLanguageChoice(raceDetail?.parsedChoices ?? null, STANDARD_55E_LANGUAGES);
+  const coreLanguageChoice = getCoreLanguageChoice(raceDetail?.parsedChoices ?? null);
   if (raceDetail) {
     const raceStart = startGrants();
     form.chosenRaceSkills.forEach((name) => skills.push({ name, source: raceName }));

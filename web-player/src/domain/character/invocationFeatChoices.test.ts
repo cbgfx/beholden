@@ -32,9 +32,9 @@ describe("Invocation Feat choices", () => {
     expect(getInvocationFeatChoices([lessons], [], [{ id: "f_alert", name: "Alert", category: "Origin" }])).toEqual([]);
   });
 
-  it("deduplicates Origin-prefixed catalog variants by display name", () => {
+  it("offers only the main record when the catalog marks another as its alias", () => {
     const [choice] = getInvocationFeatChoices([lessons], [lessons.id], [
-      { id: "f_origin:_skilled", name: "Origin: Skilled", category: "O" },
+      { id: "f_origin_skilled", name: "Origin: Skilled", category: "O", aliasOf: "f_skilled" },
       { id: "f_skilled", name: "Skilled", category: "O" },
     ]);
     expect(choice.options).toEqual([{ id: "f_skilled", name: "Skilled", category: "O" }]);

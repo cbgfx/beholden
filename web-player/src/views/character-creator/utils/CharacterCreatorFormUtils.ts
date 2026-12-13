@@ -215,7 +215,7 @@ export function getOptionalGroups(cls: ClassDetail, level: number): OptionalFeat
   for (const al of cls.autolevels) {
     if (al.level == null || al.level > level) continue;
     const opts = al.features.filter((f) => {
-      if (!f.optional) return false;
+      if (!f.optional || f.progressionRole === "ability_score_improvement") return false;
       if (f.id && explicitlyGroupedIds.has(f.id)) return false;
       const featureSubclass = getFeatureSubclassName(f);
       if (featureSubclass) return false;

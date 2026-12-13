@@ -51,7 +51,7 @@ export type CharacterCreatorStepRenderContext = {
   raceSearch: string;
   setRaceSearch: React.Dispatch<React.SetStateAction<string>>;
   raceDetail: RaceDetail | null;
-  featSummaries: { id: string; name: string; category?: string | null }[];
+  featSummaries: { id: string; name: string; category?: string | null; aliasOf?: string | null }[];
   raceFeatSearch: string;
   setRaceFeatSearch: React.Dispatch<React.SetStateAction<string>>;
   raceFeatDetail: BackgroundFeat | null;
@@ -98,7 +98,7 @@ export type CharacterCreatorStepRenderContext = {
   selectedFeatAbilityMaximums?: Record<string, number>;
   selectedFeatAbilityProgression?: import("../utils/CharacterCreatorFormUtils").CreatorAbilityStep[];
   levelUpFeatLevels: number[];
-  availableLevelUpFeats: { id: string; name: string }[];
+  availableLevelUpFeats: { id: string; name: string; minimumLevel?: number | null; aliasOf?: string | null }[];
   levelUpFeatConflict: string | null;
   getClassFeatChoiceLabel: (featGroup: string) => string;
   getClassFeatOptionLabel: (optionName: string, featGroup: string) => string;

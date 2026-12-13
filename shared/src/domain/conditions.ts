@@ -1,5 +1,9 @@
-export type SharedConditionDef = { key: string; name: string; needsCaster?: boolean };
+export type SharedConditionDef = { key: string; name: string };
 
+/**
+ * Conditions that exist in the rules on their own. Ones a spell creates (Hexed, Marked, Mage Armor)
+ * are not listed: they come from the spell's compendium entry, see useSpellConditions.
+ */
 export const SHARED_CONDITION_DEFS: SharedConditionDef[] = [
   { key: "blinded", name: "Blinded" },
   { key: "charmed", name: "Charmed" },
@@ -18,14 +22,12 @@ export const SHARED_CONDITION_DEFS: SharedConditionDef[] = [
   { key: "unconscious", name: "Unconscious" },
   { key: "concentration", name: "Concentration" },
   { key: "disadvantage", name: "Disadvantage" },
-  { key: "hexed", name: "Hexed", needsCaster: true },
-  { key: "marked", name: "Marked", needsCaster: true },
-  { key: "mage_armor", name: "Mage Armor" },
 ];
 
+/** Display name of a condition. One defined outside this file is spelled out from its key. */
 export function conditionLabel(key: string): string {
-  if (key === "rage") return "Rage";
-  return SHARED_CONDITION_DEFS.find((def) => def.key === key)?.name ?? key;
+  return SHARED_CONDITION_DEFS.find((def) => def.key === key)?.name
+    ?? key.replace(/_/g, " ").replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
 /** DC for a Concentration saving throw after taking `damage`. PHB rule: max(10, floor(damage / 2)). */

@@ -32,22 +32,27 @@ export function buildGrantedSpellDataFromEffects(
 ): { spells: GrantedSpellCast[]; resources: ResourceCounter[] } {
   const spells: GrantedSpellCast[] = [];
 
-  const resolveScalingValue = (value: ScalingValue | undefined): number | null =>
-    resolveScalingValueInContext(value, { scores, level });
+  const resolveScalingValue = (value: ScalingValue | undefined, classLevel?: number | null): number | null =>
+    resolveScalingValueInContext(value, { scores, level, classLevel });
 
   const resourceByKey = new Map<string, ResourceCounter>();
 
   for (const parsedFeature of parsed) {
     for (const effect of parsedFeature.effects) {
       if (effect.type === "resource_grant") {
-        const max = resolveScalingValue(effect.max);
+        const max = resolveScalingValue(effect.max, effect.source.progressionLevel);
         if (max == null) continue;
         const reset =
           effect.reset === "short_rest" ? "S"
           : effect.reset === "long_rest" ? "L"
           : effect.reset === "short_or_long_rest" ? "SL"
           : "L";
+        const progressionLevel = effect.source.progressionLevel ?? level ?? 0;
+        const displayRoll = effect.displayRolls
+          ?.filter((roll) => roll.level <= progressionLevel)
+          .sort((a, b) => b.level - a.level)[0]?.formula;
         resourceByKey.set(effect.resourceKey, {
+          displayRoll: displayRoll ?? resourceByKey.get(effect.resourceKey)?.displayRoll,
           key: effect.resourceKey,
           name: effect.label,
           current: max,
@@ -240,14 +245,7 @@ export function deriveSpeedBonusFromEffects(
       if (effect.type !== "speed" || effect.mode !== "bonus") continue;
       if (!isEffectActive(effect, opts)) continue;
       const amount = effect.amount;
-      if (amount?.kind === "fixed") {
-        total += amount.value;
-      } else if (amount?.kind === "named_progression" && amount.key === "monk_unarmored_movement") {
-        const level = opts?.level ?? null;
-        if (level != null) {
-          total += level >= 18 ? 30 : level >= 14 ? 25 : level >= 10 ? 20 : level >= 6 ? 15 : 10;
-        }
-      }
+      total += resolveScalingValueInContext(amount, { level: opts?.level, classLevel: effect.source.progressionLevel }) ?? 0;
     }
   }
   return total;
@@ -301,7 +299,7 @@ export function deriveArmorClassBonusFromEffects(
         const dexScore = opts?.scores?.dex ?? 10;
         if (dexScore < minimumDex) continue;
       }
-      const resolved = resolveScalingValueInContext(effect.bonus, { level: opts?.level, scores: opts?.scores });
+      const resolved = resolveScalingValueInContext(effect.bonus, { level: opts?.level, classLevel: effect.source.progressionLevel, scores: opts?.scores });
       if (resolved != null) total += resolved;
     }
   }
@@ -319,9 +317,10 @@ export function deriveHitPointMaxBonusFromEffects(
       if (
         !("kind" in effect.amount)
         || effect.amount.kind === "per_scalar"
+        || effect.amount.kind === "dice_level_table"
         || ("dice" in effect.amount)
       ) continue;
-      const resolved = resolveScalingValueInContext(effect.amount, { level: opts?.level, scores: opts?.scores });
+      const resolved = resolveScalingValueInContext(effect.amount, { level: opts?.level, classLevel: effect.source.progressionLevel, scores: opts?.scores });
       if (resolved != null) total += resolved;
     }
   }
@@ -345,7 +344,7 @@ export function deriveModifierBonusFromEffects(
       if (!isEffectActive(effect, { raging: opts?.raging })) continue;
       if (effect.appliesTo?.length && opts?.appliesTo && !effect.appliesTo.some((value) => value.toLowerCase() === opts.appliesTo?.toLowerCase())) continue;
       if (effect.appliesTo?.length && !opts?.appliesTo) continue;
-      const resolved = resolveScalingValueInContext(effect.amount, { level: opts?.level, scores: opts?.scores });
+      const resolved = resolveScalingValueInContext(effect.amount, { level: opts?.level, classLevel: effect.source.progressionLevel, scores: opts?.scores });
       if (resolved != null) total += resolved;
     }
   }

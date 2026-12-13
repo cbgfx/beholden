@@ -8,13 +8,14 @@ import {
   getExtraFeatAbilityChoiceSpec,
   isValidExtraFeatAbilityChoice,
 } from "@/domain/character/extraFeatAbilityScores";
+import { selectableFeats } from "@/domain/character/featCatalog";
 import type { AbilKey } from "@/views/character/CharacterSheetTypes";
 import { inputStyle } from "@/views/character/inventory/CharacterInventoryPanelHelpers";
 import { cancelBtnStyle } from "@/views/character/CharacterViewParts";
 import { Button } from "@/ui/Button";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 
-type FeatRow = { id: string; name: string };
+type FeatRow = { id: string; name: string; aliasOf?: string | null };
 type FeatDetail = { id: string; name: string; text?: string | null };
 
 function choiceInstruction(t: (key: string, options?: Record<string, unknown>) => string, spec: NonNullable<ReturnType<typeof getExtraFeatAbilityChoiceSpec>>): string {
@@ -72,8 +73,8 @@ export function CharacterFeatPickerModal(props: {
     if (!props.isOpen || allFeats.length > 0) return;
     const controller = new AbortController();
     setBusy(true);
-    api<FeatRow[]>(`/api/compendium/feats?fields=id,name&ruleset=${encodeURIComponent(props.ruleset)}`, { signal: controller.signal })
-      .then((rows) => { if (!controller.signal.aborted) setAllFeats((rows ?? []).sort((a, b) => a.name.localeCompare(b.name))); })
+    api<FeatRow[]>(`/api/compendium/feats?fields=id,name,aliasOf&ruleset=${encodeURIComponent(props.ruleset)}`, { signal: controller.signal })
+      .then((rows) => { if (!controller.signal.aborted) setAllFeats(selectableFeats(rows ?? []).sort((a, b) => a.name.localeCompare(b.name))); })
       .catch(() => {})
       .finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();

@@ -52,7 +52,7 @@ describe("structured background equipment", () => {
       expect.objectContaining({ name: "Dagger", quantity: 1, itemId: "i_dagger" }),
       expect.objectContaining({ name: "Dice Set", quantity: 1 }),
       expect.objectContaining({ name: "Crystal", quantity: 1, itemId: "i_crystal" }),
-      expect.objectContaining({ name: "GP", quantity: 15, source: "custom" }),
+      expect.objectContaining({ name: "GP", currencyCode: "GP", quantity: 15, source: "custom" }),
     ]);
   });
 });
@@ -61,15 +61,15 @@ describe("mergeCurrencyItems", () => {
   it("folds class and background coins of the same kind into one stack", () => {
     // What a Wizard with 50 GP from class equipment and 8 GP from a background used to end up with.
     const merged = mergeCurrencyItems([
-      { id: "class-eq-6", name: "GP", quantity: 50 },
+      { id: "class-eq-6", name: "GP", currencyCode: "GP", quantity: 50 },
       { id: "class-eq-1", name: "Quarterstaff", quantity: 1 },
-      { id: "bg-eq-6", name: "GP", quantity: 8 },
-      { id: "bg-eq-2", name: "SP", quantity: 5 },
+      { id: "bg-eq-6", name: "GP", currencyCode: "GP", quantity: 8 },
+      { id: "bg-eq-2", name: "SP", currencyCode: "SP", quantity: 5 },
     ]);
     expect(merged).toEqual([
-      { id: "class-eq-6", name: "GP", quantity: 58 },
+      { id: "class-eq-6", name: "GP", currencyCode: "GP", quantity: 58 },
       { id: "class-eq-1", name: "Quarterstaff", quantity: 1 },
-      { id: "bg-eq-2", name: "SP", quantity: 5 },
+      { id: "bg-eq-2", name: "SP", currencyCode: "SP", quantity: 5 },
     ]);
   });
 

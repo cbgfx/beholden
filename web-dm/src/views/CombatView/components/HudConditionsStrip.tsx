@@ -48,7 +48,7 @@ export function HudConditionsStrip(props: Props) {
       {shown.map((cond, idx) => {
         const key = String(cond?.key ?? "");
         const CondIcon = conditionIconByKey[key as keyof typeof conditionIconByKey];
-        const hexAbility = key === "hexed" && typeof cond.hexAbility === "string"
+        const hexAbility = typeof cond.hexAbility === "string"
           ? cond.hexAbility.toUpperCase()
           : null;
         if (!CondIcon) return null;

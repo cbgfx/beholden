@@ -52,6 +52,8 @@ export interface Character {
 }
 
 interface ClassCounterDef {
+  sharedPool?: string;
+  spendCondition?: string;
   name: string;
   value: number;
   reset: string;
@@ -93,6 +95,7 @@ export interface ClassRestDetail {
   slotsReset?: string | null;
   preparedSpellChanges?: "long_rest" | "short_rest" | null;
   preparedSpellChangeLimit?: number | null;
+  prepareFromSpellbook?: boolean;
   preparedSpellFormula?: { classLevelDivisor?: 1 | 2; rounding?: "down" | "up"; minimum?: number } | null;
   autolevels: Array<{
     level: number;

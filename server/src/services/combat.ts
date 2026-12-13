@@ -595,12 +595,7 @@ export function updateCombatant(
   // Applying a concentration-dependent effect records the spell on a linked player caster.
   // This keeps the player sheet and combat HUD label aligned with the authoritative ownership.
   for (const condition of next.conditions) {
-    const spellName = condition.key === "hexed"
-      ? "Hex"
-      : condition.key === "marked"
-        ? "Hunter's Mark"
-        : null;
-    if (!spellName || !condition.casterId) continue;
+    if (!condition.casterId) continue;
     const wasPresent = existing.conditions.some((previous) =>
       previous.key === condition.key
       && previous.casterId === condition.casterId
@@ -615,11 +610,21 @@ export function updateCombatant(
       LIMIT 1
     `).get(condition.casterId, encounterId) as { character_id: string | null; campaign_id: string } | undefined;
     if (!casterPlayer?.character_id) continue;
+    const spellMatches = db.prepare(`
+      SELECT s.name
+      FROM compendium_spells s
+      JOIN user_characters ch ON ch.ruleset = s.ruleset
+      WHERE ch.id = ? AND json_extract(s.data_json, '$.concentrationCondition') = ?
+      LIMIT 2
+    `).all(casterPlayer.character_id, condition.key) as { name: string }[];
+    const [spell] = spellMatches;
+    if (!spell || spellMatches.length !== 1) continue;
+
     db.prepare(`
       UPDATE user_characters
       SET character_data_json = json_set(COALESCE(character_data_json, '{}'), '$.concentrationSpell', ?), updated_at = ?
       WHERE id = ?
-    `).run(spellName, t, casterPlayer.character_id);
+    `).run(spell.name, t, casterPlayer.character_id);
     broadcast("players:delta", {
       campaignId: casterPlayer.campaign_id,
       action: "refresh",

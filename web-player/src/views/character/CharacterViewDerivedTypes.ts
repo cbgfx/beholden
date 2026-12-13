@@ -1,3 +1,4 @@
+import type { SpellCondition } from "@beholden/shared/domain/compendium/useSpellConditions";
 import type {
   Character,
   ClassRestDetail,
@@ -45,6 +46,8 @@ export type CharacterViewDerivedStateArgs = {
   subclass: string | null;
   polymorphCondition: PolymorphConditionData | null;
   polymorphMonsterState: TransformedMonsterState;
+  /** Conditions applied by spells, from the compendium; null or absent while they are loading. */
+  spellConditions?: SpellCondition[] | null;
 };
 
 export type CharacterViewDerivedState = {

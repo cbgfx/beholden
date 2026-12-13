@@ -6,17 +6,18 @@ interface AutoLevel {
   level: number;
   scoreImprovement: boolean;
   slots: number[] | null;
-  features: { id?: string; name: string; text: string; optional: boolean; subclass?: string | null; effects?: unknown[]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: import("@/views/character-creator/utils/CharacterCreatorClassCoreUtils").CreatorFeatureLike["choices"]; talent?: import("@/views/character-creator/utils/CharacterCreatorClassCoreUtils").CreatorFeatureLike["talent"]; preparedSpellProgression?: PreparedSpellProgressionTable[]; hidden?: boolean }[];
+  features: { id?: string; pactBoon?: "blade" | "chain" | "tome" | "talisman"; progressionRole?: "ability_score_improvement" | "spellcasting"; name: string; text: string; optional: boolean; subclass?: string | null; effects?: unknown[]; replacesSpellChoices?: string[]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: import("@/views/character-creator/utils/CharacterCreatorClassCoreUtils").CreatorFeatureLike["choices"]; talent?: import("@/views/character-creator/utils/CharacterCreatorClassCoreUtils").CreatorFeatureLike["talent"]; preparedSpellProgression?: PreparedSpellProgressionTable[]; hidden?: boolean }[];
   counters: { name: string; value: number; reset: string }[];
 }
 
 export interface LevelUpClassDetail {
+  weaponMasteryOptions?: string[];
   id: string;
   name: string;
   hd: number | null;
   spellLists?: Record<string, string>;
   proficiencies?: { weapons?: string[] };
-  choices?: Array<{ id: string; name: string; options: Array<{ id: string; name: string; features: string[] }> }>;
+  choices?: Array<{ id: string; name: string; replacementKind?: "fighting_style" | "pact_boon"; options: Array<{ id: string; name: string; features: string[] }> }>;
   autolevels: AutoLevel[];
   multiclass?: {
     requirements: { ability: import("@/domain/character/multiclassEligibility").MulticlassAbilityRequirement; minimum?: number };
@@ -28,6 +29,8 @@ export interface LevelUpClassDetail {
   };
   spellAbility?: string | null;
   slotsReset?: string | null;
+  cantripReplacement?: { fromLevel: number; count: number };
+  prepareNewSpells?: boolean;
   preparedSpellFormula?: { classLevelDivisor?: 1 | 2; rounding?: "down" | "up"; minimum?: number } | null;
   subclassDetails?: Record<string, string | { name: string; spellcasting?: { ability: string; list: string; progression?: Array<{ level: number; cantrips?: number; prepared?: number; slots?: number[] }> } }>;
 }
@@ -44,6 +47,7 @@ export interface LevelUpSpellSummary {
 }
 
 export interface LevelUpFeatSummary {
+  minimumLevel?: number | null;
   id: string;
   name: string;
   category?: string | null;

@@ -11,6 +11,14 @@ export type FeatPrerequisite = string | number | {
   any?: Array<{ feat?: string; feature?: "spellcasting" | "fighting_style"; training?: string }>;
 };
 
+export function featMeetsLevelPrerequisite(prerequisite: unknown, level: number): boolean {
+  if (typeof prerequisite === "number") return level >= prerequisite;
+  if (prerequisite && typeof prerequisite === "object" && "level" in prerequisite && typeof prerequisite.level === "number") {
+    return level >= prerequisite.level;
+  }
+  return true;
+}
+
 export interface FeatEligibilityFacts {
   level: number;
   classNames: string[];
@@ -45,7 +53,7 @@ export function featEligibilityProblem(prerequisite: FeatPrerequisite | null | u
     const groups = Array.isArray(rule.ability) ? rule.ability : [rule.ability];
     if (!groups.every((group) => group.any.some((ability) => Number(facts.scores[ability] ?? 0) >= (group.min ?? 13)))) return "has unmet ability score prerequisites";
   }
-  if (rule.class && !facts.classNames.some((name) => name.toLowerCase().includes(rule.class!.toLowerCase()))) return `requires the ${rule.class} class`;
+  if (rule.class && !has(facts.classNames, rule.class.trim())) return `requires the ${rule.class} class`;
   if (!simpleRequirementMet(rule, facts)) return "has an unmet feature or training prerequisite";
   if (rule.anyOfFeats && !rule.anyOfFeats.some((id) => facts.featIds.includes(id))) return "requires another feat";
   if (rule.noneOfFeats?.some((id) => facts.featIds.includes(id))) return "conflicts with another selected feat";

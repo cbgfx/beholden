@@ -1,4 +1,3 @@
-import { repairBattleSmithClass } from "./battleSmithCompatibility";
 import { api } from "@/services/api";
 
 type CatalogFields =
@@ -9,7 +8,9 @@ type CatalogFields =
   | "speed"
   | "category"
   | "prerequisite"
+  | "minimumLevel"
   | "repeatable"
+  | "aliasOf"
   | "abilities";
 
 export type Ruleset = "5e" | "5.5e";
@@ -49,7 +50,10 @@ export type FeatCatalogRow = {
   name: string;
   category?: string | null;
   prerequisite?: string | null;
+  minimumLevel?: number | null;
   repeatable?: boolean;
+  /** Set when this record duplicates another feat; see selectableFeats. */
+  aliasOf?: string | null;
   abilities?: string[];
 };
 
@@ -70,7 +74,9 @@ export function fetchFeatCatalog(ruleset?: Ruleset, fields: readonly CatalogFiel
   "name",
   "category",
   "prerequisite",
+  "minimumLevel",
   "repeatable",
+  "aliasOf",
   "abilities",
 ]) {
   return api<FeatCatalogRow[]>(withRuleset(withFields("/api/compendium/feats", fields), ruleset));
@@ -78,8 +84,7 @@ export function fetchFeatCatalog(ruleset?: Ruleset, fields: readonly CatalogFiel
 
 type JsonRecord = Record<string, any>;
 
-export function classGrandToPlayerView(rawEntry: JsonRecord): JsonRecord {
-  const entry = repairBattleSmithClass(rawEntry);
+export function classGrandToPlayerView(entry: JsonRecord): JsonRecord {
   const proficiencies = entry.proficiencies ?? {};
   const spellcasting = entry.spellcasting ?? {};
   const tools = proficiencies.tools ?? { fixed: [], choices: [], notes: [] };
@@ -99,6 +104,7 @@ export function classGrandToPlayerView(rawEntry: JsonRecord): JsonRecord {
     subclasses: entry.subclasses ? { ...entry.subclasses, options: subclassNames } : null,
     subclassDetails: entry.subclasses?.options ?? {},
     choices: entry.choices ?? [],
+    weaponMasteryOptions: entry.weaponMasteryOptions,
     primaryAbility: entry.primaryAbility,
     multiclass: entry.multiclass ?? null,
     equipmentOptions: entry.equipment?.options ?? [],
@@ -123,6 +129,9 @@ export function classGrandToPlayerView(rawEntry: JsonRecord): JsonRecord {
     spellAbility: spellcasting.ability,
     spellcastingList: spellcasting.list ?? null,
     slotsReset: spellcasting.slotRecovery === "short_rest" ? "S" : "L",
+    cantripReplacement: spellcasting.cantripReplacement,
+    prepareNewSpells: spellcasting.prepareNewSpells,
+    prepareFromSpellbook: spellcasting.prepareFromSpellbook,
     preparedSpellChanges: spellcasting.preparedSpellChanges ?? null,
     preparedSpellChangeLimit: spellcasting.preparedSpellChangeLimit ?? null,
     preparedSpellFormula: spellcasting.preparedFormula ?? null,
@@ -147,6 +156,12 @@ export function classGrandToPlayerView(rawEntry: JsonRecord): JsonRecord {
           effects: feature.effects ?? [],
           scalingRolls: feature.scalingRolls ?? [],
           attacks: feature.attacks,
+          bonusDamage: feature.bonusDamage,
+          pactBoon: feature.pactBoon,
+          companionScaling: feature.companionScaling,
+          progressionRole: feature.progressionRole,
+          stacking: feature.stacking,
+          replacesSpellChoices: feature.replacesSpellChoices,
           preparedSpellProgression: feature.preparedSpellProgression ?? [],
           resolution: feature.resolution,
           resolutionNotes: feature.resolutionNotes ?? [],
@@ -158,6 +173,8 @@ export function classGrandToPlayerView(rawEntry: JsonRecord): JsonRecord {
         counters: (level.resources ?? []).map((resource: JsonRecord) => ({
           name: resource.name,
           value: resource.uses,
+          sharedPool: resource.sharedPool,
+          spendCondition: resource.spendCondition,
           reset: resource.recovery === "short_rest" ? "S" : "L",
           subclass: resource.subclass ? (subclassNames[resource.subclass] ?? resource.subclass) : null,
           subclassId: resource.subclass ?? null,

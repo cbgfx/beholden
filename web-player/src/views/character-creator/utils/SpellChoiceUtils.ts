@@ -1,3 +1,4 @@
+import { SCHOOLS_OF_MAGIC } from "@beholden/shared/domain/compendium/rulesReference";
 export interface SharedSpellSummary {
   id: string;
   name: string;
@@ -64,7 +65,7 @@ export interface SharedSpellChoiceLike {
   note?: string | null;
 }
 
-const FEAT_SPELL_LIST_NAMES = new Set(["Artificer", "Bard", "Cleric", "Druid", "Paladin", "Ranger", "Sorcerer", "Warlock", "Wizard"]);
+const LEGACY_SCHOOL_NAMES = new Set(SCHOOLS_OF_MAGIC.map(({ name }) => name.toLowerCase()));
 
 function normalizeSpellOptionKey(value: string | null | undefined): string {
   return String(value ?? "")
@@ -108,12 +109,13 @@ export function buildResolvedSpellChoiceEntry(args: {
 }): SharedResolvedSpellChoiceEntry {
   const { key, choice, level, sourceLabel, chosenOptions, linkedChoiceKey } = args;
   const directOptions = choice.options ?? [];
-  const legacySchoolOptions = directOptions.filter((name) => !FEAT_SPELL_LIST_NAMES.has(name));
+  const legacySchoolOptions = choice.schools?.length ? [] : directOptions.filter((name) => LEGACY_SCHOOL_NAMES.has(name.toLowerCase()));
   const schools = choice.schools?.length ? choice.schools : legacySchoolOptions;
   const effectiveLinkedChoiceKey = linkedChoiceKey ?? (choice.dependsOnChoiceId ? key.replace(`:${choice.id}`, `:${choice.dependsOnChoiceId}`) : null);
-  const listNames = effectiveLinkedChoiceKey
-    ? (chosenOptions[effectiveLinkedChoiceKey] ?? []).filter((name) => FEAT_SPELL_LIST_NAMES.has(name))
-    : directOptions.filter((name) => FEAT_SPELL_LIST_NAMES.has(name));
+  const usesLinkedSpellList = effectiveLinkedChoiceKey && (!choice.dependencyKind || choice.dependencyKind === "spell_list");
+  const listNames = usesLinkedSpellList
+    ? (chosenOptions[effectiveLinkedChoiceKey] ?? [])
+    : directOptions.filter((name) => !legacySchoolOptions.includes(name));
 
   return {
     key,

@@ -12,6 +12,7 @@ export function projectGrandFeat(entry: JsonRecord): JsonRecord {
     category: featCategoryLabel(entry.category),
     prerequisite: entry.prerequisite,
     repeatable: entry.repeatable === true,
+    ...(entry.aliasOf ? { aliasOf: entry.aliasOf } : {}),
     text: entry.description,
     resolution,
     resolutionNotes,

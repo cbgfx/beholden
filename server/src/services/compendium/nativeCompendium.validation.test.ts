@@ -5,6 +5,18 @@ import { SCHEMA_SQL } from "../../lib/dbSchema.js";
 import { exportNativeCompendiumBatch, importNativeCompendiumBatch, importNativeCompendiumDocument, previewNativeCompendiumDocument } from "./nativeCompendium.js";
 import { samples, batch } from './nativeCompendium.fixtures.js';
 
+test("weapon imports reject a martial marker that disagrees with proficiency", () => {
+  const db = new Database(":memory:");
+  db.exec(SCHEMA_SQL);
+  try {
+    const weapon = { ...samples.items[0], proficiency: "martial, custom blade", weapon: { damage: "1d8", damageType: "S" } };
+    assert.throws(() => importNativeCompendiumBatch(db, batch("items", [weapon])), /martial flag that disagrees/);
+    const marked = { ...weapon, weapon: { ...weapon.weapon, properties: ["M"] } };
+    assert.throws(() => importNativeCompendiumBatch(db, batch("items", [{ ...marked, proficiency: "simple, custom blade" }])), /martial flag that disagrees/);
+    assert.doesNotThrow(() => importNativeCompendiumBatch(db, batch("items", [marked])));
+  } finally { db.close(); }
+});
+
 test("import guardrails reject unresolved references without partial writes", () => {
   const db = new Database(":memory:");
   db.exec(SCHEMA_SQL);
@@ -315,5 +327,43 @@ test("import guardrails accept a feat marked automatic whose only structured mec
       },
     };
     assert.doesNotThrow(() => previewNativeCompendiumDocument(db, batch("feats", [feat])));
+  } finally { db.close(); }
+});
+
+
+test("import guardrails require a feat alias to name another feat", () => {
+  const db = new Database(":memory:");
+  db.exec(SCHEMA_SQL);
+  try {
+    const main = samples.feats[0]!;
+    const alias = { ...main, id: "f_test_alias", aliasOf: main.id };
+    assert.throws(() => importNativeCompendiumDocument(db, batch("feats", [{ ...alias, aliasOf: "f_missing" }])), /aliasOf references unknown feat/u);
+    assert.throws(() => importNativeCompendiumDocument(db, batch("feats", [{ ...alias, aliasOf: alias.id }])), /aliasOf points at itself/u);
+    importNativeCompendiumDocument(db, batch("feats", [main, alias]));
+    const stored = exportNativeCompendiumBatch(db, "feats").entries.find((entry) => entry.id === alias.id);
+    assert.equal(stored?.aliasOf, main.id);
+  } finally { db.close(); }
+});
+
+
+test("class imports rename the old walking-speed key and reject unknown progressions", () => {
+  const db = new Database(":memory:");
+  db.exec(SCHEMA_SQL);
+  const withProgression = (key: string) => {
+    const entry = structuredClone(samples.classes[0]!);
+    (entry.levels as Array<Record<string, unknown>>)[0]!.features = [{
+      id: "level_1_climb", name: "Climb", description: "You can climb.",
+      effects: [{ type: "speed", mode: "grant_mode", movementMode: "climb", amount: { kind: "named_progression", key } }],
+    }];
+    return batch("classes", [entry]);
+  };
+  try {
+    assert.throws(() => previewNativeCompendiumDocument(db, withProgression("made_up")), /unknown progression "made_up"/u);
+    const spells = batch("spells", samples.spells);
+    importNativeCompendiumBatch(db, spells);
+    importNativeCompendiumDocument(db, withProgression("walking_speed"));
+    const stored = JSON.stringify(exportNativeCompendiumBatch(db, "classes").entries);
+    assert.match(stored, /"key":"equal_to_speed"/u);
+    assert.doesNotMatch(stored, /walking_speed/u);
   } finally { db.close(); }
 });

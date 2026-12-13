@@ -30,6 +30,8 @@ export function collectClassResources(classDetail: ClassRestDetail | null, level
       latest.set(key, {
         key,
         name,
+        ...(counter.sharedPool ? { sharedPool: counter.sharedPool } : {}),
+        ...(counter.spendCondition ? { spendCondition: counter.spendCondition } : {}),
         current: max,
         max,
         reset: String(counter.reset ?? "L").trim().toUpperCase() || "L",
@@ -105,15 +107,21 @@ export function mergeResourceState(
   return [...merged, ...extras];
 }
 
-/** 2014 multiclass Channel Divinity grants additional effects, but not an extra pool.
- * The highest explicitly granted use count across owned classes is the shared maximum. */
 export function coalesceSharedClassResources(resources: ResourceCounter[]): ResourceCounter[] {
-  const channelDivinity = resources.filter((resource) => normalizeResourceKey(resource.name) === "channel-divinity");
-  if (channelDivinity.length <= 1) return resources;
-  const strongest = channelDivinity.reduce((best, resource) => resource.max > best.max ? resource : best);
+  const pools = new Map<string, ResourceCounter[]>();
+  for (const resource of resources) {
+    if (!resource.sharedPool) continue;
+    const pool = pools.get(resource.sharedPool) ?? [];
+    pool.push(resource);
+    pools.set(resource.sharedPool, pool);
+  }
   return [
-    ...resources.filter((resource) => normalizeResourceKey(resource.name) !== "channel-divinity"),
-    { ...strongest, key: "class:shared:channel_divinity", current: strongest.max },
+    ...resources.filter((resource) => !resource.sharedPool || pools.get(resource.sharedPool)?.length === 1),
+    ...Array.from(pools.entries()).flatMap(([key, pool]) => {
+      if (pool.length < 2) return [];
+      const strongest = pool.reduce((best, resource) => resource.max > best.max ? resource : best);
+      return [{ ...strongest, key: `class:shared:${key}`, current: strongest.max }];
+    }),
   ];
 }
 

@@ -1,3 +1,5 @@
+import { selectableFeats } from "@/domain/character/featCatalog";
+import { featMeetsLevelPrerequisite } from "@beholden/shared/domain/featEligibility";
 import { overlappingFeatSkill } from "@beholden/shared/domain/featSkillChoices";
 import { fixedFeatAbilityMaximums } from "@beholden/shared/domain/featAbilityCaps";
 import { evaluateChoiceRequirement, evaluateSpellSelectionRequirement, requirementBlocks, validAsiAllocation } from "@beholden/shared/domain/progressionRequirements";
@@ -121,8 +123,10 @@ interface LevelUpSpellLike {
 }
 
 interface LevelUpFeatSummaryLike {
+  minimumLevel?: number | null;
   id: string;
   name: string;
+  aliasOf?: string | null;
 }
 
 type LevelUpFeatPrereqProfLike = ProficiencyMap;
@@ -134,6 +138,7 @@ export interface DeriveAllowedInvocationIdsArgs {
   chosenInvocations: string[];
   nextLevel: number;
   chosenOptionals?: string[];
+  autolevels?: Parameters<typeof resolvePactBoonFromChosenOptionals>[1];
 }
 
 export interface DeriveFeatAbilityBonusesArgs {
@@ -200,7 +205,7 @@ export function deriveAllowedInvocationIds(args: DeriveAllowedInvocationIdsArgs)
     spellLooksLikeDamageSpell(spell)
     && spell.check === "attack"
   );
-  const chosenPactBoon = resolvePactBoonFromChosenOptionals(chosenOptionals);
+  const chosenPactBoon = resolvePactBoonFromChosenOptionals(chosenOptionals, args.autolevels, nextLevel);
 
   return new Set(
     classInvocations
@@ -303,11 +308,11 @@ export function deriveLevelUpValidation(args: DeriveLevelUpValidationArgs) {
   const {
     isAsiLevel, asiMode, asiStats, needsSubclassChoice, subclass, cantripCount, chosenCantrips, spellcaster,
     prepCount, chosenSpells, invocCount, chosenInvocations, expertiseChoices, expertiseReplacementChoices, chosenExpertise, chosenFeatDetail,
-    featChoiceEntries, chosenFeatOptions, nextLevel, className, level, scores, prof, featSearch, featSummaries, hpGain, existingLevelUpFeats, ownedFeatIds, ruleset,
+    featChoiceEntries, chosenFeatOptions, nextLevel, className, level, scores, prof, featSearch, featSummaries, hpGain, existingLevelUpFeats, ownedFeatIds,
   } = args;
 
-  const availableFeatSummaries = featSummaries.filter(
-    (feat) => ruleset !== "5.5e" || nextLevel >= 19 || !/^boon of\b/i.test(feat.name)
+  const availableFeatSummaries = selectableFeats(featSummaries, [chosenFeatDetail?.id]).filter(
+    (feat) => featMeetsLevelPrerequisite(feat.minimumLevel, nextLevel)
   );
   const needle = featSearch.trim().toLowerCase();
   const filteredFeatSummaries = !needle

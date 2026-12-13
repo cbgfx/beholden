@@ -14,7 +14,6 @@ import {
   type FetchedSpellDetail,
   DMG_COLORS,
   LEVEL_LABELS,
-  SELF_CAST_SPELL_CONDITIONS,
   getScaledSpellDamage,
   highestAvailableSlotLevel,
   spellSectionArrow,
@@ -653,7 +652,7 @@ export function RichSpellsPanel({
                           !isPrepared &&
                           rowPreparedLimit > 0 &&
                           userPreparedCount >= rowPreparedLimit;
-                        const selfCastConditionKey = SELF_CAST_SPELL_CONDITIONS[e.key];
+                        const selfCastConditionKey = d?.selfCastCondition;
                         const isSelfCastActive = Boolean(selfCastConditionKey) && conditions.some((condition) => condition.key === selfCastConditionKey);
                         const nextSlotsAfterCast = spendSpellSlot({
                           spellLevel: d?.level ?? level,

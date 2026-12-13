@@ -16,14 +16,13 @@ import {
 } from "@/views/character/inventory/CharacterInventoryPanelHelpers";
 import {
   initializeItemUsesMaximum,
-  resolveItemUses,
+
   type InventoryContainer,
   type InventoryItem,
   type InventoryPickerPayload,
 } from "@/views/character/inventory/CharacterInventory";
 import { hasCustomTransferState, toInventoryTransferPayload } from "@/views/character/inventory/inventoryTransferPayload";
 import type { InventoryPersistencePayload, CharacterInventorySyncState } from "@/views/character/inventory/useCharacterInventorySync";
-import { normalizePackLookupName, parsePackDescription } from "@/views/character/inventory/CharacterInventoryBundles";
 
 // A rejected save whose stored *inventory* had moved on since we read it
 // (another device, a DM treasure award). Reloading the sheet is the fix.
@@ -165,41 +164,8 @@ export function useCharacterInventoryContainers({
         sync.setPickerOpen(false);
         return;
       }
-      const inferredPack = parsePackDescription(payload.name, payload.description);
-      if (inferredPack) {
-        const result = await api<{ rows: Array<{ id: string; name: string }> }>("/api/compendium/items/lookup", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ names: [inferredPack.containerName, ...inferredPack.items.map((entry) => entry.name)], ruleset: payload.itemRuleset }),
-        });
-        const rowsByName = new Map(result.rows.map((entry) => [normalizePackLookupName(entry.name), entry]));
-        let nextContainers = containers;
-        const nextItems = [...items];
-        for (let index = 0; index < Math.max(1, Number(payload.quantity) || 1); index += 1) {
-          const packContainer = createContainer(inferredPack.containerName);
-          nextContainers = [...nextContainers, packContainer];
-          for (const requested of inferredPack.items) {
-            const resolved = rowsByName.get(normalizePackLookupName(requested.name));
-            nextItems.push({
-              id: uid(),
-              name: resolved?.name ?? requested.name,
-              quantity: requested.quantity,
-              equipped: false,
-              equipState: "backpack",
-              source: resolved ? "compendium" : "custom",
-              itemId: resolved?.id,
-              itemRuleset: resolved ? payload.itemRuleset : undefined,
-              containerId: packContainer.id,
-              properties: [],
-            });
-          }
-        }
-        await persist(nextItems, nextContainers);
-        sync.setPickerOpen(false);
-        return;
-      }
       const description = payload.description?.trim() ?? "";
-      const resolvedUses = resolveItemUses(payload.itemId, payload.uses);
+      const resolvedUses = payload.uses ?? null;
       const chargesMax = initializeItemUsesMaximum(resolvedUses);
       const item: InventoryItem = {
         id: uid(),
@@ -212,6 +178,7 @@ export function useCharacterInventoryContainers({
         itemRuleset: payload.itemRuleset,
         rarity: payload.rarity ?? null,
         type: payload.type ?? null,
+        currencyCode: payload.currencyCode,
         attunement: payload.attunement ?? false,
         attuned: payload.attuned ?? false,
         magic: payload.magic ?? false,

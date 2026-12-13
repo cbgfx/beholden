@@ -284,19 +284,9 @@ export function buildCharacterRuntimeActions(args: {
         : { ...entry, current: Math.max(0, Math.min(entry.max, entry.current + delta)) },
     );
     await saveResources(nextResources);
-    // Spending a Rage charge starts raging -- the reverse of what toggleCondition("rage")
-    // already does (turning the condition on there spends a charge). Only the spend direction
-    // auto-applies: giving a charge back doesn't mean "stop raging" (rage ends by choice or
-    // turn-based rules, not by a refund), so ending it stays a manual condition toggle. The
-    // `resource.current > 0` check keeps clicking "-" on an already-empty counter (clamped,
-    // nothing actually spent) from applying the condition anyway.
-    // A class-scoped resource key (e.g. "class:class_c_barbarian:rage") is the norm, not the
-    // exception -- collectClassResources prefixes it with the owning class entry's id whenever
-    // one is known, so matching the raw key against "rage" would silently never fire for a real
-    // character. Match on name instead, same as toggleCondition("rage") already does below.
-    const isRageResource = resource != null && (/^rage$/i.test(resource.name) || resource.key === "rage");
-    if (isRageResource && delta < 0 && (resource?.current ?? 0) > 0 && !(char.conditions ?? []).some((condition) => condition.key === "rage")) {
-      const nextConditions = toggleConditionInstance(char.conditions ?? [], "rage");
+    const spendCondition = resource?.spendCondition;
+    if (spendCondition && delta < 0 && resource.current > 0 && !(char.conditions ?? []).some((condition) => condition.key === spendCondition)) {
+      const nextConditions = toggleConditionInstance(char.conditions ?? [], spendCondition);
       try {
         await patchMyCharacter(char.id, "conditions", { conditions: nextConditions, previousConditions: char.conditions ?? [] });
         setChar((prev) => prev ? { ...prev, conditions: nextConditions } : prev);
@@ -541,14 +531,11 @@ export function buildCharacterRuntimeActions(args: {
     setCondSaving(true);
     try {
       let characterPatch: CharacterData = {};
-      if (key === "rage" && !has) {
-        // No class-name check needed: only a character whose class actually grants a Rage
-        // resource (via the compendium's per-level resources table — see collectClassResources)
-        // will ever have one here, regardless of what their class is named.
-        const rageResource = classResourcesWithSpellCasts.find((resource) => /^rage$/i.test(resource.name) || resource.key === "rage");
-        if (!rageResource || rageResource.current <= 0) return;
+      const conditionResource = classResourcesWithSpellCasts.find((resource) => resource.spendCondition === key);
+      if (!has && conditionResource) {
+        if (conditionResource.current <= 0) return;
         const nextResources = classResourcesWithSpellCasts.map((resource) =>
-          resource.key !== rageResource.key ? resource : { ...resource, current: Math.max(0, resource.current - 1) },
+          resource.key !== conditionResource.key ? resource : { ...resource, current: resource.current - 1 },
         );
         characterPatch = { resources: nextResources };
         await saveCharacterData(characterPatch);

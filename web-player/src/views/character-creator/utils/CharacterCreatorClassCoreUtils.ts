@@ -9,14 +9,14 @@ import {
   ALL_TOOLS,
   ARMOR_PROFICIENCY_OPTIONS,
   SAVING_THROW_OPTIONS,
-  WEAPON_MASTERY_KIND_SET,
-  WEAPON_MASTERY_KINDS,
   WEAPON_PROFICIENCY_OPTIONS,
 } from "../constants/CharacterCreatorConstants";
 
 export { abilityMod };
 
 export interface CreatorFeatureLike {
+  progressionRole?: "ability_score_improvement" | "spellcasting";
+  stacking?: { group: string; rank?: number };
   id?: string;
   name: string;
   text?: string | null;
@@ -243,7 +243,6 @@ function normalizeFeatChoiceOption(option: unknown): string | null {
 
 export function getFeatChoiceOptions(choice: CreatorParsedFeatChoiceLike): string[] {
   const SKILL_NAMES = ALL_SKILLS.map((skill) => skill.name);
-  if (choice.type === "weapon_mastery") return [...WEAPON_MASTERY_KINDS];
   if (choice.options && choice.options.length > 0) {
     return choice.options
       .map(normalizeFeatChoiceOption)
@@ -281,6 +280,9 @@ export function classifyFeatSelection(
   if (ARMOR_PROFICIENCY_OPTIONS.some((item) => item.toLowerCase() === value.toLowerCase())) return "armor";
   if (WEAPON_PROFICIENCY_OPTIONS.some((item) => item.toLowerCase() === value.toLowerCase())) return "weapon";
   if (SAVING_THROW_OPTIONS.some((item) => item.toLowerCase() === value.toLowerCase())) return "saving_throw";
-  if (WEAPON_MASTERY_KIND_SET.has(value)) return "weapon_mastery";
   return null;
+}
+
+export function classGrantsInvocations(detail: { autolevels?: Array<{ features?: Array<{ talent?: { kind: string } | null }> }> } | null | undefined): boolean {
+  return detail?.autolevels?.some((row) => row.features?.some((feature) => feature.talent?.kind === "invocation")) ?? false;
 }

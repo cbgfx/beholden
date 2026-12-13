@@ -88,7 +88,7 @@ export function buildFixedCountSpellChoiceEntries(
     }
     return [{
       // Canonical key: `<prefix>:<compendium choice id>`. The class-feature prefix in particular
-      // must match the level-up wizard and MysticArcanumRevisitUtils exactly (not be namespaced
+      // must match the level-up wizard and SpellChoiceReplacementUtils exactly (not be namespaced
       // any further) -- a pick made through any of those flows must be visible to the others
       // instead of being invisible under a different key.
       key: `${opts.keyPrefix}:${opts.resolveKeyId(effect)}`,
@@ -150,7 +150,7 @@ export function useCharacterCreatorDerivedState(args: {
   );
   const selectedClassFeatureSpellChoices = React.useMemo(
     () => collectSpellChoicesFromEffects(selectedClassFeatureEffects)
-      .filter((choice) => !/^(level\s+\d+:\s+)?(spellcasting|pact magic)\b/i.test(choice.source.name))
+      .filter((choice) => choice.source.progressionRole !== "spellcasting")
       // Replacement cantrips (Eldritch/Cantrip/Bardic/Sorcerous Versatility) are handled by
       // freely re-picking from the main cantrip list, not by an additive picker here — rendering
       // them here would incorrectly grant an extra cantrip beyond the class's known-cantrip count.
@@ -484,7 +484,7 @@ export function useCharacterCreatorDerivedState(args: {
       && spell.check === "attack"
     );
 
-    const chosenPactBoon = resolvePactBoonFromChosenOptionals(form.chosenOptionals);
+    const chosenPactBoon = resolvePactBoonFromChosenOptionals(form.chosenOptionals, classDetail?.autolevels, form.level);
 
     return new Set(
       classInvocations
@@ -499,7 +499,7 @@ export function useCharacterCreatorDerivedState(args: {
         )
         .map((invocation) => invocation.id)
     );
-  }, [classCantrips, classInvocations, form.chosenCantrips, form.chosenInvocations, form.chosenOptionals, form.level]);
+  }, [classCantrips, classDetail, classInvocations, form.chosenCantrips, form.chosenInvocations, form.chosenOptionals, form.level]);
 
   return {
     selectedClassSummary,

@@ -1,7 +1,6 @@
 import { assertGrandCompendiumEntry, isGrandCompendiumEntry } from "./grandCompendium.js";
 import { compactClassEntry } from "./classCompaction.js";
 import { compactFeatEntry } from "./featCompaction.js";
-import { correctSpellFacts } from "./spellFactCorrections.js";
 import { GRAND_COMPENDIUM_SCHEMA_VERSION } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import {
   NATIVE_COMPENDIUM_CATEGORIES,
@@ -29,7 +28,7 @@ export function parseNativeCompendiumBatch(value: unknown): NativeCompendiumBatc
   if (!Array.isArray(root.entries)) throw new Error("Compendium entries must be an array.");
   const entries = root.entries.map((entry, index) => {
     const source = migrateLegacyEntryVersion(category, asRecord(entry, `Entry ${index + 1}`), root.version === undefined, index);
-    const parsed = category === "feats" ? compactFeatEntry(source) : category === "classes" ? compactClassEntry(source) : category === "spells" ? correctSpellFacts(source) : source;
+    const parsed = category === "feats" ? compactFeatEntry(source) : category === "classes" ? compactClassEntry(source) : source;
     if (!isGrandCompendiumEntry(category, parsed)) assertGrandCompendiumEntry(category, parsed, index);
     return parsed;
   });
@@ -38,6 +37,14 @@ export function parseNativeCompendiumBatch(value: unknown): NativeCompendiumBatc
   entries.forEach((entry, index) => {
     const id = requiredText(entry.id, `Entry ${index + 1}.id`);
     const key = nativeEntryKey(category, { id, ruleset: requiredText(entry.ruleset, `Entry ${index + 1}.ruleset`) });
+    if (category === "items" && entry.weapon) {
+      const proficiency = /^(simple|martial)(?:\s+weapons?\b|\s*,|$)/i.exec(String(entry.proficiency ?? "").trim())?.[1]?.toLowerCase();
+      const properties = (entry.weapon as JsonRecord).properties;
+      const martial = Array.isArray(properties) && properties.includes("M");
+      if (proficiency && (proficiency === "martial") !== martial) {
+        throw new Error(`items[${id}].weapon.properties has a martial flag that disagrees with proficiency`);
+      }
+    }
     if (ids.has(key)) throw new Error(`${category} entry ${index + 1} duplicates id "${id}" in ruleset "${entry.ruleset}".`);
     ids.add(key);
   });

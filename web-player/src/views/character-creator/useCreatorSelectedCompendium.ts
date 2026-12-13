@@ -1,3 +1,4 @@
+import { classGrantsInvocations } from "@/views/character-creator/utils/CharacterCreatorClassCoreUtils";
 import { projectBuildClassForm } from "@beholden/shared/domain/characterBuildForms";
 import type { ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
 import { fetchLevelUpSpellOptions } from "@/views/level-up/fetchLevelUpSpellOptions";
@@ -94,7 +95,7 @@ export function useCreatorSelectedCompendium(args: {
         fetchLevelUpSpellOptions<SpellSummary>(`classes=${name}&minLevel=1&maxLevel=9&includeText=1&lite=1&excludeSpecial=1${rulesetParam}`),
         fetchSpellsByName(getExpandedSpellListNames(classDetail, form.level, form.subclass), ruleset),
       ]).then(([base, expanded]) => mergeSpellsById(base, expanded)),
-      /warlock/i.test(classDetail.name)
+      classGrantsInvocations(classDetail)
         ? api<SpellSummary[]>(`/api/class-talents/search?kind=invocation&limit=150&includeText=1${rulesetParam}`)
         : Promise.resolve([] as SpellSummary[]),
     ]).then(([cantrips, spells, invocations]) => {

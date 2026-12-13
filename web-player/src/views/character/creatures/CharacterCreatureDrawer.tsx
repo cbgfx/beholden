@@ -1,5 +1,5 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { C } from "@/lib/theme";
 import { RightDrawer } from "@/ui/RightDrawer";
 import { MonsterStatblock } from "@beholden/shared/views/statblock/MonsterStatblock";
@@ -52,7 +52,10 @@ export function CharacterCreatureDrawer(props: {
   const translateUi = useUiTranslation("playerUi");
   const [draft, setDraft] = useState<CharacterCreature | null>(props.creature);
 
+  const latestCreature = useRef(props.creature);
   useEffect(() => {
+    if (JSON.stringify(latestCreature.current) === JSON.stringify(props.creature)) return;
+    latestCreature.current = props.creature;
     setDraft(props.creature);
   }, [props.creature]);
 

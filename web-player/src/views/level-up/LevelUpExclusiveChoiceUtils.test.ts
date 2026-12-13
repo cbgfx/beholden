@@ -4,7 +4,7 @@ import { applyExclusiveGroupReplacement, getExclusiveGroupReplacementChoice } fr
 const fighterChoices = [
   {
     id: "cc_fighter_fighting_style",
-    name: "Fighting Style",
+    name: "Martial Training", replacementKind: "fighting_style" as const,
     options: [
       { id: "cco_fighter_fighting_style_archery", name: "Archery", features: ["cf_fighter_1_fighting_style_archery"] },
       { id: "cco_fighter_fighting_style_defense", name: "Defense", features: ["cf_fighter_1_fighting_style_defense"] },
@@ -25,11 +25,22 @@ const fighterAutolevels = [
 ];
 
 describe("getExclusiveGroupReplacementChoice", () => {
+  it("resolves a Pact Boon group with a custom display name", () => {
+    const choice = getExclusiveGroupReplacementChoice({
+      choices: [{ ...fighterChoices[0], name: "Patron Gifts", replacementKind: "pact_boon" }],
+      autolevels: fighterAutolevels,
+      replacementKind: "pact_boon",
+      level: 4,
+      chosenOptionals: ["Fighting Style: Archery"],
+    });
+    expect(choice).toMatchObject({ groupName: "Patron Gifts", currentOptionId: "cco_fighter_fighting_style_archery" });
+  });
+
   it("resolves the currently-held option from chosenOptionals", () => {
     const choice = getExclusiveGroupReplacementChoice({
       choices: fighterChoices,
       autolevels: fighterAutolevels,
-      groupName: "Fighting Style",
+      replacementKind: "fighting_style",
       level: 4,
       chosenOptionals: ["Fighting Style: Archery"],
     });
@@ -43,11 +54,11 @@ describe("getExclusiveGroupReplacementChoice", () => {
     ]);
   });
 
-  it("returns null when the class has no group by that name", () => {
+  it("returns null when the class has no group of that kind", () => {
     const choice = getExclusiveGroupReplacementChoice({
       choices: fighterChoices,
       autolevels: fighterAutolevels,
-      groupName: "Pact Boon",
+      replacementKind: "pact_boon",
       level: 4,
       chosenOptionals: ["Fighting Style: Archery"],
     });
@@ -58,7 +69,7 @@ describe("getExclusiveGroupReplacementChoice", () => {
     const choice = getExclusiveGroupReplacementChoice({
       choices: fighterChoices,
       autolevels: fighterAutolevels,
-      groupName: "Fighting Style",
+      replacementKind: "fighting_style",
       level: 4,
       chosenOptionals: [],
     });
@@ -70,7 +81,7 @@ describe("applyExclusiveGroupReplacement", () => {
   const choice = getExclusiveGroupReplacementChoice({
     choices: fighterChoices,
     autolevels: fighterAutolevels,
-    groupName: "Fighting Style",
+    replacementKind: "fighting_style",
     level: 4,
     chosenOptionals: ["Fighting Style: Archery", "Some Other Feature"],
   })!;

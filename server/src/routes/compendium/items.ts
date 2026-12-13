@@ -47,6 +47,7 @@ export function registerItemRoutes(app: Express, ctx: ServerContext, anyDm: Requ
     data_json: string | null;
   }) {
     let data: {
+      currencyCode?: string;
       ruleset?: "5e" | "5.5e";
       equippable?: boolean;
       weight?: number | null;
@@ -79,6 +80,7 @@ export function registerItemRoutes(app: Express, ctx: ServerContext, anyDm: Requ
       name: row.name,
       rarity: row.rarity ?? null,
       type: row.type ?? null,
+      currencyCode: data.currencyCode ?? null,
       typeKey: row.type_key ?? null,
       attunement: Boolean(row.attunement),
       magic: Boolean(row.magic),
@@ -301,6 +303,7 @@ export function registerItemRoutes(app: Express, ctx: ServerContext, anyDm: Requ
           ...(includeField("spelltemplate") ? { spellTemplate: data.spellTemplate ?? null } : {}),
           ...(includeField("ammo") ? { ammo: data.ammo ?? null } : {}),
           ...(includeField("usage") ? { usage: data.usage ?? null } : {}),
+          ...(includeField("currencycode") ? { currencyCode: data.currencyCode ?? null } : {}),
           ...(includeField("weaponammo") ? { weaponAmmo: data.weaponAmmo ?? null } : {}),
           ...(includeField("container") ? { container: data.container === true } : {}),
           ...(includeField("ignoreweight") ? { ignoreWeight: data.ignoreWeight === true } : {}),
@@ -487,6 +490,7 @@ export function registerItemRoutes(app: Express, ctx: ServerContext, anyDm: Requ
       ruleset: it.ruleset ?? found.ruleset,
       source: it.source ?? null,
       rarity: found.rarity ?? null, type: found.type ?? null, typeKey: found.type_key ?? null,
+      currencyCode: it.currencyCode ?? null,
       attunement: Boolean(found.attunement), magic: Boolean(found.magic), equippable: it.equippable === true,
       weight: it.weight ?? null,
       value: it.value ?? null,

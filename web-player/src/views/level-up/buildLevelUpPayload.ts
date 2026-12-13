@@ -214,7 +214,7 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
   };
   // Preparation is a flag on each spell's entry: the rebuilt list keeps every spell prepared that
   // was, and a class that prepares exactly the spells it learns gets this level's picks prepared.
-  const newlyPreparedKeys = !args.usesFlexiblePreparedSpellsModel && classDetailName && chosenSpells.length > 0 && !classDetailName.toLowerCase().includes("warlock")
+  const newlyPreparedKeys = !args.usesFlexiblePreparedSpellsModel && classDetailName && chosenSpells.length > 0 && args.classDetail?.prepareNewSpells !== false
     ? selectedSpellEntries.map((entry) => normalizeSpellTrackingKey(entry.name))
     : [];
   // Deliberately not spreading `...char.characterData` here: it's a snapshot fetched once when

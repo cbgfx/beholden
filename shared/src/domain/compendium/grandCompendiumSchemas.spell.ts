@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { compendiumEntryFields, isNonEmptyObject, RollSchema, SpellLevelSchema, SpellListIdSchema } from "./grandCompendiumSchemas.shared.js";
+import { ABILITY, compendiumEntryFields, isNonEmptyObject, RollSchema, SpellLevelSchema, SpellListIdSchema } from "./grandCompendiumSchemas.shared.js";
 const DAMAGE_TYPES = [
   "acid", "bludgeoning", "cold", "fire", "force", "lightning", "necrotic",
   "piercing", "poison", "psychic", "radiant", "slashing", "thunder",
@@ -34,6 +34,15 @@ const SpellDurationSchema = z
 
 export const SpellSchema = z
   .object({
+    selfCastCondition: z.string().min(1).optional(),
+    concentrationCondition: z.string().min(1).optional(),
+    conditionOptions: z.object({
+      name: z.string().min(1),
+      repeatablePerCaster: z.boolean().optional(),
+      selectAbility: z.boolean().optional(),
+      /** Base AC while wearing no armor: `base` plus the ability's modifier (Mage Armor). */
+      unarmoredAc: z.object({ base: z.number().int().min(1), ability: ABILITY }).strict().optional(),
+    }).strict().optional(),
     ...compendiumEntryFields,
     level: SpellLevelSchema.optional(),
     school: z.enum([

@@ -566,6 +566,18 @@ describe("character inventory saves: optimistic concurrency (inventoryRev)", () 
     assert.equal(grant.body.code, "character-rebuild-required");
   });
 
+  it("recognises the gold in a character file exported before coins carried a currency code", async () => {
+    const data = { age: 30, gender: "male", progressionSchemaVersion: 3, classes: [{ id: "primary", className: "Barbarian", level: 1 }],
+      inventory: [{ id: "coins", name: "GP", quantity: 42, source: "custom" }, { id: "rope", name: "Rope", quantity: 1, source: "custom" }] };
+    db.prepare("UPDATE user_characters SET ruleset='5.5e',level=1,character_data_json=? WHERE id=?").run(JSON.stringify(fixtureBuild(data)), characterId);
+    const dto = (await getChar()).body as any;
+    const exported = buildCharacterExportV2({ ...dto, ...dto.sheet, ...dto.live });
+    const restored = await request("POST", "/api/me/characters", { ...exported.character, color: exported.character.color ?? undefined, restoreFromExport: true });
+    assert.equal(restored.status, 200, JSON.stringify(restored.body));
+    const stored = parseTestJSON(db.prepare("SELECT character_data_json FROM user_characters WHERE id=?").pluck().get(restored.body.id) as string);
+    assert.deepEqual(stored.inventory.map((item: any) => item.currencyCode ?? null), ["GP", null]);
+  });
+
   it("persists an explicit sheet source through saving, exporting, and restoring", async () => {
     db.prepare("INSERT OR REPLACE INTO compendium_feats (id,ruleset,name,data_json) VALUES ('manual-feat','5e','Manual Feat','{}')").run();
     const next = addSheetFeat({}, "manual-feat", ["str"], 1);

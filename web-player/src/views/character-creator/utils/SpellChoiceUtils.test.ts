@@ -110,6 +110,17 @@ describe("loadSpellChoiceOptions", () => {
     expect(choice.level).toBe(1);
   });
 
+  it("retains an authored spell-list ID from a linked choice", () => {
+    const result = buildResolvedSpellChoiceEntry({
+      key: "feat:spell",
+      choice: { id: "spell", count: 1, level: 1, options: [], schools: ["Divination"], dependsOnChoiceId: "list" },
+      level: 4,
+      chosenOptions: { "feat:list": ["sl_storm_scholar"] },
+    });
+    expect(result.listNames).toEqual(["sl_storm_scholar"]);
+    expect(result.schools).toEqual(["Divination"]);
+  });
+
   it("tags Blessed Warrior cantrips with Charisma", () => {
     const entries = resolveFeatSpellEntries({
       feat: {

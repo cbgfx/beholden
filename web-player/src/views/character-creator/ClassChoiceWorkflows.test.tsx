@@ -269,7 +269,7 @@ it.each(["Agonizing Blast", "Repelling Blast", "Eldritch Spear", "Lessons of the
   const controls = [...host.querySelectorAll<HTMLButtonElement>("button")].filter((entry) => entry.textContent?.includes("Eldritch Blast"));
   expect(controls.length).toBe(2);
   await act(async () => controls[1]!.click());
-  expect(form.chosenFeatOptions[`invocation:${invocation.effects[0].choiceId}`]).toEqual(["s_eldritch_blast"]);
+  expect(form.chosenFeatOptions[`invocation:${invocation.effects.find((effect: any) => effect.type === "spell_choice").choiceId}`]).toEqual(["s_eldritch_blast"]);
   expect(form.chosenCantrips).toEqual(cantrips.map((entry: any) => entry.id));
 });
 

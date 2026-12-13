@@ -1,6 +1,6 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
-import { SHARED_CONDITION_DEFS } from "@beholden/shared/domain";
+import { conditionLabel, SHARED_CONDITION_DEFS } from "@beholden/shared/domain";
 import { C } from "@/lib/theme";
 import { sanitizeDiceInput } from "@beholden/shared/domain/dice";
 import { api } from "@/services/api";
@@ -35,20 +35,14 @@ interface CharacterHudLike {
 
 const BASE_CONDITIONS = SHARED_CONDITION_DEFS;
 
-function getAvailableConditions(hasRageResource: boolean) {
-  return hasRageResource
-    ? [{ key: "rage", name: "Rage" }, ...BASE_CONDITIONS]
-    : BASE_CONDITIONS;
-}
-
-function conditionDisplayLabel(cond: ConditionInstance): string {
+function conditionDisplayLabel(cond: ConditionInstance, availableConditions: ReadonlyArray<{ key: string; name: string }>): string {
   if (cond.key === "polymorphed") {
     const name = (cond as Record<string, unknown>).polymorphName;
     return typeof name === "string" && name ? `✦ ${name}` : "Polymorphed";
   }
-  const def = [...BASE_CONDITIONS, { key: "rage", name: "Rage" }].find((c) => c.key === cond.key);
-  const base = def?.name ?? cond.key;
-  const hexAbility = cond.key === "hexed" && typeof cond.hexAbility === "string"
+  const def = availableConditions.find((c) => c.key === cond.key);
+  const base = def?.name ?? conditionLabel(cond.key);
+  const hexAbility = typeof cond.hexAbility === "string"
     ? ` · ${cond.hexAbility.toUpperCase()}`
     : "";
   const extra = cond.casterName || cond.sourceName;
@@ -81,9 +75,7 @@ export interface CharacterHudPanelProps {
   concentrationSpell?: string | null;
   onConcentrationSpellChange?: (v: string | null) => void;
   concentrationSpellNames?: string[];
-  /** Whether the character currently has a Rage resource (from collectClassResources) — drives
-   * whether "Rage" appears as a toggleable condition, regardless of what their class is named. */
-  hasRageResource?: boolean;
+  resourceConditions?: Array<{ key: string; name: string }>;
 }
 
 export function CharacterHudPanel(props: CharacterHudPanelProps) {
@@ -114,7 +106,7 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
     concentrationSpell,
     onConcentrationSpellChange,
     concentrationSpellNames = [],
-    hasRageResource = false,
+    resourceConditions = [],
   } = props;
   const [concentrationPickerOpen, setConcentrationPickerOpen] = React.useState(false);
   const [concentrationSearch, setConcentrationSearch] = React.useState("");
@@ -123,7 +115,7 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
   const [concentrationSpellsError, setConcentrationSpellsError] = React.useState(false);
   const concentrationSpellCacheRef = React.useRef<Record<string, string[]>>({});
   const concentrationSpellLookupKey = concentrationSpellNames.join("|||");
-  const availableConditions = React.useMemo(() => getAvailableConditions(hasRageResource), [hasRageResource]);
+  const availableConditions = [...new Map([...resourceConditions, ...BASE_CONDITIONS].map((condition) => [condition.key, condition])).values()];
   const displayHpMax = effectiveHpMax;
   const displayHpPct = displayHpMax > 0 ? Math.min(1, char.hpCurrent / displayHpMax) : 0;
   React.useEffect(() => {
@@ -300,7 +292,7 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
                     >
                       {concentrationSpell ? concentrationSpell : translateUi("Concentrating")}
                     </span>
-                  ) : conditionDisplayLabel(cond)}
+                  ) : conditionDisplayLabel(cond, availableConditions)}
                   <button
                     onClick={() => {
                       toggleCondition(cond.key, cond);

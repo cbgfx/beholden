@@ -9,10 +9,9 @@ import { ModalFrame } from "@beholden/shared/ui/ModalFrame";
 type SpellOption = { id: string; name: string; level: number };
 type ClassState = { classEntryId: string; preparedLimit: number; preparedSpells: string[] };
 
-export function restPreparationLimit(selection: CharacterClassDetailSelection, ruleset: string): number | null {
+export function restPreparationLimit(selection: CharacterClassDetailSelection): number | null {
   if (selection.detail.preparedSpellChanges !== "long_rest") return null;
-  return selection.detail.preparedSpellChangeLimit
-    ?? (ruleset === "5.5e" && ["ranger", "paladin"].includes(selection.detail.name.toLowerCase()) ? 1 : Infinity);
+  return selection.detail.preparedSpellChangeLimit ?? Infinity;
 }
 
 export function validRestPreparation(before: string[], after: string[], capacity: number, changes: number): boolean {
@@ -32,7 +31,7 @@ export function LongRestSpellPreparation({ selections, classStates, spells, forc
   onClose: () => void;
 }) {
   const translateUi = useUiTranslation("playerUi");
-  const eligible = selections.filter((selection) => restPreparationLimit(selection, ruleset) !== null
+  const eligible = selections.filter((selection) => restPreparationLimit(selection) !== null
     && classStates.some((state) => state.classEntryId === selection.entry.id && state.preparedLimit > 0));
   const fallbackClassId = classStates.find((state) => state.preparedLimit > 0)?.classEntryId;
   const ownerOf = (spell: TaggedItem) => spell.classEntryId || fallbackClassId;
@@ -52,7 +51,7 @@ export function LongRestSpellPreparation({ selections, classStates, spells, forc
       const maxLevel = Math.max(0, ...slots.map((count, level) => count > 0 ? level : 0));
       const rows = maxLevel ? await fetchLevelUpSpellOptions<SpellOption>(`classes=${encodeURIComponent(detail.name)}&minLevel=1&maxLevel=${maxLevel}&lite=1&excludeSpecial=1&ruleset=${ruleset}`) : [];
       const book = new Set(spells.filter((spell) => ownerOf(spell) === entry.id).map((spell) => keyOf(spell.name)));
-      return [entry.id, rows.filter((spell) => !forcedKeys.has(keyOf(spell.name)) && (detail.name.toLowerCase() !== "wizard" || book.has(keyOf(spell.name))))] as const;
+      return [entry.id, rows.filter((spell) => !forcedKeys.has(keyOf(spell.name)) && (!detail.prepareFromSpellbook || book.has(keyOf(spell.name))))] as const;
     })).then((rows) => { if (active) setOptions(Object.fromEntries(rows)); })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load spells."); })
       .finally(() => { if (active) setLoading(false); });
@@ -63,7 +62,7 @@ export function LongRestSpellPreparation({ selections, classStates, spells, forc
   const valid = eligible.every((selection) => {
     const state = classStates.find((row) => row.classEntryId === selection.entry.id)!;
     const before = state.preparedSpells.filter((key) => !forcedKeys.has(key));
-    return validRestPreparation(before, chosen[selection.entry.id] ?? [], state.preparedLimit, restPreparationLimit(selection, ruleset)!);
+    return validRestPreparation(before, chosen[selection.entry.id] ?? [], state.preparedLimit, restPreparationLimit(selection)!);
   });
   async function save() {
     if (!valid || loading || saving) return;
@@ -95,7 +94,7 @@ export function LongRestSpellPreparation({ selections, classStates, spells, forc
       {loading ? <p>{translateUi("Loading eligible spells…")}</p> : eligible.map((selection) => {
         const state = classStates.find((row) => row.classEntryId === selection.entry.id)!;
         const selected = chosen[selection.entry.id] ?? [];
-        const limit = restPreparationLimit(selection, ruleset)!;
+        const limit = restPreparationLimit(selection)!;
         return <fieldset key={selection.entry.id} disabled={saving} style={{ marginBottom: 12 }}>
           <legend>{selection.detail.name}: {selected.length}/{state.preparedLimit} prepared</legend>
           <p>{Number.isFinite(limit) ? translateUi("Replace up to {{count}} spell(s) per Long Rest.", { count: limit }) : translateUi("Change any of your prepared spells.")}</p>
