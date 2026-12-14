@@ -42,6 +42,7 @@ export function createWsServer(opts: {
   const wss = new WebSocketServer({
     server: httpServer,
     path,
+    maxPayload: 16 * 1024,
     // Rejecting here answers the handshake with 403, so the socket is never opened.
     ...(allowOrigin ? { verifyClient: (info: { req: import('http').IncomingMessage }) => allowOrigin(info.req) } : {}),
     perMessageDeflate: wsCompressionEnabled
@@ -56,6 +57,8 @@ export function createWsServer(opts: {
   });
 
   wss.on("connection", (ws, req) => {
+    // The WebSocket library closes invalid connections and emits a socket error.
+    ws.on("error", () => {});
     (ws as WebSocket & { __beholdenScope?: WsScope }).__beholdenScope = {};
     const initial = authorize ? authorize(req) : true;
     if (authorize && !initial) {

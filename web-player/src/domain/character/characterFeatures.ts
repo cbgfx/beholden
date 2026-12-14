@@ -10,6 +10,7 @@ import {
   isSubclassChoiceFeature,
 } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import type { CreatorFeatureLike } from "@/views/character-creator/utils/CharacterCreatorClassCoreUtils";
+import { featureSelectionState } from "@beholden/shared/domain/classFeatureChoices";
 import { resolveSpeciesTraitEffects } from "@/domain/character/speciesTraitChoices";
 
 interface CharacterFeatureLike {
@@ -24,6 +25,7 @@ interface CharacterFeatureLike {
   optional?: boolean;
   preparedSpellProgression?: PreparedSpellProgressionTable[];
   effects?: unknown[];
+  requiresSelection?: CreatorFeatureLike["requiresSelection"];
   choices?: CreatorFeatureLike["choices"];
   scalingRolls?: Array<{ description: string | null; level: number | null; formula: string }>;
   subclass?: string | null;
@@ -233,6 +235,12 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
     : classDetail
       ? [{ entry: { id: String(charData?.classes?.[0]?.id ?? classDetail.id), level: classLevel, subclass: charData?.classes?.[0]?.subclass }, detail: classDetail }]
       : [];
+  // Some classes reuse a feature name at a later level (Totem Warrior's animals at 3 and 14). The
+  // first one keeps the plain id, so saved references to it stay valid; later ones add their level.
+  const classFeatureId = (entryId: string, classId: string, name: string, level: number) => {
+    const id = `class:${entryId}:${classId}:${name}`;
+    return byId.has(id) ? `${id}:${level}` : id;
+  };
   const stackingGroups = new Map<string, { rank: number; feature: AppliedCharacterFeatureEntry }>();
   for (const selection of selectedClasses) {
     const selectedSubclass = String(selection.entry.subclass ?? "").trim();
@@ -250,6 +258,8 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
       if (autolevel.level == null || autolevel.level > selection.entry.level) continue;
       for (const feature of autolevel.features ?? []) {
       if (!featureMatchesSubclass(feature, selectedSubclass) || isSubclassChoiceFeature(feature)) continue;
+      const selectionState = featureSelectionState(feature, chosenFeatureChoices);
+      if (selectionState === "rejected") continue;
       const name = String(feature.name ?? "").trim();
       const text = cleanedText(feature.text);
       if (!name || (!text && !feature.attacks?.length && !feature.bonusDamage)) continue;
@@ -261,7 +271,7 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
           const choice = raw as { id?: string; kind: string; label?: string };
           return choice.kind === "selection" && choice.id ? (chosenFeatureChoices[`classfeature:${choice.id}`] ?? []).map((value) => `${choice.label ?? name}: ${value}`) : [];
         }),
-        id: `class:${selection.entry.id}:${selection.detail.id}:${name}`,
+        id: classFeatureId(selection.entry.id, selection.detail.id, name, autolevel.level),
         compendiumId: feature.id,
         kind: "class",
         name,
@@ -271,8 +281,9 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
         attacks: feature.attacks,
         bonusDamage: feature.bonusDamage,
         companionScaling: feature.companionScaling,
-        classEffects: feature.effects,
-        classChoices: feature.choices,
+        // Until the player picks an option, every option is listed but none of them counts.
+        classEffects: selectionState === "chosen" ? feature.effects : undefined,
+        classChoices: selectionState === "chosen" ? feature.choices : undefined,
         spellcastingAbility: normalizeAbilityKey(selection.detail.spellAbility),
         progressionLevel: selection.entry.level,
         resolution: feature.resolution,

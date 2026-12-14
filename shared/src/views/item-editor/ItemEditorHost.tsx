@@ -1,3 +1,4 @@
+import { togglePillStyle as sharedTogglePillStyle } from "../../ui/browserStyles";
 import * as React from "react";
 import { PALETTE, withAlpha } from "../../ui/colors";
 import { Button as SharedButton } from "../../ui/Button";
@@ -58,7 +59,12 @@ export function Button({ variant = "primary", ...props }: React.ButtonHTMLAttrib
 }
 
 export function togglePillStyle(active: boolean): React.CSSProperties {
-  return { padding: "6px 10px", borderRadius: 999, cursor: "pointer", fontWeight: 700, border: `1px solid ${active ? PALETTE.accentHighlight : PALETTE.panelBorder}`, background: active ? withAlpha(PALETTE.accentHighlight, 0.15) : "transparent", color: active ? PALETTE.accentHighlight : PALETTE.muted };
+  return {
+    ...sharedTogglePillStyle(active, PALETTE.accentHighlight, PALETTE.panelBorder, PALETTE.muted),
+    padding: "6px 10px",
+    fontSize: undefined,
+    background: active ? withAlpha(PALETTE.accentHighlight, 0.15) : "transparent",
+  };
 }
 
 type SpellRow = { id: string; name: string; level?: number | null };

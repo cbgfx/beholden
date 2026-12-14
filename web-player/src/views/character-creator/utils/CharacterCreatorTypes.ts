@@ -45,7 +45,7 @@ export interface ClassDetail {
   autolevels: {
     level: number; scoreImprovement: boolean; spellsPrepared?: number | null;
     slots: number[] | null;
-    features: { id?: string; pactBoon?: "blade" | "chain" | "tome" | "talisman"; progressionRole?: "ability_score_improvement" | "spellcasting"; name: string; text: string; optional: boolean; subclass?: string | null; effects?: unknown[]; talent?: import("./CharacterCreatorClassCoreUtils").CreatorFeatureLike["talent"]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: Array<
+    features: { id?: string; pactBoon?: "blade" | "chain" | "tome" | "talisman"; progressionRole?: "ability_score_improvement" | "spellcasting"; name: string; text: string; optional: boolean; subclass?: string | null; requiresSelection?: { choiceId: string; option: string } | null; effects?: unknown[]; talent?: import("./CharacterCreatorClassCoreUtils").CreatorFeatureLike["talent"]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: Array<
       | { id: string; kind: "selection"; label?: string; count: number; options: string[] }
       | { kind: "feat"; category: "F"; count?: number; replace?: true }
       | { kind: "weapon_mastery"; known: Record<string, number>; melee?: true }
@@ -53,7 +53,7 @@ export interface ClassDetail {
       | { kind: "proficiency"; category: "skill" | "tool" | "language" | "saving_throw"; count: number; from?: string | string[]; ifProficient?: string }
       | { id: string; kind: "spell"; lists: string[]; count?: number; level?: number; maxLevel?: number; school?: string; mode: "known" | "prepared" | "spellbook"; replace?: true; perNewSlotLevel?: true; freeCast?: true; ifKnown?: string }
     >; scalingRolls?: Array<{ description: string | null; level: number | null; formula: string }>; preparedSpellProgression?: PreparedSpellProgressionTable[] }[];
-    counters: { name: string; value: number; reset: string }[];
+    counters: { name: string; value: number | "unlimited"; reset: string }[];
   }[];
 }
 

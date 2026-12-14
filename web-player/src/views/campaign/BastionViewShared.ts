@@ -1,14 +1,5 @@
-import type { CompendiumFacility } from "@beholden/shared/api/bastions";
 import type { CSSProperties } from "react";
 import { C } from "@/lib/theme";
-
-export function sortFacilitiesByLevelThenName(facilities: CompendiumFacility[]): CompendiumFacility[] {
-  return [...facilities].sort((a, b) => {
-    const levelDelta = (a.minimumLevel ?? 0) - (b.minimumLevel ?? 0);
-    if (levelDelta !== 0) return levelDelta;
-    return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-  });
-}
 
 export function ghostButtonStyle(): CSSProperties {
   return {

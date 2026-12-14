@@ -1,3 +1,4 @@
+import { trimTrailingSlash } from "../domain/url";
 /**
  * ws.ts — Singleton WebSocket layer.
  *
@@ -23,10 +24,6 @@ type Handler = (msg: WsMessage) => void;
 // ---------------------------------------------------------------------------
 // URL helpers
 // ---------------------------------------------------------------------------
-
-function trimTrailingSlash(value: string) {
-  return value.replace(/\/+$/, "");
-}
 
 function wsProto() {
   return location.protocol === "https:" ? "wss" : "ws";

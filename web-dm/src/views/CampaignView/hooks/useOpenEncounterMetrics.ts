@@ -1,3 +1,4 @@
+import { metricsKey, monsterMetricsFor, type MonsterRuleset } from "@/domain/utils/monsterMetrics";
 import * as React from "react";
 import { api } from "@/services/api";
 import { getMonsterXp } from "@/domain/utils/xp";
@@ -17,6 +18,14 @@ type DifficultyRow = {
   projectedDpr: number;
   burstFactor: number;
   encounterXp: number;
+};
+
+type SummaryRow = {
+  encounterId: string;
+  baseType: "player" | "monster" | "inpc";
+  baseId: string;
+  baseRuleset?: MonsterRuleset;
+  friendly: boolean;
 };
 
 type EncounterLike = { id: string; name: string; status: string };
@@ -60,24 +69,12 @@ export function useOpenEncounterMetrics(args: {
       }
 
       const idsParam = encodeURIComponent(encounterIds.join(","));
-      const summary = await api<{
-        rows: Array<{
-          encounterId: string;
-          baseType: "player" | "monster" | "inpc";
-          baseId: string;
-          friendly: boolean;
-        }>;
-      }>(`/api/adventures/${selectedAdventureId}/encounters/combatantsSummary?ids=${idsParam}`);
+      const summary = await api<{ rows: SummaryRow[] }>(`/api/adventures/${selectedAdventureId}/encounters/combatantsSummary?ids=${idsParam}`);
       if (cancelled) return;
 
       const nextXp: Record<string, number> = {};
       const nextDiff: Record<string, DifficultyRow> = {};
-      const rowsByEncounter = new Map<string, Array<{
-        encounterId: string;
-        baseType: "player" | "monster" | "inpc";
-        baseId: string;
-        friendly: boolean;
-      }>>();
+      const rowsByEncounter = new Map<string, SummaryRow[]>();
       for (const row of summary.rows ?? []) {
         const list = rowsByEncounter.get(row.encounterId) ?? [];
         list.push(row);
@@ -86,17 +83,21 @@ export function useOpenEncounterMetrics(args: {
 
       // Ensure we have monster details for all referenced monsters in one batch pass.
       const monsterIds = new Set<string>();
+      const campaignRuleset = args.ruleset ?? "5.5e";
+      const addMissing = (id: string, ruleset: MonsterRuleset) => {
+        if (!monsterDetailsRef.current[metricsKey(id, ruleset)]) monsterIds.add(id);
+      };
       for (const row of summary.rows ?? []) {
         if (row.baseType === "monster" && row.baseId) {
-          monsterIds.add(String(row.baseId));
+          addMissing(row.baseId, row.baseRuleset ?? campaignRuleset);
           continue;
         }
         if (row.baseType === "inpc" && row.baseId) {
           const inpc = inpcs.find((x) => String(x.id) === String(row.baseId));
-          if (inpc?.monsterId) monsterIds.add(String(inpc.monsterId));
+          if (inpc?.monsterId) addMissing(inpc.monsterId, campaignRuleset);
         }
       }
-      const missing = Array.from(monsterIds).filter((id) => !monsterDetailsRef.current?.[id]);
+      const missing = Array.from(monsterIds);
       const patch: Record<string, MonsterDetail> = {};
       if (missing.length) {
         try {
@@ -104,8 +105,8 @@ export function useOpenEncounterMetrics(args: {
           const batch = await api<{ rows: MonsterDetail[] }>(`/api/compendium/monsters-metrics?ids=${idsParam}`);
           for (const detail of batch.rows ?? []) {
             const id = String((detail as { id?: unknown }).id ?? "");
-            if (!id) continue;
-            patch[id] = detail;
+            if (!id || !detail.ruleset) continue;
+            patch[metricsKey(id, detail.ruleset)] = detail;
           }
         } catch {
           // best-effort; metrics are optional
@@ -147,7 +148,7 @@ export function useOpenEncounterMetrics(args: {
             }
             if (!monsterId) continue;
 
-            const detail = details?.[monsterId];
+            const detail = monsterMetricsFor(details, monsterId, row.baseRuleset, campaignRuleset);
 
             const xp = getMonsterXp(detail);
             if (xp != null && Number.isFinite(xp)) {

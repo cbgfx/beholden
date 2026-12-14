@@ -4,6 +4,7 @@ import {
   applyItemAbilityScoreOverrides,
   buildAbilityScoreExplanations,
   collectClassResources,
+  collectUnlimitedResources,
   coalesceSharedClassResources,
   isInventoryItemActiveForCharacterEffects,
   mergeResourceState,
@@ -31,6 +32,7 @@ import {
   deriveModifierBonusFromEffects,
   deriveSpeedBonusFromEffects,
   deriveUnarmoredDefenseFromEffects,
+  keepApplicableEffects,
   parseFeatureEffects,
   type ParseFeatureEffectsInput,
 } from "@/domain/character/parseFeatureEffects";
@@ -339,7 +341,15 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
       } satisfies ParseFeatureEffectsInput);
     })
     .filter((entry): entry is ReturnType<typeof parseFeatureEffects> => Boolean(entry));
-  const parsedAllEffects = [...parsedFeatureEffects, ...parsedItemEffects];
+  const wornShield = inventory.find((item) => getEquipState(item) === "offhand" && isShieldItem(item));
+  const wornArmor = inventory.find((item) => getEquipState(item) === "worn" && isArmorItem(item) && (item.ac ?? 0) > 0);
+  const speedArmorState = !wornArmor ? "no_armor" : /\bheavy armor\b/i.test(wornArmor.type ?? "") ? "any" : "not_heavy";
+  const parsedAllEffects = keepApplicableEffects([...parsedFeatureEffects, ...parsedItemEffects], {
+    level: args.char.level,
+    armorState: speedArmorState,
+    shieldEquipped: Boolean(wornShield),
+    wildShaped: Boolean(args.polymorphCondition),
+  });
   // Reconcile fixed feature grants for older saves as well as freshly created characters.
   const featureGrants = collectTaggedGrantsFromEffects(parsedAllEffects);
   for (const key of Object.keys(featureGrants) as Array<keyof typeof featureGrants>) {
@@ -370,6 +380,7 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     }
     return base;
   })();
+  const unlimitedResources = classSelections.flatMap(({ entry, detail }) => collectUnlimitedResources(detail, entry.level, entry.subclass));
   const derivedResources = (() => {
     const byKey = new Map<string, ResourceCounter>();
     const classResources = coalesceSharedClassResources(classSelections.length > 0
@@ -384,7 +395,11 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     return Array.from(byKey.values());
   })();
   const inventoryItemNames = new Set(inventory.map((item) => normalizeResourceKey(item.name)).filter(Boolean));
-  const classResourcesWithSpellCasts = mergeResourceState(currentCharacterData.resources, derivedResources, inventoryItemNames);
+  const classResourcesWithSpellCasts = mergeResourceState(currentCharacterData.resources, derivedResources, inventoryItemNames,
+    new Set(unlimitedResources.map((resource) => normalizeResourceKey(resource.name))));
+  // Conditions a class can switch on (Rage). An unlimited resource has no counter but keeps its button.
+  const resourceConditions = [...classResourcesWithSpellCasts, ...unlimitedResources].flatMap(({ name, spendCondition }) =>
+    spendCondition ? [{ key: spendCondition, name }] : []);
   const polymorphName = stripEditionTag(args.polymorphCondition?.polymorphName ?? "");
   const rageActive = (args.char.conditions ?? []).some((condition) => condition.key === "rage");
   const effectDefenses = collectDefensesFromEffects(parsedAllEffects, { raging: rageActive });
@@ -473,7 +488,6 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
   const xpEarned = currentCharacterData.xp ?? 0;
   const xpNeeded = XP_TO_LEVEL[args.char.level + 1] ?? 0;
   const xpLevelStart = XP_TO_LEVEL[args.char.level] ?? 0;
-  const wornShield = inventory.find((item) => getEquipState(item) === "offhand" && isShieldItem(item));
   const dualWielding = ["mainhand-1h", "offhand"].every((equipState) =>
     inventory.some((item) =>
       getEquipState(item) === equipState
@@ -486,14 +500,12 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
   // inferred from its name) plus whatever magic enchantment bonus the compendium's `modifiers`
   // carries for this specific item (e.g. a Shield +1 adds another +1) — see itemModifierBonus.
   const shieldBonus = wornShield ? 2 + itemModifierBonus(wornShield.modifiers, "ac") : 0;
-  const wornArmor = inventory.find((item) => getEquipState(item) === "worn" && isArmorItem(item) && (item.ac ?? 0) > 0);
   const otherEquippedAcBonus = inventory
     .filter((item) => item !== wornArmor && item !== wornShield && isInventoryItemActiveForCharacterEffects(item))
     .reduce((total, item) => total + itemModifierBonus(item.modifiers, "ac", {
       armorEquipped: Boolean(wornArmor),
       shieldEquipped: Boolean(wornShield),
     }), 0);
-  const speedArmorState = !wornArmor ? "no_armor" : /\bheavy armor\b/i.test(wornArmor.type ?? "") ? "any" : "not_heavy";
   const armorWithoutProficiency = Boolean(wornArmor && !hasArmorProficiency(wornArmor, prof ?? undefined));
   const shieldWithoutProficiency = Boolean(wornShield && !hasArmorProficiency(wornShield, prof ?? undefined));
   const nonProficientArmorPenalty = armorWithoutProficiency || shieldWithoutProficiency;
@@ -677,6 +689,7 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     grantedSpellData,
     spellLinkedResourceKeys,
     classResourcesWithSpellCasts,
+    resourceConditions,
     polymorphName,
     rageActive,
     parsedDefenses,

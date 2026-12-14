@@ -38,6 +38,7 @@ function compactFeature(raw: unknown): JsonRecord {
   if (feature.talent && typeof feature.talent === "object" && !Array.isArray(feature.talent)) compact.talent = feature.talent;
   const choices = list(feature.choices);
   if (choices.length > 0) compact.choices = choices;
+  if (feature.requiresSelection !== undefined) compact.requiresSelection = feature.requiresSelection;
   const effects = list(feature.effects).map(currentProgressionKey);
   if (effects.length > 0) compact.effects = effects;
   const attacks = list(feature.attacks);
@@ -68,6 +69,7 @@ function compactResource(raw: unknown): JsonRecord {
   if (r.sharedPool !== undefined) compact.sharedPool = r.sharedPool;
   if (r.spendCondition !== undefined) compact.spendCondition = r.spendCondition;
   if (r.recovery && r.recovery !== "long_rest") compact.recovery = r.recovery;
+  if (r.restoreAmount !== undefined) compact.restoreAmount = r.restoreAmount;
   const subclass = text(r.subclass);
   if (subclass) compact.subclass = subclass;
   return compact;

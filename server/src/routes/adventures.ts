@@ -46,6 +46,7 @@ const AdventureUpdateBody = z.object({
 // ── Import schemas ──────────────────────────────────────────────────────────
 
 const CombatantImport = z.object({
+  ref: z.string().trim().min(1).max(160).optional(),
   baseType: z.enum(["player", "monster", "inpc", "world"]).default("monster"),
   baseId: z.string().max(200).default(""),
   baseRuleset: z.enum(["5e", "5.5e"]).optional(),
@@ -116,6 +117,8 @@ const TreasureImport = z.object({
   text: z.string().max(200_000).default(""),
   qty: z.number().int().min(1).default(1),
   sort: z.number().optional(),
+  /** Position of the owning encounter in `encounters`; null for loot of the adventure itself. */
+  encounterIndex: z.number().int().min(0).nullable().default(null),
 });
 
 export const AdventureImportBody = z.object({
@@ -128,6 +131,20 @@ export const AdventureImportBody = z.object({
     notes: z.array(NoteImport).max(10_000).default([]),
     encounters: z.array(EncounterImport).max(10_000).default([]),
     treasure: z.array(TreasureImport).max(10_000).default([]),
+  }).superRefine((adventure, ctx) => {
+    adventure.encounters.forEach((encounter, index) => {
+      const seen = new Set<string>();
+      encounter.combatants.forEach(({ ref }, actorIndex) => {
+        if (!ref) return;
+        if (seen.has(ref)) ctx.addIssue({ code: "custom", path: ["encounters", index, "combatants", actorIndex, "ref"], message: "Combatant references must be unique within each encounter." });
+        seen.add(ref);
+      });
+    });
+    adventure.treasure.forEach((entry, index) => {
+      if (entry.encounterIndex !== null && entry.encounterIndex >= adventure.encounters.length) {
+        ctx.addIssue({ code: "custom", path: ["treasure", index, "encounterIndex"], message: `Treasure “${entry.name}” belongs to an encounter that is not in the file.` });
+      }
+    });
   }),
 });
 
@@ -193,7 +210,7 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
   // ── Export adventure ──────────────────────────────────────────────────────
 
   // MARK: - GET /api/adventures/:adventureId/export
-  app.get("/api/adventures/:adventureId/export", memberOrAdmin(db), (req, res) => {
+  app.get("/api/adventures/:adventureId/export", dmOrAdmin(db), (req, res) => {
     const adventureId = requireParam(req, res, "adventureId");
     if (!adventureId) return;
     const advRow = db
@@ -221,6 +238,14 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
       };
     });
 
+    const encRows = db
+      .prepare(
+        `SELECT ${ENCOUNTER_COLS} FROM encounters WHERE adventure_id = ? ORDER BY COALESCE(sort, 9999) ASC, updated_at DESC`
+      )
+      .all(adventureId) as Record<string, unknown>[];
+    // Ids are not exported, so loot names its encounter by its position in the exported list.
+    const encounterIndexById = new Map(encRows.map((row, index) => [String(row.id), index]));
+
     const treasureRows = db
       .prepare(
         `SELECT ${TREASURE_COLS} FROM treasure WHERE adventure_id = ? ORDER BY COALESCE(sort, 9999) ASC, updated_at DESC`
@@ -240,14 +265,9 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
         text: entry.text,
         qty: entry.qty,
         sort: entry.sort,
+        encounterIndex: entry.encounterId ? encounterIndexById.get(entry.encounterId) ?? null : null,
       };
     });
-
-    const encRows = db
-      .prepare(
-        `SELECT ${ENCOUNTER_COLS} FROM encounters WHERE adventure_id = ? ORDER BY COALESCE(sort, 9999) ASC, updated_at DESC`
-      )
-      .all(adventureId) as Record<string, unknown>[];
 
     // Fetch all combatants for all encounters in one query, group by encounter.
     const allCombatantRows = db
@@ -281,6 +301,7 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
           ));
         }
         return {
+          ref: combatant.id,
           baseType: combatant.baseType,
           baseId: combatant.baseId,
           ...(combatant.baseRuleset ? { baseRuleset: combatant.baseRuleset } : {}),
@@ -419,14 +440,17 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
     }
     const playerInCampaign = db.prepare("SELECT 1 FROM players WHERE id = ? AND campaign_id = ?");
     const inpcInCampaign = db.prepare("SELECT 1 FROM inpcs WHERE id = ? AND campaign_id = ?");
+    // Players and important NPCs belong to the campaign the file came from. Any that this campaign
+    // does not have are left off the roster and reported, rather than blocking the adventure.
+    const skippedCombatants = new Set<string>();
     for (const encounter of imp.encounters) {
+      encounter.combatants = encounter.combatants.filter((combatant) => {
+        const missing = (combatant.baseType === "player" && !playerInCampaign.get(combatant.baseId, campaignId))
+          || (combatant.baseType === "inpc" && !inpcInCampaign.get(combatant.baseId, campaignId));
+        if (missing) skippedCombatants.add(combatant.label || combatant.name);
+        return !missing;
+      });
       for (const combatant of encounter.combatants) {
-        if (combatant.baseType === "player" && !playerInCampaign.get(combatant.baseId, campaignId)) {
-          return res.status(400).json({ ok: false, message: `Player combatant \u201c${combatant.label}\u201d is not part of the destination campaign.` });
-        }
-        if (combatant.baseType === "inpc" && !inpcInCampaign.get(combatant.baseId, campaignId)) {
-          return res.status(400).json({ ok: false, message: `Important NPC combatant \u201c${combatant.label}\u201d is not part of the destination campaign.` });
-        }
         if (combatant.baseType !== "monster" || !combatant.baseId) continue;
         const resolvedRuleset = resolveRuleset(combatant);
         const resolvedId = importPlan.monsterIdMap.get(adventureMonsterKey(combatant.baseId, resolvedRuleset)) ?? combatant.baseId;
@@ -452,14 +476,18 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
         ).run(uid(), campaignId, advId, n.title, n.text, n.sort ?? i + 1, t, t);
       }
 
+      const encounterIds: string[] = [];
       for (const [i, enc] of imp.encounters.entries()) {
         const encId = uid();
+        encounterIds.push(encId);
         db.prepare(
           "INSERT INTO encounters (id, campaign_id, adventure_id, name, status, sort, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
         ).run(encId, campaignId, advId, enc.name, enc.status, enc.sort ?? i + 1, t, t);
 
         ensureCombat(db, encId);
 
+        const combatantIds = enc.combatants.map(() => uid());
+        const idsByRef = new Map(enc.combatants.flatMap((actor, index) => actor.ref ? [[actor.ref, combatantIds[index]!]] as const : []));
         for (const [ci, c] of enc.combatants.entries()) {
           const resolvedRuleset = c.baseType === "monster" ? resolveRuleset(c) : undefined;
           const resolvedBaseId = c.baseType === "world"
@@ -487,7 +515,7 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
             }
           }
           const combatant: StoredEncounterActor = {
-            id: uid(),
+            id: combatantIds[ci]!,
             encounterId: encId,
             baseType: c.baseType,
             ...(resolvedRuleset ? { baseRuleset: resolvedRuleset } : {}),
@@ -504,7 +532,11 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
             acDetails,
             attackOverrides: c.attackOverrides ?? null,
             ...(c.description !== undefined ? { description: c.description } : {}),
-            conditions: (c.conditions ?? []) as StoredConditionInstance[],
+            conditions: c.conditions.flatMap((condition) => {
+              if (!condition.casterId) return [condition];
+              const casterId = idsByRef.get(condition.casterId);
+              return casterId ? [{ ...condition, casterId }] : [];
+            }) as StoredConditionInstance[],
             overrides: c.overrides,
             sort: c.sort ?? ci + 1,
             deathSaves: { ...DEFAULT_DEATH_SAVES },
@@ -520,11 +552,12 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
 
       for (const [i, entry] of imp.treasure.entries()) {
         db.prepare(
-          "INSERT INTO treasure (id, campaign_id, adventure_id, source, item_id, name, rarity, type, type_key, attunement, magic, text, qty, sort, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          "INSERT INTO treasure (id, campaign_id, adventure_id, encounter_id, source, item_id, name, rarity, type, type_key, attunement, magic, text, qty, sort, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         ).run(
           uid(),
           campaignId,
           advId,
+          entry.encounterIndex === null ? null : encounterIds[entry.encounterIndex],
           entry.source,
           entry.itemId,
           entry.name,
@@ -559,7 +592,7 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
     const advRow = db
       .prepare(`SELECT ${ADVENTURE_COLS} FROM adventures WHERE id = ?`)
       .get(advId) as Record<string, unknown>;
-    res.json(rowToAdventure(advRow));
+    res.json({ ...rowToAdventure(advRow), skippedCombatants: [...skippedCombatants] });
   });
 
   // ── CRUD ──────────────────────────────────────────────────────────────────

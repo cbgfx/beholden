@@ -20,15 +20,7 @@ export function tagLegacyCoins(inventory: unknown): boolean {
 }
 
 export function migrateLegacyInventoryFacts(db: Db): boolean {
-  const rows = db.prepare(
-    "SELECT id, character_data_json FROM user_characters WHERE character_data_json IS NOT NULL",
-  ).all() as { id: string; character_data_json: string }[];
-  const update = db.prepare("UPDATE user_characters SET character_data_json = ? WHERE id = ?");
-  let complete = true;
-  for (const row of rows) {
-    let data;
-    try { data = JSON.parse(row.character_data_json); } catch { complete = false; continue; }
-    if (!Array.isArray(data?.inventory)) continue;
+  return updateCharacterInventories(db, (data) => {
     let changed = tagLegacyCoins(data.inventory);
     const referencedIds = new Set<string>();
     let emptyWaterskins = 0;
@@ -50,7 +42,36 @@ export function migrateLegacyInventoryFacts(db: Db): boolean {
         changed = true;
       }
     }
-    if (changed) update.run(JSON.stringify(data), row.id);
+    return changed;
+  });
+}
+
+export function repairAwardedCoinTags(db: Db): boolean {
+  return updateCharacterInventories(db, ({ inventory }) => {
+    let changed = false;
+    for (const item of inventory) {
+      if (!item || item.source !== "compendium" || typeof item.itemId !== "string" || item.currencyCode !== null) continue;
+      const code = currencyCodeForName(item.name);
+      if (!code || code !== item.name) continue;
+      item.currencyCode = code;
+      changed = true;
+    }
+    return changed;
+  });
+}
+
+type StoredInventory = { inventory: Array<Record<string, unknown> & { name?: string } | null>; inventoryContainers?: unknown };
+
+function updateCharacterInventories(db: Db, updateInventory: (data: StoredInventory) => boolean): boolean {
+  const rows = db.prepare(
+    "SELECT id, character_data_json FROM user_characters WHERE character_data_json IS NOT NULL",
+  ).all() as { id: string; character_data_json: string }[];
+  const update = db.prepare("UPDATE user_characters SET character_data_json = ? WHERE id = ?");
+  let complete = true;
+  for (const row of rows) {
+    let data: StoredInventory | null;
+    try { data = JSON.parse(row.character_data_json); } catch { complete = false; continue; }
+    if (Array.isArray(data?.inventory) && updateInventory(data)) update.run(JSON.stringify(data), row.id);
   }
   return complete;
 }

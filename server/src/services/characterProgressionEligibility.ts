@@ -160,6 +160,9 @@ export function characterProgressionEligibilityProblem(db: Db, args: {
 
   const selections = data.classSpellSelections && typeof data.classSpellSelections === "object" ? data.classSpellSelections as Record<string, Json> : {};
   const featureSelections = data.chosenFeatureChoices && typeof data.chosenFeatureChoices === "object" ? data.chosenFeatureChoices as Record<string, unknown> : {};
+  const previousFeatureSelections = previous.chosenFeatureChoices && typeof previous.chosenFeatureChoices === "object" ? previous.chosenFeatureChoices as Record<string, unknown> : {};
+  const alreadyHadLevel = (classEntry: Json, level: number) => array(previous.classes).some((entry) =>
+    entry?.id === classEntry.id && entry.classId === classEntry.classId && entry.subclass === classEntry.subclass && Number(entry.level) >= level);
   for (const classEntry of classes) {
     const selectedPactBoons = new Set<string>();
     if (classEntry?.classId) {
@@ -182,6 +185,10 @@ export function characterProgressionEligibilityProblem(db: Db, args: {
             const selected = array(featureSelections[`classfeature:${choice.id}`]).map(String);
             const required = Number(choice.count ?? 1);
             if (choice.kind === "selection") {
+              // A compendium update can add a choice to a level the character already has (the Totem
+              // Warrior's animals). The level-up page only asks about the new level, so an open choice
+              // that was already open before must not block it; the character editor still asks for it.
+              if (selected.length === 0 && alreadyHadLevel(classEntry, Number(level.level)) && array(previousFeatureSelections[`classfeature:${choice.id}`]).length === 0) continue;
               if (selected.length !== required) return `${feature.name ?? choice.id} requires ${required} selection${required === 1 ? "" : "s"}.`;
               if (selected.some((value) => !array(choice.options).includes(value))) return `${feature.name ?? choice.id} contains a selection outside its canonical options.`;
               const group = String(choice.label ?? choice.id), taken = selectedGroups.get(group) ?? new Set<string>();

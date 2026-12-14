@@ -1,12 +1,12 @@
 import { CharacterRequirementsBadge } from "@/ui/CharacterRequirementsBadge";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
 import { C, withAlpha } from "@/lib/theme";
 import { IconBastions, IconBinder, IconPlayer } from "@/icons";
 import { Button } from "@/ui/Button";
 import { IconButton } from "@/ui/IconButton";
-import { api, resolveAssetUrl } from "@/services/api";
+import { resolveAssetUrl } from "@/services/api";
 import { CharacterHudXpPopup } from "@/views/character/combat/CharacterHudXpPopup";
 import { stripEditionTag } from "@/views/character/CharacterViewHelpers";
 import { CharacterViewSwitcher } from "@/views/character/CharacterViewSwitcher";
@@ -40,7 +40,7 @@ function IconEngagedEnemies({ size = 20 }: { size?: number }) {
 }
 
 export function CharacterSheetHeader(props: {
-  character: { id: string; name: string; imageUrl: string | null; level: number };
+  character: { id: string; name: string; imageUrl: string | null; level: number; binderIdentity?: { binderId: string; binderName: string } | null };
   identityLabels: string[];
   campaigns: Array<{ campaignId: string; campaignName: string }>;
   accentColor: string;
@@ -72,7 +72,6 @@ export function CharacterSheetHeader(props: {
   const navigate = useNavigate();
   const t = useUiTranslation("playerUi");
   const compact = useIsNarrow("(max-width: 1024px)");
-  const [binder, setBinder] = useState<{ binderId: string; binderName: string } | null>(null);
   const {
     character,
     identityLabels,
@@ -103,13 +102,7 @@ export function CharacterSheetHeader(props: {
     saveXp,
   } = props;
 
-  useEffect(() => {
-    let active = true;
-    api<{ binderId: string; binderName: string }>(`/api/me/characters/${character.id}/binder-identity`)
-      .then((value) => { if (active) setBinder({ binderId: value.binderId, binderName: value.binderName }); })
-      .catch(() => { if (active) setBinder(null); });
-    return () => { active = false; };
-  }, [character.id]);
+  const binder = character.binderIdentity;
 
   if (compact) return <nav aria-label={t("Character sheet sections")} style={{ position: "sticky", top: 0, zIndex: 30, display: "grid", gap: 10, minWidth: 0, padding: 10, marginBottom: 12, border: "1px solid rgba(255,255,255,.12)", borderRadius: 12, background: "rgba(10,18,33,.97)" }}>
     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>

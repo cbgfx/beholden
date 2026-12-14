@@ -26,6 +26,7 @@ export function useLevelUpSelectionSanitizers(args: {
   expertiseChoices: Array<{ key: string; source: string; options?: string[] | null; count: number }>;
   expertiseReplacementChoices: Array<{ key: string; source: string; options?: string[] | null; count: number }>;
   proficientSkills: string[];
+  expertiseSkills: string[];
   existingExpertise: string[];
   setChosenExpertise: React.Dispatch<React.SetStateAction<Record<string, string[]>>>;
 }) {
@@ -47,6 +48,7 @@ export function useLevelUpSelectionSanitizers(args: {
     expertiseChoices,
     expertiseReplacementChoices,
     proficientSkills,
+    expertiseSkills,
     existingExpertise,
     setChosenExpertise,
   } = args;
@@ -91,12 +93,12 @@ export function useLevelUpSelectionSanitizers(args: {
       let changed = false;
       const next: Record<string, string[]> = { ...prev };
       const taken = new Set(existingExpertise.map((name) => normalizeChoiceKey(name)));
-      const proficientSkillKeys = new Set(proficientSkills.map((skill) => normalizeChoiceKey(skill)));
+      const proficientSkillKeys = new Set(expertiseSkills.map((skill) => normalizeChoiceKey(skill)));
       const existingExpertiseEntries = Array.isArray(char?.characterData?.proficiencies?.expertise)
         ? char.characterData.proficiencies.expertise
         : [];
       for (const choice of expertiseChoices) {
-        const options = (choice.options ?? proficientSkills).filter((skill) => proficientSkillKeys.has(normalizeChoiceKey(skill)));
+        const options = (choice.options ?? expertiseSkills).filter((skill) => proficientSkillKeys.has(normalizeChoiceKey(skill)));
         const current = prev[choice.key] ?? [];
         // Validate the existing selection against the option list only -- entries seeded from
         // existingExpertise below are legitimately part of this choice's count and must not be
@@ -119,7 +121,7 @@ export function useLevelUpSelectionSanitizers(args: {
       }
       return changed ? next : prev;
     });
-  }, [char?.characterData?.proficiencies?.expertise, expertiseChoices, proficientSkills, existingExpertise, setChosenExpertise]);
+  }, [char?.characterData?.proficiencies?.expertise, expertiseChoices, expertiseSkills, existingExpertise, setChosenExpertise]);
 
   React.useEffect(() => {
     if (expertiseReplacementChoices.length === 0) return;

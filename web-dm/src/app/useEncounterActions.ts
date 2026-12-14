@@ -1,11 +1,7 @@
-import { translateUi } from "@/i18n";
+import { showActionError } from "./showActionError";
 import React from "react";
 import type { AddMonsterOptions } from "@/domain/types/domain";
 import { deleteEncounterCombatant, postEncounterCombatants } from "@/services/encounterApi";
-
-function apiErr(e: unknown) {
-  alert(e instanceof Error ? e.message : translateUi("Something went wrong. Please try again."));
-}
 
 export function useEncounterActions(
   encounterId: string | undefined,
@@ -16,7 +12,7 @@ export function useEncounterActions(
     try {
       await postEncounterCombatants(encounterId, "addPlayers");
       await refreshEncounter?.();
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [encounterId, refreshEncounter]);
 
   const addPlayerToEncounter = React.useCallback(async (playerId: string) => {
@@ -24,7 +20,7 @@ export function useEncounterActions(
     try {
       await postEncounterCombatants(encounterId, "addPlayer", { playerId });
       await refreshEncounter?.();
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [encounterId, refreshEncounter]);
 
   const addMonster = React.useCallback(async (monsterId: string, qty: number, opts?: AddMonsterOptions) => {
@@ -43,7 +39,7 @@ export function useEncounterActions(
         attackOverrides: opts?.attackOverrides ?? null,
       });
       await refreshEncounter?.();
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [encounterId, refreshEncounter]);
 
   const addWorldAction = React.useCallback(async (name: string, description?: string) => {
@@ -51,7 +47,7 @@ export function useEncounterActions(
     try {
       await postEncounterCombatants(encounterId, "addWorldAction", { name, description });
       await refreshEncounter?.();
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [encounterId, refreshEncounter]);
 
   const removeCombatant = React.useCallback(async (combatantId: string) => {
@@ -59,7 +55,7 @@ export function useEncounterActions(
     try {
       await deleteEncounterCombatant(encounterId, combatantId);
       await refreshEncounter?.();
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [encounterId, refreshEncounter]);
 
   const addINpcToEncounter = React.useCallback(async (inpcId: string) => {
@@ -67,7 +63,7 @@ export function useEncounterActions(
     try {
       await postEncounterCombatants(encounterId, "addInpc", { inpcId });
       await refreshEncounter?.();
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [encounterId, refreshEncounter]);
 
   return { addAllPlayers, addPlayerToEncounter, addMonster, addWorldAction, removeCombatant, addINpcToEncounter };

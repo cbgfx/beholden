@@ -17,7 +17,7 @@ import { CombatHudBar } from "@/views/CombatView/components/CombatHudBar";
 import { CombatDeltaControls } from "@/views/CombatView/components/CombatDeltaControls";
 import { SpellDetailModal } from "@/views/CombatView/components/SpellDetailModal";
 import { RewardsModal } from "@/views/CombatView/components/RewardsModal";
-import { getMonsterXp } from "@/domain/utils/xp";
+import { useEnsureRosterMonsterDetails } from "@/views/CombatRosterView/hooks/useEnsureRosterMonsterDetails";
 import { CombatantTypeIcon } from "@/views/CombatView/components/CombatantTypeIcon";
 import { TurnControls } from "@/views/CombatView/components/TurnControls";
 import { CombatOrderPanel } from "@/views/CombatView/panels/CombatOrderPanel";
@@ -149,24 +149,15 @@ export function CombatView() {
     inpcsById,
   );
 
-  const { difficulty } = useRosterMetrics({
+  const campaignRuleset = state.campaigns.find((campaign) => campaign.id === state.selectedCampaignId)?.ruleset;
+  useEnsureRosterMonsterDetails({ combatants, inpcs: state.inpcs, monsterDetails: monsterCache, dispatch, ruleset: campaignRuleset });
+  const { difficulty, totalXp: totalEncounterXp } = useRosterMetrics({
     combatants,
     inpcs: state.inpcs,
     monsterDetails: monsterCache,
     players: state.players,
-    ruleset: state.campaigns.find(
-      (campaign) => campaign.id === state.selectedCampaignId,
-    )?.ruleset,
+    ruleset: campaignRuleset,
   });
-
-  const totalEncounterXp = React.useMemo(() => {
-    return orderedCombatants
-      .filter((c) => c.baseType === "monster" || c.baseType === "inpc")
-      .reduce(
-        (sum, c) => sum + (getMonsterXp(monsterCache[c.baseId] ?? null) ?? 0),
-        0,
-      );
-  }, [orderedCombatants, monsterCache]);
 
   const playerCombatantCount = React.useMemo(
     () => orderedCombatants.filter((c) => c.baseType === "player").length,

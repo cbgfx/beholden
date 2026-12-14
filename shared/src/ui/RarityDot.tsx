@@ -17,9 +17,11 @@ export function rarityColor(rarity: string | null | undefined, mutedColor: strin
 export function RarityDot({
   color,
   size = 7,
+  title,
 }: {
   color: string;
   size?: number;
+  title?: string;
 }) {
-  return <span style={{ width: size, height: size, borderRadius: "50%", background: color, display: "inline-block", flexShrink: 0 }} />;
+  return <span title={title} style={{ width: size, height: size, borderRadius: "50%", background: color, display: "inline-block", flexShrink: 0 }} />;
 }

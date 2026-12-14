@@ -145,7 +145,7 @@ export function createServer() {
     }));
   }
 
-  // JWT auth — required for all API routes except health check and login.
+  // Session authentication — required for all API routes except health check and login.
   app.use("/api", (req, res, next) => {
     if (req.path === "/health") return next();
     if (req.path === "/auth/login" && req.method === "POST") return next();

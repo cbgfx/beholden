@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { totalInventoryWeight } from "@beholden/shared/domain/items";
 import type { Express } from "express";
 import type { ServerContext } from "../server/context.js";
 import { parseBody } from "../lib/validate.js";
@@ -138,20 +139,7 @@ export function registerPartyInventoryRoutes(app: Express, ctx: ServerContext) {
         if (character_data_json) {
           try {
             const data = JSON.parse(character_data_json) as Record<string, unknown>;
-            const inventory = Array.isArray(data.inventory) ? data.inventory as Record<string, unknown>[] : [];
-            const containers = Array.isArray(data.inventoryContainers)
-              ? data.inventoryContainers as Array<{ id: string; ignoreWeight?: boolean }>
-              : [];
-            const ignoredContainerIds = new Set(
-              containers.filter((container) => container.ignoreWeight).map((container) => container.id),
-            );
-            for (const item of inventory) {
-              const containerId = typeof item["containerId"] === "string" ? item["containerId"] : null;
-              if (containerId && ignoredContainerIds.has(containerId)) continue;
-              const weight = Math.max(0, Number(item["weight"]) || 0);
-              const quantity = Math.max(1, Number(item["quantity"]) || 1);
-              carriedWeight += weight * quantity;
-            }
+            carriedWeight = totalInventoryWeight(data.inventory, data.inventoryContainers);
           } catch { /* Treat invalid/missing inventory as empty. */ }
         }
         partyCapacityLbs += Math.max(0, str * 15 - carriedWeight);

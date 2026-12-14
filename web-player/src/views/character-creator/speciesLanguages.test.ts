@@ -16,10 +16,11 @@ vi.mock("@/services/compendiumApi", () => ({
 vi.mock("@/views/level-up/fetchLevelUpSpellOptions", () => ({ fetchLevelUpSpellOptions: async () => [] }));
 vi.mock("@/services/spellLookup", () => ({ fetchSpellsByName: async () => [], mergeSpellsById: (base: unknown) => base }));
 
-// Orcs and dwarves use the core-rules languages; warforged offer their own.
+// Orcs and dwarves use the core-rules languages; warforged offer their own; the 5e half-orc only has fixed ones.
 beforeEach(() => {
   mocks.species.mockReset().mockImplementation(async (id: string) => ({
-    id, name: id, parsedChoices: id === "warforged" ? { languageChoice: { count: 1, from: null } } : {},
+    id, name: id, parsedChoices: id === "warforged" ? { languageChoice: { count: 1, from: null } }
+      : id === "half-orc-5e" ? {} : { coreLanguageChoice: { fixed: ["Common"], count: 2, from: ["Dwarvish", "Elvish"] } },
   }));
 });
 
@@ -55,6 +56,15 @@ it("clears core languages chosen before picking a species that offers its own", 
   const creator = await setup("", ["Dwarvish", "Elvish"]);
   await creator.change("warforged");
   expect(creator.languages()).toEqual([]);
+});
+
+it("clears extra languages when the species only has fixed ones", async () => {
+  const changed = await setup("orc", ["Dwarvish", "Elvish"]);
+  await changed.change("half-orc-5e");
+  expect(changed.languages()).toEqual([]);
+  // Saved characters may still hold picks from when the species wrongly offered them.
+  const saved = await setup("half-orc-5e", ["Dwarvish", "Elvish"], true);
+  expect(saved.languages()).toEqual([]);
 });
 
 it("judges a quick change by the species the languages were chosen for", async () => {

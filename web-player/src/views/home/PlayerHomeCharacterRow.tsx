@@ -1,3 +1,4 @@
+import { downloadBlob } from "@beholden/shared/ui/downloadBlob";
 import { encodeCharacterPortrait } from "./characterPortraitTransfer";
 import { CharacterRequirementsBadge } from "@/ui/CharacterRequirementsBadge";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
@@ -93,15 +94,7 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
       const normalizedCharacter = normalizeCharacterTransfer(character as unknown as Record<string, unknown>) as unknown as FlatCharacterSheetDto;
       const payload = buildCharacterExportV2(normalizedCharacter);
       if (character.imageUrl) payload.portrait = await encodeCharacterPortrait(await apiBlob(resolveAssetUrl(character.imageUrl) ?? character.imageUrl));
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = buildExportFilename(ch.name);
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
+      downloadBlob(buildExportFilename(ch.name), new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
     } catch (err) {
       console.error(err);
       onError("Export failed. Please try again.");

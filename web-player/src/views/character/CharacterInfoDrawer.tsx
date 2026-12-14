@@ -47,17 +47,18 @@ export function CharacterInfoDrawer(props: {
     setBiography("");
     setBiographyOpen(false);
     setLinkedError(null);
-    api<LinkedIdentity>(`/api/me/characters/${props.characterId}/binder-identity`, { signal: controller.signal }).then((value) => {
+    const loadSheetBiography = async () => {
       if (controller.signal.aborted) return;
+      const character = await fetchMyCharacter(props.characterId).catch(() => null);
+      if (!controller.signal.aborted && typeof character?.characterData?.biography === "string") setBiography(character.characterData.biography);
+    };
+    api<LinkedIdentity | null>(`/api/me/characters/${props.characterId}/binder-identity`, { signal: controller.signal }).then((value) => {
+      if (controller.signal.aborted) return;
+      if (!value) return loadSheetBiography();
       setLinked(value);
       setBiography(value.backstory ?? "");
       setLinkedDraft({ gender: value.gender ?? "", age: value.age == null ? "" : String(value.age) });
-    }).catch(async () => {
-      if (controller.signal.aborted) return;
-      setLinked(null);
-      const character = await fetchMyCharacter(props.characterId).catch(() => null);
-      if (!controller.signal.aborted && typeof character?.characterData?.biography === "string") setBiography(character.characterData.biography);
-    });
+    }).catch(loadSheetBiography);
     return () => controller.abort();
   }, [props.characterId, props.open]);
   const displayedIdentityFields = useMemo(() => {

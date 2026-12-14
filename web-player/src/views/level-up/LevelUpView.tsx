@@ -135,6 +135,7 @@ export function LevelUpView() {
     maxSpellLevel,
     spellcaster,
     expertiseChoices,
+    expertiseSkills,
     expertiseReplacementChoices,
     fightingStyleReplacementChoice,
     pactBoonReplacementChoice,
@@ -201,6 +202,7 @@ export function LevelUpView() {
     expertiseChoices,
     expertiseReplacementChoices,
     proficientSkills,
+    expertiseSkills,
     existingExpertise,
     setChosenExpertise,
   });
@@ -706,7 +708,7 @@ export function LevelUpView() {
                 accentColor={accentColor}
                 expertiseChoices={expertiseChoices}
                 chosenExpertise={chosenExpertise}
-                proficientSkills={proficientSkills}
+                proficientSkills={expertiseSkills}
                 existingExpertise={existingExpertise}
                 onToggleExpertise={(choiceKey, skill, count) =>
                   toggleMultiChoice(choiceKey, skill, count, setChosenExpertise)

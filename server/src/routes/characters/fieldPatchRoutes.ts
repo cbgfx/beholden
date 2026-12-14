@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 // Player self-service PATCH endpoints that update a single field of a character's live state.
 // The sheet is its one home: campaigns and fights read it from there (lib/playerRowsView.ts), so
 // these write the sheet only and then tell them to read again.
@@ -17,14 +18,17 @@ import {
   buildCharacterSheetState,
   characterSheetDbColumns,
 } from "../../services/characters.js";
-import { ConditionInstanceSchema } from "../../lib/schemas.js";
-import { detectEndedConcentration, resolveConditionTransition, shouldClearTrackedConcentration } from "../../services/combatTransitions.js";
-import { sweepDependentConditions } from "../../services/combat.js";
+import { ConditionInstanceSchema, sameConditions } from "../../lib/schemas.js";
+import { resolveConditionTransition, shouldClearTrackedConcentration } from "../../services/combatTransitions.js";
+import { sweepPlayerConcentration } from "../../services/combat.js";
 import { OverridesBody, requireOwnedCharacter, makeEmitPlayerChange, spellStateRevOf } from "./helpers.js";
+
+const ResourceList = z.array(z.record(z.string(), z.unknown()));
 
 const ConditionsBody = z.object({
   conditions: z.array(ConditionInstanceSchema).max(100),
   previousConditions: z.array(ConditionInstanceSchema).max(100).optional(),
+  resourceChange: z.object({ previous: ResourceList, next: ResourceList }).optional(),
 });
 
 // A bonus stacked on the character's score (Permanent Buffs), not the
@@ -75,55 +79,64 @@ export function registerCharacterFieldPatchRoutes(app: Express, ctx: ServerConte
         ...(concentrationId !== undefined ? { concentrationId } : {}),
       };
     });
-    const charSheetRow = db
-      .prepare(`SELECT ${CHARACTER_SHEET_COLS} FROM user_characters WHERE id = ?`)
-      .get(charId) as Record<string, unknown> | undefined;
-    if (!charSheetRow) return res.status(404).json({ ok: false, message: "Not found" });
-    const charSheet = rowToCharacterSheet(charSheetRow);
-    // The sheet is the one home of the character's conditions, in or out of any campaign.
-    const previousConditions = sheetOwnLiveState(charSheet).conditions;
-    if (parsed.previousConditions && JSON.stringify(previousConditions) !== JSON.stringify(parsed.previousConditions)) {
-      return res.status(409).json({ ok: false, code: "conditions-conflict", message: "Conditions changed elsewhere. Reload and try again." });
-    }
-    conditions = resolveConditionTransition({
-      hpCurrent: charSheet.hpCurrent,
-      conditions,
-      stampMissingConcentration: true,
-    });
-    if (shouldClearTrackedConcentration(conditions)) {
-      db.prepare(`
-        UPDATE user_characters
-        SET character_data_json = json_set(COALESCE(character_data_json, '{}'), '$.concentrationSpell', NULL)
-        WHERE id = ?
-      `).run(charId);
-    }
+    const result = db.transaction(() => {
+      const charSheetRow = db
+        .prepare(`SELECT ${CHARACTER_SHEET_COLS} FROM user_characters WHERE id = ? AND user_id = ?`)
+        .get(charId, req.user!.userId) as Record<string, unknown> | undefined;
+      if (!charSheetRow) return { error: { status: 404, message: "Not found" } } as const;
+      const charSheet = rowToCharacterSheet(charSheetRow);
+      // The sheet is the one home of the character's conditions, in or out of any campaign.
+      const previousConditions = sheetOwnLiveState(charSheet).conditions;
+      if (parsed.previousConditions && !sameConditions(previousConditions, parsed.previousConditions)) {
+        return { error: { status: 409, code: "conditions-conflict", message: "Conditions changed elsewhere. Reload and try again." } } as const;
+      }
+      const resources = charSheet.characterData?.resources;
+      if (parsed.resourceChange && !isDeepStrictEqual(Array.isArray(resources) ? resources : [], parsed.resourceChange.previous)) {
+        return { error: { status: 409, code: "resources-conflict", message: "Resources changed elsewhere. Reload and try again." } } as const;
+      }
+      conditions = resolveConditionTransition({
+        hpCurrent: charSheet.hpCurrent,
+        conditions,
+        stampMissingConcentration: true,
+      });
+      if (shouldClearTrackedConcentration(conditions)) {
+        db.prepare(`
+          UPDATE user_characters
+          SET character_data_json = json_set(COALESCE(character_data_json, '{}'), '$.concentrationSpell', NULL)
+          WHERE id = ?
+        `).run(charId);
+      }
 
-    const t = now();
-    // Written once, to the sheet. Every campaign and fight the character is in reads it from there
-    // (lib/playerRowsView.ts); speed under a condition is worked out when read.
-    db.prepare("UPDATE user_characters SET live_json = json_set(live_json, '$.conditions', json(?)), updated_at = ? WHERE id = ?")
-      .run(JSON.stringify(conditions), t, charId);
+      if (parsed.resourceChange) {
+        db.prepare("UPDATE user_characters SET character_data_json = json_set(COALESCE(character_data_json, '{}'), '$.resources', json(?)) WHERE id = ?")
+          .run(JSON.stringify(parsed.resourceChange.next), charId);
+      }
+
+      const t = now();
+      // Written once, to the sheet. Every campaign and fight the character is in reads it from there
+      // (lib/playerRowsView.ts); speed under a condition is worked out when read.
+      db.prepare("UPDATE user_characters SET live_json = json_set(live_json, '$.conditions', json(?)), updated_at = ? WHERE id = ?")
+        .run(JSON.stringify(conditions), t, charId);
+      return { previousConditions, t } as const;
+    }).immediate();
+    if ("error" in result) {
+      const { status, ...error } = result.error;
+      return res.status(status).json({ ok: false, ...error });
+    }
+    const { previousConditions, t } = result;
 
     for (const { player_id, campaign_id } of getAssignedPlayers(db, charId)) {
       emitPlayerChange({ campaignId: campaign_id, action: "upsert", playerId: player_id, characterId: charId });
       broadcastPlayerCombatantChanges(db, ctx.broadcast, player_id);
 
-      // If this character's combatant(s) just lost concentration, strip dependent conditions
-      // (Hexed/Marked/etc.) elsewhere in the same encounter that were owned by that session.
-      const combatantRows = db.prepare(
-        `SELECT id, encounter_id FROM combatants WHERE base_type = 'player' AND base_id = ?`
-      ).all(player_id) as { id: string; encounter_id: string }[];
-      for (const { id: combatantId, encounter_id: combatantEncounterId } of combatantRows) {
-        const ended = detectEndedConcentration(combatantId, previousConditions, conditions);
-        if (ended) sweepDependentConditions(db, ctx.broadcast, combatantEncounterId, ended, t, combatantId);
-      }
+      sweepPlayerConcentration(db, ctx.broadcast, player_id, previousConditions, conditions, t);
     }
 
     const updatedCharacterData = JSON.parse((db
       .prepare("SELECT character_data_json FROM user_characters WHERE id = ?")
       .pluck()
       .get(charId) as string | null) ?? "{}") as Record<string, unknown>;
-    res.json({ ok: true, conditions, spellStateRev: spellStateRevOf(updatedCharacterData) });
+    res.json({ ok: true, conditions, updatedAt: t, spellStateRev: spellStateRevOf(updatedCharacterData) });
   });
 
   // Player self-updates death saves on both the sheet and any linked campaign characters.
@@ -222,7 +235,7 @@ export function registerCharacterFieldPatchRoutes(app: Express, ctx: ServerConte
     `).run(JSON.stringify(inspiration), t, charId);
     announceLiveChange(charId);
 
-    res.json({ ok: true, inspiration });
+    res.json({ ok: true, inspiration, updatedAt: t });
   });
 
   // Shared notes are handled in routes/sharedNotes.ts, alongside the DM's side of them.

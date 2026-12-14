@@ -1,3 +1,4 @@
+import { RarityDot } from "@beholden/shared/ui/RarityDot";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import type React from "react";
@@ -58,7 +59,7 @@ export function PartyStashItemRow({ item, onOpen, onTake, onDelete, onQuantity }
         main={(
           <button type="button" onClick={onOpen} style={{ width: "100%", minWidth: 0, background: "transparent", border: "1px solid transparent", borderRadius: 8, padding: "3px 8px", textAlign: "left", cursor: "pointer" }}>
             <div style={{ fontSize: "var(--fs-medium)", fontWeight: 400, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "flex", alignItems: "center", gap: 6 }}>
-              {item.rarity ? <RarityDot rarity={item.rarity} /> : null}
+              {item.rarity ? <RarityDot color={inventoryRarityColor(item.rarity)} size={8} title={titleCase(item.rarity)} /> : null}
               <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{item.name}</span>
             </div>
             {meta ? <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{meta}</div> : null}
@@ -145,7 +146,7 @@ export function ItemRow({ item, accentColor, proficiencies, parsedFeatureEffects
       main={(
         <button type="button" onClick={() => onToggleExpanded(item.id)} style={{ width: "100%", minWidth: 0, background: expanded ? "rgba(255,255,255,0.05)" : "transparent", border: expanded ? `1px solid ${accentColor}33` : "1px solid transparent", borderRadius: 8, padding: "3px 8px", textAlign: "left", cursor: "pointer" }}>
           <div style={{ fontSize: "var(--fs-medium)", color: C.text, fontWeight: equipped ? 600 : 400, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            {item.rarity ? <RarityDot rarity={item.rarity} /> : null}
+            {item.rarity ? <RarityDot color={inventoryRarityColor(item.rarity)} size={8} title={titleCase(item.rarity)} /> : null}
             {item.name}
             {item.magic ? <Tag label={t("Magic")} color={C.colorMagic} /> : null}
             {item.attuned ? <StatusBadge title={t("Currently attuned")} border="rgba(167,139,250,0.55)" bg="rgba(139,92,246,0.14)" color="#a78bfa">A</StatusBadge> : null}
@@ -227,8 +228,4 @@ export function InventoryStat({ label, value }: { label: string; value: string }
 
 function StatusBadge({ children, title, border, bg, color }: { children: React.ReactNode; title: string; border: string; bg: string; color: string }) {
   return <span title={title} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 18, height: 18, borderRadius: 999, border: `1px solid ${border}`, background: bg, color, fontSize: "var(--fs-small)", fontWeight: 800, lineHeight: 1, padding: "0 6px" }}>{children}</span>;
-}
-
-function RarityDot({ rarity }: { rarity: string | null }) {
-  return <span title={rarity ? titleCase(rarity) : undefined} style={{ width: 8, height: 8, borderRadius: 999, background: inventoryRarityColor(rarity), display: "inline-block", flexShrink: 0 }} />;
 }

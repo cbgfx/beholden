@@ -6,8 +6,8 @@ interface AutoLevel {
   level: number;
   scoreImprovement: boolean;
   slots: number[] | null;
-  features: { id?: string; pactBoon?: "blade" | "chain" | "tome" | "talisman"; progressionRole?: "ability_score_improvement" | "spellcasting"; name: string; text: string; optional: boolean; subclass?: string | null; effects?: unknown[]; replacesSpellChoices?: string[]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: import("@/views/character-creator/utils/CharacterCreatorClassCoreUtils").CreatorFeatureLike["choices"]; talent?: import("@/views/character-creator/utils/CharacterCreatorClassCoreUtils").CreatorFeatureLike["talent"]; preparedSpellProgression?: PreparedSpellProgressionTable[]; hidden?: boolean }[];
-  counters: { name: string; value: number; reset: string }[];
+  features: { id?: string; pactBoon?: "blade" | "chain" | "tome" | "talisman"; progressionRole?: "ability_score_improvement" | "spellcasting"; name: string; text: string; optional: boolean; subclass?: string | null; requiresSelection?: { choiceId: string; option: string } | null; effects?: unknown[]; replacesSpellChoices?: string[]; noteTemplate?: { id: string; title: string; text: string } | null; choices?: import("@/views/character-creator/utils/CharacterCreatorClassCoreUtils").CreatorFeatureLike["choices"]; talent?: import("@/views/character-creator/utils/CharacterCreatorClassCoreUtils").CreatorFeatureLike["talent"]; preparedSpellProgression?: PreparedSpellProgressionTable[]; hidden?: boolean }[];
+  counters: { name: string; value: number | "unlimited"; reset: string }[];
 }
 
 export interface LevelUpClassDetail {

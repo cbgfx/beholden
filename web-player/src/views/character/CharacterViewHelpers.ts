@@ -35,6 +35,7 @@ export {
 export {
   coalesceSharedClassResources,
   collectClassResources,
+  collectUnlimitedResources,
   mergeResourceState,
   shouldResetOnRest,
 } from "./CharacterViewResourceHelpers";

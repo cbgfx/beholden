@@ -1,9 +1,8 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import { CollectionRow, QuantityStepper, Tag } from "@beholden/shared/ui";
+import { CollectionRow, QuantityStepper, RarityDot, Tag, rarityColor } from "@beholden/shared/ui";
 import { IconPlayer } from "@/icons";
 import { theme } from "@/theme/theme";
 import { IconButton } from "@/ui/IconButton";
-import { RarityDot } from "@/views/CampaignView/components/ItemPickerModalParts";
 import type { TreasureEntry } from "@/domain/types/domain";
 
 export function TreasureRow({ item: t, onClick, onAward, updateQty, remove }: {
@@ -22,7 +21,7 @@ export function TreasureRow({ item: t, onClick, onAward, updateQty, remove }: {
       main={(
         <>
           <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: "var(--fs-subtitle)", color: theme.colors.text }}>
-            {t.rarity ? <RarityDot rarity={t.rarity} /> : null}
+            {t.rarity ? <RarityDot color={rarityColor(t.rarity, theme.colors.muted)} /> : null}
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{t.name}</span>
             {t.magic ? <Tag label={translateUi("Magic")} color={theme.colors.colorMagic} /> : null}
           </div>

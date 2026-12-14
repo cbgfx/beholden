@@ -183,6 +183,16 @@ describe("character inventory calculations", () => {
 
 
 
+  it("shares weight handling for saved inventory with legacy numeric text and invalid rows", () => {
+    expect(totalInventoryWeight([
+      { weight: "2.5", quantity: "4" },
+      { weight: -3, quantity: 2 },
+      { weight: "not a weight" },
+      null,
+      { weight: 500, containerId: "bag" },
+    ], [null, { id: "bag", ignoreWeight: true }])).toBe(10);
+  });
+
   it("multiplies weight by quantity and ignores extradimensional containers", () => {
     const items = [
       item({ id: "arrows", quantity: 20, weight: 0.05 }),

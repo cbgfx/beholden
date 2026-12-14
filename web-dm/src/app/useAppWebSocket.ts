@@ -69,7 +69,7 @@ export function useAppWebSocket({
           selectedCampaignId ? refreshCampaign(selectedCampaignId) : Promise.resolve(),
           selectedAdventureId ? refreshAdventure(selectedAdventureId) : Promise.resolve(),
           (selectedEncounterId || viewedEncounterId)
-            ? refreshEncounter(selectedEncounterId || viewedEncounterId)
+            ? refreshEncounter(viewedEncounterId ?? selectedEncounterId)
             : Promise.resolve(),
         ]);
       }, 250);
@@ -120,7 +120,8 @@ export function useAppWebSocket({
         enqueue(`delta:player:${payload.playerId}`, async () => {
           const player = await fetchCampaignCharacter(selectedCampaignId, payload.playerId!);
           dispatch({ type: "upsertPlayer", player: player as CampaignCharacter });
-          if (selectedEncounterId) await refreshEncounter(selectedEncounterId);
+          const activeEncounterId = viewedEncounterId ?? selectedEncounterId;
+          if (activeEncounterId) await refreshEncounter(activeEncounterId);
         }, 80);
         return;
       }
@@ -292,7 +293,7 @@ export function useAppWebSocket({
     if (
       msg.type === "encounter:combatantsDelta"
       && typeof encounterId === "string"
-      && (encounterId === selectedEncounterId || encounterId === viewedEncounterId)
+      && encounterId === (viewedEncounterId ?? selectedEncounterId)
     ) {
       const payload = (p && typeof p === "object") ? (p as {
         action?: "upsert" | "delete" | "refresh";
@@ -317,7 +318,7 @@ export function useAppWebSocket({
         }, 80);
         return;
       }
-      enqueue(`refresh:encounter:${selectedEncounterId}`, async () => {
+      enqueue(`refresh:encounter:${encounterId}`, async () => {
         await refreshEncounter(encounterId);
       }, 100);
       return;

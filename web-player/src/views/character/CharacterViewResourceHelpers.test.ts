@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { coalesceSharedClassResources, collectClassResources, isSpellLinkedResource, mergeResourceState, shouldResetOnRest } from "./CharacterViewResourceHelpers";
+import { coalesceSharedClassResources, collectClassResources, collectUnlimitedResources, isSpellLinkedResource, mergeResourceState, shouldResetOnRest } from "./CharacterViewResourceHelpers";
 import type { ClassRestDetail } from "./CharacterViewTypes";
 import type { ResourceCounter } from "./CharacterSheetTypes";
 
@@ -164,5 +164,31 @@ describe("isSpellLinkedResource", () => {
       grantedSpells,
       spellLinkedResourceKeys,
     })).toBe(true);
+  });
+});
+
+describe("resource recovery and unlimited uses", () => {
+  const barbarian = {
+    id: "c_barbarian", name: "Barbarian", hd: 12,
+    autolevels: [
+      { level: 1, slots: null, counters: [{ name: "Rage", value: 2, reset: "S", restoreAmount: "one" }] },
+      { level: 20, slots: null, counters: [{ name: "Rage", value: "unlimited", reset: "L", spendCondition: "rage" }] },
+    ],
+  } as unknown as ClassRestDetail;
+
+  it("gives one use back on a Short Rest, also for characters saved with the old rule", () => {
+    const derived = collectClassResources(barbarian, 1);
+    expect(derived).toMatchObject([{ name: "Rage", max: 2, reset: "S", restoreAmount: "one" }]);
+    // The old save recorded "all"; the uses left are the player's, the recovery rule is not.
+    const saved: ResourceCounter[] = [{ key: "rage", name: "Rage", current: 0, max: 2, reset: "L", restoreAmount: "all" }];
+    expect(mergeResourceState(saved, derived)).toMatchObject([{ name: "Rage", current: 0, restoreAmount: "one" }]);
+  });
+
+  it("stops counting a resource once it is unlimited and drops its saved counter", () => {
+    expect(collectClassResources(barbarian, 20)).toEqual([]);
+    expect(collectUnlimitedResources(barbarian, 19)).toEqual([]);
+    expect(collectUnlimitedResources(barbarian, 20)).toMatchObject([{ name: "Rage", spendCondition: "rage" }]);
+    const saved: ResourceCounter[] = [{ key: "rage", name: "Rage", current: 1, max: 6, reset: "L" }];
+    expect(mergeResourceState(saved, [], new Set(), new Set(["rage"]))).toEqual([]);
   });
 });

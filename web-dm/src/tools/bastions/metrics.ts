@@ -1,3 +1,4 @@
+import { sortFacilitiesByLevelThenName } from "@beholden/shared/domain/bastionFacilities";
 import type { CampaignCharacter } from "@/domain/types/domain";
 import { specialFacilitySlotsForLevel, type SpecialFacilitySlotStep } from "@beholden/shared/domain/bastionFacilities";
 import type { Bastion, CompendiumFacility } from "@beholden/shared/api/bastions";
@@ -53,14 +54,6 @@ export function selectedHirelingsTotal(
     const def = facility.definition ?? facilitiesByKey.get(facility.facilityKey);
     return sum + (facility.hirelings ?? def?.hirelings ?? 0);
   }, 0);
-}
-
-function sortFacilitiesByLevelThenName(facilities: CompendiumFacility[]): CompendiumFacility[] {
-  return [...facilities].sort((a, b) => {
-    const levelDelta = (a.minimumLevel ?? 0) - (b.minimumLevel ?? 0);
-    if (levelDelta !== 0) return levelDelta;
-    return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-  });
 }
 
 export function availableFacilityOptions(args: {

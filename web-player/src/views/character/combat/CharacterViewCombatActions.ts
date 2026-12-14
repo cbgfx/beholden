@@ -17,7 +17,7 @@ import type { CharacterData, ConditionInstance, ResourceCounter, TaggedItem } fr
 import { toggleConditionInstance } from "@/views/character/combat/CharacterConditions";
 import type { CompendiumMonsterRow } from "@beholden/shared/domain/compendium/monsterPicker";
 import { getLongRestOverrides, getLongRestRecovery } from "@/views/character/combat/CharacterRestRecovery";
-import { resolvePolymorphRevert } from "@beholden/shared/domain/actors";
+import { polymorphOriginalStats, resolvePolymorphRevert } from "@beholden/shared/domain/actors";
 import { recoverItemCharges } from "@/views/character/inventory/CharacterInventory";
 import { parseFeatureEffects } from "@/domain/character/parseFeatureEffects";
 import type { MulticlassSpellSlotState } from "@/domain/character/multiclassSpellcasting";
@@ -276,6 +276,54 @@ export function buildCharacterRuntimeActions(args: {
     }
   };
 
+  const castCondition = async (key: string, spend?: { slots: Record<string, number> } | { itemId: string; charges: number }) => {
+    const conditions = char.conditions ?? [];
+    const active = conditions.some((condition) => condition.key === key);
+    if (Boolean(spend) === active) return;
+    const nextConditions = toggleConditionInstance(conditions, key);
+    const characterData = spend && "slots" in spend
+      ? { usedSpellSlots: spend.slots }
+      : spend ? { inventory: (inventory ?? []).map((item) => item.id === spend.itemId ? { ...item, charges: spend.charges } : item) } : undefined;
+    try {
+      const updated = await putMyCharacter<Character>(char.id, {
+        liveState: { previousConditions: conditions, conditions: nextConditions },
+        ...(characterData ? { characterData } : {}),
+        ...(spend && "slots" in spend ? { expectedSpellStateRev: spellStateRev } : {}),
+        ...(spend && "itemId" in spend ? { expectedInventoryRev: inventoryRev } : {}),
+      });
+      setChar((prev) => prev?.id === char.id ? {
+        ...prev,
+        conditions: updated.conditions ?? nextConditions,
+        updatedAt: Math.max(prev.updatedAt ?? 0, updated.updatedAt ?? 0),
+        spellStateRev: updated.spellStateRev ?? prev.spellStateRev,
+        inventoryRev: updated.inventoryRev ?? prev.inventoryRev,
+        ...(characterData ? { characterData: { ...(prev.characterData ?? {}), ...characterData } } : {}),
+      } : prev);
+    } catch (error) {
+      await fetchChar();
+      throw error;
+    }
+  };
+
+  const persistConditions = async (conditions: ConditionInstance[], nextResources?: ResourceCounter[]) => {
+    const updated = await patchMyCharacter<{ conditions: ConditionInstance[]; updatedAt: number; spellStateRev?: string }>(
+      char.id,
+      "conditions",
+      {
+        conditions,
+        previousConditions: char.conditions ?? [],
+        ...(nextResources ? { resourceChange: { previous: char.characterData?.resources ?? [], next: nextResources } } : {}),
+      },
+    );
+    setChar((prev) => prev?.id === char.id ? {
+      ...prev,
+      conditions: updated.conditions ?? conditions,
+      updatedAt: Math.max(prev.updatedAt ?? 0, updated.updatedAt ?? 0),
+      spellStateRev: updated.spellStateRev ?? prev.spellStateRev,
+      ...(nextResources ? { characterData: { ...(prev.characterData ?? {}), resources: nextResources } } : {}),
+    } : prev);
+  };
+
   const changeResourceCurrent = async (key: string, delta: number) => {
     const resource = classResourcesWithSpellCasts.find((entry) => entry.key === key);
     const nextResources = classResourcesWithSpellCasts.map((entry) =>
@@ -283,17 +331,18 @@ export function buildCharacterRuntimeActions(args: {
         ? entry
         : { ...entry, current: Math.max(0, Math.min(entry.max, entry.current + delta)) },
     );
-    await saveResources(nextResources);
     const spendCondition = resource?.spendCondition;
     if (spendCondition && delta < 0 && resource.current > 0 && !(char.conditions ?? []).some((condition) => condition.key === spendCondition)) {
       const nextConditions = toggleConditionInstance(char.conditions ?? [], spendCondition);
       try {
-        await patchMyCharacter(char.id, "conditions", { conditions: nextConditions, previousConditions: char.conditions ?? [] });
-        setChar((prev) => prev ? { ...prev, conditions: nextConditions } : prev);
+        await persistConditions(nextConditions, nextResources);
       } catch (error) {
         fetchChar();
         console.error("Condition update failed:", error);
+        return;
       }
+    } else {
+      await saveResources(nextResources);
     }
     // Any resource typed `actionType: "reaction"` (Warding Flare, Cosmic Omen, Glorious Defense,
     // ...) spends the Reaction itself -- spending a use of it in a tracked encounter marks the
@@ -366,46 +415,39 @@ export function buildCharacterRuntimeActions(args: {
       "long",
     );
 
+    const nextDeathSaves = { success: 0, fail: 0 };
     let restedCharacter: Character;
     try {
       restedCharacter = await putMyCharacter(char.id, {
-      hpCurrent: restedHpMax,
-      expectedInventoryRev: inventoryRev,
-      expectedSpellStateRev: spellStateRev,
-      characterData: {
-        hitDiceSpent: {},
-        exhaustion: recovery.exhaustion,
-        resources: nextResources,
-        usedSpellSlots: nextUsedSpellSlots,
-        inventory: nextInventory,
-        concentrationSpell: null,
-      },
+        hpCurrent: restedHpMax,
+        expectedCharacterRevision: char.updatedAt,
+        expectedInventoryRev: inventoryRev,
+        expectedSpellStateRev: spellStateRev,
+        liveState: { overrides: nextOverrides, conditions: nextConditions, previousConditions: char.conditions ?? [], resetDeathSaves: true },
+        characterData: {
+          hitDiceSpent: {},
+          exhaustion: recovery.exhaustion,
+          resources: nextResources,
+          usedSpellSlots: nextUsedSpellSlots,
+          inventory: nextInventory,
+          concentrationSpell: null,
+        },
       }) as Character;
     } catch (error) {
-      if (["stale-inventory", "stale-spell-state"].includes((error as { code?: string } | null)?.code ?? "")) await fetchChar();
+      if (["stale-inventory", "stale-spell-state", "conditions-conflict", "stale-character", "character-revision-required"].includes((error as { code?: string } | null)?.code ?? "")) await fetchChar();
       throw error;
     }
 
-    const nextDeathSaves = { success: 0, fail: 0 };
-    await patchMyCharacter(char.id, "deathSaves", nextDeathSaves);
-    await patchMyCharacter(char.id, "overrides", nextOverrides);
-    if (nextConditions.length !== (char.conditions ?? []).length) {
-      await patchMyCharacter(char.id, "conditions", { conditions: nextConditions, previousConditions: char.conditions ?? [] });
-    }
-
-    if (hasResourceful && !(overrides.inspiration ?? false)) {
-      await patchMyCharacter(char.id, "inspiration", { inspiration: true });
-    }
-
-    setChar((prev) => prev ? {
+    setChar((prev) => prev?.id === char.id ? {
       ...prev,
       hpCurrent: restedCharacter.hpCurrent,
+      updatedAt: Math.max(prev.updatedAt ?? 0, restedCharacter.updatedAt ?? 0),
       isDead: restedCharacter.isDead === true,
       inventoryRev: restedCharacter.inventoryRev ?? prev.inventoryRev,
       spellStateRev: restedCharacter.spellStateRev ?? prev.spellStateRev,
       deathSaves: nextDeathSaves,
       overrides: nextOverrides,
-      conditions: nextConditions,
+      conditions: restedCharacter.conditions ?? nextConditions,
       characterData: {
         ...prev.characterData,
         hitDiceSpent: {},
@@ -420,8 +462,12 @@ export function buildCharacterRuntimeActions(args: {
 
   const handleToggleInspiration = async () => {
     const next = !(overrides.inspiration ?? false);
-    await patchMyCharacter(char.id, "inspiration", { inspiration: next });
-    setChar((prev) => prev ? { ...prev, overrides: { ...prev.overrides!, inspiration: next } } : prev);
+    const { updatedAt } = await patchMyCharacter<{ updatedAt: number }>(char.id, "inspiration", { inspiration: next });
+    setChar((prev) => prev?.id === char.id ? {
+      ...prev,
+      updatedAt: Math.max(prev.updatedAt ?? 0, updatedAt ?? 0),
+      overrides: { ...prev.overrides!, inspiration: next },
+    } : prev);
   };
 
   const saveDeathSaves = async (next: { success: number; fail: number }) => {
@@ -443,16 +489,21 @@ export function buildCharacterRuntimeActions(args: {
     conditions: ConditionInstance[];
   }) => {
     const { hpCurrent, overrides: nextOverrides, conditions: nextConditions } = params;
-    await Promise.all([
-      putMyCharacter(char.id, { hpCurrent }),
-      patchMyCharacter(char.id, "overrides", nextOverrides),
-      patchMyCharacter(char.id, "conditions", { conditions: nextConditions, previousConditions: char.conditions ?? [] }),
-    ]);
-    setChar((prev) => prev ? {
-      ...prev,
+    const updated = await putMyCharacter<Character>(char.id, {
       hpCurrent,
-      overrides: { ...(prev.overrides ?? {}), ...nextOverrides },
-      conditions: nextConditions,
+      expectedCharacterRevision: char.updatedAt,
+      liveState: { overrides: nextOverrides, conditions: nextConditions, previousConditions: char.conditions ?? [] },
+    }).catch(async (error) => {
+      await fetchChar();
+      throw error;
+    });
+    setChar((prev) => prev?.id === char.id ? {
+      ...prev,
+      hpCurrent: updated.hpCurrent,
+      updatedAt: Math.max(prev.updatedAt ?? 0, updated.updatedAt ?? 0),
+      spellStateRev: updated.spellStateRev ?? prev.spellStateRev,
+      overrides: updated.overrides ?? nextOverrides,
+      conditions: updated.conditions ?? nextConditions,
     } : prev);
   };
 
@@ -462,6 +513,7 @@ export function buildCharacterRuntimeActions(args: {
       ? polymorphCondition.originalHpCurrent
       : 0;
     const nextOverrides: SheetOverrides = {
+      ...overrides,
       tempHp: Math.max(0, Number(overrides.tempHp ?? 0) || 0),
       acBonus: Math.floor(Number(polymorphCondition.originalAcBonus ?? 0) || 0),
       hpMaxBonus: Math.floor(Number(polymorphCondition.originalHpMaxBonus ?? 0) || 0),
@@ -485,6 +537,7 @@ export function buildCharacterRuntimeActions(args: {
         throw new Error("Selected form is missing usable AC or HP.");
       }
       const nextOverrides: SheetOverrides = {
+        ...overrides,
         tempHp: Math.max(0, Number(overrides.tempHp ?? 0) || 0),
         acBonus: Math.round(ac) - char.ac,
         hpMaxBonus: Math.round(hp) - char.hpMax,
@@ -496,9 +549,7 @@ export function buildCharacterRuntimeActions(args: {
           key: "polymorphed",
           polymorphName: row.name,
           polymorphMonsterId: row.id,
-          originalAcBonus: Math.floor(Number(overrides.acBonus ?? 0) || 0),
-          originalHpMaxBonus: Math.floor(Number(overrides.hpMaxBonus ?? 0) || 0),
-          originalHpCurrent: char.hpCurrent,
+          ...polymorphOriginalStats(polymorphCondition, char.hpCurrent, overrides),
         },
       ];
       await commitPolymorphResolution({
@@ -530,23 +581,15 @@ export function buildCharacterRuntimeActions(args: {
     const next = toggleConditionInstance(current, key, condition);
     setCondSaving(true);
     try {
-      let characterPatch: CharacterData = {};
       const conditionResource = classResourcesWithSpellCasts.find((resource) => resource.spendCondition === key);
+      let nextResources: ResourceCounter[] | undefined;
       if (!has && conditionResource) {
         if (conditionResource.current <= 0) return;
-        const nextResources = classResourcesWithSpellCasts.map((resource) =>
+        nextResources = classResourcesWithSpellCasts.map((resource) =>
           resource.key !== conditionResource.key ? resource : { ...resource, current: resource.current - 1 },
         );
-        characterPatch = { resources: nextResources };
-        await saveCharacterData(characterPatch);
       }
-      const updated = await patchMyCharacter<{ spellStateRev?: string }>(char.id, "conditions", { conditions: next, previousConditions: current });
-      setChar((prev) => prev ? {
-        ...prev,
-        conditions: next,
-        spellStateRev: updated.spellStateRev ?? prev.spellStateRev,
-        characterData: { ...(prev.characterData ?? {}), ...characterPatch },
-      } : prev);
+      await persistConditions(next, nextResources);
     } catch (error) {
       fetchChar();
       console.error("Condition update failed:", error);
@@ -566,6 +609,7 @@ export function buildCharacterRuntimeActions(args: {
     addTrackedSpell,
     removeTrackedSpell,
     handleItemChargeChange,
+    castCondition,
     changeResourceCurrent,
     handleShortRest,
     handleLongRest,

@@ -81,7 +81,7 @@ function findCreatorSubmissionProblem(args: {
     return t("Choose {{count}} weapon masteries before saving.", { count: masteryChoice.count });
   }
 
-  const classFeatureEffects = parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass, form.chosenOptionals);
+  const classFeatureEffects = parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass, form.chosenOptionals, form.chosenFeatureChoices);
   const incompleteFeatureChoice = collectProficiencyChoiceEffectsFromEffects(classFeatureEffects)
     .filter((choice) =>
       !choice.expertise

@@ -1,6 +1,6 @@
 import type { AbilKey } from "@/views/character/CharacterSheetTypes";
 import { proficiencyBonus } from "@/views/character/CharacterSheetUtils";
-import type { AttackEffect, FeatureEffect, ScalingValue, WeaponFilter } from "@/domain/character/featureEffects";
+import type { AttackEffect, FeatureEffect, ParsedFeatureEffects, ScalingValue, WeaponFilter } from "@/domain/character/featureEffects";
 
 export interface ScalingResolutionContext {
   scores?: Partial<Record<AbilKey, number | null>>;
@@ -29,10 +29,49 @@ export type ScalingDice = Extract<AttackEffect["amount"], { kind: "fixed" | "per
 export function isEffectActive(effect: FeatureEffect, opts?: EffectStateContext): boolean {
   const duration = effect.gate?.duration;
   if (duration === "while_raging" && !opts?.raging) return false;
-  const armorState = effect.gate?.armorState ?? "any";
-  if (armorState === "no_armor" && opts?.armorState !== "no_armor") return false;
-  if (armorState === "not_heavy" && opts?.armorState !== "not_heavy" && opts?.armorState !== "no_armor") return false;
+  // Callers that don't pass an armor state work on effects already filtered by keepApplicableEffects.
+  if (opts?.armorState && !armorGateMet(effect, opts.armorState)) return false;
   return true;
+}
+
+function armorGateMet(effect: FeatureEffect, armorState: NonNullable<EffectStateContext["armorState"]>): boolean {
+  const required = effect.gate?.armorState ?? "any";
+  if (required === "no_armor") return armorState === "no_armor";
+  if (required === "not_heavy") return armorState !== "any";
+  return true;
+}
+
+/**
+ * Drops the effects that do not apply to the character as it stands right now, so nothing
+ * downstream has to repeat these checks:
+ * - not gained yet: `requiredLevel` is a class level for class features, a character level otherwise;
+ * - worn armor or a held shield switches it off;
+ * - it only works in Wild Shape;
+ * - "special": the player has to activate it and the sheet has no state for that, so its text stays
+ *   on the sheet but its numbers are never counted as always on;
+ * - it only helps Concentration saves, which the sheet does not show separately.
+ * Rage is left to isEffectActive, because the sheet shows raging and normal numbers side by side.
+ */
+export function keepApplicableEffects(
+  parsed: ParsedFeatureEffects[],
+  state: {
+    level: number;
+    armorState: NonNullable<EffectStateContext["armorState"]>;
+    shieldEquipped?: boolean;
+    wildShaped?: boolean;
+  },
+): ParsedFeatureEffects[] {
+  return parsed.map((feature) => ({
+    ...feature,
+    effects: feature.effects.filter((effect) => {
+      if (effect.requiredLevel != null && (effect.source.progressionLevel ?? state.level) < effect.requiredLevel) return false;
+      if (!armorGateMet(effect, state.armorState)) return false;
+      if (effect.gate?.shieldAllowed === false && state.shieldEquipped) return false;
+      if (effect.gate?.duration === "while_wild_shaped" && !state.wildShaped) return false;
+      if (effect.gate?.duration === "special") return false;
+      return effect.gate?.notes !== "concentration_only";
+    }),
+  }));
 }
 
 function hasWeaponProperty(item: WeaponLike | null | undefined, code: string): boolean {

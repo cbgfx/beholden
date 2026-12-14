@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import Database from "better-sqlite3";
 import { migrateBattleSmithFacts } from "./battleSmithFacts.js";
-import { migrateLegacyInventoryFacts } from "./legacyInventoryFacts.js";
+import { migrateLegacyInventoryFacts, repairAwardedCoinTags } from "./legacyInventoryFacts.js";
 
 test("legacy inventory migration tags saved coins and removes only unambiguous empty Waterskin sections", () => {
   const db = new Database(":memory:");
@@ -28,6 +28,24 @@ test("legacy inventory migration tags saved coins and removes only unambiguous e
     const migrated = read("hero");
     assert.equal(migrateLegacyInventoryFacts(db), true);
     assert.deepEqual(read("hero"), migrated);
+  } finally { db.close(); }
+});
+
+test("coin award repair retags affected stacks and preserves custom inventory", () => {
+  const db = new Database(":memory:");
+  try {
+    db.exec("CREATE TABLE user_characters (id TEXT PRIMARY KEY, character_data_json TEXT)");
+    const inventory = [
+      { name: "GP", itemId: "legacy-gp", source: "compendium", currencyCode: null, quantity: 12 },
+      { name: "GP", source: "custom", currencyCode: null, quantity: 2 },
+    ];
+    db.prepare("INSERT INTO user_characters VALUES (?, ?)").run("hero", JSON.stringify({ inventory }));
+    const read = () => JSON.parse(db.prepare("SELECT character_data_json FROM user_characters").pluck().get() as string).inventory;
+    assert.equal(repairAwardedCoinTags(db), true);
+    const expected = [{ ...inventory[0], currencyCode: "GP" }, inventory[1]];
+    assert.deepEqual(read(), expected);
+    assert.equal(repairAwardedCoinTags(db), true);
+    assert.deepEqual(read(), expected);
   } finally { db.close(); }
 });
 

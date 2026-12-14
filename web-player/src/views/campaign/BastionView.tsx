@@ -7,7 +7,7 @@ import { useWs } from "@/services/ws";
 import { createOperationQueue, getClientId, isOwnEcho } from "@beholden/shared/ui";
 import { Panel, SubsectionLabel } from "@beholden/shared/ui";
 import type { PlayerBastion as Bastion, PlayerBastionCompendiumResponse as BastionCompendiumResponse, BastionFacility, PlayerBastionResponse as BastionResponse, CompendiumFacility } from "@beholden/shared/api/bastions";
-import { sortFacilitiesByLevelThenName } from "./BastionViewShared";
+import { sortFacilitiesByLevelThenName } from "@beholden/shared/domain/bastionFacilities";
 import { FALLBACK_SPECIAL_FACILITY_SLOTS, specialFacilitySlotsForLevel } from "@beholden/shared/domain/bastionFacilities";
 import { FacilityRows } from "./BastionFacilityRows";
 import { BastionHeader } from "./BastionHeader";

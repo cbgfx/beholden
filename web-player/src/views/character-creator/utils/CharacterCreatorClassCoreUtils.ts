@@ -23,6 +23,7 @@ export interface CreatorFeatureLike {
   optional?: boolean;
   subclass?: string | null;
   effects?: unknown[];
+  requiresSelection?: { choiceId: string; option: string } | null;
   noteTemplate?: { id: string; title: string; text: string } | null;
   preparedSpellProgression?: PreparedSpellProgressionTable[];
   talent?: { kind: "invocation" | "maneuver" | "metamagic" | "infusion"; known: Record<string, number>; replace?: true; ability?: string[] } | null;
@@ -42,7 +43,7 @@ export interface CreatorAutolevelLike {
   slots: number[] | null;
   spellsPrepared?: number | null;
   features?: CreatorFeatureLike[];
-  counters?: Array<{ name: string; value: number; reset: string; subclass?: string | null }>;
+  counters?: Array<{ name: string; value: number | "unlimited"; reset: string; subclass?: string | null }>;
 }
 
 export interface CreatorClassDetailLike {

@@ -19,7 +19,7 @@ it("keeps failed class options blocked, retries them, and preserves choices", as
   let result!: ReturnType<typeof useCreatorSelectedCompendium>;
   let form!: FormState;
   function Harness() {
-    const [value, setForm] = React.useState({ classId: "cleric", raceId: "human", bgId: "sage", ruleset: "5.5e", level: 8, subclass: "Light", chosenSpells: ["bless", "fireball"], chosenFeatOptions: {} } as FormState);
+    const [value, setForm] = React.useState({ classId: "cleric", raceId: "human", bgId: "sage", ruleset: "5.5e", level: 8, subclass: "Light", chosenSpells: ["bless", "fireball"], chosenRaceLanguages: [] as string[], chosenFeatOptions: {} } as FormState);
     form = value;
     result = useCreatorSelectedCompendium({ form: value, setForm, isEditing: true });
     return null;
@@ -50,7 +50,7 @@ it("waits for every multiclass detail and leaves an ownerless style for the play
   mocks.spells.mockResolvedValue([]);
   let result!: ReturnType<typeof useCreatorSelectedCompendium>, form!: FormState;
   function Harness() {
-    const [value,setForm]=React.useState({classId:fighter.id,classEntryId:'fighter',classes:[{id:'fighter',classId:fighter.id,level:1},{id:'paladin',classId:paladin.id,level:2}],raceId:'human',bgId:'sage',ruleset:'5e',level:1,chosenOptionals:['Fighting Style: Dueling'],unresolvedClassOptionNames:['Fighting Style: Dueling'],chosenFeatureChoices:{},chosenFeatOptions:{}} as FormState);
+    const [value,setForm]=React.useState({classId:fighter.id,classEntryId:'fighter',classes:[{id:'fighter',classId:fighter.id,level:1},{id:'paladin',classId:paladin.id,level:2}],raceId:'human',bgId:'sage',ruleset:'5e',level:1,chosenOptionals:['Fighting Style: Dueling'],unresolvedClassOptionNames:['Fighting Style: Dueling'],chosenFeatureChoices:{},chosenRaceLanguages:[] as string[],chosenFeatOptions:{}} as FormState);
     form=value;result=useCreatorSelectedCompendium({form:value,setForm,isEditing:true});return null;
   }
   const root=createRoot(document.createElement('div'));

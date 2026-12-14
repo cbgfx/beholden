@@ -247,13 +247,14 @@ export function registerMonsterRoutes(app: Express, ctx: ServerContext, anyDm: R
 
     const placeholders = ids.map(() => "?").join(", ");
     const rows = db
-      .prepare(`SELECT id, name, cr, data_json FROM compendium_monsters WHERE id IN (${placeholders})`)
-      .all(...ids) as Array<{ id: string; name: string; cr: string | null; data_json: string | null }>;
+      .prepare(`SELECT id, ruleset, name, cr, data_json FROM compendium_monsters WHERE id IN (${placeholders})`)
+      .all(...ids) as Array<{ id: string; ruleset: "5e" | "5.5e"; name: string; cr: string | null; data_json: string | null }>;
 
     const metricsRows = rows.map((row) => {
       const parsed = parseStoredPresentationEntry("monsters", row.data_json);
       return {
         id: row.id,
+        ruleset: row.ruleset,
         name: row.name,
         cr: row.cr ?? parsed.cr ?? null,
         xp: parsed.xp ?? null,

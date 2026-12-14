@@ -1,3 +1,4 @@
+import { useRefreshOnFocus } from "./useRefreshOnFocus";
 import { SearchableSelect } from "@/components/SearchableSelect";
 
 import { LocationMap } from "@beholden/shared/ui/LocationMap";
@@ -134,18 +135,7 @@ export function ReferenceWorkspace(props: {
 
   useDebouncedEffect(reload, 180);
 
-  useEffect(() => {
-    const onFocus = () => void reload();
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") void reload();
-    };
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [reload]);
+  useRefreshOnFocus(reload);
 
   useEffect(() => {
     void fetchBinderRecordOptions(props.binderId).then(setLoreRecords);

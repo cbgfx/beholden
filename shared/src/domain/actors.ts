@@ -59,6 +59,19 @@ export function getPolymorphCondition(
   return condition ?? null;
 }
 
+/** Keep the original body when replacing an active form. */
+export function polymorphOriginalStats(
+  active: SharedPolymorphCondition | null | undefined,
+  hpCurrent: number | null,
+  overrides: { acBonus?: number; hpMaxBonus?: number },
+) {
+  return {
+    originalAcBonus: active?.originalAcBonus ?? Math.trunc(overrides.acBonus ?? 0),
+    originalHpMaxBonus: active?.originalHpMaxBonus ?? Math.trunc(overrides.hpMaxBonus ?? 0),
+    originalHpCurrent: active?.originalHpCurrent === undefined ? hpCurrent : active.originalHpCurrent,
+  };
+}
+
 export type SharedPolymorphRevert = {
   /** Overrides with the form's AC and HP-maximum bonuses replaced by the ones it covered up. */
   overrides: SharedCombatOverrides;

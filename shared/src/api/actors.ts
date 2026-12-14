@@ -72,6 +72,7 @@ export interface CharacterSheetDto {
   sharedNotes: string;
   characterData: Record<string, unknown> | null;
   campaigns: CharacterCampaignAssignmentDto[];
+  binderIdentity?: { binderId: string; binderName: string } | null;
   isActive: boolean;
   campaignSharedNotes?: string;
   sheet: CharacterSheetSnapshotDto;
@@ -202,6 +203,7 @@ export interface FlatCharacterSheetDto {
   characterData: Record<string, unknown> | null;
   isActive: boolean;
   campaigns: CharacterCampaignAssignmentDto[];
+  binderIdentity?: { binderId: string; binderName: string } | null;
   campaignSharedNotes?: string;
   conditions?: ActorConditionInstanceDto[];
   overrides?: ActorOverridesDto;
@@ -311,6 +313,7 @@ export function flattenCharacterSheetDto(dto: CharacterSheetDto): FlatCharacterS
     conditions: dto.live.conditions,
     sharedNotes: dto.sharedNotes,
   };
+  if (dto.binderIdentity !== undefined) flat.binderIdentity = dto.binderIdentity;
   if (dto.campaignSharedNotes !== undefined) flat.campaignSharedNotes = dto.campaignSharedNotes;
   if (dto.live.overrides !== undefined) flat.overrides = dto.live.overrides;
   if (dto.live.isDead !== undefined) flat.isDead = dto.live.isDead;

@@ -38,7 +38,7 @@ export function ItemSpellsPanel({
   spellcastingBlocked = false,
   spellSaveDcBonus = 0,
   conditions = [],
-  onToggleCondition,
+  onCastCondition,
 }: {
   items: InventoryItem[];
   pb: number;
@@ -51,7 +51,7 @@ export function ItemSpellsPanel({
   spellcastingBlocked?: boolean;
   spellSaveDcBonus?: number;
   conditions?: ConditionInstance[];
-  onToggleCondition?: (key: string) => Promise<void> | void;
+  onCastCondition?: (key: string, spend?: { itemId: string; charges: number }) => Promise<void> | void;
 }) {
   const translateUi = useUiTranslation("playerUi");
   const phone = useIsNarrow("(max-width: 760px)");
@@ -61,11 +61,11 @@ export function ItemSpellsPanel({
   const [chargeError, setChargeError] = React.useState<{ itemId: string; message: string } | null>(null);
   const failedKeysRef = React.useRef<Set<string>>(new Set());
 
-  const saveCharges = async (itemId: string, charges: number) => {
+  const saveCharges = async (itemId: string, charges: number, save = onChargeChange) => {
     setChargeSavingId(itemId);
     setChargeError(null);
     try {
-      await onChargeChange(itemId, charges);
+      await save(itemId, charges);
       return true;
     } catch (error) {
       setChargeError({
@@ -232,16 +232,17 @@ export function ItemSpellsPanel({
                     const isSelfCastActive = Boolean(selfCastConditionKey) && conditions.some((condition) => condition.key === selfCastConditionKey);
                     const chargeCost = spell.cost === "level" ? (detail?.level ?? 1) : spell.cost;
                     const canAffordCast = charges >= chargeCost;
-                    const castToggle = selfCastConditionKey && onToggleCondition && !spell.stored
+                    const castToggle = selfCastConditionKey && onCastCondition && !spell.stored
                       ? {
                           active: isSelfCastActive,
                           disabled: !isSelfCastActive && (spellcastingBlocked || !canAffordCast),
                           onToggle: async () => {
-                            if (!isSelfCastActive) {
-                              if (spellcastingBlocked || !canAffordCast) return;
-                              if (!await saveCharges(item.id, charges - chargeCost)) return;
+                            if (isSelfCastActive) {
+                              await saveCharges(item.id, charges, () => onCastCondition(selfCastConditionKey));
+                            } else if (!spellcastingBlocked && canAffordCast) {
+                              await saveCharges(item.id, charges - chargeCost, (itemId, nextCharges) =>
+                                onCastCondition(selfCastConditionKey, { itemId, charges: nextCharges }));
                             }
-                            await onToggleCondition(selfCastConditionKey);
                           },
                         }
                       : undefined;

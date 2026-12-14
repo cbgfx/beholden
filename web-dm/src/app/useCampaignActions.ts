@@ -1,4 +1,4 @@
-import { translateUi } from "@/i18n";
+import { showActionError } from "./showActionError";
 import { useUiMessages } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { api, jsonInit } from "@/services/api";
@@ -18,10 +18,6 @@ type RefreshFns = {
   refreshEncounter: (encounterId: string | null) => Promise<void>;
 };
 
-function apiErr(e: unknown) {
-  alert(e instanceof Error ? e.message : translateUi("Something went wrong. Please try again."));
-}
-
 export function useCampaignActions(
   state: State,
   _dispatch: Dispatch,
@@ -34,7 +30,7 @@ export function useCampaignActions(
     try {
       await postEncounterCombatants(state.selectedEncounterId, "addPlayers");
       await refreshFns.refreshEncounter(state.selectedEncounterId);
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [state.selectedEncounterId, refreshFns]);
 
   const addPlayerToEncounter = React.useCallback(async (playerId: string) => {
@@ -42,7 +38,7 @@ export function useCampaignActions(
     try {
       await postEncounterCombatants(state.selectedEncounterId, "addPlayer", { playerId });
       await refreshFns.refreshEncounter(state.selectedEncounterId);
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [state.selectedEncounterId, refreshFns]);
 
   const fullRestPlayers = React.useCallback(async () => {
@@ -50,13 +46,13 @@ export function useCampaignActions(
     try {
       await api(`/api/campaigns/${state.selectedCampaignId}/fullRest`, { method: "POST" });
       await refreshFns.refreshCampaign(state.selectedCampaignId);
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [state.selectedCampaignId, refreshFns]);
 
   const reorder = React.useCallback(async (url: string, ids: string[]) => {
     try {
       await api(url, jsonInit("POST", { ids }));
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, []);
 
   const reorderAdventures = React.useCallback((ids: string[]) => {
@@ -91,31 +87,12 @@ export function useCampaignActions(
     );
   }, [state.selectedAdventureId, reorder]);
 
-  const addMonster = React.useCallback(async (monsterId: string, qty: number, opts?: AddMonsterOptions) => {
-    if (!state.selectedEncounterId) return;
-    try {
-      await postEncounterCombatants(state.selectedEncounterId, "addMonster", {
-        monsterId,
-        ruleset: opts?.ruleset,
-        qty,
-        friendly: Boolean(opts?.friendly ?? false),
-        labelBase: opts?.labelBase?.trim() || undefined,
-        ac: opts?.ac,
-        acDetail: opts?.acDetails ?? undefined,
-        hpMax: opts?.hpMax,
-        hpDetail: opts?.hpDetails ?? undefined,
-        attackOverrides: opts?.attackOverrides ?? null
-      });
-      await refreshFns.refreshEncounter(state.selectedEncounterId);
-    } catch (e) { apiErr(e); }
-  }, [state.selectedEncounterId, refreshFns]);
-
   const removeCombatant = React.useCallback(async (combatantId: string) => {
     if (!state.selectedEncounterId) return;
     try {
       await deleteEncounterCombatant(state.selectedEncounterId, combatantId);
       await refreshFns.refreshEncounter(state.selectedEncounterId);
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [state.selectedEncounterId, refreshFns]);
 
   const addINpcFromMonster = React.useCallback(async (monsterId: string, qty: number, opts?: AddMonsterOptions) => {
@@ -123,6 +100,7 @@ export function useCampaignActions(
     try {
       await api(`/api/campaigns/${state.selectedCampaignId}/inpcs`, jsonInit("POST", {
         monsterId,
+        ruleset: opts?.ruleset,
         qty,
         name: opts?.labelBase ?? null,
         friendly: Boolean(opts?.friendly ?? true),
@@ -131,7 +109,7 @@ export function useCampaignActions(
         hpMax: opts?.hpMax ?? null,
         hpDetails: opts?.hpDetails ?? null
       }));
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [state.selectedCampaignId]);
 
   const deletePlayer = React.useCallback(async (playerId: string) => {
@@ -145,7 +123,7 @@ export function useCampaignActions(
     if (!(await confirm({ title, message, intent: "danger" }))) return;
     try {
       await api(`/api/players/${playerId}`, { method: "DELETE" });
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [state.selectedCampaignId, state.players, confirm]);
 
   const deleteINpc = React.useCallback(async (inpcId: string) => {
@@ -153,7 +131,7 @@ export function useCampaignActions(
     if (!(await confirm({ title: translateMessage("Delete iNPC"), message: translateMessage("Delete this iNPC?"), intent: "danger" }))) return;
     try {
       await api(`/api/inpcs/${inpcId}`, { method: "DELETE" });
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [state.selectedCampaignId, confirm, translateMessage]);
 
   const exportAdventure = React.useCallback(async (adventureId: string) => {
@@ -171,7 +149,7 @@ export function useCampaignActions(
       anchor.download = `${slug}.adventure.json`;
       anchor.click();
       URL.revokeObjectURL(url);
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [state.adventures]);
 
   const handleImportAdventureFile = React.useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -188,11 +166,14 @@ export function useCampaignActions(
       alert(translateMessage("Adventure file version not supported.")); return;
     }
     try {
-      await api(
+      const imported = await api<{ skippedCombatants?: string[] }>(
         `/api/campaigns/${state.selectedCampaignId}/adventures/import`,
         jsonInit("POST", data)
       );
-    } catch (e) { apiErr(e); }
+      if (imported.skippedCombatants?.length) {
+        alert(`${translateMessage("Adventure imported. These players and NPCs are not in this campaign, so they were left out of its encounters:")}\n${imported.skippedCombatants.join(", ")}`);
+      }
+    } catch (e) { showActionError(e); }
   }, [state.selectedCampaignId, translateMessage]);
 
   const addINpcToEncounter = React.useCallback(async (inpcId: string) => {
@@ -200,7 +181,7 @@ export function useCampaignActions(
     try {
       await postEncounterCombatants(state.selectedEncounterId, "addInpc", { inpcId });
       await refreshFns.refreshEncounter(state.selectedEncounterId);
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [state.selectedEncounterId, refreshFns]);
 
   const deleteCampaign = React.useCallback(async (campaignId: string) => {
@@ -212,7 +193,7 @@ export function useCampaignActions(
     }))) return;
     try {
       await api(`/api/campaigns/${campaignId}`, { method: "DELETE" });
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [confirm, translateMessage]);
 
   const deleteAdventure = React.useCallback(async (adventureId: string) => {
@@ -223,34 +204,34 @@ export function useCampaignActions(
     }))) return;
     try {
       await api(`/api/adventures/${adventureId}`, { method: "DELETE" });
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [confirm, translateMessage]);
 
   const duplicateEncounter = React.useCallback(async (encounterId: string) => {
     try {
       await postEncounter(encounterId, "duplicate");
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, []);
 
   const deleteEncounter = React.useCallback(async (encounterId: string) => {
     if (!(await confirm({ title: translateMessage("Delete encounter"), message: translateMessage("Delete this encounter?"), intent: "danger" }))) return;
     try {
       await deleteEncounterById(encounterId);
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [confirm, translateMessage]);
 
   const deleteCampaignNote = React.useCallback(async (noteId: string) => {
     if (!(await confirm({ title: translateMessage("Delete note"), message: translateMessage("Delete this note?"), intent: "danger" }))) return;
     try {
       await api(`/api/notes/${noteId}`, { method: "DELETE" });
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [confirm, translateMessage]);
 
   const deleteAdventureNote = React.useCallback(async (noteId: string) => {
     if (!(await confirm({ title: translateMessage("Delete note"), message: translateMessage("Delete this note?"), intent: "danger" }))) return;
     try {
       await api(`/api/notes/${noteId}`, { method: "DELETE" });
-    } catch (e) { apiErr(e); }
+    } catch (e) { showActionError(e); }
   }, [confirm, translateMessage]);
 
   return {
@@ -261,7 +242,6 @@ export function useCampaignActions(
     reorderEncounters,
     reorderCampaignNotes,
     reorderAdventureNotes,
-    addMonster,
     removeCombatant,
     addINpcFromMonster,
     deletePlayer,

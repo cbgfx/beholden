@@ -6,10 +6,11 @@ import { parseBody } from "../lib/validate.js";
 import { rowToINpc, INPC_COLS } from "../lib/db.js";
 import { dmOrAdmin } from "../middleware/campaignAuth.js";
 import { removeInpcCombatants } from "../services/combat.removal.js";
-import { extractLeadingNumber, extractDetails } from "../lib/text.js";
+import { compendiumMonsterMechanics, resolveCompendiumMonster } from "../services/binders/mortals.js";
 
 const InpcCreateBody = z.object({
   monsterId: z.string().trim().min(1).max(128),
+  ruleset: z.enum(["5e", "5.5e"]).optional(),
   qty: z.number().int().min(1).max(20).default(1),
   name: z.string().trim().min(1).max(200).nullable().optional(),
   label: z.string().trim().max(200).nullable().optional(),
@@ -81,33 +82,25 @@ export function registerInpcRoutes(app: Express, ctx: ServerContext) {
     const b = parseBody(InpcCreateBody, req);
     const { monsterId, qty = 1 } = b;
 
-    const monRow = db
-      .prepare("SELECT data_json FROM compendium_monsters WHERE id = ?")
-      .get(monsterId) as { data_json: string } | undefined;
+    const campaign = db.prepare("SELECT ruleset FROM campaigns WHERE id = ?").get(campaignId) as { ruleset: string } | undefined;
+    const monRow = resolveCompendiumMonster(db, monsterId, b.ruleset ?? campaign?.ruleset, b.ruleset !== undefined);
     if (!monRow)
       return res
         .status(404)
         .json({ ok: false, message: "Monster not found in compendium" });
 
-    const m = JSON.parse(monRow.data_json);
-    const mAc: unknown = m?.ac ?? null;
-    const mHp: unknown = m?.hp ?? null;
-
-    const defaultAc = extractLeadingNumber(mAc);
-    const defaultHp = extractLeadingNumber(mHp);
-    const defaultAcDetail = extractDetails(mAc);
-    const defaultHpDetail = extractDetails(mHp);
+    const defaults = compendiumMonsterMechanics(monRow.data_json);
 
     const t = now();
     const created: ReturnType<typeof rowToINpc>[] = [];
 
     for (let i = 0; i < qty; i++) {
       const id = uid();
-      const name = b.name?.trim() || m.name;
-      const hpMax = b.hpMax != null && Number.isFinite(b.hpMax) ? b.hpMax : (defaultHp ?? 1);
-      const ac = b.ac != null && Number.isFinite(b.ac) ? b.ac : (defaultAc ?? 10);
-      const hpDetails = b.hpDetails ?? (defaultHpDetail != null ? String(defaultHpDetail) : null);
-      const acDetails = b.acDetails ?? (defaultAcDetail != null ? String(defaultAcDetail) : null);
+      const name = b.name?.trim() || monRow.name;
+      const hpMax = b.hpMax != null && Number.isFinite(b.hpMax) ? b.hpMax : defaults.hpMax;
+      const ac = b.ac != null && Number.isFinite(b.ac) ? b.ac : defaults.ac;
+      const hpDetails = b.hpDetails ?? defaults.hpDetails;
+      const acDetails = b.acDetails ?? defaults.acDetails;
       const label = b.label ?? null;
       const friendly = b.friendly ?? true;
       const hpCurrent = b.hpCurrent ?? hpMax;
@@ -163,24 +156,12 @@ export function registerInpcRoutes(app: Express, ctx: ServerContext) {
     const duplicate = db.prepare("SELECT id FROM inpcs WHERE campaign_id = ? AND binder_mortal_id = ?").get(campaignId, mortalId);
     if (duplicate) return res.status(409).json({ ok: false, message: "That Binder NPC is already an Important NPC in this campaign." });
 
-    let ac = 10;
-    let hpMax = 10;
-    let acDetails: string | null = null;
-    let hpDetails: string | null = null;
-    if (source.monster_id) {
-      const row = db.prepare("SELECT data_json FROM compendium_monsters WHERE id = ?").get(source.monster_id) as { data_json: string } | undefined;
-      if (row) {
-        const monster = JSON.parse(row.data_json);
-        ac = extractLeadingNumber(monster?.ac) ?? ac;
-        hpMax = extractLeadingNumber(monster?.hp) ?? hpMax;
-        acDetails = extractDetails(monster?.ac);
-        hpDetails = extractDetails(monster?.hp);
-      }
-    }
-    ac = source.ac ?? ac;
-    hpMax = source.hp_max ?? hpMax;
-    acDetails = source.ac_details ?? acDetails;
-    hpDetails = source.hp_details ?? hpDetails;
+    const monster = resolveCompendiumMonster(db, source.monster_id);
+    const defaults = monster ? compendiumMonsterMechanics(monster.data_json) : { ac: 10, hpMax: 10, acDetails: null, hpDetails: null };
+    const ac = source.ac ?? defaults.ac;
+    const hpMax = source.hp_max ?? defaults.hpMax;
+    const acDetails = source.ac_details ?? defaults.acDetails;
+    const hpDetails = source.hp_details ?? defaults.hpDetails;
     const hpCurrent = source.hp_current ?? hpMax;
     const id = uid();
     const t = now();

@@ -33,18 +33,18 @@ export function registerSpellRoutes(app: Express, ctx: ServerContext, anyDm: Req
     `).all(ruleset) as Array<{ concentrationKey: string | null; selfCastKey: string | null; options: string | null }>;
     const byKey = new Map<string, Record<string, unknown>>();
     for (const row of rows) {
-      const key = row.concentrationKey ?? row.selfCastKey!;
-      if (byKey.has(key)) continue;
       const options = row.options ? JSON.parse(row.options) : {};
-      byKey.set(key, {
-        key,
-        name: options.name ?? conditionLabel(key),
-        // A condition held up by Concentration has to know whose Concentration it is.
-        needsCaster: row.concentrationKey != null,
-        repeatablePerCaster: options.repeatablePerCaster === true,
-        selectAbility: options.selectAbility === true,
-        unarmoredAc: options.unarmoredAc ?? null,
-      });
+      for (const [key, needsCaster] of [[row.concentrationKey, true], [row.selfCastKey, false]] as const) {
+        if (!key || byKey.has(key)) continue;
+        byKey.set(key, {
+          key,
+          name: options.name ?? conditionLabel(key),
+          needsCaster,
+          repeatablePerCaster: options.repeatablePerCaster === true,
+          selectAbility: options.selectAbility === true,
+          unarmoredAc: options.unarmoredAc ?? null,
+        });
+      }
     }
     res.json([...byKey.values()]);
   });

@@ -67,28 +67,33 @@ export function deriveModifierStateFromEffects(
 
 export function collectSensesFromEffects(parsed: ParsedFeatureEffects[]): Array<{ kind: SensesEffect["senses"][number]["kind"]; range: number }> {
   const bestByKind = new Map<SensesEffect["senses"][number]["kind"], number>();
-  const bonusByKind = new Map<SensesEffect["senses"][number]["kind"], number>();
+  const bonuses: Array<{ kind: SensesEffect["senses"][number]["kind"]; range: number; feature: number }> = [];
+  // Which feature granted each sense: -1 once a feature without its own bonus grants it.
+  const grantedBy = new Map<SensesEffect["senses"][number]["kind"], number>();
 
-  for (const parsedFeature of parsed) {
-    for (const effect of parsedFeature.effects) {
-      if (effect.type !== "senses") continue;
-      if (effect.mode === "bonus") {
-        for (const sense of effect.senses) {
-          bonusByKind.set(sense.kind, (bonusByKind.get(sense.kind) ?? 0) + sense.range);
-        }
-        continue;
-      }
-      if (effect.mode !== "grant") continue;
+  parsed.forEach((parsedFeature, feature) => {
+    const senses = parsedFeature.effects.filter((effect): effect is SensesEffect => effect.type === "senses");
+    const ownBonuses = new Set(senses.filter((effect) => effect.mode === "bonus").flatMap((effect) => effect.senses.map((sense) => sense.kind)));
+    for (const effect of senses) {
       for (const sense of effect.senses) {
+        if (effect.mode === "bonus") {
+          bonuses.push({ ...sense, feature });
+          continue;
+        }
+        if (effect.mode !== "grant") continue;
         const current = bestByKind.get(sense.kind) ?? 0;
         if (sense.range > current) bestByKind.set(sense.kind, sense.range);
+        if (!ownBonuses.has(sense.kind)) grantedBy.set(sense.kind, -1);
+        else if (!grantedBy.has(sense.kind)) grantedBy.set(sense.kind, feature);
       }
     }
-  }
+  });
 
-  for (const [kind, bonus] of bonusByKind.entries()) {
-    const base = bestByKind.get(kind) ?? 0;
-    if (base > 0) bestByKind.set(kind, base + bonus);
+  // "You gain Darkvision 60 ft.; if you already have it, +60 ft." is one feature with a grant and a
+  // bonus. It never stacks with itself: the feature that first supplied the sense adds no bonus.
+  for (const { kind, range, feature } of bonuses) {
+    if (!bestByKind.has(kind) || grantedBy.get(kind) === feature) continue;
+    bestByKind.set(kind, bestByKind.get(kind)! + range);
   }
 
   return Array.from(bestByKind.entries()).map(([kind, range]) => ({ kind, range }));
@@ -173,6 +178,13 @@ export function deriveAttackAbilityOverrideFromEffects(
   return null;
 }
 
+/** Average result of plain dice such as "1d8", to compare two options. */
+export function averageDice(dice: string): number {
+  const [, count, sides] = /^(\d+)d(\d+)/i.exec(dice.trim()) ?? [];
+  return count && sides ? (Number(count) * (Number(sides) + 1)) / 2 : 0;
+}
+
+/** The best damage dice any feature offers in place of the normal ones (Martial Arts, Unarmed Fighting). */
 export function deriveAttackDamageDiceOverrideFromEffects(
   parsed: ParsedFeatureEffects[],
   opts?: {
@@ -185,6 +197,7 @@ export function deriveAttackDamageDiceOverrideFromEffects(
     noWeaponOrShield?: boolean;
   }
 ): string | null {
+  let best: string | null = null;
   for (const parsedFeature of parsed) {
     for (const effect of parsedFeature.effects) {
       if (effect.type !== "attack" || effect.mode !== "damage_die_override") continue;
@@ -196,16 +209,19 @@ export function deriveAttackDamageDiceOverrideFromEffects(
           level: opts?.level, classLevel: effect.source.progressionLevel,
           scores: opts?.scores,
         });
-        if (alternateDice) return alternateDice;
+        if (alternateDice) {
+          if (best == null || averageDice(alternateDice) > averageDice(best)) best = alternateDice;
+          continue;
+        }
       }
       const dice = resolveScalingDiceInContext(effect.amount as ScalingDice | undefined, {
         level: opts?.level, classLevel: effect.source.progressionLevel,
         scores: opts?.scores,
       });
-      if (dice) return dice;
+      if (dice && (best == null || averageDice(dice) > averageDice(best))) best = dice;
     }
   }
-  return null;
+  return best;
 }
 
 export function deriveUnarmoredDefenseFromEffects(

@@ -164,3 +164,34 @@ describe("class-aware feature progression", () => {
     expect(applied.map((feature) => feature.name)).toEqual(["Blessed Strikes", "Blessed Strikes: Potent Spellcasting"]);
   });
 });
+
+describe("features tied to a choice", () => {
+  const animal = (name: string, option: string, level: number) => ({
+    name, text: `${option} at level ${level}.`, requiresSelection: { choiceId: `fc_totem_${level}`, option },
+    effects: [{ type: "speed", mode: "bonus", amount: level }],
+  });
+  const totemWarrior = (chosenFeatureChoices: Record<string, string[]>) => buildAppliedCharacterFeatures({
+    charData: { classes: [{ id: "entry", classId: "c_barbarian", className: "Barbarian", level: 14 }], chosenFeatureChoices },
+    characterLevel: 14,
+    classDetail: { id: "c_barbarian", autolevels: [
+      { level: 3, features: [animal("Bear", "Bear", 3), animal("Wolf", "Wolf", 3)] },
+      { level: 14, features: [animal("Bear", "Bear", 14), animal("Wolf", "Wolf", 14)] },
+    ] },
+    raceDetail: null, backgroundDetail: null, bgOriginFeatDetail: null, raceFeatDetail: null,
+    levelUpFeatDetails: [], invocationDetails: [],
+  });
+
+  it("keeps only the chosen option, and keeps a later feature that reuses the same name", () => {
+    const features = totemWarrior({ "classfeature:fc_totem_3": ["Bear"], "classfeature:fc_totem_14": ["Bear"] });
+    expect(features.map((feature) => feature.text)).toEqual(["Bear at level 3.", "Bear at level 14."]);
+    // The first keeps its old id so saved references still work; the later one gets its own.
+    expect(features.map((feature) => feature.id)).toEqual(["class:entry:c_barbarian:Bear", "class:entry:c_barbarian:Bear:14"]);
+    expect(features.every((feature) => feature.classEffects?.length === 1)).toBe(true);
+  });
+
+  it("lists every option without effects until one is picked", () => {
+    const features = totemWarrior({});
+    expect(features).toHaveLength(4);
+    expect(features.every((feature) => feature.classEffects === undefined)).toBe(true);
+  });
+});

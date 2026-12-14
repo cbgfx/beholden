@@ -7,7 +7,7 @@ export type MortalRow = {
   death_date_text: string | null; residence_record_id: string | null; location_name: string | null;
   class_name: string | null; description: string | null; backstory: string | null;
   dm_notes: string | null; image_url: string | null; image_updated_at: number | null;
-  monster_id: string | null; hp_max: number | null; hp_current: number | null;
+  monster_id: string | null; monster_ruleset: "5e" | "5.5e" | null; hp_max: number | null; hp_current: number | null;
   hp_details: string | null; ac: number | null; ac_details: string | null;
   attack_overrides_json: string | null; character_id: string | null; player_id: string | null;
   player_name: string | null; player_character_name: string | null; character_data_json: string | null;
@@ -44,6 +44,7 @@ export const SELECT_MORTAL = `
          m.birth_date_text, m.death_date_text, m.residence_record_id,
          location_record.name AS location_name, m.class_name, m.description, m.backstory,
          m.dm_notes, m.image_url, m.image_updated_at, npc.monster_id,
+         (SELECT ruleset FROM compendium_monsters WHERE id = npc.monster_id ORDER BY CASE WHEN ruleset = '5.5e' THEN 0 ELSE 1 END, ruleset LIMIT 1) AS monster_ruleset,
          npc.hp_max, npc.hp_current, npc.hp_details, npc.ac, npc.ac_details,
          npc.attack_overrides_json, pc.character_id, pc.player_id, player.player_name,
          player.character_name AS player_character_name, character.character_data_json,
@@ -106,7 +107,7 @@ export function toMortalDto(row: MortalRow, db: Db) {
     className: row.mortal_type === "player_character" ? row.class_name : null,
     personal: row.mortal_type === "player_character" ? { hair: personalText("hair"), height: personalText("height"), weight: personalText("weight"), skin: personalText("skin") } : null,
     notes: resolveImportedBinderLinks(row.description ?? row.backstory, row.binder_id, db), dmNotes: row.dm_notes,
-    imageUrl: row.image_url, imageUpdatedAt: row.image_updated_at, monsterId: row.monster_id,
+    imageUrl: row.image_url, imageUpdatedAt: row.image_updated_at, monsterId: row.monster_id, monsterRuleset: row.monster_ruleset,
     npcMechanics: row.mortal_type === "npc" ? { hpMax: row.hp_max, hpCurrent: row.hp_current, hpDetails: row.hp_details, ac: row.ac, acDetails: row.ac_details, attackOverrides: row.attack_overrides_json ? JSON.parse(row.attack_overrides_json) : null } : null,
     characterId: row.character_id,
     player: row.player_id ? { id: row.player_id, playerName: row.player_name, characterName: row.player_character_name } : null,

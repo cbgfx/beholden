@@ -111,7 +111,14 @@ export const CharacterCreateBody = CharacterBodyBase.extend({
   sharedNotes: z.string().max(200_000).optional(),
   isActive: z.boolean().optional(),
 });
-export const CharacterUpdateBody = CharacterBodyBase;
+export const CharacterUpdateBody = CharacterBodyBase.extend({
+  liveState: z.object({
+    previousConditions: z.array(ConditionInstanceSchema).max(100),
+    conditions: z.array(ConditionInstanceSchema).max(100),
+    overrides: CharacterTransferOverrides.optional(),
+    resetDeathSaves: z.boolean().optional(),
+  }).optional(),
+});
 
 export const AssignBody = z.object({
   campaignIds: z.array(z.string()).min(1),

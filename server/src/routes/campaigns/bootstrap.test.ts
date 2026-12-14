@@ -22,6 +22,11 @@ test("campaign bootstrap enforces access and returns its stable collection shape
     INSERT INTO notes (id, campaign_id, adventure_id, title, text, sort, created_at, updated_at)
     VALUES ('note-1', 'campaign-1', NULL, 'Note', '\n# Inferred title\nBody', 1, ?, ?)
   `).run(now, now);
+  db.prepare("UPDATE campaigns SET ruleset = '5e' WHERE id = 'campaign-1'").run();
+  const insertItem = db.prepare("INSERT INTO compendium_items (id,ruleset,name,data_json) VALUES ('dual',?,?,?)");
+  insertItem.run("5e", "Old edition", "{}");
+  insertItem.run("5.5e", "New edition", "{}");
+  db.exec("INSERT INTO treasure (id,campaign_id,source,item_id,name,text,qty,sort,created_at,updated_at) VALUES ('loot','campaign-1','compendium','dual','Saved name','',1,1,1,1)");
   t.after(() => db.close());
 
   const app = express();
@@ -55,6 +60,8 @@ test("campaign bootstrap enforces access and returns its stable collection shape
   assert.equal(note?.content.title, "Inferred title");
   assert.equal(note?.content.text, "");
   assert.equal(note?.content.titleIsDerived, true);
+
+  assert.equal((body.treasure as unknown[]).length, 1);
 
   const missing = await fetch(url.replace("campaign-1", "missing"), { headers: { "x-test-user": "admin" } });
   assert.equal(missing.status, 404);

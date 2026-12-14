@@ -1,6 +1,6 @@
 interface ClassCounterDef {
   name: string;
-  value: number;
+  value: number | "unlimited";
   reset: string;
 }
 

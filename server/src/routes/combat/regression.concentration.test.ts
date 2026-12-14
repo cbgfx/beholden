@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { encounterId, monsterCombatantId, monster2CombatantId, playerCombatantId, playerCharacterId, playerToken, request, dmRequest, liveOf } from './regression.fixtures.js';
+import { db, broadcasts, encounterId, monsterCombatantId, monster2CombatantId, playerCombatantId, playerCharacterId, playerToken, request, dmRequest, liveOf } from './regression.fixtures.js';
 
 describe("condition write conflicts", () => {
     it("atomically restores pre-polymorph HP and overrides when a generic condition edit removes the form", async () => {
@@ -44,6 +44,66 @@ describe("condition write conflicts", () => {
       );
       assert.equal(stale.status, 409);
       assert.equal((stale.body as { code?: string }).code, "conditions-conflict");
+    });
+
+    it("accepts reordered condition keys and ignores caster display labels in conflict checks", async () => {
+      const combatantPath = "/api/encounters/" + encounterId + "/combatants/" + playerCombatantId;
+      const playerPath = "/api/me/characters/" + playerCharacterId + "/conditions";
+      const existing = { key: "hexed", casterId: monsterCombatantId, hexAbility: "str" };
+      const projected = { sourceName: "Caster", hexAbility: "str", casterName: "Caster", casterId: monsterCombatantId, key: "hexed" };
+      assert.equal((await dmRequest("PUT", combatantPath, { conditions: [existing] })).status, 200);
+      assert.equal((await request("PATCH", playerPath, {
+        previousConditions: [projected], conditions: [projected, { key: "prone" }],
+      }, playerToken)).status, 200);
+      assert.equal((await dmRequest("PUT", combatantPath, {
+        previousConditions: [projected, { key: "prone" }], conditions: [existing],
+      })).status, 200);
+    });
+
+    it("uses damage before temporary HP absorption for player concentration saves", async () => {
+      const path = "/api/encounters/" + encounterId + "/combatants/" + playerCombatantId;
+      for (const [amount, tempHp, dc] of [[12, 12, 10], [26, 10, 13]]) {
+        const prepared = await dmRequest("PUT", path, {
+          hpCurrent: 30,
+          conditions: [{ key: "concentration" }],
+          overrides: { tempHp, abilityScores: { con: -2 } },
+        });
+        assert.equal(prepared.status, 200);
+        broadcasts.length = 0;
+        assert.equal((await dmRequest("PUT", path, { hpDelta: { kind: "damage", amount } })).status, 200);
+        assert.equal(broadcasts.find((event) => event.type === "concentration:check")?.payload.dc, dc);
+      }
+    });
+
+    it("commits condition and resource changes together and rejects stale retries", async () => {
+      const path = "/api/me/characters/" + playerCharacterId;
+      const resource = { key: "rage", name: "Rage", current: 2, max: 2, reset: "long" };
+      const spent = { ...resource, current: 1 };
+      db.prepare("UPDATE user_characters SET character_data_json = json_set(COALESCE(character_data_json, '{}'), '$.resources', json(?)) WHERE id = ?")
+        .run(JSON.stringify([resource]), playerCharacterId);
+      await dmRequest("PUT", "/api/encounters/" + encounterId + "/combatants/" + playerCombatantId, { conditions: [{ key: "poisoned" }] });
+      const resourceChange = { previous: [resource], next: [spent] };
+      const stale = await request("PATCH", path + "/conditions", {
+        conditions: [{ key: "rage" }], previousConditions: [], resourceChange,
+      }, playerToken);
+      assert.equal(stale.status, 409);
+      const readResources = () => JSON.parse(db.prepare("SELECT character_data_json FROM user_characters WHERE id = ?")
+        .pluck().get(playerCharacterId) as string).resources;
+      assert.deepEqual(readResources(), [resource]);
+
+      const applied = await request("PATCH", path + "/conditions", {
+        conditions: [{ key: "poisoned" }, { key: "rage" }], previousConditions: [{ key: "poisoned" }], resourceChange,
+      }, playerToken);
+      assert.equal(applied.status, 200);
+      assert.deepEqual(applied.body.conditions, [{ key: "poisoned" }, { key: "rage" }]);
+      assert.deepEqual(readResources(), [spent]);
+
+      const retry = await request("PATCH", path + "/conditions", {
+        conditions: [], previousConditions: applied.body.conditions, resourceChange,
+      }, playerToken);
+      assert.equal(retry.status, 409);
+      assert.equal(retry.body.code, "resources-conflict");
+      assert.deepEqual(readResources(), [spent]);
     });
   });
 

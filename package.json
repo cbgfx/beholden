@@ -19,7 +19,7 @@
     "dev:web-player": "npm -w web-player run dev",
     "db:maintenance": "npm -w server run db:maintenance --",
     "characters:convert-beta": "npm -w server run characters:convert-beta --",
-    "typecheck": "npm -w server run typecheck && npm -w web-dm run typecheck && npm -w web-player run typecheck",
+    "typecheck": "npm -w shared run typecheck && npm -w server run typecheck && npm -w web-dm run typecheck && npm -w web-player run typecheck",
     "lint": "eslint \"{server,shared,web-dm,web-player}/src/**/*.{ts,tsx}\" --cache --cache-location .eslintcache",
     "build": "npm run build:single-service",
     "build:web-dm": "npm -w web-dm run build",

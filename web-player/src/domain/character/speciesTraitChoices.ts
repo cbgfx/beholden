@@ -47,6 +47,8 @@ export function resolveSpeciesTraitEffects(
     const selected = chosenFeatureChoices?.[speciesTraitChoiceKey(speciesId, traitName)]?.[0];
     if (!selected) return [];
     const option = bundle.options.map(record).find((candidate) => candidate.optionId === selected);
-    return Array.isArray(option?.effects) ? option.effects : [];
+    if (!Array.isArray(option?.effects)) return [];
+    // An option is gained no earlier than the trait that offers it.
+    return bundle.requiredLevel == null ? option.effects : option.effects.map((entry) => ({ ...record(entry), requiredLevel: Math.max(Number(bundle.requiredLevel), Number(record(entry)?.requiredLevel ?? 0)) }));
   });
 }

@@ -188,6 +188,7 @@ Item = {
   container?: true
   ignoreWeight?: true
   effects?: StructuredEffect[]                 // at least 1
+  currencyCode?: "PP" | "GP" | "EP" | "SP" | "CP"
   uses?: ItemUses
   spells?: { [spellId matching /^s_/]: ItemSpellAccess }
   spellcasting?: "character" | ItemSpellcastingStats
@@ -204,6 +205,7 @@ Validation relationships:
 
 - An item cannot contain both `weapon` and `armor`.
 - Top-level `ammo` requires `type: "Ammunition"` exactly.
+- Use `currencyCode` for coins. This makes an item count toward that denomination in the character's currency bar, including when the item is awarded as treasure.
 - `weapon.ammo` requires `weapon.properties` to contain `"A"`.
 - `ignoreWeight: true` requires `container: true`.
 - Empty nested objects and arrays are rejected where marked.
@@ -527,6 +529,14 @@ Spell = {
   access?: spell-list ID[] matching /^sl_[a-z0-9_]+$/
   check?: SpellCheck
   rolls?: SpellRoll[]
+  selfCastCondition?: non-empty string
+  concentrationCondition?: non-empty string
+  conditionOptions?: {
+    name: non-empty string
+    repeatablePerCaster?: boolean
+    selectAbility?: boolean
+    unarmoredAc?: { base: positive integer, ability: Ability }
+  }
   description: non-empty string[]
 }
 
@@ -568,6 +578,8 @@ DamageSpellRollEffect = "acid" | "bludgeoning" | "cold" | "fire" | "force" |
 ```
 
 Empty `casting`, `components`, and `duration` objects are rejected. A roll's `level` means character-level tier for a cantrip and slot level for a leveled spell.
+
+Use `selfCastCondition` for the condition applied to the caster and `concentrationCondition` for a condition tracked with its concentrating caster. One spell can define both. Use lowercase keys with underscores, such as `mage_armor` or `hexed`. An optional `conditionOptions` object supplies the display name and can allow one instance per caster, prompt for an ability, or set unarmored AC to a base plus an ability modifier.
 
 ## Class talent
 
@@ -688,8 +700,11 @@ ClassLevel = {
 
 ClassResource = {
   name: non-empty string
-  uses: nonnegative integer
+  uses: nonnegative integer | "unlimited"
+  sharedPool?: non-empty string
+  spendCondition?: non-empty string
   recovery?: "short_rest" | "long_rest"
+  restoreAmount?: "one"
   subclass?: subclass ID matching /^sc_[a-z0-9_]+$/
 }
 
@@ -706,6 +721,7 @@ ClassFeature = {
     ability?: Ability[] // at least 2
   }
   choices?: ClassFeatureChoice[]
+  requiresSelection?: { choiceId: string matching /^fc_[a-z0-9_]+$/, option: non-empty string }
   noteTemplate?: {
     id: string matching /^nt_[a-z0-9_]+$/
     title: non-empty string
@@ -1458,6 +1474,9 @@ RestRuleEffect = EffectBase & {
 
 Authoring notes for the newer typed fields:
 
+- `ClassResource.uses: "unlimited"` means the resource no longer runs out from that level on; the sheet stops counting it. `restoreAmount: "one"` means a Short Rest gives back one use instead of all of them (a Long Rest still restores everything).
+- `ClassFeature.requiresSelection` ties a feature to one option of another feature's `selection` choice: it only applies when that option is picked. Use it when each option is a feature of its own, such as the Totem Warrior's animals.
+- An effect with `gate.duration: "special"` has to be activated by the player. The sheet shows the feature's text but never adds the effect's numbers, so do not use it for something that is always on.
 - Use `ChoiceSpec.optionCategory: "selection"` for a choice among named class selections that are not one of the narrower categories, and provide `choiceLabel` when the UI needs a human-readable noun for that selection.
 - `SpellChoiceEffect.canReplace: true` means the choice replaces an existing class selection rather than increasing the number known.
 - `ProficiencyGrantEffect.category: "selection"` represents a typed non-proficiency selection carried through this shared effect shape. Give a choice-bearing proficiency grant a stable `choiceId` when known; use `null` only when the producer explicitly materializes an unknown identity.
@@ -1601,6 +1620,7 @@ An encounter is a roster and combat tracker. Narrative setup, maps, tactics, haz
 |---|---|---:|---|
 | `baseType` | `"player"` \| `"monster"` \| `"inpc"` \| `"world"` | no | `"monster"` |
 | `baseId` | string | conditional | Exact ID of the linked record. May be `""` only for an explicitly approved tracker-only monster with complete HP and AC |
+| `ref` | string | no | Unique encounter-local reference for conditions that identify this combatant as their caster |
 | `baseRuleset` | `"5e"` \| `"5.5e"` | no | Edition of a linked monster. Emit it whenever known; otherwise the importer uses the campaign ruleset, then a sole unambiguous catalog match |
 | `name` | string | yes | Base display name |
 | `label` | string | yes | Unique battlefield label; may equal `name` for a single creature |
@@ -1701,16 +1721,15 @@ This cannot create a brand-new action. Use `null` unless the user explicitly wan
 }
 ```
 
-Valid built-in condition keys are:
+Built-in condition keys are:
 
 ```text
 blinded, charmed, deafened, frightened, grappled, incapacitated,
 invisible, paralyzed, petrified, poisoned, prone, restrained, slow,
-stunned, unconscious, concentration, disadvantage, hexed, marked,
-mage_armor
+stunned, unconscious, concentration, disadvantage
 ```
 
-A condition object may also carry `expiresAtRound` (a positive integer round number) when it should end automatically at that round. `hexed` may also have `hexAbility` set to `"str"`, `"dex"`, `"con"`, `"int"`, `"wis"`, or `"cha"`. `hexed` and `marked` may have a `casterId` and a `concentrationId`, but portable files normally cannot know those generated combatant/session IDs. Prefer `conditions: []` unless the encounter begins with a deliberate condition whose references are not required.
+Installed compendium spells can add condition keys such as `hexed`, `marked`, and `mage_armor`. A condition object may also carry `expiresAtRound` (a positive integer round number) when it should end automatically at that round. `hexed` may also have `hexAbility` set to `"str"`, `"dex"`, `"con"`, `"int"`, `"wis"`, or `"cha"`. `hexed` and `marked` may have a `casterId` and a `concentrationId`, but portable files can set `casterId` to the caster combatant's `ref` within the same encounter. Give the caster and its dependent effect the same `concentrationId` to link the session. Omit caster-linked effects when the caster is absent. Prefer `conditions: []` unless the encounter begins with a deliberate condition whose references are not required.
 
 ### Overrides
 
@@ -1721,14 +1740,16 @@ A condition object may also carry `expiresAtRound` (a positive integer round num
   "hpMaxBonus": 0,
   "inspiration": false,
   "abilityScores": {
-    "str": 18
+    "str": -2
   }
 }
 ```
 
-`tempHp`, `acBonus`, and `hpMaxBonus` are numbers. `inspiration` is a boolean. `abilityScores` is optional; each supplied score must be an integer from 1 through 30. An optional `permanent` object (`{ "acBonus"?: boolean, "hpMaxBonus"?: boolean, "abilityScores"?: boolean }`) marks which bonuses survive a long rest; omit it in adventure files.
+`tempHp`, `acBonus`, and `hpMaxBonus` are numbers. `inspiration` is a boolean. `abilityScores` is optional; each supplied value is an integer adjustment from -30 through 30. For example, `"str": -2` reduces Strength by 2. An optional `permanent` object (`{ "acBonus"?: boolean, "hpMaxBonus"?: boolean, "abilityScores"?: boolean }`) marks which bonuses survive a long rest; omit it in adventure files.
 
 ## Adventure treasure
+
+Treasure can include `encounterIndex`, the zero-based position of its encounter in `adventure.encounters`. For example, `"encounterIndex": 0` attaches loot to the first encounter. Omit the field or use `null` for adventure-level treasure.
 
 ### Custom treasure
 
@@ -2702,7 +2723,7 @@ Every other category — including `metamagic` and `invocations` — is an array
 Always supply `id`, `name`, `quantity`, and `equipped`. The server rejects the whole character when any of these rules is broken:
 
 - `id` is non-empty, at most 128 characters, and unique within this character; `name` is non-empty and at most 500 characters.
-- `quantity` is a positive integer.
+- `quantity` is an integer from 1 through 1,000,000.
 - `equipState` is one of `"backpack"`, `"mainhand-1h"`, `"mainhand-2h"`, `"offhand"`, or `"worn"`.
 - Each hand slot (`"mainhand-1h"`, `"mainhand-2h"`, `"offhand"`) holds at most one item, and a `"mainhand-2h"` item cannot be combined with another held item.
 - At most three items have `attuned: true`.
@@ -2719,7 +2740,7 @@ proficiency, equipState, containerId, notes, source, itemId, rarity, type,
 attunement, attuned, magic, silvered, equippable, weight, value, ac,
 stealthDisadvantage, dmg1, dmg2, dmgType, properties, mastery, description,
 chargesMax, charges, ammo, weaponAmmo, usage, linkedAmmoId,
-modifiers, uses, spells, spellcasting, spellTemplate, effects
+modifiers, uses, spells, spellcasting, spellTemplate, effects, currencyCode
 ```
 
 `modifiers`, `uses`, `spells`, `spellcasting`, `spellTemplate`, and `effects` carry the same shapes as the matching fields on a compendium `Item` (see the Item schema above) — an inventory row can embed full item mechanics directly instead of only referencing `itemId`. `ammo` mirrors an item's top-level ammo family; `weaponAmmo` and `linkedAmmoId` track loaded/linked ammunition for a specific weapon instance.
@@ -2750,6 +2771,8 @@ Every non-null inventory `containerId` must match one of the character's contain
   "restoreAmount": "all"
 }
 ```
+
+A resource can also carry `sharedPool` to group counters and `spendCondition` to apply a condition when a use is spent, such as `rage`.
 
 Each resource requires `key`, `name`, `current`, `max`, and `reset`. `reset` is a rest code: `"S"` recharges on a short or long rest, `"L"` only on a long rest, and `"SL"` on either. Any other value (such as `"short"`) never recharges. `restoreAmount` may be `"all"`, `"one"`, or a number. Use stable lowercase underscore keys. Keep `current` between `0` and `max`.
 

@@ -576,7 +576,7 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
       baseSpeed: raceDetail?.speed ?? (Number(form.speed) || 30),
       level: form.level,
       scores,
-      classFeatureEffects: parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass, form.chosenOptionals),
+      classFeatureEffects: parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass, form.chosenOptionals, form.chosenFeatureChoices),
       speciesTraitEffects: parseAppliedSpeciesTraitEffects(raceDetail),
     });
     body.ac = finalized.ac;

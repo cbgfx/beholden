@@ -182,6 +182,16 @@ export function isValidMonster(db: Db, monsterId: string | null | undefined): bo
   return Boolean(db.prepare("SELECT 1 FROM compendium_monsters WHERE id = ?").get(monsterId));
 }
 
+/** Binders span campaigns and use the current edition when an ID exists in both. */
+export function resolveCompendiumMonster(db: Db, monsterId: string, preferredRuleset = "5.5e", exact = false) {
+  return db.prepare(`
+    SELECT name, ruleset, data_json FROM compendium_monsters
+    WHERE id = ? ${exact ? "AND ruleset = ?" : ""}
+    ORDER BY ${exact ? "ruleset" : "CASE WHEN ruleset = ? THEN 0 ELSE 1 END, ruleset"}
+    LIMIT 1
+  `).get(monsterId, preferredRuleset) as { name: string; ruleset: "5e" | "5.5e"; data_json: string } | undefined;
+}
+
 // MARK: - Compendium Monster Mechanics
 export function compendiumMonsterMechanics(dataJson: string | null | undefined) {
   let monster: Record<string, any> = {};
@@ -329,7 +339,7 @@ export function updateMortal(
       `).run(name, nextMonsterId, now, mortalId);
       if (body.monsterId !== undefined && nextMonsterId !== existing.monster_id) {
         const monsterRow = nextMonsterId
-          ? db.prepare("SELECT data_json FROM compendium_monsters WHERE id = ?").get(nextMonsterId) as { data_json: string } | undefined
+          ? resolveCompendiumMonster(db, nextMonsterId)
           : undefined;
         const mechanics = compendiumMonsterMechanics(monsterRow?.data_json);
         const { hpMax, ac, hpDetails, acDetails } = mechanics;

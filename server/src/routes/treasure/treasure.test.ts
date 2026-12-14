@@ -286,3 +286,40 @@ test('B2: party coin awards credit the purse atomically rather than creating inv
   const row=db.prepare("SELECT party_currency_json FROM campaigns WHERE id='camp-1'").get() as {party_currency_json:string};assert.equal(JSON.parse(row.party_currency_json).GP,10);assert.equal((db.prepare("SELECT COUNT(*) as n FROM party_inventory WHERE campaign_id='camp-1'").get() as {n:number}).n,0);
  });}finally{db.close();}
 });
+
+test("an award tags a legacy compendium coin when the character has no matching stack", async () => {
+  const db = seedDb();
+  try {
+    db.prepare("UPDATE user_characters SET character_data_json = '{}' WHERE id = 'char-1'").run();
+    db.prepare("INSERT INTO compendium_items (id, ruleset, name, data_json) VALUES (?, ?, ?, ?)").run(
+      "legacy-gp", "5.5e", "Gold Piece",
+      JSON.stringify({ id: "legacy-gp", ruleset: "5.5e", name: "Gold Piece", source: "Fixture", description: "Fixture", type: "Adventuring Gear", rarity: "common" }),
+    );
+    await withServer(db, async (call) => {
+      const dm = call(DM);
+      const created = await dm("POST", "/api/campaigns/camp-1/treasure", { source: "compendium", itemId: "legacy-gp", qty: 4 });
+      assert.equal(created.status, 200);
+      const awarded = await dm("POST", "/api/treasure/"+created.body.id+"/award", { playerId: "p-1", quantity: 4 });
+      assert.equal(awarded.status, 200);
+      const coin = inventoryOf(db)[0] as { name: string; quantity: number; currencyCode?: string };
+      assert.equal(coin.name, "GP");
+      assert.equal(coin.quantity, 4);
+      assert.equal(coin.currencyCode, "GP");
+    });
+  } finally { db.close(); }
+});
+
+test("an award preserves unreadable character data and the original treasure", async () => {
+  const db = seedDb();
+  try {
+    db.prepare("UPDATE user_characters SET character_data_json = 'unreadable' WHERE id = 'char-1'").run();
+    await withServer(db, async (call) => {
+      const dm = call(DM);
+      const created = await dm("POST", "/api/campaigns/camp-1/treasure", custom("Ruby", 2));
+      const award = await dm("POST", "/api/treasure/" + created.body.id + "/award", { playerId: "p-1", quantity: 1 });
+      assert.equal(award.status, 409);
+      assert.equal(db.prepare("SELECT character_data_json FROM user_characters WHERE id = 'char-1'").pluck().get(), "unreadable");
+      assert.equal(db.prepare("SELECT qty FROM treasure WHERE id = ?").pluck().get(created.body.id), 2);
+    });
+  } finally { db.close(); }
+});

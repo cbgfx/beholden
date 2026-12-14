@@ -5,7 +5,7 @@ import { syncCharacterDerivedColumns } from "./dbCharacterSync.js";
 import { normalizeLegacyCompendiumEffectKinds } from "./migrations/compendiumLegacyKindMigration.js";
 import { extractMonsterTreasureTraits } from "./migrations/monsterTreasureMigration.js";
 import { grantEpicBoonFeats } from "./migrations/epicBoonFeatMigration.js";
-import { migrateLegacyInventoryFacts } from "./migrations/legacyInventoryFacts.js";
+import { migrateLegacyInventoryFacts, repairAwardedCoinTags } from "./migrations/legacyInventoryFacts.js";
 import { migrateBattleSmithFacts } from "./migrations/battleSmithFacts.js";
 import { migrateSpellFactCorrections } from "../services/compendium/spellFactCorrections.js";
 import { ensureTreasureEncounterColumn } from "./migrations/treasureEncounterColumnMigration.js";
@@ -137,6 +137,7 @@ export function openDb(dbPath: string): Db {
   runOnce(db, ONE_TIME_MIGRATIONS.monsterTreasureField, extractMonsterTreasureTraits);
   runOnce(db, ONE_TIME_MIGRATIONS.epicBoonFeat, grantEpicBoonFeats);
   runOnce(db, ONE_TIME_MIGRATIONS.legacyInventoryFacts, migrateLegacyInventoryFacts);
+  runOnce(db, ONE_TIME_MIGRATIONS.awardedCoinTags, repairAwardedCoinTags);
   runOnce(db, ONE_TIME_MIGRATIONS.battleSmithFacts, migrateBattleSmithFacts);
   runOnce(db, ONE_TIME_MIGRATIONS.spellFactCorrections, migrateSpellFactCorrections);
   fillMissingBastionFacilitySizes(db);

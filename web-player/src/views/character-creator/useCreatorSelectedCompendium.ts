@@ -117,10 +117,14 @@ export function useCreatorSelectedCompendium(args: {
         if (cancelled) return;
         // Core-rules languages don't depend on species, so they survive a change between two species
         // that both use them. Otherwise the languages belonged to the old species.
-        const loaded = { key: JSON.stringify([form.ruleset, form.raceId]), coreLanguages: detail?.parsedChoices?.languageChoice == null };
+        const choices = detail?.parsedChoices;
+        const loaded = { key: JSON.stringify([form.ruleset, form.raceId]), coreLanguages: choices?.languageChoice == null && choices?.coreLanguageChoice != null };
+        // Some species only have fixed languages (most 5e ones). Nothing on screen could remove older
+        // picks, so they are cleared, also when an existing character is opened for editing.
+        const offersNoLanguages = detail != null && choices?.languageChoice == null && choices?.coreLanguageChoice == null;
         const previous = loadedSpecies.current;
         loadedSpecies.current = loaded;
-        if (previous && previous.key !== loaded.key && !(previous.coreLanguages && loaded.coreLanguages)) {
+        if (offersNoLanguages || (previous && previous.key !== loaded.key && !(previous.coreLanguages && loaded.coreLanguages))) {
           setForm((current) => current.chosenRaceLanguages.length === 0 ? current : { ...current, chosenRaceLanguages: [] });
         }
         setRaceDetail(detail); mark("species", raceKey, "complete");

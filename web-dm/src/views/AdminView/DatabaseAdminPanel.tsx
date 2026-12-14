@@ -1,3 +1,4 @@
+import { downloadBlob } from "@beholden/shared/ui/downloadBlob";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 // web-dm/src/views/AdminView/DatabaseAdminPanel.tsx
 // Admin panel for exporting and importing a full beholden.db snapshot.
@@ -7,17 +8,6 @@ import { theme, withAlpha } from "@/theme/theme";
 import { Button } from "@/ui/Button";
 import { useConfirm } from "@/confirm/ConfirmContext";
 import { exportDatabase, importDatabase, type DatabaseImportResult } from "@/services/databaseAdminApi";
-
-function downloadBlob(filename: string, blob: Blob) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-}
 
 const sectionStyle: CSSProperties = {
   border: `1px solid ${theme.colors.panelBorder}`,

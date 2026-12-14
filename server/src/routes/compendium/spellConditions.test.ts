@@ -60,6 +60,16 @@ describe("GET /api/compendium/spell-conditions", () => {
     assert.deepEqual(body.find((row) => row.key === "mage_armor")?.unarmoredAc, { base: 14, ability: "dex" });
   });
 
+  it("returns both condition types when a spell defines both", async () => {
+    importNativeCompendiumBatch(db, batch("spells", [{
+      id: "s_dual", ruleset: "5.5e", name: "Dual Spell", level: 1, description: ["Test spell."],
+      concentrationCondition: "dual_target", selfCastCondition: "dual_self",
+    }]));
+    const { body } = await conditions();
+    assert.equal(body.find((row) => row.key === "dual_target")?.needsCaster, true);
+    assert.equal(body.find((row) => row.key === "dual_self")?.needsCaster, false);
+  });
+
   it("requires a signed-in user", async () => {
     assert.equal((await conditions("", false)).status, 401);
   });

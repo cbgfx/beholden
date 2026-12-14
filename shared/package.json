@@ -2,6 +2,9 @@
   "name": "@beholden/shared",
   "version": "0.0.1",
   "private": true,
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
   "exports": {
     "./tests/*": "./src/tests/*",
     "./api": "./src/api/index.ts",
@@ -39,6 +42,7 @@
     "./domain/featEligibility": "./src/domain/featEligibility.ts",
     "./domain/monsters": "./src/domain/monsters.ts",
     "./domain/dice": "./src/domain/dice.ts",
+    "./domain/url": "./src/domain/url.ts",
     "./domain/items": "./src/domain/items.ts",
     "./domain/bastionFacilities": "./src/domain/bastionFacilities.ts",
     "./domain/compendium/monsterPicker": "./src/domain/compendium/monsterPicker.ts",

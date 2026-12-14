@@ -7,6 +7,7 @@ import { progressionOwnershipProblem } from "@beholden/shared/domain/progression
 
 import type { Express } from "express";
 import { z } from "zod";
+import type { StoredConditionInstance } from "../../server/userData.js";
 import type { ServerContext } from "../../server/context.js";
 import { requireParam } from "../../lib/routeHelpers.js";
 import { parseBody } from "../../lib/validate.js";
@@ -24,8 +25,11 @@ import {
   insertProjectedPlayerRow,
   mergeLiveStats,
   syncAssignedPlayerRows,
+  sheetOwnLiveState,
 } from "../../services/characters.js";
-import { sweepDependentConditions } from "../../services/combat.js";
+import { sameConditions } from "../../lib/schemas.js";
+import { resolveConditionTransition, shouldClearTrackedConcentration } from "../../services/combatTransitions.js";
+import { sweepDependentConditions, sweepPlayerConcentration } from "../../services/combat.js";
 import { installPreparedImage, prepareUploadedImage } from "../../lib/imageHelpers.js";
 import { deleteCharacterWithPlayers, removePlayerFromCampaign } from "../../services/characterDeletion.js";
 import { absolutizePublicUrlForRequest } from "../../lib/publicUrl.js";
@@ -63,14 +67,14 @@ import { mergeLiveJson, takeSheetColumnKeys } from "../../lib/sheetLiveColumns.j
 
 const LinkedIdentityPatch = z.object({
   gender: z.string().trim().max(80).nullable().optional(),
-  age: z.number().int().min(0).max(10_000).nullable().optional(),
+  age: z.number().int().min(1).max(10_000).nullable().optional(),
   description: z.string().max(200_000).nullable().optional(),
   backstory: z.string().max(200_000).nullable().optional(),
 }).strict().refine((body) => Object.keys(body).length > 0);
 
-function identityRequirementError(characterData: Record<string, unknown> | null | undefined): string | null {
+function identityRequirementError(characterData: Record<string, unknown> | null | undefined, requireAge = true): string | null {
   const age = Number(String(characterData?.age ?? "").trim());
-  if (!Number.isInteger(age) || age <= 0 || age > 10_000) return "Character age is required and must be a positive whole number";
+  if (requireAge && (!Number.isInteger(age) || age <= 0 || age > 10_000)) return "Character age is required and must be a positive whole number";
   // This check runs on the stored data, so it also decides whether an older character may be saved
   // at all. Sheets written before the value was normalised hold "Male"; read it the way the Binder
   // projection does (trimmed, lower case) rather than refusing every save that character makes.
@@ -129,8 +133,16 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
     const char = rowToCharacterSheet(row);
     const assignments = getAssignments(db, char.id);
     const merged = mergeLiveStats(db, char, assignments);
+    const binderIdentity = db.prepare(`
+      SELECT b.id AS binderId, b.name AS binderName
+      FROM binder_player_characters bpc
+      JOIN binder_records br ON br.id = bpc.mortal_id
+      JOIN binders b ON b.id = br.binder_id
+      WHERE bpc.character_id = ?
+    `).get(charId) ?? null;
 
     res.json({
+      binderIdentity,
       ...withAbsoluteImageUrl(req, toCharacterSheetDto(
         toCharacterSheetDtoInput(
           merged,
@@ -162,7 +174,10 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
       LEFT JOIN campaigns c ON c.id=p.campaign_id
       WHERE uc.id=? AND uc.user_id=?
     `).get(charId, req.user!.userId) as Record<string, unknown> | undefined;
-    if (!row) return res.status(404).json({ ok: false, message: "Linked Binder identity not found" });
+    if (!row) {
+      if (!requireOwnedCharacter(db, charId, req.user!.userId, res)) return;
+      return res.json(null);
+    }
     let characterData: Record<string, unknown> = {};
     try { characterData = JSON.parse(String(row.characterData ?? "{}")) as Record<string, unknown>; } catch { /* optional data */ }
     const storedAge = typeof characterData.age === "number" || typeof characterData.age === "string"
@@ -466,6 +481,16 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
 
     const p = parseBody(CharacterUpdateBody, req);
     const ex = rowToCharacterSheet(existing);
+    const previousConditions = sheetOwnLiveState(ex).conditions;
+    if (p.liveState && (p.liveState.overrides || p.hpCurrent !== undefined || p.liveState.resetDeathSaves) && p.expectedCharacterRevision === undefined) {
+      return res.status(428).json({ ok: false, code: "character-revision-required", message: "Reload this character before changing its live stats." });
+    }
+    if (p.liveState && !sameConditions(previousConditions, p.liveState.previousConditions)) {
+      return res.status(409).json({ ok: false, code: "conditions-conflict", message: "Conditions changed elsewhere. Reload and try again." });
+    }
+    const liveConditions = p.liveState
+      ? resolveConditionTransition({ hpCurrent: p.hpCurrent ?? ex.hpCurrent, conditions: p.liveState.conditions as StoredConditionInstance[], stampMissingConcentration: true })
+      : undefined;
     const authoredClasses = (p.characterData?.characterBuildCommand as any)?.edits?.classes
       ?? p.characterData?.classes ?? (p.characterData?.characterBuild as any)?.classes;
     const authoredProblems = classProgressionRequirements(authoredClasses, p.level);
@@ -576,7 +601,9 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
       const ownershipError = progressionOwnershipProblem(requestedCharacterData);
       if (ownershipError) return res.status(400).json({ ok: false, code: "invalid-progression-ownership", message: ownershipError });
     }
-    const identityError = identityRequirementError(requestedCharacterData);
+    // A Binder-linked sheet may have an intentionally cleared age. Require a valid age when the sheet edits it.
+    const changesAge = p.characterData != null && Object.hasOwn(p.characterData, "age");
+    const identityError = identityRequirementError(requestedCharacterData, changesAge);
     if (identityError) return res.status(400).json({ ok: false, message: identityError });
     const levelSafeCharacterData = requestedCharacterData?.characterBuild ? requestedCharacterData : preserveProficienciesOnLevelUp(
       ex.characterData,
@@ -609,7 +636,7 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
       wisScore: p.wisScore !== undefined ? p.wisScore : ex.wisScore,
       chaScore: p.chaScore !== undefined ? p.chaScore : ex.chaScore,
       color: p.color !== undefined ? p.color : ex.color,
-      ...(healedFromZero
+      ...(healedFromZero || p.liveState?.resetDeathSaves
         ? { deathSaves: { success: 0, fail: 0 } }
         : ex.deathSaves ? { deathSaves: ex.deathSaves } : {}),
     };
@@ -621,7 +648,7 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
       if (hpHistoryError) return res.status(400).json({ ok: false, code: "invalid-hp-progression", message: hpHistoryError });
     }
     let characterDataForStorage = normalized.characterData;
-    if (Number(normalized.sheet.hpCurrent) <= 0 && characterDataForStorage?.concentrationSpell) {
+    if ((Number(normalized.sheet.hpCurrent) <= 0 || (liveConditions && shouldClearTrackedConcentration(liveConditions))) && characterDataForStorage?.concentrationSpell) {
       characterDataForStorage = { ...characterDataForStorage, concentrationSpell: null };
     }
     if (characterDataForStorage) characterDataForStorage = resolveCharacterBuildWrite(db, characterDataForStorage, ex.ruleset);
@@ -669,7 +696,9 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
       characterDataForStorage ? JSON.stringify(stripCharacterBuildViews(characterDataForStorage)) : null,
       appDerivedHpMax !== undefined ? 1 : 0, appDerivedHpMax ?? null,
       appDerivedSpeed !== undefined ? 1 : 0, appDerivedSpeed ?? null,
-      columnKeys?.values.live ? mergeLiveJson(existingLive, columnKeys.values.live) : (existingLive ?? "{}"),
+      liveConditions && p.liveState
+        ? mergeLiveJson(existingLive, { conditions: liveConditions, ...(p.liveState.overrides ? { overrides: { abilityScores: {}, permanent: {}, ...p.liveState.overrides } } : {}) })
+        : columnKeys?.values.live ? mergeLiveJson(existingLive, columnKeys.values.live) : (existingLive ?? "{}"),
       t, charId, userId
     );
     if (p.characterData
@@ -687,6 +716,11 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
       syncLinkedMortalNameFromCharacter(db, charId, sheetCols.name, ctx.helpers.normalizeKey(sheetCols.name), t);
     }
 
+    if (liveConditions) {
+      for (const { player_id } of getAssignedPlayers(db, charId)) {
+        sweepPlayerConcentration(db, ctx.broadcast, player_id, previousConditions, liveConditions, t);
+      }
+    }
     const endedConcentrations = syncAssignedPlayerRows(
       db,
       ctx.broadcast,
@@ -699,8 +733,9 @@ export function registerCharacterRoutes(app: Express, ctx: ServerContext) {
 
     const updated = db.prepare(`SELECT ${CHARACTER_SHEET_COLS} FROM user_characters WHERE id = ?`).get(charId) as Record<string, unknown>;
     const updatedSheet = rowToCharacterSheet(updated);
+    const liveResponse = p.liveState ? mergeLiveStats(db, updatedSheet, []) : updatedSheet;
     res.json({
-      ...withAbsoluteImageUrl(req, toCharacterSheetDto({ ...updatedSheet, campaigns: [] })),
+      ...withAbsoluteImageUrl(req, toCharacterSheetDto({ ...liveResponse, ac: updatedSheet.ac, campaigns: [] })),
       inventoryRev: inventoryRevOf(updatedSheet.characterData),
       spellStateRev: spellStateRevOf(updatedSheet.characterData),
     });

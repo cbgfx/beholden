@@ -1,6 +1,21 @@
 import { progressionOccurrenceId } from "./progressionOwnership";
 import { classFeatureSubclassMatch } from "./classFeatChoices";
 type Data = Record<string, any>;
+/**
+ * A feature can belong to one option of another feature's "selection" choice: the Totem Warrior picks
+ * one animal and only that animal's feature applies. Returns "undecided" while nothing is picked, so a
+ * sheet can still list the options without counting any of them.
+ */
+export function featureSelectionState(
+  feature: { requiresSelection?: { choiceId: string; option: string } | null },
+  chosenFeatureChoices: Record<string, unknown> | null | undefined,
+): "chosen" | "rejected" | "undecided" {
+  const requirement = feature.requiresSelection;
+  if (!requirement) return "chosen";
+  const selected = chosenFeatureChoices?.[`classfeature:${requirement.choiceId}`];
+  if (!Array.isArray(selected) || selected.length === 0) return "undecided";
+  return selected.includes(requirement.option) ? "chosen" : "rejected";
+}
 export function classFeatureChoiceDefinitions(detail: Data, owner: string): Array<{ key: string; classEntryId: string; classLevel: number; sourceLabel: string; category: string; selectionGroup?: string }> {
   return (detail.levels ?? detail.autolevels ?? []).flatMap((row: Data) => (row.features ?? []).flatMap((feature: Data) =>
     (feature.choices ?? []).flatMap((choice: Data, index: number) => ["selection", "proficiency"].includes(choice.kind) ? [{

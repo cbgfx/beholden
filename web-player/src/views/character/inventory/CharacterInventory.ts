@@ -15,7 +15,6 @@ import {
 import type {
   CharacterLike,
   EquipState,
-  InventoryContainer,
   InventoryItem,
   ItemSpells,
   ItemSummaryRow,
@@ -286,7 +285,7 @@ function isMartialWeapon(item: InventoryItem): boolean {
   return hasItemProperty(item, "M");
 }
 
-function isMonkWeapon(item: InventoryItem): boolean {
+export function isMonkWeapon(item: InventoryItem): boolean {
   if (!isWeaponItem(item) || isRangedWeapon(item)) return false;
   if (isSimpleWeapon(item)) return !hasItemProperty(item, "2H") && !hasItemProperty(item, "H");
   return isMartialWeapon(item) && hasItemProperty(item, "L");
@@ -342,19 +341,7 @@ export function weaponDamageDice(item: InventoryItem, state: "mainhand-1h" | "ma
   return item.dmg1 ?? item.dmg2 ?? null;
 }
 
-export function totalInventoryWeight(items: InventoryItem[], containers: InventoryContainer[] = []): number {
-  const ignoredContainerIds = new Set(
-    containers
-      .filter((container) => container.ignoreWeight)
-      .map((container) => container.id)
-  );
-  return items.reduce((sum, item) => {
-    if (item.containerId && ignoredContainerIds.has(item.containerId)) return sum;
-    const weight = typeof item.weight === "number" && Number.isFinite(item.weight) ? item.weight : 0;
-    const qty = typeof item.quantity === "number" && Number.isFinite(item.quantity) ? item.quantity : 1;
-    return sum + (weight * Math.max(1, qty));
-  }, 0);
-}
+export { totalInventoryWeight } from "@beholden/shared/domain/items";
 
 export function formatWeight(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);

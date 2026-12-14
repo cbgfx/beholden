@@ -27,6 +27,13 @@ export function importCampaignDocument(db: Db, raw: unknown, uid: () => string):
     const previous = db.prepare("SELECT party_currency_json, campaign_story, campaign_notes FROM campaigns WHERE id = ?").get(campaignId) as Record<string, unknown> | undefined;
     // Membership is installation-local authority, never granted from an imported file.
     const memberships = db.prepare("SELECT * FROM campaign_membership WHERE campaign_id = ?").all(campaignId) as Record<string, unknown>[];
+    // Deleting the campaign deletes its players, which unlinks their Binder characters. Those links
+    // live in the Binder, not in the export, so they are remembered here and put back below.
+    const binderPlayerLinks = db.prepare(`
+      SELECT bpc.mortal_id, bpc.player_id
+      FROM binder_player_characters bpc JOIN players p ON p.id = bpc.player_id
+      WHERE p.campaign_id = ?
+    `).all(campaignId) as Array<{ mortal_id: string; player_id: string }>;
     db.prepare("DELETE FROM campaigns WHERE id = ?").run(campaignId);
 
     // A Binder belongs to one installation. The link is kept only when that Binder exists here,
@@ -168,6 +175,15 @@ export function importCampaignDocument(db: Db, raw: unknown, uid: () => string):
         player.updatedAt ?? now,
       );
     }
+
+    // Put the Binder links back for every player the file still contains.
+    const relinkBinderPlayer = db.prepare(`
+      UPDATE binder_player_characters SET player_id = ?
+      WHERE mortal_id = ?
+        AND EXISTS (SELECT 1 FROM binder_records WHERE id = mortal_id AND binder_id = ?)
+        AND EXISTS (SELECT 1 FROM players WHERE id = ? AND campaign_id = ? AND character_id IS binder_player_characters.character_id)
+    `);
+    for (const link of binderPlayerLinks) relinkBinderPlayer.run(link.player_id, link.mortal_id, binderId, link.player_id, campaignId);
 
     // An NPC's Binder mortal is kept only when it belongs to the Binder this campaign is linked to
     // here; the column has a foreign key, so an unknown mortal would otherwise fail the import.

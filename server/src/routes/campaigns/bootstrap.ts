@@ -62,6 +62,7 @@ function readTreasureSummaries(ctx: ServerContext, campaignId: string) {
       t.qty, t.sort, t.updated_at
     FROM treasure t
     LEFT JOIN compendium_items ci ON ci.id = t.item_id
+      AND ci.ruleset = (SELECT ruleset FROM campaigns WHERE id = t.campaign_id)
     WHERE t.campaign_id = ? AND t.adventure_id IS NULL
     ORDER BY COALESCE(t.sort, 9999) ASC, t.updated_at DESC
   `).all(campaignId) as Array<Record<string, unknown>>;

@@ -144,13 +144,18 @@ export function removeHpProgressionClassLevel(raw: unknown, classEntryId: string
       const constitutionBefore = entry.constitutionBefore - (wasAfterRemoved ? constitutionDecrease : 0);
       const constitutionAfter = entry.constitutionAfter - (wasAfterRemoved ? constitutionDecrease : 0);
       const modifierDelta = Math.floor((constitutionAfter - 10) / 2) - Math.floor((constitutionBefore - 10) / 2);
+      // A later level's own gain included the Constitution modifier of that time, so it shrinks with
+      // the score. A level still gives at least 1 HP.
+      const gainedLevels = entry.characterLevelAfter - entry.characterLevelBefore;
+      const gainModifierDelta = Math.floor((constitutionBefore - 10) / 2) - Math.floor((entry.constitutionBefore - 10) / 2);
+      const levelHpGain = gainModifierDelta === 0 ? entry.levelHpGain : Math.max(gainedLevels, entry.levelHpGain + gainModifierDelta * gainedLevels);
       const characterLevelBefore = entry.characterLevelBefore - (wasAfterRemoved ? 1 : 0);
       const characterLevelAfter = entry.characterLevelAfter - (wasAfterRemoved ? 1 : 0);
       const constitutionHpAdjustment = modifierDelta * characterLevelAfter;
       const replayed = {
-        ...entry, characterLevelBefore, characterLevelAfter, constitutionBefore, constitutionAfter,
+        ...entry, characterLevelBefore, characterLevelAfter, constitutionBefore, constitutionAfter, levelHpGain,
         baseHpMaxBefore: previousAfter, constitutionHpAdjustment,
-        baseHpMaxAfter: previousAfter + entry.levelHpGain + constitutionHpAdjustment,
+        baseHpMaxAfter: previousAfter + levelHpGain + constitutionHpAdjustment,
       };
       previousAfter = replayed.baseHpMaxAfter;
       return replayed;

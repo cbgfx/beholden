@@ -1,6 +1,6 @@
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
-import { getPolymorphCondition, type SharedPolymorphCondition } from "@beholden/shared/domain";
+import { getPolymorphCondition, polymorphOriginalStats, type SharedPolymorphCondition } from "@beholden/shared/domain";
 import { Button } from "@/ui/Button";
 import { api } from "@/services/api";
 import { theme } from "@/theme/theme";
@@ -132,9 +132,7 @@ export function PolymorphDrawer(props: {
         key: "polymorphed",
         polymorphName: name,
         polymorphMonsterId: overrideMonsterId ?? selectedBeast?.id ?? null,
-        originalAcBonus: Number(existingOverrides.acBonus ?? 0),
-        originalHpMaxBonus: Number(existingOverrides.hpMaxBonus ?? 0),
-        originalHpCurrent: combatant.hpCurrent ?? null,
+        ...polymorphOriginalStats(currentPolymorph, combatant.hpCurrent ?? null, existingOverrides),
       };
       const nextConditions = [
         ...(combatant.conditions ?? []).filter((entry) => entry.key !== "polymorphed"),
@@ -158,7 +156,7 @@ export function PolymorphDrawer(props: {
         setLoading(false);
       }
     },
-    [combatant, manualAc, manualHp, props, selectedBeast?.id, selectedBeast?.name, translateMessage],
+    [combatant, currentPolymorph, manualAc, manualHp, props, selectedBeast?.id, selectedBeast?.name, translateMessage],
   );
 
   const revertPolymorph = React.useCallback(async () => {

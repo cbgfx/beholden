@@ -4,6 +4,7 @@ import {
   deriveArmorClassBonusFromEffects,
   deriveSpeedBonusFromEffects,
   deriveUnarmoredDefenseFromEffects,
+  keepApplicableEffects,
 } from "@/domain/character/parseFeatureEffects";
 
 /**
@@ -22,7 +23,10 @@ export function deriveCreatorSheetFacts(args: {
     (["str", "dex", "con", "int", "wis", "cha"] as AbilKey[])
       .map((ability) => [ability, args.scores[ability] ?? 10]),
   ) as Record<AbilKey, number>;
-  const allEffects = [...args.classFeatureEffects, ...(args.speciesTraitEffects ?? [])];
+  const allEffects = keepApplicableEffects(
+    [...args.classFeatureEffects, ...(args.speciesTraitEffects ?? [])],
+    { level: args.level, armorState: "no_armor" },
+  );
   const dexterityAc = 10 + Math.floor((scores.dex - 10) / 2);
   const unarmoredDefenseAc = deriveUnarmoredDefenseFromEffects(
     allEffects,

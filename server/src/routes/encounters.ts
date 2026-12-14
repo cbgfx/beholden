@@ -78,7 +78,7 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
 
     const params: unknown[] = [adventureId];
     const parts: string[] = [
-      `SELECT c.encounter_id, c.base_type, c.base_id, c.live_json
+      `SELECT c.encounter_id, c.base_type, c.base_id, c.snapshot_json
        FROM combatants c
        JOIN encounters e ON e.id = c.encounter_id
        WHERE e.adventure_id = ?
@@ -94,14 +94,16 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
       encounter_id: string;
       base_type: "player" | "monster" | "inpc";
       base_id: string;
-      live_json: string;
+      snapshot_json: string;
     }>;
 
     const summaryRows = rows.map((row) => {
       let friendly = false;
+      let baseRuleset: "5e" | "5.5e" | undefined;
       try {
-        const parsed = JSON.parse(row.live_json ?? "{}") as { friendly?: unknown };
+        const parsed = JSON.parse(row.snapshot_json ?? "{}") as { friendly?: unknown; baseRuleset?: unknown };
         friendly = parsed?.friendly === true || parsed?.friendly === 1;
+        if (parsed?.baseRuleset === "5e" || parsed?.baseRuleset === "5.5e") baseRuleset = parsed.baseRuleset;
       } catch {
         friendly = false;
       }
@@ -109,6 +111,7 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
         encounterId: row.encounter_id,
         baseType: row.base_type,
         baseId: row.base_id,
+        ...(baseRuleset ? { baseRuleset } : {}),
         friendly,
       };
     });
@@ -278,6 +281,15 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
         };
         insertCombatant(db, fresh);
       }
+
+      // Loot belongs to the encounter, so the copy gets its own.
+      const lootIds = db.prepare("SELECT id FROM treasure WHERE encounter_id = ?").pluck().all(encounterId) as string[];
+      const copyLoot = db.prepare(`
+        INSERT INTO treasure (id, campaign_id, adventure_id, encounter_id, source, item_id, name, rarity, type, type_key, attunement, magic, text, qty, sort, created_at, updated_at)
+        SELECT ?, campaign_id, adventure_id, ?, source, item_id, name, rarity, type, type_key, attunement, magic, text, qty, sort, ?, ?
+        FROM treasure WHERE id = ?
+      `);
+      for (const lootId of lootIds) copyLoot.run(uid(), newId, t, t, lootId);
     })();
 
     emitEncounterChange({

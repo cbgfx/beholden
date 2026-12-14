@@ -14,30 +14,44 @@ function shouldDisplayClassCounterResource(name: string | null | undefined): boo
 }
 
 
+/** The rows of a class's resource table that this character has reached and that belong to it. */
+function reachedCounters(classDetail: ClassRestDetail | null, level: number, selectedSubclass?: string | null) {
+  return (Array.isArray(classDetail?.autolevels) ? classDetail.autolevels : [])
+    .filter((autolevel) => autolevel.level <= level)
+    .flatMap((autolevel) => autolevel.counters ?? [])
+    .filter((counter) => {
+      const counterSubclass = String(counter.subclass ?? "").trim();
+      return !counterSubclass || normalizeSubclassLookupName(counterSubclass) === normalizeSubclassLookupName(selectedSubclass);
+    });
+}
+
+/** Resources that no longer run out at this level (5e Rage and Wild Shape at 20): nothing to track. */
+export function collectUnlimitedResources(classDetail: ClassRestDetail | null, level: number, selectedSubclass?: string | null) {
+  return reachedCounters(classDetail, level, selectedSubclass).filter((counter) => counter.value === "unlimited");
+}
+
 export function collectClassResources(classDetail: ClassRestDetail | null, level: number, selectedSubclass?: string | null, classSourceId?: string): ResourceCounter[] {
   if (!classDetail) return [];
   const latest = new Map<string, ResourceCounter>();
-  const autolevels = Array.isArray(classDetail.autolevels) ? classDetail.autolevels : [];
-  for (const autolevel of autolevels) {
-    if (autolevel.level > level) continue;
-    for (const counter of autolevel.counters ?? []) {
-      const max = Math.max(0, Math.floor(Number(counter.value) || 0));
-      const name = String(counter.name ?? "").trim();
-      const counterSubclass = String(counter.subclass ?? "").trim();
-      if (counterSubclass && normalizeSubclassLookupName(counterSubclass) !== normalizeSubclassLookupName(selectedSubclass)) continue;
-      if (!name || max <= 0 || !shouldDisplayClassCounterResource(name)) continue;
-      const key = classSourceId ? `class:${classSourceId}:${normalizeResourceKey(name)}` : normalizeResourceKey(name);
-      latest.set(key, {
-        key,
-        name,
-        ...(counter.sharedPool ? { sharedPool: counter.sharedPool } : {}),
-        ...(counter.spendCondition ? { spendCondition: counter.spendCondition } : {}),
-        current: max,
-        max,
-        reset: String(counter.reset ?? "L").trim().toUpperCase() || "L",
-        restoreAmount: "all",
-      });
+  for (const counter of reachedCounters(classDetail, level, selectedSubclass)) {
+    const max = Math.max(0, Math.floor(Number(counter.value) || 0));
+    const name = String(counter.name ?? "").trim();
+    const key = classSourceId ? `class:${classSourceId}:${normalizeResourceKey(name)}` : normalizeResourceKey(name);
+    if (counter.value === "unlimited") {
+      latest.delete(key);
+      continue;
     }
+    if (!name || max <= 0 || !shouldDisplayClassCounterResource(name)) continue;
+    latest.set(key, {
+      key,
+      name,
+      ...(counter.sharedPool ? { sharedPool: counter.sharedPool } : {}),
+      ...(counter.spendCondition ? { spendCondition: counter.spendCondition } : {}),
+      current: max,
+      max,
+      reset: String(counter.reset ?? "L").trim().toUpperCase() || "L",
+      restoreAmount: counter.restoreAmount ?? "all",
+    });
   }
   return Array.from(latest.values());
 }
@@ -69,6 +83,8 @@ export function mergeResourceState(
   saved: ResourceCounter[] | undefined,
   derived: ResourceCounter[],
   itemNames: ReadonlySet<string> = new Set(),
+  /** Normalized names of resources that became unlimited: their saved counters are dropped. */
+  unlimitedNames: ReadonlySet<string> = new Set(),
 ): ResourceCounter[] {
   const savedList = Array.isArray(saved) ? saved : [];
   const savedByKey = new Map(savedList.map((resource) => [resource.key || normalizeResourceKey(resource.name), resource]));
@@ -89,7 +105,9 @@ export function mergeResourceState(
       ?? savedByStrippedName.get(normalizeResourceKey(stripTrailingQualifier(resource.name)));
     return {
       ...resource,
-      restoreAmount: existing?.restoreAmount ?? resource.restoreAmount,
+      // How much a Short Rest gives back is a rule, not player state, so the compendium wins over
+      // whatever an older save recorded.
+      restoreAmount: resource.restoreAmount ?? existing?.restoreAmount,
       current: Math.max(0, Math.min(resource.max, Math.floor(Number(existing?.current ?? resource.current) || 0))),
     };
   });
@@ -99,6 +117,7 @@ export function mergeResourceState(
   const extras = savedList.filter((resource) => {
     if (derivedKeys.has(resource.key || normalizeResourceKey(resource.name))) return false;
     if (derivedNames.has(normalizeResourceKey(resource.name))) return false;
+    if (unlimitedNames.has(normalizeResourceKey(resource.name))) return false;
     if (derivedStrippedNames.has(normalizeResourceKey(stripTrailingQualifier(resource.name)))) return false;
     if (/\(Level \d+:/i.test(resource.name ?? "")) return false;
     if (isInventoryItemResourceName(resource.name ?? "", itemNames)) return false;

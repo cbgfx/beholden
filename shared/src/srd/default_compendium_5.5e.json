@@ -82287,7 +82287,20 @@
                   "mode": "bonus_damage",
                   "amount": {
                     "kind": "level_table",
-                    "rows": [{"level": 1, "value": 2}, {"level": 9, "value": 3}, {"level": 16, "value": 4}]
+                    "rows": [
+                      {
+                        "level": 1,
+                        "value": 2
+                      },
+                      {
+                        "level": 9,
+                        "value": 3
+                      },
+                      {
+                        "level": 16,
+                        "value": 4
+                      }
+                    ]
                   },
                   "gate": {
                     "duration": "while_raging",
@@ -82327,7 +82340,9 @@
             {
               "id": "level_1_feature_4",
               "name": "Level 1: Unarmored Defense",
-              "stacking": {"group": "unarmored-defense"},
+              "stacking": {
+                "group": "unarmored-defense"
+              },
               "description": "While you aren't wearing any armor, your base Armor Class equals 10 plus your Dexterity and Constitution modifiers. You can use a Shield and still gain this benefit.",
               "source": "Player's Handbook (5.5e) p. 51",
               "effects": [
@@ -82371,7 +82386,9 @@
             {
               "name": "Rage",
               "spendCondition": "rage",
-              "uses": 2
+              "uses": 2,
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -82438,7 +82455,9 @@
             {
               "name": "Rage",
               "spendCondition": "rage",
-              "uses": 3
+              "uses": 3,
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -82508,7 +82527,9 @@
             {
               "name": "Rage",
               "spendCondition": "rage",
-              "uses": 4
+              "uses": 4,
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -82579,7 +82600,9 @@
             {
               "name": "Rage",
               "spendCondition": "rage",
-              "uses": 5
+              "uses": 5,
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -82652,7 +82675,9 @@
             {
               "name": "Rage",
               "spendCondition": "rage",
-              "uses": 6
+              "uses": 6,
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -82880,7 +82905,7 @@
                   "kind": "expertise",
                   "known": {
                     "2": 2,
-                    "9": 2
+                    "9": 4
                   }
                 }
               ],
@@ -83518,7 +83543,9 @@
           "resources": [
             {
               "name": "Channel Divinity",
-              "uses": 2
+              "uses": 2,
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -83647,7 +83674,9 @@
           "resources": [
             {
               "name": "Channel Divinity",
-              "uses": 3
+              "uses": 3,
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -83912,7 +83941,9 @@
           "resources": [
             {
               "name": "Channel Divinity",
-              "uses": 4
+              "uses": 4,
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -84196,8 +84227,21 @@
                   "resourceKey": "wild-shape",
                   "label": "Wild Shape",
                   "max": {
-                    "kind": "fixed",
-                    "value": 2
+                    "kind": "level_table",
+                    "rows": [
+                      {
+                        "level": 2,
+                        "value": 2
+                      },
+                      {
+                        "level": 6,
+                        "value": 3
+                      },
+                      {
+                        "level": 17,
+                        "value": 4
+                      }
+                    ]
                   },
                   "reset": "short_rest",
                   "restoreAmount": "one"
@@ -84995,7 +85039,8 @@
             {
               "name": "Second Wind",
               "uses": 2,
-              "recovery": "short_rest"
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -85055,7 +85100,8 @@
             {
               "name": "Second Wind",
               "uses": 3,
-              "recovery": "short_rest"
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -85154,7 +85200,8 @@
             {
               "name": "Second Wind",
               "uses": 4,
-              "recovery": "short_rest"
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             }
           ]
         },
@@ -85387,12 +85434,56 @@
                   "formula": "1d12"
                 }
               ],
-              "resolution": "mixed"
+              "resolution": "mixed",
+              "effects": [
+                {
+                  "type": "attack",
+                  "mode": "weapon_ability_override",
+                  "ability": "dex",
+                  "gate": {
+                    "armorState": "no_armor",
+                    "shieldAllowed": false,
+                    "notes": "unarmed_or_monk_weapon"
+                  }
+                },
+                {
+                  "type": "attack",
+                  "mode": "damage_die_override",
+                  "amount": {
+                    "kind": "dice_level_table",
+                    "rows": [
+                      {
+                        "level": 1,
+                        "dice": "1d6"
+                      },
+                      {
+                        "level": 5,
+                        "dice": "1d8"
+                      },
+                      {
+                        "level": 11,
+                        "dice": "1d10"
+                      },
+                      {
+                        "level": 17,
+                        "dice": "1d12"
+                      }
+                    ]
+                  },
+                  "gate": {
+                    "armorState": "no_armor",
+                    "shieldAllowed": false,
+                    "notes": "unarmed_or_monk_weapon"
+                  }
+                }
+              ]
             },
             {
               "id": "level_1_feature_4",
               "name": "Level 1: Unarmored Defense",
-              "stacking": {"group": "unarmored-defense"},
+              "stacking": {
+                "group": "unarmored-defense"
+              },
               "description": "While you aren't wearing armor or wielding a Shield, your base Armor Class equals 10 plus your Dexterity and Wisdom modifiers.",
               "source": "Player's Handbook (5.5e) p. 101",
               "effects": [
@@ -85981,7 +86072,8 @@
           "Martial Weapons"
         ],
         "spellcasting": {
-          "progression": "half"
+          "progression": "half",
+          "rounding": "up"
         }
       },
       "subclasses": {
@@ -86220,7 +86312,9 @@
           "resources": [
             {
               "name": "Channel Divinity",
-              "uses": 2
+              "uses": 2,
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             },
             {
               "name": "Lay on Hands",
@@ -86485,7 +86579,9 @@
           "resources": [
             {
               "name": "Channel Divinity",
-              "uses": 3
+              "uses": 3,
+              "recovery": "short_rest",
+              "restoreAmount": "one"
             },
             {
               "name": "Lay on Hands",
@@ -86748,7 +86844,8 @@
           "Martial Weapons"
         ],
         "spellcasting": {
-          "progression": "half"
+          "progression": "half",
+          "rounding": "up"
         }
       },
       "subclasses": {
@@ -88635,13 +88732,6 @@
               ],
               "resolution": "manual"
             }
-          ],
-          "resources": [
-            {
-              "name": "Clairvoyant Combatant",
-              "uses": 1,
-              "recovery": "short_rest"
-            }
           ]
         },
         {
@@ -89086,7 +89176,23 @@
               "name": "Level 2: Scholar",
               "description": "While studying magic, you also specialized in another field of study. Choose one of the following skills in which you have proficiency: Arcana, History, Investigation, Medicine, Nature, or Religion. You have Expertise in the chosen skill.",
               "source": "Player's Handbook (5.5e) p. 166",
-              "resolution": "manual"
+              "resolution": "manual",
+              "choices": [
+                {
+                  "kind": "expertise",
+                  "known": {
+                    "2": 1
+                  },
+                  "from": [
+                    "Arcana",
+                    "History",
+                    "Investigation",
+                    "Medicine",
+                    "Nature",
+                    "Religion"
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -89716,7 +89822,11 @@
                 "kind": "named_progression",
                 "key": "equal_to_speed"
               },
-              "requiredLevel": 5
+              "requiredLevel": 5,
+              "gate": {
+                "duration": "special",
+                "notes": "Only while activated."
+              }
             },
             {
               "type": "resource_grant",
@@ -89731,7 +89841,8 @@
             }
           ],
           "resolutionNotes": [
-            "Bonus Action activation, 10-minute duration, and the 'ends early on Incapacitated' condition remain in prose; the fly-speed grant, level gate, and once-per-Long-Rest use are typed."
+            "Bonus Action activation, 10-minute duration, and the 'ends early on Incapacitated' condition remain in prose; the fly-speed grant, level gate, and once-per-Long-Rest use are typed.",
+            "The speed and advantage apply only while the trait is activated, so the sheet never counts them on its own."
           ]
         }
       ]
@@ -89827,6 +89938,15 @@
           "resolution": "mixed",
           "effects": [
             {
+              "type": "resource_grant",
+              "resourceKey": "stonecunning_uses",
+              "label": "Stonecunning",
+              "max": {
+                "kind": "proficiency_bonus"
+              },
+              "reset": "long_rest"
+            },
+            {
               "type": "senses",
               "mode": "grant",
               "senses": [
@@ -89834,7 +89954,10 @@
                   "kind": "tremorsense",
                   "range": 60
                 }
-              ]
+              ],
+              "gate": {
+                "duration": "special"
+              }
             },
             {
               "type": "action",
@@ -90698,7 +90821,11 @@
               "appliesTo": [
                 "Strength"
               ],
-              "requiredLevel": 5
+              "requiredLevel": 5,
+              "gate": {
+                "duration": "special",
+                "notes": "Only while activated."
+              }
             },
             {
               "type": "speed",
@@ -90707,7 +90834,11 @@
                 "kind": "fixed",
                 "value": 10
               },
-              "requiredLevel": 5
+              "requiredLevel": 5,
+              "gate": {
+                "duration": "special",
+                "notes": "Only while activated."
+              }
             },
             {
               "type": "resource_grant",
@@ -90722,7 +90853,8 @@
             }
           ],
           "resolutionNotes": [
-            "Bonus Action activation, 10-minute duration, and the Large size change itself remain in prose; the Strength-check advantage, speed bonus, level gate, and once-per-Long-Rest use are typed."
+            "Bonus Action activation, 10-minute duration, and the Large size change itself remain in prose; the Strength-check advantage, speed bonus, level gate, and once-per-Long-Rest use are typed.",
+            "The speed and advantage apply only while the trait is activated, so the sheet never counts them on its own."
           ]
         },
         {
@@ -90956,6 +91088,15 @@
           "description": "You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency Bonus. You can use this trait a number of times equal to your Proficiency Bonus. and you regain all expended uses when you finish a Short or Long Rest.",
           "resolution": "automatic",
           "effects": [
+            {
+              "type": "resource_grant",
+              "resourceKey": "adrenaline_rush_uses",
+              "label": "Adrenaline Rush",
+              "max": {
+                "kind": "proficiency_bonus"
+              },
+              "reset": "short_rest"
+            },
             {
               "type": "action",
               "activation": "bonus_action",

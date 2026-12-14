@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { buildInitialHpProgressionHistory, hpProgressionHistoryProblem, levelUpConstitutionHp, reconcileCreatorHp, reverseHpProgressionToLevel } from "@beholden/shared/domain/progressionHp";
+import { buildInitialHpProgressionHistory, hpProgressionHistoryProblem, type HpProgressionEntry, levelUpConstitutionHp, reconcileCreatorHp, removeHpProgressionClassLevel, reverseHpProgressionToLevel } from "@beholden/shared/domain/progressionHp";
 import { buildLevelUpPayload } from "@/views/level-up/buildLevelUpPayload";
 
 it("preserves recorded HP on edits and manual HP during creation", () => {
@@ -72,4 +72,23 @@ it.each(["asi", "feat"] as const)("persists %s Constitution HP once, preserves d
     nextLevel: 9, nextClassLevel: 9, hpGain: 8, baseScores: { con: 16 }, asiMode: null } as never);
   expect(second.hpMax).toBe(73);
   expect(second.hpCurrent).toBe(61);
+});
+
+it("lowers the HP of later levels when the removed class level had raised Constitution", () => {
+  // Fighter 4 (Constitution 14 to 16 at level 4), then Wizard 3 gaining 4 + 3 HP a level.
+  const history: HpProgressionEntry[] = [];
+  const add = (classEntryId: string, classLevelAfter: number, levelHpGain: number, constitutionBefore: number, constitutionAfter: number) => {
+    const characterLevelBefore = history.length, baseHpMaxBefore = history.at(-1)?.baseHpMaxAfter ?? 0;
+    const constitutionHpAdjustment = (constitutionAfter - constitutionBefore) / 2 * (characterLevelBefore + 1);
+    history.push({ characterLevelBefore, characterLevelAfter: characterLevelBefore + 1, classEntryId, classLevelAfter, baseHpMaxBefore,
+      baseHpMaxAfter: baseHpMaxBefore + levelHpGain + constitutionHpAdjustment, levelHpGain, hpMethod: "average", hitDieResult: null,
+      constitutionBefore, constitutionAfter, constitutionHpAdjustment });
+  };
+  add("fighter", 1, 12, 14, 14); add("fighter", 2, 8, 14, 14); add("fighter", 3, 8, 14, 14); add("fighter", 4, 8, 14, 16);
+  for (const level of [1, 2, 3]) add("wizard", level, 7, 16, 16);
+  const result = removeHpProgressionClassLevel(history, "fighter", 4, 2)!;
+  expect(result.hpMax).toBe(12 + 8 + 8 + 3 * (4 + 2));
+  expect(hpProgressionHistoryProblem({ classes: [{ id: "fighter" }, { id: "wizard" }], hpProgressionHistory: result.history }, 6, 46)).toBeNull();
+  // Removing a level that left Constitution alone changes nothing else.
+  expect(removeHpProgressionClassLevel(history, "wizard", 3)!.hpMax).toBe(history.at(-2)!.baseHpMaxAfter);
 });

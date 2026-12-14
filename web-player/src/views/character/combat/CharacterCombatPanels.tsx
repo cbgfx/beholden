@@ -7,6 +7,7 @@ import type { ClassFeatureEntry } from "@/views/character/CharacterSheetTypes";
 import { C } from "@/lib/theme";
 import type { ParsedFeatureEffects } from "@/domain/character/featureEffects";
 import {
+  averageDice,
   deriveAttackAbilityOverrideFromEffects,
   deriveAttackDamageBonusFromEffects,
   deriveAttackDamageDiceOverrideFromEffects,
@@ -32,6 +33,7 @@ import {
   isRangedWeapon,
   isShieldItem,
   isCompatibleAmmunition,
+  isMonkWeapon,
   isWeaponItem,
   weaponAttackModifierBonus,
   weaponDamageModifierBonus,
@@ -216,7 +218,9 @@ export function CharacterCombatPanels({
   const attackCount = actionItems.length + featureAttacks.length + 1;
   const abilityModifiers = { str: strMod, dex: dexMod, con: abilityMod(conScore ?? null), int: abilityMod(intScore ?? null), wis: abilityMod(wisScore ?? null), cha: abilityMod(chaScore) };
   const unarmedAbilityOverride = deriveAttackAbilityOverrideFromEffects(parsedFeatureEffects ?? [], { raging: rageActive, isUnarmed: true });
-  const unarmedAttackAbilityMod = unarmedAbilityOverride === "dex" ? dexMod : strMod;
+  // Using Dexterity is an option (Martial Arts), so it only replaces a lower Strength.
+  const unarmedUsesDex = unarmedAbilityOverride === "dex" && dexMod > strMod;
+  const unarmedAttackAbilityMod = unarmedUsesDex ? dexMod : strMod;
   const unarmedDamageDice = deriveAttackDamageDiceOverrideFromEffects(parsedFeatureEffects ?? [], {
     level,
     scores: { str: strScore, dex: dexScore },
@@ -231,7 +235,7 @@ export function CharacterCombatPanels({
     item: null,
   });
   const unarmedToHit = unarmedAttackAbilityMod + pb + unarmedAttackRollBonus - exhaustionPenalty;
-  const unarmedDamageBonus = unarmedAttackAbilityMod + (rageActive ? unarmedRageDamageBonus : 0);
+  const unarmedDamageBonus = unarmedAttackAbilityMod + (rageActive && !unarmedUsesDex ? unarmedRageDamageBonus : 0);
   const unarmedDmg = unarmedDamageDice
     ? `${unarmedDamageDice}${unarmedDamageBonus === 0 ? "" : `${unarmedDamageBonus >= 0 ? "+" : ""}${unarmedDamageBonus}`}`
     : String(1 + unarmedDamageBonus);
@@ -407,7 +411,14 @@ export function CharacterCombatPanels({
           {actionItems.map((it) => {
             const state = getEquipState(it);
             const attackState = state === "mainhand-2h" ? "mainhand-2h" : state === "offhand" ? "offhand" : "mainhand-1h";
-            const dmg = weaponDamageDice(it, attackState);
+            const weaponDice = weaponDamageDice(it, attackState);
+            // Martial Arts lets a monk weapon roll the Martial Arts die when that is better.
+            const martialArtsDice = isMonkWeapon(it)
+              ? deriveAttackDamageDiceOverrideFromEffects(parsedFeatureEffects ?? [], { level, raging: rageActive, isWeapon: true, isMonkWeapon: true })
+              : null;
+            const dmg = martialArtsDice && averageDice(martialArtsDice) > averageDice(weaponDice ?? "")
+              ? `${martialArtsDice}${splitDamageDiceBonus(weaponDice)?.bonus ? `+${splitDamageDiceBonus(weaponDice)!.bonus}` : ""}`
+              : weaponDice;
             const weaponScores = { strScore, dexScore, chaScore, intScore, wisScore, conScore };
             const attackAbility = weaponAttackAbility(it, weaponScores, parsedFeatureEffects);
             const ability = weaponAbilityMod(it, weaponScores, parsedFeatureEffects);

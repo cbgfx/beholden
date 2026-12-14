@@ -1,5 +1,5 @@
 import React from "react";
-import { MagicBadge as SharedMagicBadge, RarityDot as SharedRarityDot, StatCard, Tag, rarityColor } from "@beholden/shared/ui";
+import { MagicBadge as SharedMagicBadge, StatCard, Tag, rarityColor } from "@beholden/shared/ui";
 import { theme } from "@/theme/theme";
 
 /** Rarity colour for the DM app: the shared rarity table with this app's muted text colour. */
@@ -23,10 +23,6 @@ export function searchStyle(): React.CSSProperties {
 
 export function MagicBadge() {
   return <SharedMagicBadge color={theme.colors.colorMagic} />;
-}
-
-export function RarityDot({ rarity }: { rarity: string | null }) {
-  return <SharedRarityDot color={rarityChipColor(rarity)} />;
 }
 
 export function Chip({ label, color }: { label: string; color: string }) {

@@ -66,7 +66,7 @@ export function RichSpellsPanel({
   spellDamageBonuses = {},
   spellSaveDcBonus = 0,
   conditions = [],
-  onToggleCondition,
+  onCastCondition,
 }: {
   spells: {
     name: string;
@@ -110,7 +110,7 @@ export function RichSpellsPanel({
   spellDamageBonuses?: Record<string, number>;
   spellSaveDcBonus?: number;
   conditions?: ConditionInstance[];
-  onToggleCondition?: (key: string) => Promise<void> | void;
+  onCastCondition?: (key: string, spend?: { slots: Record<string, number> }) => Promise<void>;
 }) {
   const translateUi = useUiTranslation("playerUi");
   const phone = useIsNarrow("(max-width: 760px)");
@@ -661,16 +661,16 @@ export function RichSpellsPanel({
                           pactPools: spellSlotState?.pactPools,
                         });
                         const castToggle =
-                          selfCastConditionKey && onToggleCondition
+                          selfCastConditionKey && onCastCondition
                             ? {
                                 active: isSelfCastActive,
                                 disabled: !isSelfCastActive && (spellcastingBlocked || nextSlotsAfterCast === null),
                                 onToggle: async () => {
-                                  if (!isSelfCastActive) {
-                                    if (spellcastingBlocked || nextSlotsAfterCast === null) return;
-                                    if (!(await runSpellSave(() => onSlotsChange(nextSlotsAfterCast)))) return;
+                                  if (isSelfCastActive) {
+                                    await runSpellSave(() => onCastCondition(selfCastConditionKey));
+                                  } else if (!spellcastingBlocked && nextSlotsAfterCast !== null) {
+                                    await runSpellSave(() => onCastCondition(selfCastConditionKey, { slots: nextSlotsAfterCast }));
                                   }
-                                  await onToggleCondition(selfCastConditionKey);
                                 },
                               }
                             : undefined;

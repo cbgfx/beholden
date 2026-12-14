@@ -182,3 +182,11 @@ export function orderListWithMaintain(orders: string[]): string[] {
   }
   return out;
 }
+
+export function sortFacilitiesByLevelThenName<T extends { name: string; minimumLevel?: number | null }>(facilities: readonly T[]): T[] {
+  return [...facilities].sort((a, b) => {
+    const levelDelta = (a.minimumLevel ?? 0) - (b.minimumLevel ?? 0);
+    if (levelDelta !== 0) return levelDelta;
+    return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+  });
+}

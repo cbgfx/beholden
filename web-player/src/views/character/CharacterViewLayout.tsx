@@ -191,7 +191,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
       spellcastingBlocked: derived.nonProficientArmorPenalty,
       spellSaveDcBonus: derived.spellSaveDcBonus,
       conditions: char.conditions ?? [],
-      onToggleCondition: runtime.toggleCondition,
+      onCastCondition: runtime.castCondition,
     },
     richSpellsProps: {
       spells: derived.prof?.spells ?? [],
@@ -219,7 +219,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
       spellDamageBonuses: derived.spellDamageAbilityBonuses,
       spellSaveDcBonus: derived.spellSaveDcBonus,
       conditions: char.conditions ?? [],
-      onToggleCondition: runtime.toggleCondition,
+      onCastCondition: runtime.castCondition,
     },
   });
 
@@ -631,8 +631,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
                             ...(derived.prof?.spells ?? []).map((spell) => spell.name),
                           ]),
                         ).sort((a, b) => a.localeCompare(b)),
-                        resourceConditions: derived.classResourcesWithSpellCasts.flatMap((resource) => resource.spendCondition
-                          ? [{ key: resource.spendCondition, name: resource.name }] : []),
+                        resourceConditions: derived.resourceConditions,
                       }}
                     />
                   </div>

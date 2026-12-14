@@ -1,8 +1,5 @@
+import { trimTrailingSlash } from "@beholden/shared/domain/url";
 import type { Request } from "express";
-
-function trimTrailingSlash(value: string): string {
-  return value.replace(/\/+$/, "");
-}
 
 const PUBLIC_API_ORIGIN = (() => {
   const raw = String(process.env.BEHOLDEN_PUBLIC_API_ORIGIN ?? "").trim();

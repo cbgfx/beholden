@@ -24,6 +24,7 @@ import type {
   CreatorRaceDetailLike,
   CreatorWeaponMasteryChoice,
 } from "./CharacterCreatorProficiencyTypes";
+import { featureSelectionState } from "@beholden/shared/domain/classFeatureChoices";
 import { resolveSpeciesTraitEffects } from "@/domain/character/speciesTraitChoices";
 
 export function parseAppliedClassFeatureEffects(
@@ -31,6 +32,7 @@ export function parseAppliedClassFeatureEffects(
   level: number,
   selectedSubclass: string | null | undefined,
   chosenOptionals: string[],
+  chosenFeatureChoices?: Record<string, string[]>,
 ): ParsedFeatureEffects[] {
   if (!classDetail) return [];
   const selected = new Set(chosenOptionals);
@@ -39,6 +41,7 @@ export function parseAppliedClassFeatureEffects(
     if (autolevel.level == null || autolevel.level > level) continue;
     for (const feature of autolevel.features) {
       if (!featureMatchesSubclass(feature, selectedSubclass) || isSubclassChoiceFeature(feature)) continue;
+      if (featureSelectionState(feature, chosenFeatureChoices) !== "chosen") continue;
       const isSubclassFeature = Boolean(getFeatureSubclassName(feature));
       if (feature.optional && !isSubclassFeature && !selected.has(feature.name)) continue;
       if (!String(feature.text ?? "").trim() && !(feature.effects?.length) && !(feature.choices?.length)) continue;

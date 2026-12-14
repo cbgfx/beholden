@@ -1,3 +1,4 @@
+import { optionalText } from "./optionalText.js";
 import type { Express } from "express";
 import { z } from "zod";
 import type { ServerContext } from "../../server/context.js";
@@ -123,15 +124,11 @@ function restoreBinderImages(ctx: ServerContext, binderId: string, recordIdMap: 
   }
 }
 
-const optionalText = (max: number) => z.string().max(max).nullable().optional().transform((value) => {
-  if (value === undefined || value === null) return value;
-  return value.trim() === "" ? null : value;
-});
 
 const BinderCreateBody = z.object({
   name: EntityNameSchema,
   color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
-  description: optionalText(200_000),
+  description: optionalText(200_000, true),
   currentDateText: z.string().trim().min(1).max(100),
   currentDateSort: z.number().int(),
 }).strict();
@@ -139,8 +136,8 @@ const BinderCreateBody = z.object({
 const BinderPatchBody = z.object({
   name: EntityNameSchema.optional(),
   color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
-  description: optionalText(200_000),
-  currentDateText: optionalText(100),
+  description: optionalText(200_000, true),
+  currentDateText: optionalText(100, true),
   currentDateSort: z.number().int().nullable().optional(),
 }).strict().refine(
   (body) => Object.keys(body).length > 0,
@@ -149,7 +146,7 @@ const BinderPatchBody = z.object({
 
 const CampaignBinderBody = z.object({
   binderId: z.string().trim().min(1).nullable(),
-  currentDateText: optionalText(100),
+  currentDateText: optionalText(100, true),
   currentDateSort: z.number().int().nullable().optional(),
 }).strict();
 

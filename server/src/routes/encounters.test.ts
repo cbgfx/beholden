@@ -157,13 +157,14 @@ test("deleting an encounter takes its combatants with it", async () => {
   db.close();
 });
 
-test("a duplicate copies the roster but none of the fight", async () => {
+test("a duplicate copies the roster and loot but none of the fight", async () => {
   const db = seedDb();
   await withServer(db, async (call) => {
     const dm = call(DM);
     const encounterId = (await dm("POST", "/api/adventures/adv-1/encounters", { name: "Ambush" })).body.id;
     addCombatant(db, "c-1", encounterId);
     addCombatant(db, "c-2", encounterId, { baseType: "player", baseId: "p-1" });
+    db.prepare("INSERT INTO treasure (id,campaign_id,adventure_id,encounter_id,source,name,text,qty,sort,created_at,updated_at) SELECT 'loot',campaign_id,adventure_id,id,'custom','Gem','',3,1,1,1 FROM encounters WHERE id = ?").run(encounterId);
     await dm("PUT", `/api/encounters/${encounterId}`, { status: "Complete" });
 
     const copy = await dm("POST", `/api/encounters/${encounterId}/duplicate`);
@@ -183,6 +184,10 @@ test("a duplicate copies the roster but none of the fight", async () => {
       assert.equal(live.initiative ?? null, null, "initiative is rolled again, not inherited");
       assert.deepEqual(live.conditions ?? [], [], "nobody starts the copy still prone");
     }
+
+    const loot = (id: string) => db.prepare("SELECT name, qty FROM treasure WHERE encounter_id = ?").all(id).map((row) => ({ ...(row as object) }));
+    assert.deepEqual(loot(copy.body.id), [{ name: "Gem", qty: 3 }], "loot belongs to the encounter, so it comes along");
+    assert.deepEqual(loot(encounterId), [{ name: "Gem", qty: 3 }], "and the original keeps its own");
 
     // The original is untouched by having been copied.
     assert.equal((await dm("GET", `/api/encounters/${encounterId}`)).body.status, "Complete");
@@ -224,4 +229,19 @@ test("an encounter cannot be created under an adventure that does not exist", as
     assert.equal((await dm("GET", "/api/adventures/nope/encounters")).status, 403);
   });
   db.close();
+});
+
+test("the encounter summary reports friendly monsters from their snapshots", async () => {
+  const db = seedDb();
+  try {
+    db.exec("INSERT INTO encounters (id,campaign_id,adventure_id,name,created_at,updated_at) VALUES ('fight','camp-1','adv-1','Fight',1,1)");
+    addCombatant(db, "ally", "fight");
+    db.exec("UPDATE combatants SET snapshot_json = json_set(snapshot_json, '$.friendly', json('true'), '$.baseRuleset', '5e') WHERE id = 'ally'");
+    await withServer(db, async (call) => {
+      const result = await call(DM)("GET", "/api/adventures/adv-1/encounters/combatantsSummary");
+      assert.equal(result.status, 200);
+      assert.equal(result.body.rows[0].friendly, true);
+      assert.equal(result.body.rows[0].baseRuleset, "5e");
+    });
+  } finally { db.close(); }
 });

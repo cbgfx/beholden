@@ -61,6 +61,7 @@ export function CombatRosterView() {
     inpcs: state.inpcs,
     monsterDetails: state.monsterDetails,
     dispatch,
+    ruleset: state.campaigns.find((campaign) => campaign.id === campaignId)?.ruleset,
   });
 
   const playersById = React.useMemo(() => {

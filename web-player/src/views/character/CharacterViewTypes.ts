@@ -32,6 +32,7 @@ export interface Character {
   imageUrl: string | null;
   characterData: CharacterData | null;
   campaigns: CharacterCampaign[];
+  binderIdentity?: { binderId: string; binderName: string } | null;
   conditions?: ConditionInstance[];
   overrides?: {
     tempHp: number;
@@ -55,8 +56,10 @@ interface ClassCounterDef {
   sharedPool?: string;
   spendCondition?: string;
   name: string;
-  value: number;
+  value: number | "unlimited";
   reset: string;
+  /** "one": a Short Rest gives back a single use, a Long Rest all of them. */
+  restoreAmount?: "one";
   subclass?: string | null;
 }
 

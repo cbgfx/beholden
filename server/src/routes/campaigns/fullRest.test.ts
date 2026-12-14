@@ -4,6 +4,7 @@
  * -- which quietly destroyed two things a night's sleep should never touch: a petrified character's
  * condition, and the AC/HP maximum a polymorph is holding on the character's behalf.
  */
+import { polymorphOriginalStats, resolvePolymorphRevert } from "@beholden/shared/domain/actors";
 import assert from "node:assert/strict";
 import http from "node:http";
 import net from "node:net";
@@ -184,4 +185,37 @@ test("party rest keeps manual bonuses that were marked permanent", async (t) => 
   assert.equal(live.overrides.acBonus, 2, "permanent AC bonus survives the rest");
   assert.equal(live.overrides.hpMaxBonus, 0, "non-permanent HP-max bonus does not");
   assert.equal(live.overrides.tempHp, 0);
+});
+
+test("a Full Rest leaves dead players untouched and removes effects sustained by rested players", async (t) => {
+  const db = freshDb();
+  t.after(() => db.close());
+  seedPlayer(db, "dead", { conditions: [{ key: "petrified" }] }, 20, 0);
+  db.exec("UPDATE players SET is_dead = 1, death_saves_fail = 3 WHERE id = 'dead'");
+  seedPlayer(db, "caster", { conditions: [{ key: "concentration", concentrationId: "spell-session" }] });
+  db.exec("INSERT INTO adventures (id,campaign_id,name,created_at,updated_at) VALUES ('chapter','campaign-1','Chapter',1,1)");
+  db.exec("INSERT INTO encounters (id,campaign_id,adventure_id,name,created_at,updated_at) VALUES ('fight','campaign-1','chapter','Fight',1,1)");
+  const add = db.prepare("INSERT INTO combatants (id,encounter_id,base_type,base_id,snapshot_json,live_json,created_at,updated_at) VALUES (?,'fight',?,?,?, ?,1,1)");
+  add.run("caster-actor", "player", "caster", "{}", "{}");
+  add.run("monster", "monster", "monster-base", '{"friendly":false}', JSON.stringify({
+    conditions: [{ key: "hexed", casterId: "caster-actor", concentrationId: "spell-session" }],
+  }));
+  await withServer(db, async (post) => assert.equal(await post("/api/campaigns/campaign-1/fullRest"), 200));
+  assert.equal(readLive(db, "dead").hpCurrent, 0);
+  assert.equal(db.prepare("SELECT death_saves_fail FROM players WHERE id = 'dead'").pluck().get(), 3);
+  assert.deepEqual(readLive(db, "caster").conditions, []);
+  const monster = JSON.parse(db.prepare("SELECT live_json FROM combatants WHERE id = 'monster'").pluck().get() as string);
+  assert.deepEqual(monster.conditions ?? [], []);
+});
+
+test("replacing an active polymorph keeps the first form's original sheet stats", () => {
+  const base = { acBonus: -2, hpMaxBonus: 3, tempHp: 0 };
+  const first = { key: "polymorphed" as const, ...polymorphOriginalStats(null, 19, base) };
+  const second = { key: "polymorphed" as const, ...polymorphOriginalStats(first, 8, { acBonus: 5, hpMaxBonus: 12 }) };
+  assert.deepEqual(second, first);
+  assert.deepEqual(resolvePolymorphRevert({ conditions: [second] }), {
+    conditions: [],
+    originalHpCurrent: 19,
+    overrides: base,
+  });
 });

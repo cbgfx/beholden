@@ -1,7 +1,7 @@
 import { getWeaponMasteryChoice } from "@/views/character-creator/utils/CharacterCreatorClassFeatureUtils";
 import { classOptionGroups } from "@beholden/shared/domain/classFeatureChoices";
 import React from "react";
-import { classFeatureChoiceDefinitions } from "@beholden/shared/domain/classFeatureChoices";
+import { classFeatureChoiceDefinitions, featureSelectionState } from "@beholden/shared/domain/classFeatureChoices";
 import { getClassFeatureFeatChoices, getInvocationFeatChoices } from "@/domain/character/invocationFeatChoices";
 import { abilityMod } from "@/views/character/CharacterSheetUtils";
 import {
@@ -115,13 +115,15 @@ export function useLevelUpDerivedState(args: {
     const selectedOptionId = chosenFeatureChoices[group.key]?.[0];
     return group.options.find((option) => option.id === selectedOptionId)?.features ?? [];
   })), [classChoiceGroups, chosenFeatureChoices]);
+  // Options of a choice (a totem animal) stay listed until one is picked; then only that one does.
   const newFeatures = React.useMemo(
     () => autoLevel?.features.filter((f) =>
-      getFeatureSubclassName(f)
+      featureSelectionState(f, chosenFeatureChoices) !== "rejected"
+      && (getFeatureSubclassName(f)
         ? featureMatchesSubclass(f, subclass || null)
-        : !f.optional || (Boolean(f.id) && selectedClassChoiceFeatureIds.has(String(f.id)))
+        : !f.optional || (Boolean(f.id) && selectedClassChoiceFeatureIds.has(String(f.id))))
     ) ?? [],
-    [autoLevel, selectedClassChoiceFeatureIds, subclass]
+    [autoLevel, chosenFeatureChoices, selectedClassChoiceFeatureIds, subclass]
   );
   const isAsiLevel = autoLevel?.scoreImprovement === true;
   const newSlots = classDetail ? getSpellSlotsAtLevel(classDetail, nextClassLevel, subclass) : null;
@@ -151,7 +153,7 @@ export function useLevelUpDerivedState(args: {
   const maxSpellLevel = classDetail ? getMaxSlotLevel(classDetail, nextClassLevel, subclass) : 0;
   const spellcaster = classDetail ? isSpellcaster(classDetail, nextClassLevel, subclass) : false;
   const {
-    expertiseChoices,
+    expertiseChoices: offeredExpertiseChoices,
     expertiseReplacementChoices,
     charProficiencies,
     proficientSkills,
@@ -240,7 +242,7 @@ export function useLevelUpDerivedState(args: {
     [chosenFeatDetail, chosenFeatOptions, featChoiceEntries, nextLevel]
   );
   const parsedNewFeatureEffects = React.useMemo(
-    () => newFeatures.map((feature, index) =>
+    () => newFeatures.filter((feature) => featureSelectionState(feature, chosenFeatureChoices) === "chosen").map((feature, index) =>
       parseFeatureEffects({
         source: {
           id: `levelup:${nextLevel}:${index}:${feature.name}`,
@@ -256,7 +258,7 @@ export function useLevelUpDerivedState(args: {
         classChoices: feature.choices,
       })
     ),
-    [newFeatures, nextClassLevel, nextLevel]
+    [chosenFeatureChoices, newFeatures, nextClassLevel, nextLevel]
   );
   const slotLevelTriggeredSpellChoices = React.useMemo<LevelUpResolvedSpellChoiceEntry[]>(
     () =>
@@ -362,6 +364,25 @@ export function useLevelUpDerivedState(args: {
       }] : []),
     [parsedNewFeatureEffects, proficientSaves, classDetail, targetClassEntryId, nextClassLevel, char?.characterData?.chosenFeatureChoices]
   );
+  // Expertise can go to a skill this same level-up grants (Blessings of Knowledge).
+  const expertiseSkills = React.useMemo(
+    () => [...new Set([...proficientSkills, ...classFeatureProficiencyChoices
+      .filter((choice) => choice.category === "skill")
+      .flatMap((choice) => chosenFeatureChoices[choice.key] ?? [])])],
+    [chosenFeatureChoices, classFeatureProficiencyChoices, proficientSkills]
+  );
+  // A choice limited to a few skills (Scholar) can't ask for more than the character is able to pick,
+  // or a Wizard without any of those skills could never finish the level-up.
+  const expertiseChoices = React.useMemo(() => {
+    const skills = new Set(expertiseSkills.map(normalizeChoiceKey));
+    const taken = new Set(existingExpertise.map(normalizeChoiceKey));
+    return offeredExpertiseChoices
+      .map((choice) => !choice.options ? choice : {
+        ...choice,
+        count: Math.min(choice.count, choice.options.map(normalizeChoiceKey).filter((skill) => skills.has(skill) && !taken.has(skill)).length),
+      })
+      .filter((choice) => choice.count > 0);
+  }, [existingExpertise, expertiseSkills, offeredExpertiseChoices]);
   const classFeatureSkillKeys = React.useMemo(
     () => buildProficiencyKeySet("skill", proficientSkills, classFeatureProficiencyChoices, chosenFeatureChoices),
     [chosenFeatureChoices, classFeatureProficiencyChoices, proficientSkills]
@@ -532,6 +553,7 @@ export function useLevelUpDerivedState(args: {
     maxSpellLevel,
     spellcaster,
     expertiseChoices,
+    expertiseSkills,
     expertiseReplacementChoices,
     fightingStyleReplacementChoice,
     pactBoonReplacementChoice,

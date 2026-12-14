@@ -20,6 +20,7 @@ type NpcMechanics = {
 export function LinkedMortalStatblock(props: {
   mortalId: string;
   monsterId: string | null;
+  monsterRuleset?: "5e" | "5.5e" | null;
   playerLink?: { campaignId: string; playerId: string } | null;
   mechanics: NpcMechanics | null;
   accent: string;
@@ -37,8 +38,9 @@ export function LinkedMortalStatblock(props: {
     setMonster(null);
     setPlayer(null);
     setError(null);
+    const rulesetQuery = props.monsterRuleset ? "?ruleset=" + props.monsterRuleset : "";
     const request = props.monsterId
-      ? api<MonsterDetail>(`/api/compendium/monsters/${encodeURIComponent(props.monsterId)}`)
+      ? api<MonsterDetail>(`/api/compendium/monsters/${encodeURIComponent(props.monsterId)}${rulesetQuery}`)
           .then((result) => { if (!cancelled) setMonster(result); })
       : campaignId && playerId
         ? fetchCampaignCharacter(campaignId, playerId)
@@ -48,7 +50,7 @@ export function LinkedMortalStatblock(props: {
     request
       .catch((cause) => { if (!cancelled) setError(cause instanceof Error ? cause.message : translateMessage("Unable to load statblock.")); });
     return () => { cancelled = true; };
-  }, [props.monsterId, campaignId, playerId, translateMessage]);
+  }, [props.monsterId, props.monsterRuleset, campaignId, playerId, translateMessage]);
 
   const displayedMonster = React.useMemo(() => {
     if (!monster) return null;

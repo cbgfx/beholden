@@ -102,6 +102,7 @@ export type CharacterViewDerivedState = {
   grantedSpellData: GrantedSpellDataResult;
   spellLinkedResourceKeys: Set<string>;
   classResourcesWithSpellCasts: ResourceCounter[];
+  resourceConditions: Array<{ key: string; name: string }>;
   polymorphName: string;
   rageActive: boolean;
   parsedDefenses: {

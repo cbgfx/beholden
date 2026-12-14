@@ -97,6 +97,7 @@ function resolvePlayerUpdateState(
     hpMaxBonus: rawOverrides.hpMaxBonus ?? DEFAULT_OVERRIDES.hpMaxBonus,
     ...(rawOverrides.inspiration !== undefined ? { inspiration: rawOverrides.inspiration } : {}),
     ...(rawOverrides.abilityScores ? { abilityScores: rawOverrides.abilityScores } : {}),
+    ...(rawOverrides.permanent ? { permanent: rawOverrides.permanent } : {}),
   };
 
   return {

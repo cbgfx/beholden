@@ -384,7 +384,7 @@ test("one home: the sheet's live state is what every campaign shows, and leaving
 
 for (const data of ["null", "{not json"]) test(`Full Rest clears failed death saves even with ${data} character data`, async () => {
   await withServer(async (call, db) => {
-    seedCharacter(db, {}, {hpCurrent:0,deathSaves:[0,3]});
+    seedCharacter(db, {}, {hpCurrent:0,deathSaves:[0,2]});
     assert.equal((await call("POST","/api/me/characters/char-ash/assign",{campaignIds:["camp-1"]})).status,200);
     db.prepare("UPDATE user_characters SET character_data_json=? WHERE id='char-ash'").run(data);
     assert.equal((await call("POST","/api/campaigns/camp-1/fullRest",undefined,"dm")).status,200);
@@ -428,5 +428,86 @@ test('death-save PATCH clamps counters independently and persists the normalized
       assert.deepEqual((await call('GET','/api/me/characters/char-ash')).body.live.deathSaves,expected);
       assert.deepEqual(db.prepare("SELECT death_saves_success AS success,death_saves_fail AS fail FROM user_characters WHERE id='char-ash'").get(),expected);
     }
+  });
+});
+
+test("a long rest commits live changes with HP recovery and refuses stale conditions before saving", async () => {
+  await withServer(async (call, db) => {
+    seedCharacter(db, {});
+    const path = "/api/me/characters/char-ash";
+    db.prepare("UPDATE user_characters SET hp_current = 0, death_saves_fail = 2, live_json = ? WHERE id = 'char-ash'")
+      .run(JSON.stringify({ conditions: [{ key: "unconscious" }], overrides: { tempHp: 7 } }));
+    const expectedCharacterRevision = (await call("GET", path)).body.updatedAt;
+    const liveState = { previousConditions: [] as { key: string }[], conditions: [], overrides: { tempHp: 0, acBonus: 0, hpMaxBonus: 0 }, resetDeathSaves: true };
+    const stale = await call("PUT", path, { hpCurrent: 12, liveState, expectedCharacterRevision });
+    assert.equal(stale.status, 409);
+    assert.equal(db.prepare("SELECT hp_current FROM user_characters WHERE id = 'char-ash'").pluck().get(), 0);
+    liveState.previousConditions.push({ key: "unconscious" });
+    const rested = await call("PUT", path, { hpCurrent: 12, liveState, expectedCharacterRevision });
+    assert.equal(rested.status, 200);
+    assert.equal(rested.body.live.hpCurrent, 12);
+    assert.deepEqual(rested.body.live.conditions, []);
+    assert.equal(rested.body.live.overrides?.tempHp ?? 0, 0);
+    assert.deepEqual(rested.body.live.deathSaves, { success: 0, fail: 0 });
+  });
+});
+
+test("a stale form change cannot replace newer temporary HP", async () => {
+  await withServer(async (call, db) => {
+    seedCharacter(db, {});
+    const path = "/api/me/characters/char-ash";
+    const snapshot = (await call("GET", path)).body;
+    assert.equal((await call("PATCH", path + "/overrides", { tempHp: 9, acBonus: 0, hpMaxBonus: 0 })).status, 200);
+    const liveState = {
+      previousConditions: snapshot.live.conditions,
+      conditions: [{ key: "polymorphed", originalHpCurrent: 20 }],
+      overrides: { tempHp: 0, acBonus: 2, hpMaxBonus: -13 },
+    };
+    const result = await call("PUT", path, { hpCurrent: 7, liveState, expectedCharacterRevision: snapshot.updatedAt });
+    assert.equal(result.status, 409);
+    assert.equal(result.body.code, "stale-character");
+    assert.equal((await call("GET", path)).body.live.overrides.tempHp, 9);
+  });
+});
+
+test("self-cast conditions commit with their spell slots or item charges", async () => {
+  await withServer(async (call, db) => {
+    const wand = { id: "wand", name: "Wand", quantity: 1, charges: 3, chargesMax: 3 };
+    seedCharacter(db, { inventory: [wand] });
+    const path = "/api/me/characters/char-ash";
+    const snapshot = (await call("GET", path)).body;
+    assert.equal((await call("PATCH", path + "/conditions", { conditions: [{ key: "prone" }] })).status, 200);
+    const edit = { previousConditions: [], conditions: [{ key: "mage_armor" }] };
+    const slots = { usedSpellSlots: { "1": 1 } };
+    const inventory = [{ ...wand, charges: 2 }];
+    for (const payload of [
+      { characterData: slots, expectedSpellStateRev: snapshot.spellStateRev },
+      { characterData: { inventory }, expectedInventoryRev: snapshot.inventoryRev },
+    ]) {
+      assert.equal((await call("PUT", path, { ...payload, liveState: edit })).status, 409);
+    }
+    const unspent = (await call("GET", path)).body;
+    assert.equal(unspent.characterData.usedSpellSlots?.["1"] ?? 0, 0);
+    assert.equal(unspent.characterData.inventory[0].charges, 3);
+
+    const cast = await call("PUT", path, {
+      expectedSpellStateRev: snapshot.spellStateRev,
+      characterData: slots,
+      liveState: { previousConditions: [{ key: "prone" }], conditions: [{ key: "prone" }, { key: "mage_armor" }] },
+    });
+    assert.equal(cast.status, 200, JSON.stringify(cast.body));
+    assert.equal(cast.body.characterData.usedSpellSlots["1"], 1);
+    assert.equal(cast.body.live.conditions[1].key, "mage_armor");
+    const castFromItem = await call("PUT", path, {
+      expectedInventoryRev: snapshot.inventoryRev,
+      characterData: { inventory },
+      liveState: {
+        previousConditions: cast.body.live.conditions,
+        conditions: [...cast.body.live.conditions, { key: "invisible" }],
+      },
+    });
+    assert.equal(castFromItem.status, 200, JSON.stringify(castFromItem.body));
+    assert.equal(castFromItem.body.characterData.inventory[0].charges, 2);
+    assert.equal(castFromItem.body.live.conditions[2].key, "invisible");
   });
 });

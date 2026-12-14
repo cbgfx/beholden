@@ -32,6 +32,7 @@ export type BinderMortal = {
   imageUrl: string | null;
   imageUpdatedAt: number | null;
   monsterId: string | null;
+  monsterRuleset?: "5e" | "5.5e" | null;
   npcMechanics: {
     hpMax: number | null; hpCurrent: number | null; hpDetails: string | null;
     ac: number | null; acDetails: string | null;

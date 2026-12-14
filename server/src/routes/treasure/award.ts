@@ -133,11 +133,14 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
         let characterData: Record<string, unknown> = {};
         try {
           const parsed = JSON.parse(characterRow.character_data_json ?? "{}");
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          if (parsed === null) characterData = {};
+          else if (typeof parsed === "object" && !Array.isArray(parsed)) {
             characterData = parsed as Record<string, unknown>;
+          } else {
+            return { error: { status: 409, message: "Linked character data cannot be read." } } as const;
           }
         } catch {
-          characterData = {};
+          return { error: { status: 409, message: "Linked character data cannot be read." } } as const;
         }
         const inventory = Array.isArray(characterData.inventory)
           ? [...characterData.inventory]
@@ -161,7 +164,6 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
           inventory.push({
             id: uid(),
             name: currency ?? treasure.name,
-            ...(currency ? { currencyCode: currency } : {}),
             quantity,
             equipped: false,
             equipState: "backpack",
@@ -175,6 +177,7 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
             silvered: false,
             description: treasure.text || undefined,
             ...itemDetail,
+            ...(currency ? { currencyCode: currency } : {}),
           });
         }
 

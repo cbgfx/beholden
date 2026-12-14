@@ -1,3 +1,4 @@
+import { useRefreshOnFocus } from "./useRefreshOnFocus";
 import { BinderCompactCard } from "@beholden/shared/ui/BinderCompactCard";
 import { BinderLifeStatus } from "@beholden/shared/ui/BinderLifeStatus";
 import { BinderFilterChips } from "@beholden/shared/ui/BinderFilterChips";
@@ -204,18 +205,7 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
   // field) changed elsewhere — e.g. the player uploading it from their own device — never
   // appears here until something re-fetches. Refresh whenever this tab regains focus/visibility,
   // which covers the common "switch away, let the player upload, switch back" flow.
-  useEffect(() => {
-    const onFocus = () => void reload();
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") void reload();
-    };
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [reload]);
+  useRefreshOnFocus(reload);
 
   const selected = props.recordId ? records.find((record) => record.id === props.recordId) : undefined;
   const validMentionIds = useValidMentionIds(props.binderId, selected?.notes, selected?.dmNotes);
@@ -473,6 +463,7 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
               <LinkedMortalStatblock
                 mortalId={selected.id}
                 monsterId={selected.mortalType === "npc" ? selected.monsterId : null}
+                monsterRuleset={selected.monsterRuleset}
                 playerLink={
                   selected.mortalType === "player_character" && linkedPlayer ? { campaignId: linkedPlayer.campaignId, playerId: linkedPlayer.id } : null
                 }

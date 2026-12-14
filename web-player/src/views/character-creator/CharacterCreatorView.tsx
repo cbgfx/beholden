@@ -395,7 +395,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
       ? Math.max(1, hd + conMod) + physicalRolls.reduce((sum, roll) => sum + Math.max(1, roll + conMod), 0)
       : calcHpMax(hd, form.level, conMod);
     const baseSpeed = raceDetail?.speed ?? races.find((race) => race.id === form.raceId)?.speed ?? 30;
-    const classFeatureEffects = parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass, form.chosenOptionals);
+    const classFeatureEffects = parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass, form.chosenOptionals, form.chosenFeatureChoices);
     const speciesTraitEffects = parseAppliedSpeciesTraitEffects(raceDetail);
     const { ac, speed } = deriveCreatorSheetFacts({
       baseSpeed,

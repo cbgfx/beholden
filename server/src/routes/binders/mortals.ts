@@ -1,3 +1,4 @@
+import { optionalText } from "./optionalText.js";
 import { recheckRequestAccess } from "../../middleware/auth.js";
 import type { Express } from "express";
 import { z } from "zod";
@@ -12,6 +13,7 @@ import {
   playerLink,
   isValidMonster,
   compendiumMonsterMechanics,
+  resolveCompendiumMonster,
   replaceMemberships,
   updateMortal,
 } from "../../services/binders/mortals.js";
@@ -24,10 +26,6 @@ import { absolutizePublicUrlForRequest } from "../../lib/publicUrl.js";
 import { EntityNameSchema } from "../../lib/schemas.js";
 import { SELECT_MORTAL, toMortalDto as dto, type MortalRow } from "../../services/binders/mortalProjection.js";
 
-const optionalText = (max: number) => z.string().max(max).nullable().optional().transform((value) => {
-  if (value === undefined || value === null) return value;
-  return value.trim() === "" ? null : value.trim();
-});
 
 const MortalBody = z.object({
   name: EntityNameSchema,
@@ -149,9 +147,10 @@ export function registerBinderMortalRoutes(app: Express, ctx: ServerContext) {
       };
     });
     const monsterRows = db.prepare(`
-      SELECT id, name, data_json AS dataJson
-      FROM compendium_monsters
-      ORDER BY name COLLATE NOCASE, id
+      SELECT m.id, m.name, m.data_json AS dataJson
+      FROM compendium_monsters m
+      WHERE m.ruleset = '5.5e' OR NOT EXISTS (SELECT 1 FROM compendium_monsters preferred WHERE preferred.id = m.id AND preferred.ruleset = '5.5e')
+      ORDER BY m.name COLLATE NOCASE, m.id
     `).all() as Array<{ id: string; name: string; dataJson: string }>;
     const monsters = monsterRows.map(({ id, name, dataJson }) => ({ id, name, ...compendiumMonsterMechanics(dataJson) }));
     res.json({ records, players, monsters });
@@ -226,7 +225,7 @@ export function registerBinderMortalRoutes(app: Express, ctx: ServerContext) {
         hydrateLinkedMortalFromCharacter(db, id, now);
       } else {
         const monsterRow = body.monsterId
-          ? db.prepare("SELECT data_json FROM compendium_monsters WHERE id=?").get(body.monsterId) as { data_json: string } | undefined
+          ? resolveCompendiumMonster(db, body.monsterId)
           : undefined;
         const mechanics = compendiumMonsterMechanics(monsterRow?.data_json);
         const hpMax = body.hpMax ?? mechanics.hpMax;

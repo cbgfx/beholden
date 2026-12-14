@@ -124,7 +124,7 @@ export function useCreatorEditHydration(args: {
     fetchMyCharacter(editId)
       .then(async (ch) => {
         if (!active) return;
-        const identity = await api<{ backstory: string | null }>(`/api/me/characters/${editId}/binder-identity`).catch((error) => { if (error?.status === 404) return null; throw error; });
+        const identity = ch.binderIdentity === null ? null : await api<{ backstory: string | null } | null>(`/api/me/characters/${editId}/binder-identity`).catch((error) => { if (error?.status === 404) return null; throw error; });
         if (!active) return;
         const cd: CreatorCharacterData = (ch.characterData ?? {}) as CreatorCharacterData;
         const primaryClassEntry = Array.isArray(cd.classes) ? cd.classes[0] : null;

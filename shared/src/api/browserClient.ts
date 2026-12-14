@@ -1,9 +1,6 @@
+import { trimTrailingSlash } from "../domain/url";
 type MetaEnv = ImportMeta & { env?: Record<string, unknown> };
 
-
-function trimTrailingSlash(value: string): string {
-  return value.replace(/\/+$/, "");
-}
 
 function configuredApiOrigin() {
   const raw = String((import.meta as MetaEnv).env?.VITE_API_ORIGIN ?? "").trim();

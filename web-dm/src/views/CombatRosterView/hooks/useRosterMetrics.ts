@@ -1,3 +1,4 @@
+import { monsterMetricsFor } from "@/domain/utils/monsterMetrics";
 import * as React from "react";
 
 import { getMonsterXp } from "@/domain/utils/xp";
@@ -27,11 +28,11 @@ export function useRosterMetrics(props: Props) {
         monsterId = inpc?.monsterId != null ? String(inpc.monsterId) : null;
       }
       if (!monsterId) continue;
-      const xp = getMonsterXp(props.monsterDetails[monsterId]);
+      const xp = getMonsterXp(monsterMetricsFor(props.monsterDetails, monsterId, c.baseRuleset, props.ruleset));
       if (xp != null) map[String(c.id)] = xp;
     }
     return map;
-  }, [props.combatants, props.inpcs, props.monsterDetails]);
+  }, [props.combatants, props.inpcs, props.monsterDetails, props.ruleset]);
 
   const totalXp = React.useMemo(() => {
     let total = 0;
@@ -67,7 +68,7 @@ export function useRosterMetrics(props: Props) {
       }
       if (!monsterId) continue;
 
-      const detail = props.monsterDetails[monsterId];
+      const detail = monsterMetricsFor(props.monsterDetails, monsterId, c.baseRuleset, props.ruleset);
       const est = estimateMonsterDpr(detail, { armorClasses, partySize: encounterPlayers.length });
       if (est?.dpr != null && Number.isFinite(est.dpr)) {
         const dpr = Math.max(0, est.dpr);

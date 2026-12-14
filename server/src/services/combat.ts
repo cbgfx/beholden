@@ -449,6 +449,23 @@ export function sweepDependentConditions(
   }
 }
 
+export function sweepPlayerConcentration(
+  db: Database.Database,
+  broadcast: BroadcastFn,
+  playerId: string,
+  previousConditions: StoredConditionInstance[],
+  conditions: StoredConditionInstance[],
+  t: number,
+): void {
+  if (!previousConditions.some((condition) => condition.key === "concentration")) return;
+  const combatants = db.prepare("SELECT id, encounter_id FROM combatants WHERE base_type = 'player' AND base_id = ?")
+    .all(playerId) as Array<{ id: string; encounter_id: string }>;
+  for (const combatant of combatants) {
+    const ended = detectEndedConcentration(combatant.id, previousConditions, conditions);
+    if (ended) sweepDependentConditions(db, broadcast, combatant.encounter_id, ended, t, combatant.id);
+  }
+}
+
 // MARK: - Update Combatant
 /**
  * Applies a full combatant PATCH: authoritative HP-delta resolution, field merge, transition
@@ -535,6 +552,9 @@ export function updateCombatant(
     updatedAt: t,
   };
   const next = applyCombatantTransition(merged, existing);
+  const damageTaken = body.hpDelta?.kind === "damage" ? body.hpDelta.amount
+    : !resolvedHpDelta && body.hpCurrent !== undefined && existing.hpCurrent !== null && requestedHp !== null
+      ? Math.max(0, existing.hpCurrent - requestedHp) : 0;
 
   updateEncounterActor(db, next, t);
 
@@ -557,10 +577,7 @@ export function updateCombatant(
     // Notify a concentrating player that they need to make a CON save
     if (
       synced.characterId &&
-      (resolvedHpDelta || body.hpCurrent !== undefined) &&
-      existing.hpCurrent !== null &&
-      requestedHp !== null &&
-      requestedHp < existing.hpCurrent &&
+      damageTaken > 0 &&
       existing.conditions.some((c) => c.key === "concentration")
     ) {
       broadcast("concentration:check", {
@@ -568,7 +585,7 @@ export function updateCombatant(
         encounterId,
         characterId: synced.characterId,
         characterName: existing.label || existing.name,
-        dc: concentrationSaveDc(existing.hpCurrent - requestedHp),
+        dc: concentrationSaveDc(damageTaken),
       });
     }
   }

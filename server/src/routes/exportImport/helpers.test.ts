@@ -75,6 +75,30 @@ test("campaign import keeps its Binder link and NPC mortal when that Binder exis
   });
 });
 
+test("replacing a campaign keeps its players linked to their Binder characters", () => {
+  withDb((db) => {
+    db.exec(`
+      INSERT INTO users (id, username, passhash, name, is_admin, created_at, updated_at) VALUES ('owner', 'owner', 'hash', 'Owner', 1, 1, 1);
+      INSERT INTO binders (id, owner_user_id, name, name_key, created_at, updated_at) VALUES ('binder-1', 'owner', 'Binder', 'binder', 1, 1);
+    `);
+    const players = { stays: { id: "stays", characterName: "Aria" }, leaves: { id: "leaves", characterName: "Bram" } };
+    const campaign = { id: "campaign-1", name: "Campaign", binderId: "binder-1" };
+    importCampaignDocument(db, v3({ campaign, players }), () => "generated-id");
+    for (const id of ["stays", "leaves"]) {
+      db.prepare("INSERT INTO binder_records (id, binder_id, record_type, name, name_key, visibility, created_at, updated_at) VALUES (?, 'binder-1', 'mortal', ?, ?, 'dm', 1, 1)").run(`m-${id}`, id, id);
+      db.prepare("INSERT INTO mortals (id, life_status, mortal_type, created_at, updated_at) VALUES (?, 'alive', 'player_character', 1, 1)").run(`m-${id}`);
+      db.prepare("INSERT INTO binder_player_characters (mortal_id, player_id, created_at, updated_at) VALUES (?, ?, 1, 1)").run(`m-${id}`, id);
+    }
+    importCampaignDocument(db, v3({ campaign, players: { stays: players.stays } }), () => "generated-id");
+    const link = db.prepare("SELECT player_id FROM binder_player_characters WHERE mortal_id = ?").pluck();
+    assert.equal(link.get("m-stays"), "stays");
+    assert.equal(link.get("m-leaves"), null, "a player the file no longer has stays unlinked");
+    db.exec("INSERT INTO binders (id, owner_user_id, name, name_key, created_at, updated_at) VALUES ('binder-2', 'owner', 'Other', 'other', 1, 1)");
+    importCampaignDocument(db, v3({ campaign: { ...campaign, binderId: "binder-2" }, players: { stays: players.stays } }), () => "generated-id");
+    assert.equal(link.get("m-stays"), null, "moving the campaign does not reattach a mortal from the old Binder");
+  });
+});
+
 test("campaign import onto another installation drops Binder links but keeps the in-world date", () => {
   withDb((db) => {
     importCampaignDocument(db, binderLinkedCampaign, () => "generated-id");

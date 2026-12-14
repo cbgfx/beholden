@@ -150,6 +150,8 @@ const ClassFeatureSchema = z
       ability: z.array(ABILITY).min(2).optional(),
     }).strict().optional(),
     choices: z.array(ClassFeatureChoiceSchema).min(1).optional(),
+    /** The feature belongs to one option of another feature's "selection" choice (a chosen totem). */
+    requiresSelection: z.object({ choiceId: CLASS_FEATURE_ID, option: z.string().min(1) }).strict().optional(),
     noteTemplate: z.object({
       id: z.string().regex(/^nt_[a-z0-9_]+$/u),
       title: z.string().min(1),
@@ -190,10 +192,13 @@ const ClassChoiceSchema = z
 const ClassResourceSchema = z
   .object({
     name: z.string().min(1),
-    uses: nonnegInt,
+    /** "unlimited": from this level on the feature no longer runs out (5e Rage at 20). */
+    uses: z.union([nonnegInt, z.literal("unlimited")]),
     sharedPool: z.string().min(1).optional(),
     spendCondition: z.string().min(1).optional(),
     recovery: RECOVERY.optional(),
+    /** With `recovery: "short_rest"`: a Short Rest gives back one use only, a Long Rest all. */
+    restoreAmount: z.literal("one").optional(),
     subclass: SUBCLASS_ID.optional(),
   })
   .strict();

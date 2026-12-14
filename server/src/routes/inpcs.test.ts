@@ -106,3 +106,21 @@ test("INPC updates reject stale editors and synchronize active encounter copies"
     });
   } finally { db.close(); }
 });
+
+test("Important NPC defaults follow the selected edition and read Grand statblocks", async () => {
+  const db = seedDb();
+  try {
+    db.prepare("INSERT INTO compendium_monsters (id,ruleset,name,name_key,data_json) VALUES ('goblin','5e','Goblin Elder','goblin_elder',?)")
+      .run(JSON.stringify({ armorClass: { value: 17, source: "shield" }, hitPoints: { formula: "4d8+4" } }));
+    await withServer(db, async (call) => {
+      const old = await call(DM)("POST", "/api/campaigns/camp/inpcs", { monsterId: "goblin", ruleset: "5e" });
+      assert.equal(old.status, 200);
+      assert.equal(old.body.hpMax, 22);
+      assert.equal(old.body.ac, 17);
+      assert.equal(old.body.name, "Goblin Elder");
+      const current = await call(DM)("POST", "/api/campaigns/camp/inpcs", { monsterId: "goblin" });
+      assert.equal(current.body.hpMax, 7);
+      assert.equal(current.body.ac, 15);
+    });
+  } finally { db.close(); }
+});

@@ -1,3 +1,4 @@
+import { metricsKey, monsterMetricsFor } from "@/domain/utils/monsterMetrics";
 import * as React from "react";
 import { api } from "@/services/api";
 import type { EncounterActor, INpc } from "@/domain/types/domain";
@@ -9,6 +10,7 @@ type Props = {
   inpcs: INpc[];
   monsterDetails: Record<string, MonsterDetail>;
   dispatch: (action: Action) => void;
+  ruleset?: "5e" | "5.5e";
 };
 
 /**
@@ -16,41 +18,38 @@ type Props = {
  * Fetches all missing details in parallel rather than serially.
  */
 export function useEnsureRosterMonsterDetails(props: Props) {
-  const { combatants, dispatch, inpcs, monsterDetails } = props;
+  const { combatants, dispatch, inpcs, monsterDetails, ruleset } = props;
   React.useEffect(() => {
     let cancelled = false;
 
     const run = async () => {
       const monsterIds = new Set<string>();
       for (const c of combatants) {
-        if (c?.baseType === "monster" && c.baseId != null) monsterIds.add(String(c.baseId));
+        if (c.baseType === "monster" && c.baseId && !monsterMetricsFor(monsterDetails, c.baseId, c.baseRuleset, ruleset)) monsterIds.add(c.baseId);
         if (c?.baseType === "inpc" && c.baseId != null) {
           const inpc = inpcs.find((x) => String(x.id) === String(c.baseId));
-          if (inpc?.monsterId != null) monsterIds.add(String(inpc.monsterId));
+          if (inpc?.monsterId && !monsterMetricsFor(monsterDetails, inpc.monsterId, undefined, ruleset)) monsterIds.add(inpc.monsterId);
         }
       }
 
-      const missing = Array.from(monsterIds).filter((id) => !monsterDetails[id]);
-      if (!missing.length) return;
-
-      // Fetch all missing details in parallel — was sequential before.
-      const results = await Promise.allSettled(
-        missing.map((id) =>
-          api<MonsterDetail>(`/api/compendium/monsters/${id}?view=metrics`).then((d) => ({ id, d }))
-        )
-      );
-
+      if (!monsterIds.size) return;
+      const ids = [...monsterIds];
+      const batches = Array.from({ length: Math.ceil(ids.length / 500) }, (_, index) => ids.slice(index * 500, (index + 1) * 500));
+      const results = await Promise.allSettled(batches.map((batch) =>
+        api<{ rows: MonsterDetail[] }>("/api/compendium/monsters-metrics?ids=" + encodeURIComponent(batch.join(","))),
+      ));
       if (cancelled) return;
-
       const patch: Record<string, MonsterDetail> = {};
-      for (const r of results) {
-        if (r.status === "fulfilled") patch[r.value.id] = r.value.d;
-        // rejected: ignore — XP/difficulty just won't show for that monster
+      for (const result of results) {
+        if (result.status !== "fulfilled") continue;
+        for (const detail of result.value.rows) {
+          if (detail.id && detail.ruleset) patch[metricsKey(detail.id, detail.ruleset)] = detail;
+        }
       }
-      if (Object.keys(patch).length) dispatch({ type: "mergeMonsterDetails", patch });
+      if (Object.entries(patch).some(([key]) => !monsterDetails[key])) dispatch({ type: "mergeMonsterDetails", patch });
     };
 
     run();
     return () => { cancelled = true; };
-  }, [combatants, dispatch, inpcs, monsterDetails]);
+  }, [combatants, dispatch, inpcs, monsterDetails, ruleset]);
 }

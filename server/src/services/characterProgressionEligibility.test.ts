@@ -150,3 +150,25 @@ test("Skill Expert cannot repeat another source's skill, but its own grant does 
     assert.equal(characterProgressionEligibilityProblem(db,args(data("History"))),null);
   } finally { db.close(); }
 });
+
+test("a choice added to an already reached level does not block the next level-up", () => {
+  const db = fixture();
+  try {
+    const totem = { level: 3, features: [{ id: "cf_totem", name: "Totem Spirit", choices: [{ id: "fc_totem", kind: "selection", count: 1, options: ["Bear", "Wolf"] }] }] };
+    db.prepare("INSERT INTO compendium_classes VALUES ('barbarian','5.5e',?)").run(JSON.stringify({ id: "barbarian", levels: [totem] }));
+    const at = (level: number, picked?: string[]) => ({
+      progressionSchemaVersion: 2, classes: [{ id: "primary", classId: "barbarian", level }],
+      ...(picked ? { chosenFeatureChoices: { "classfeature:fc_totem": picked } } : {}),
+    });
+    const problem = (previousLevel: number, next: Record<string, unknown>, previousPick?: string[]) =>
+      characterProgressionEligibilityProblem(db, { ...args(next, 4), previousCharacterData: at(previousLevel, previousPick) });
+
+    // The character was already level 3 before the compendium offered the choice.
+    assert.equal(problem(3, at(4)), null);
+    // Reaching level 3 now, or clearing a pick that was already made, still needs an answer.
+    assert.match(problem(2, at(3)) ?? "", /Totem Spirit requires 1 selection/);
+    assert.match(problem(3, at(4), ["Bear"]) ?? "", /Totem Spirit requires 1 selection/);
+    // A pick that is made is always checked.
+    assert.match(problem(3, at(4, ["Dragon"])) ?? "", /outside its canonical options/);
+  } finally { db.close(); }
+});

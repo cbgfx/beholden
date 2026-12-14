@@ -1,3 +1,4 @@
+import { RarityDot } from "@beholden/shared/ui/RarityDot";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { Panel } from "@/ui/Panel";
@@ -14,7 +15,6 @@ import type {
 import { itemModifierLabel } from "@beholden/shared/domain";
 import {
   MagicBadge,
-  RarityDot,
   Chip,
   Stat,
   rarityChipColor,
@@ -255,7 +255,7 @@ export function ItemPickerBrowsePanel(props: {
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                {row.rarity && <RarityDot rarity={row.rarity} />}
+                {row.rarity && <RarityDot color={rarityChipColor(row.rarity)} />}
                 <span
                   style={{
                     fontWeight: 700,

@@ -13,7 +13,9 @@ import {
   resolveScalingValueInContext,
 } from "./parseFeatureEffectsDerivedHelpers";
 
+export { keepApplicableEffects } from "./parseFeatureEffectsDerivedHelpers";
 export {
+  averageDice,
   canAddAbilityModifierToExtraAttackDamageFromEffects,
   canUseWeaponForBonusAttackFromEffects,
   collectSensesFromEffects,

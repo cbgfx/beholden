@@ -221,7 +221,7 @@ export function buildProficiencyMap(args: {
       form.chosenWeaponMasteries.forEach((name) => weapons.push({ name, source: masteryChoice.source }));
     }
 
-    const parsedClassFeatures = parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass ?? null, form.chosenOptionals);
+    const parsedClassFeatures = parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass ?? null, form.chosenOptionals, form.chosenFeatureChoices);
     const classFeatureGrants = collectTaggedGrantsFromEffects(parsedClassFeatures);
     classFeatureGrants.armor.forEach((entry) => pushArmor(entry.name, entry.source, entry));
     classFeatureGrants.weapons.forEach((entry) => weapons.push(entry));

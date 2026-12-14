@@ -1,3 +1,4 @@
+import { settingAge } from "@beholden/shared/domain/settingDate";
 import { BinderFilterChips } from "@beholden/shared/ui/BinderFilterChips";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useEffect, useMemo, useState } from "react";
@@ -29,14 +30,6 @@ function storedState(binderId: string): { query: string; filters: Filters } {
   } catch {
     return { query: "", filters: emptyFilters() };
   }
-}
-
-function ageOf(mortal: BinderMortal, currentDate: number | null) {
-  const born = Number(mortal.birthDate?.replaceAll(",", ""));
-  const end = mortal.deathDate ? Number(mortal.deathDate.replaceAll(",", "")) : currentDate;
-  return mortal.birthDate && Number.isFinite(born) && end !== null && Number.isFinite(end)
-    ? Math.max(0, end - born)
-    : null;
 }
 
 function matches(value: string | null | undefined, selected: string[]) {
@@ -121,7 +114,7 @@ export function BinderPlayersWorkspace({ binderId, binderCurrentDate, accent }: 
     const rows = filtered.map((mortal) => ({
       mortal,
       player: mortal.player ? playersById.get(mortal.player.id) : undefined,
-      age: ageOf(mortal, binderCurrentDate),
+      age: settingAge(mortal, binderCurrentDate),
     }));
     rows.sort((a, b) => {
       switch (sortKey) {

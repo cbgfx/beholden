@@ -56,6 +56,26 @@ test("a player's Binder view never names a hidden record through a public one", 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
     const port = (server.address() as net.AddressInfo).port;
+    const base = "http://127.0.0.1:" + port + "/api/me/characters";
+    const sheet = await fetch(base + "/char");
+    assert.equal(sheet.status, 200);
+    assert.deepEqual((await sheet.json()).binderIdentity, { binderId: "b", binderName: "World" });
+    db.prepare("INSERT INTO user_characters (id, user_id, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)").run("unlinked", "player", "Solo", t, t);
+    const unlinkedSheet = await fetch(base + "/unlinked");
+    assert.equal((await unlinkedSheet.json()).binderIdentity, null);
+    const unlinkedIdentity = await fetch(base + "/unlinked/binder-identity");
+    assert.equal(unlinkedIdentity.status, 200);
+    assert.equal(await unlinkedIdentity.json(), null);
+    assert.equal((await fetch(base + "/missing/binder-identity")).status, 404);
+
+    db.prepare("UPDATE user_characters SET character_data_json = ? WHERE id = 'char'")
+      .run(JSON.stringify({ age: 24, gender: "female" }));
+    const json = { "Content-Type": "application/json" };
+    const clearAge = await fetch(base + "/char/binder-identity", { method: "PATCH", headers: json, body: JSON.stringify({ age: null }) });
+    assert.equal(clearAge.status, 200);
+    const healed = await fetch(base + "/char", { method: "PUT", headers: json, body: JSON.stringify({ hpCurrent: 5 }) });
+    assert.equal(healed.status, 200, await healed.clone().text());
+
     const response = await fetch(`http://127.0.0.1:${port}/api/me/characters/char/binder`);
     assert.equal(response.status, 200, await response.clone().text());
     const body = await response.json() as {

@@ -1,3 +1,4 @@
+import { optionalText } from "./optionalText.js";
 import { requireAnyDm } from "../../middleware/auth.js";
 import { saveGrandEntry } from "../../services/compendium/grandEditor.js";
 import { binderBacklinks } from "../../services/binders/backlinks.js";
@@ -11,10 +12,6 @@ import { EntityNameSchema } from "../../lib/schemas.js";
 import { requireBinderRecord, syncMentionField, type BinderRecordRow } from "../../services/binders/lore.js";
 import { ITEM_SELECT, replaceEventAssociations, replaceEventTags, toEventDto } from "../../services/binders/loreProjection.js";
 
-const optionalText = (max = 200_000) => z.string().max(max).nullable().optional().transform((value) => {
-  if (value == null) return value;
-  return value.trim() || null;
-});
 const nullableId = z.string().trim().min(1).nullable().optional();
 const association = z.object({
   id: z.string().trim().min(1),

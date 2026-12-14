@@ -211,7 +211,7 @@ export function registerCombatAddCombatantRoutes(app: Express, ctx: ServerContex
   app.post("/api/encounters/:encounterId/combatants/addInpc", dmOrAdmin(db), (req, res) => {
     const enc = resolveEncounterForAdd(req, res);
     if (!enc) return;
-    const { encounterId } = enc;
+    const { encounterId, campaignId } = enc;
 
     const { inpcId } = parseBody(AddInpcBody, req);
     const iRow = db
@@ -220,8 +220,8 @@ export function registerCombatAddCombatantRoutes(app: Express, ctx: ServerContex
                i.hp_details, i.ac, i.ac_details, npc.attack_overrides_json
         FROM inpcs i
         LEFT JOIN binder_npcs npc ON npc.mortal_id = i.binder_mortal_id
-        WHERE i.id = ?
-      `).get(inpcId) as Record<string, unknown> | undefined;
+        WHERE i.id = ? AND i.campaign_id = ?
+      `).get(inpcId, campaignId) as Record<string, unknown> | undefined;
     if (!iRow)
       return res.status(404).json({ ok: false, message: "iNPC not found" });
 

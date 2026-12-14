@@ -986,6 +986,7 @@ export default {
   "AI Guide": "Guide IA",
   "Delete this iNPC?": "Supprimer ce PNJ important ?",
   "Invalid adventure file.": "Fichier d’aventure invalide.",
+  "Adventure imported. These players and NPCs are not in this campaign, so they were left out of its encounters:": "Aventure importée. Ces joueurs et PNJ ne font pas partie de cette campagne et ont donc été retirés de ses rencontres :",
   "Adventure file version not supported.": "Version du fichier d’aventure non prise en charge.",
   "Delete this campaign? This will delete ALL its adventures, encounters, players, notes, etc.": "Supprimer cette campagne ? TOUTES ses aventures, rencontres, joueurs, notes, etc. seront supprimés.",
   "Delete this adventure? This will also delete its encounters and notes.": "Supprimer cette aventure ? Ses rencontres et ses notes seront aussi supprimées.",

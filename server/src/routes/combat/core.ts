@@ -1,3 +1,4 @@
+import { sameConditions } from "../../lib/schemas.js";
 import { concentrationSaveDc } from "@beholden/shared/domain/conditions";
 import { z } from "zod";
 import { registerCombatUndo } from "../../services/combatUndo.js";
@@ -237,7 +238,7 @@ export function registerCombatRoutes(app: Express, ctx: ServerContext) {
         const current = loadCombatants(db, encounterId)
           .map((entry) => hydratePlayerCombatant(db, entry))
           .find((entry) => entry.id === combatantId);
-        if (current && JSON.stringify(current.conditions) !== JSON.stringify(body.previousConditions)) {
+        if (current && !sameConditions(current.conditions, body.previousConditions)) {
           return res.status(409).json({ ok: false, code: "conditions-conflict", message: "Conditions changed elsewhere. Reload and try again." });
         }
       }

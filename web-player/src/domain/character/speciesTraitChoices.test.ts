@@ -37,3 +37,14 @@ describe("species trait choice bundles", () => {
     )).toEqual([{ type: "defense", mode: "damage_resistance", targets: ["Fire"] }]);
   });
 });
+
+describe("species traits gained at a later level", () => {
+  it("passes the trait's required level on to the chosen option", () => {
+    const key = speciesTraitChoiceKey("r_goliath", "Giant Ancestry");
+    const bundle = [{ type: "choice_bundle", requiredLevel: 5, options: [
+      { optionId: "cloud", label: "Cloud", effects: [{ type: "senses", mode: "grant", requiredLevel: 1 }] },
+    ] }];
+    expect(resolveSpeciesTraitEffects("r_goliath", "Giant Ancestry", bundle, { [key]: ["cloud"] }))
+      .toEqual([{ type: "senses", mode: "grant", requiredLevel: 5 }]);
+  });
+});

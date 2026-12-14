@@ -1,17 +1,18 @@
 // server/src/routes/campaigns.ts
 import { z } from "zod";
 import type { Express } from "express";
+import type { BroadcastFn } from "../../server/events.js";
 import type { ServerContext } from "../../server/context.js";
 import { parseBody } from "../../lib/validate.js";
 import { requireCampaignExists, requireParam } from "../../lib/routeHelpers.js";
 import { rowToCampaign, rowToCampaignCharacter, CAMPAIGN_CHARACTER_COLS } from "../../lib/db.js";
 import { overridesAfterLongRest, resolvePolymorphRevert } from "@beholden/shared/domain/actors";
 import { conditionsAfterRest } from "@beholden/shared/domain/conditions";
-import { updateCampaignCharacterLive } from "../../services/characters.js";
+import { getAssignedPlayers, updateCampaignCharacterLive } from "../../services/characters.js";
 import { longRestCharacterSheet } from "../../services/longRest.js";
 import { rowToEncounterActor } from "../../lib/db.js";
 import { ENCOUNTER_ACTOR_COLS } from "../../lib/db.js";
-import { buildEncounterActorLive, updateEncounterActor } from "../../services/combat.js";
+import { buildEncounterActorLive, sweepPlayerConcentration, updateEncounterActor } from "../../services/combat.js";
 import { installPreparedImage, prepareUploadedImage, deleteImageFiles } from "../../lib/imageHelpers.js";
 import { absolutizePublicUrlForRequest } from "../../lib/publicUrl.js";
 import { withAbsoluteImageUrl } from "../../lib/routeImageUrl.js";
@@ -200,6 +201,10 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
 
     // A character in two of this DM's campaigns still rests once.
     const restedCharacterIds = new Set<string>();
+    const restedPlayerIds = new Set<string>();
+    const endedConcentration = new Map<string, { previous: NonNullable<ReturnType<typeof rowToCampaignCharacter>["conditions"]>; next: NonNullable<ReturnType<typeof rowToCampaignCharacter>["conditions"]> }>();
+    const pendingBroadcasts: Array<() => void> = [];
+    const broadcastAfterCommit: BroadcastFn = (type, payload) => { pendingBroadcasts.push(() => ctx.broadcast(type, payload)); };
 
     // Reset all player combatants across every encounter in the campaign.
     const combatantRows = db.prepare(
@@ -212,6 +217,7 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
     db.transaction(() => {
       for (const row of playerRows) {
         const player = rowToCampaignCharacter(row);
+        if (player.isDead || (player.deathSaves?.fail ?? 0) >= 3) continue;
         // A polymorphed character reverts first: the condition holds the AC and HP maximum the form
         // replaced, so it has to be unwound rather than wiped along with the rest.
         // `player` is read from its one home, so for a linked character these are the sheet's own.
@@ -231,12 +237,20 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
         } else {
           updateCampaignCharacterLive(db, player.id, player, { ...rested, deathSaves: { success: 0, fail: 0 } }, t);
         }
+        restedPlayerIds.add(player.id);
+        if (player.conditions?.some((condition) => condition.key === "concentration")) {
+          const linkedPlayers = player.characterId ? getAssignedPlayers(db, player.characterId) : [{ player_id: player.id }];
+          for (const { player_id } of linkedPlayers) {
+            endedConcentration.set(player_id, { previous: player.conditions, next: rested.conditions });
+          }
+        }
       }
 
       // A player combatant holds only what belongs to the fight; its HP and conditions are the
       // player's, rested above.
       for (const row of combatantRows) {
         const combatant = rowToEncounterActor(row);
+        if (!restedPlayerIds.has(combatant.baseId)) continue;
         updateEncounterActor(
           db,
           {
@@ -247,18 +261,21 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
           t,
         );
       }
+      for (const [playerId, { previous, next }] of endedConcentration) {
+        sweepPlayerConcentration(db, broadcastAfterCommit, playerId, previous, next, t);
+      }
     })();
 
-    const playersResult = { changes: playerRows.length };
+    for (const broadcast of pendingBroadcasts) broadcast();
 
-    const updatedEncounterIds = [...new Set(combatantRows.map((row) => row.encounter_id as string))];
+    const updatedEncounterIds = [...new Set(combatantRows.filter((row) => restedPlayerIds.has(String(row.base_id))).map((row) => row.encounter_id as string))];
 
     ctx.broadcast("players:delta", { campaignId, action: "refresh", longRestCharacterIds: [...restedCharacterIds] });
     for (const encounterId of updatedEncounterIds) {
       ctx.broadcast("encounter:combatantsDelta", { encounterId, action: "refresh" });
     }
 
-    res.json({ ok: true, playersUpdated: playersResult.changes, encountersUpdated: updatedEncounterIds.length });
+    res.json({ ok: true, playersUpdated: restedPlayerIds.size, encountersUpdated: updatedEncounterIds.length });
   });
 
   // Touch — update updatedAt to track last-accessed ordering.

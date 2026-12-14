@@ -1,3 +1,4 @@
+import { settingAge } from "@beholden/shared/domain/settingDate";
 import { BinderCompactCard } from "@beholden/shared/ui/BinderCompactCard";
 import { BinderLifeStatus } from "@beholden/shared/ui/BinderLifeStatus";
 import { BinderFilterChips } from "@beholden/shared/ui/BinderFilterChips";
@@ -39,12 +40,6 @@ type MortalFilters = { position: string[]; organization: string[]; location: str
 const emptyFilters = (): MortalFilters => ({ position: [], organization: [], location: [], species: [], gender: [], status: [] });
 type MortalSortKey = "name" | "position" | "organization" | "location" | "species" | "age" | "gender" | "status";
 const MORTAL_COLUMNS = BINDER_MORTAL_COLUMNS;
-
-function ageOf(mortal: Mortal, currentDate: number | null) {
-  if (mortal.age !== null) return String(mortal.age);
-  const birth = Number(mortal.birthDate?.replaceAll(",", ""));
-  return Number.isFinite(birth) && currentDate !== null ? String(Math.max(0, currentDate - birth)) : null;
-}
 
 function versionedPortraitUrl(imageUrl: string, updatedAt: number | null) {
   const base = resolveAssetUrl(imageUrl) ?? imageUrl;
@@ -178,7 +173,7 @@ export function PlayerBinderView() {
       && (!filters.status.length || filters.status.includes(mortal.lifeStatus ?? ""));
   }) ?? [], [data, filters, query]);
   const sorted = useMemo(() => [...filtered].sort((left, right) => {
-    const value = (mortal: Mortal): string | number | null => sortKey === "age" ? Number(ageOf(mortal, data?.binder.currentDateSort ?? null)) : sortKey === "status" ? mortal.lifeStatus : mortal[sortKey];
+    const value = (mortal: Mortal): string | number | null => sortKey === "age" ? settingAge(mortal, data?.binder.currentDateSort ?? null) : sortKey === "status" ? mortal.lifeStatus : mortal[sortKey];
     const a = value(left); const b = value(right);
     const result = typeof a === "number" && typeof b === "number" ? a - b : String(a ?? "").localeCompare(String(b ?? ""));
     return sortDir === "asc" ? result : -result;
@@ -661,7 +656,7 @@ export function PlayerBinderView() {
                       ],
                       [t("Location"), selected.location, <GameIcon icon="game-icons:village" />],
                       [t("Ancestry"), selected.species, <GameIcon icon="game-icons:dna1" />],
-                      [t("Age"), ageOf(selected, data.binder.currentDateSort), <GameIcon icon="game-icons:cake-slice" />],
+                      [t("Age"), settingAge(selected, data.binder.currentDateSort), <GameIcon icon="game-icons:cake-slice" />],
                       [t("Gender"), selected.gender, <IconGender size={16} />],
                       [t("Status"), selected.lifeStatus, <GameIcon icon="game-icons:half-dead" />],
                     ].map(([label, value, icon]) => (
@@ -828,7 +823,7 @@ export function PlayerBinderView() {
                           {mortal.location || t("Not specified")}
                         </span>
                         <span style={cell}>{mortal.species || t("Not specified")}</span>
-                        <span style={cell}>{ageOf(mortal, data.binder.currentDateSort) || t("Not specified")}</span>
+                        <span style={cell}>{settingAge(mortal, data.binder.currentDateSort) ?? t("Not specified")}</span>
                         <span>
                           {genderColor ? (
                             <span

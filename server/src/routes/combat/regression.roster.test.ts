@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { BINDER_SCHEMA_SQL } from "../../lib/binderSchema.js";
 import { describe, it } from "node:test";
 import { broadcasts, encounterId, dmRequest, db, campaignId } from './regression.fixtures.js';
 
@@ -11,6 +12,15 @@ describe("add-combatant encounter resolution and broadcast (shared helpers)", ()
       );
       assert.equal(res.status, 404);
       assert.equal((res.body as { message?: string }).message, "Encounter not found");
+    });
+
+    it("rejects an Important NPC belonging to another campaign", async () => {
+      db.exec(BINDER_SCHEMA_SQL);
+      db.exec("INSERT INTO campaigns (id,name,created_at,updated_at) VALUES ('elsewhere','Other',1,1)");
+      db.exec("INSERT INTO inpcs (id,campaign_id,name,hp_max,hp_current,ac,created_at,updated_at) VALUES ('foreign-npc','elsewhere','Other NPC',7,7,12,1,1)");
+      const response = await dmRequest("POST", "/api/encounters/" + encounterId + "/combatants/addInpc", { inpcId: "foreign-npc" });
+      assert.equal(response.status, 404);
+      assert.equal(db.prepare("SELECT COUNT(*) FROM combatants WHERE base_id = 'foreign-npc'").pluck().get(), 0);
     });
 
     it("announces a newly added combatant with a full inline DTO", async () => {

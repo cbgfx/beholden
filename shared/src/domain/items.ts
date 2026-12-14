@@ -105,10 +105,6 @@ export function currencyCodeForName(name: string | null | undefined): CurrencyCo
   return null;
 }
 
-export function isCurrencyName(name: string | null | undefined): boolean {
-  return currencyCodeForName(name) != null;
-}
-
 /** An item's passive numeric bonus, stored as a cold fact: the statistic it applies to and
  * the signed amount. Ability-score changes are `effects` (`ability_score`), never modifiers. */
 export type ItemModifierTarget =
@@ -179,4 +175,27 @@ export function itemModifierLabel(modifier: ItemModifierEntry): string | null {
   const requirements = [modifier.requiresNoArmor ? "no armor" : "", modifier.requiresNoShield ? "no Shield" : ""].filter(Boolean).join(", ");
   const qualifier = [scope, requirements].filter(Boolean).join("; ");
   return `${label} ${amount > 0 ? "+" : ""}${amount}${qualifier ? ` (${qualifier})` : ""}`;
+}
+
+export function totalInventoryWeight(items: unknown, containers: unknown = []): number {
+  const ignoredContainerIds = new Set<string>();
+  for (const container of Array.isArray(containers) ? containers : []) {
+    if (container?.ignoreWeight === true && typeof container.id === "string") {
+      ignoredContainerIds.add(container.id);
+    }
+  }
+  let total = 0;
+  for (const item of Array.isArray(items) ? items : []) {
+    if (!item || ignoredContainerIds.has(item.containerId)) continue;
+    const weight = inventoryNumber(item.weight, 0);
+    const quantity = inventoryNumber(item.quantity, 1);
+    total += Math.max(0, weight) * Math.max(1, quantity);
+  }
+  return total;
+}
+
+function inventoryNumber(value: unknown, fallback: number): number {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return fallback;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
 }

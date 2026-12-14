@@ -145,8 +145,8 @@ export function useCharacterCreatorDerivedState(args: {
     [classes, form.classId]
   );
   const selectedClassFeatureEffects = React.useMemo(
-    () => parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass, form.chosenOptionals),
-    [classDetail, form.level, form.subclass, form.chosenOptionals]
+    () => parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass, form.chosenOptionals, form.chosenFeatureChoices),
+    [classDetail, form.level, form.subclass, form.chosenOptionals, form.chosenFeatureChoices]
   );
   const selectedClassFeatureSpellChoices = React.useMemo(
     () => collectSpellChoicesFromEffects(selectedClassFeatureEffects)
