@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Express } from "express";
 import type { ServerContext } from "../server/context.js";
+import { currencyCodeForName } from "@beholden/shared/domain/items";
 import type { StoredEncounterActor, StoredConditionInstance } from "../server/userData.js";
 import { parseBody } from "../lib/validate.js";
 import { requireParam } from "../lib/routeHelpers.js";
@@ -20,6 +21,7 @@ import {
   ENCOUNTER_ACTOR_COLS,
 } from "../lib/db.js";
 import { ensureCombat, insertCombatant } from "../services/combat.js";
+import { endConditionsFromEncounters } from "../services/combat.removal.js";
 import {
   ConditionInstanceSchema,
   AttackOverrideSchema,
@@ -105,6 +107,14 @@ const NoteImport = z.object({
   sort: z.number().optional(),
 });
 
+const isCurrencyType = (value: string | null | undefined) => value?.trim().toLowerCase() === "currency";
+
+/** Coins are recognised by name when awarded, so any other "currency" would never reach a purse. */
+const notACoinMessage = (name: string) =>
+  `Treasure “${name}” is marked as Currency but is not a coin. Use one entry per denomination, named exactly `
+  + `“Platinum Piece (PP)”, “Gold Piece (GP)”, “Electrum Piece (EP)”, “Silver Piece (SP)” or “Copper Piece (CP)”, `
+  + "with the number of coins in qty. Gems, art and other valuables use type “Other”.";
+
 const TreasureImport = z.object({
   source: z.enum(["compendium", "custom"]).default("custom"),
   itemId: z.string().max(200).nullable().default(null),
@@ -141,6 +151,10 @@ export const AdventureImportBody = z.object({
       });
     });
     adventure.treasure.forEach((entry, index) => {
+      // Custom treasure only: compendium catalogs also file gems and art objects under Currency.
+      if (entry.source === "custom" && (isCurrencyType(entry.type) || isCurrencyType(entry.type_key)) && !currencyCodeForName(entry.name)) {
+        ctx.addIssue({ code: "custom", path: ["treasure", index, "name"], message: notACoinMessage(entry.name) });
+      }
       if (entry.encounterIndex !== null && entry.encounterIndex >= adventure.encounters.length) {
         ctx.addIssue({ code: "custom", path: ["treasure", index, "encounterIndex"], message: `Treasure “${entry.name}” belongs to an encounter that is not in the file.` });
       }
@@ -253,13 +267,18 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
       .all(adventureId) as Record<string, unknown>[];
     const treasure = treasureRows.map((entryRow) => {
       const entry = rowToTreasure(entryRow);
+      // Earlier imports accepted any custom treasure as Currency. The import now refuses that, so
+      // relabel those entries here to keep every exported adventure importable.
+      const mislabelled = entry.source === "custom"
+        && (isCurrencyType(entry.type) || isCurrencyType(entry.type_key))
+        && !currencyCodeForName(entry.name);
       return {
         source: entry.source,
         itemId: entry.itemId,
         name: entry.name,
         rarity: entry.rarity,
-        type: entry.type,
-        type_key: entry.type_key,
+        type: mislabelled ? "Other" : entry.type,
+        type_key: mislabelled ? "other" : entry.type_key,
         attunement: entry.attunement,
         magic: entry.magic,
         text: entry.text,
@@ -629,7 +648,13 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
     if (!advRow)
       return res.status(404).json({ ok: false, message: "Adventure not found" });
     // FK CASCADE handles encounters, combatants, notes, and treasure.
-    db.prepare("DELETE FROM adventures WHERE id = ?").run(adventureId);
+    const announceEndedConditions = db.transaction(() => {
+      const encounterIds = db.prepare("SELECT id FROM encounters WHERE adventure_id = ?").pluck().all(adventureId) as string[];
+      const announce = endConditionsFromEncounters(db, ctx.broadcast, encounterIds, now());
+      db.prepare("DELETE FROM adventures WHERE id = ?").run(adventureId);
+      return announce;
+    })();
+    announceEndedConditions();
     emitAdventureChange({
       campaignId: advRow.campaign_id,
       action: "delete",

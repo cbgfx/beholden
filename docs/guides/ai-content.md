@@ -205,7 +205,7 @@ Validation relationships:
 
 - An item cannot contain both `weapon` and `armor`.
 - Top-level `ammo` requires `type: "Ammunition"` exactly.
-- Use `currencyCode` for coins. This makes an item count toward that denomination in the character's currency bar, including when the item is awarded as treasure.
+- Use `currencyCode` for coins. This makes an item count toward that denomination in the character's currency bar, including when the item is awarded as treasure. Never create an item for an adventure's gold reward; see **Adventure treasure → Coins**.
 - `weapon.ammo` requires `weapon.properties` to contain `"A"`.
 - `ignoreWeight: true` requires `container: true`.
 - Empty nested objects and arrays are rejected where marked.
@@ -1769,6 +1769,41 @@ Treasure can include `encounterIndex`, the zero-based position of its encounter 
 }
 ```
 
+### Coins
+
+Coins are always plain coins. Use one treasure entry per denomination, put the number of coins in `qty`, and use one of these exact names:
+
+| Coin | `name` |
+|---|---|
+| pp | `"Platinum Piece (PP)"` |
+| gp | `"Gold Piece (GP)"` |
+| ep | `"Electrum Piece (EP)"` |
+| sp | `"Silver Piece (SP)"` |
+| cp | `"Copper Piece (CP)"` |
+
+For example, a 250 gp reward is:
+
+```json
+{
+  "source": "custom",
+  "itemId": null,
+  "name": "Gold Piece (GP)",
+  "rarity": "common",
+  "type": "Currency",
+  "type_key": "currency",
+  "attunement": false,
+  "magic": false,
+  "text": "Payment for the rescue.",
+  "qty": 250,
+  "sort": 1
+}
+```
+
+- Never rename coins after their source, owner, or purpose. `"Rescue Payment (Gold Piece)"`, `"250 gp"`, and `"Pouch of Gold"` are all wrong. Beholden adds coins to a purse by these exact names, and the import rejects any other custom treasure marked as Currency. Put the story detail in `text`.
+- Split mixed amounts: 100 gp and 50 sp is two entries, one with `qty` 100 and one with `qty` 50.
+- Never create or embed a compendium item for coins.
+- In custom treasure, use `Currency` only for these five coins. Gems, art objects, trade goods, and other valuables use another type, such as `"Other"`, with their gp value in `text`.
+
 ### Existing compendium treasure
 
 ```json
@@ -1995,6 +2030,7 @@ Before returning the file, verify:
 - exact compendium IDs are used only when justified;
 - custom treasure uses `"source": "custom"` and `"itemId": null`;
 - all `qty` values are positive integers;
+- all coins use the exact names under **Coins**, with one entry per denomination and the amount in `qty`;
 - sort values are consecutive and reflect play order;
 - every new linked compendium entry is embedded and its `id` exactly matches all references.
 

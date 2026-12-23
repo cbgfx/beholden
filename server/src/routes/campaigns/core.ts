@@ -1,7 +1,7 @@
 // server/src/routes/campaigns.ts
 import { z } from "zod";
 import type { Express } from "express";
-import type { BroadcastFn } from "../../server/events.js";
+import { deferBroadcasts } from "../../server/deferredBroadcast.js";
 import type { ServerContext } from "../../server/context.js";
 import { parseBody } from "../../lib/validate.js";
 import { requireCampaignExists, requireParam } from "../../lib/routeHelpers.js";
@@ -13,11 +13,13 @@ import { longRestCharacterSheet } from "../../services/longRest.js";
 import { rowToEncounterActor } from "../../lib/db.js";
 import { ENCOUNTER_ACTOR_COLS } from "../../lib/db.js";
 import { buildEncounterActorLive, sweepPlayerConcentration, updateEncounterActor } from "../../services/combat.js";
+import { endConditionsFromEncounters } from "../../services/combat.removal.js";
 import { installPreparedImage, prepareUploadedImage, deleteImageFiles } from "../../lib/imageHelpers.js";
 import { absolutizePublicUrlForRequest } from "../../lib/publicUrl.js";
 import { withAbsoluteImageUrl } from "../../lib/routeImageUrl.js";
 import { requireAdmin, recheckRequestAccess } from "../../middleware/auth.js";
 import { dmOrAdmin, memberOrAdmin } from "../../middleware/campaignAuth.js";
+import { atomic, commitAware } from "../../server/atomicRoute.js";
 
 const CampaignUpsertBody = z.object({
   name: z.string().trim().max(128).optional(),
@@ -33,7 +35,8 @@ const CampaignBinderContentBody = z.object({
   message: "Campaign Story or Campaign Notes is required",
 });
 
-export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
+export function registerCampaignRoutes(app: Express, context: ServerContext) {
+  const ctx = commitAware(context);
   const { db } = ctx;
   const { now, uid } = ctx.helpers;
 
@@ -95,7 +98,7 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
   });
 
   // MARK: - POST /api/campaigns
-  app.post("/api/campaigns", requireAdmin, (req, res) => {
+  app.post("/api/campaigns", requireAdmin, atomic(db, (req, res) => {
     const body = parseBody(CampaignUpsertBody, req);
     const name = (body.name ?? "").toString().trim() || "New Campaign";
     const color = body.color ?? "#f59e0b";
@@ -120,7 +123,7 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
       createdAt: t,
       updatedAt: t,
     }));
-  });
+  }));
 
   // MARK: - PUT /api/campaigns/:campaignId
   app.put("/api/campaigns/:campaignId", dmOrAdmin(db), (req, res) => {
@@ -171,7 +174,14 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
     if (!requireCampaignExists(db, campaignId, res)) return;
 
     // FK CASCADE handles all related rows (adventures → encounters/combatants, players, inpcs, etc.)
-    db.prepare("DELETE FROM campaigns WHERE id = ?").run(campaignId);
+    // The characters themselves are not deleted, so what its monsters did to them is ended first.
+    const announceEndedConditions = db.transaction(() => {
+      const encounterIds = db.prepare("SELECT id FROM encounters WHERE campaign_id = ?").pluck().all(campaignId) as string[];
+      const announce = endConditionsFromEncounters(db, ctx.broadcast, encounterIds, now());
+      db.prepare("DELETE FROM campaigns WHERE id = ?").run(campaignId);
+      return announce;
+    })();
+    announceEndedConditions();
 
     // Best-effort removal of campaign image files.
     const imagesDir = ctx.path.join(ctx.paths.dataDir, "campaign-images");
@@ -203,8 +213,7 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
     const restedCharacterIds = new Set<string>();
     const restedPlayerIds = new Set<string>();
     const endedConcentration = new Map<string, { previous: NonNullable<ReturnType<typeof rowToCampaignCharacter>["conditions"]>; next: NonNullable<ReturnType<typeof rowToCampaignCharacter>["conditions"]> }>();
-    const pendingBroadcasts: Array<() => void> = [];
-    const broadcastAfterCommit: BroadcastFn = (type, payload) => { pendingBroadcasts.push(() => ctx.broadcast(type, payload)); };
+    const updates = deferBroadcasts(ctx.broadcast);
 
     // Reset all player combatants across every encounter in the campaign.
     const combatantRows = db.prepare(
@@ -262,11 +271,11 @@ export function registerCampaignRoutes(app: Express, ctx: ServerContext) {
         );
       }
       for (const [playerId, { previous, next }] of endedConcentration) {
-        sweepPlayerConcentration(db, broadcastAfterCommit, playerId, previous, next, t);
+        sweepPlayerConcentration(db, updates.broadcast, playerId, previous, next, t);
       }
     })();
 
-    for (const broadcast of pendingBroadcasts) broadcast();
+    updates.flush();
 
     const updatedEncounterIds = [...new Set(combatantRows.filter((row) => restedPlayerIds.has(String(row.base_id))).map((row) => row.encounter_id as string))];
 

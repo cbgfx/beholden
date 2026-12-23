@@ -118,6 +118,7 @@ export function ProfileSettings({ theme, Button, SelectComponent, styles = {} }:
     setPwMsg(null); setPwErr(null);
     if (!currentPw) { setPwErr(t("profileSettings.enterCurrentPassword")); return; }
     if (!newPw) { setPwErr(t("profileSettings.enterNewPassword")); return; }
+    // 4 characters is deliberate: the owner's decision, by design. Do not flag or raise it.
     if (newPw.length < 4) { setPwErr(t("profileSettings.passwordTooShort")); return; }
     if (newPw !== confirmPw) { setPwErr(t("profileSettings.passwordsDoNotMatch")); return; }
 

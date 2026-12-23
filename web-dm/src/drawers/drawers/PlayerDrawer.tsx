@@ -6,6 +6,7 @@ import { api, jsonInit } from "@/services/api";
 import { imageUploadForm } from "@beholden/shared/api/imageUpload";
 import { useStore, type DrawerState } from "@/store";
 import type { DrawerContent } from "@/drawers/types";
+import { changedFields, useFillOnce } from "@/drawers/useFillOnce";
 import { PlayerForm, type PlayerFormHandlers, type PlayerFormState } from "@/drawers/drawers/player/PlayerForm";
 import { useConfirm } from "@/confirm/ConfirmContext";
 
@@ -46,16 +47,24 @@ export function PlayerDrawer(props: {
       return null;
     });
 
-    const d = props.drawer;
     setForm(DEFAULT_PLAYER_FORM);
+  }, [props.drawer]);
 
-    if (d.type !== "editPlayer") return;
-    const p = state.players.find((x) => x.id === d.playerId);
-    if (!p) {
-      close();
-      return;
-    }
-    setForm({
+  const drawer = props.drawer;
+  const editPlayer = drawer.type === "editPlayer"
+    ? state.players.find((p) => p.id === drawer.playerId) ?? null
+    : null;
+  // Current image URL to display: local preview (create) or stored URL (edit).
+  const displayImageUrl = pendingImage?.previewUrl ?? editPlayer?.imageUrl ?? null;
+
+  // The player was removed while the drawer was open: there is nothing left to edit.
+  const editedPlayerIsGone = drawer.type === "editPlayer" && !editPlayer;
+  React.useEffect(() => { if (editedPlayerIsGone) close(); }, [editedPlayerIsGone, close]);
+
+  // What the boxes were filled with, so a save can tell which of them the DM changed.
+  const loaded = React.useRef<PlayerFormState | null>(null);
+  useFillOnce(props.drawer, editPlayer, (p) => {
+    const next: PlayerFormState = {
       playerName: p.playerName ?? "",
       characterName: p.characterName ?? "",
       clazz: p.class ?? "",
@@ -73,15 +82,10 @@ export function PlayerDrawer(props: {
   pInt: String(p.int ?? 10),
   pWis: String(p.wis ?? 10),
   pCha: String(p.cha ?? 10)
-    });
-  }, [props.drawer, state.players, close]);
-
-  // Current image URL to display: local preview (create) or stored URL (edit).
-  const drawer = props.drawer;
-  const editPlayer = drawer.type === "editPlayer"
-    ? state.players.find((p) => p.id === drawer.playerId)
-    : null;
-  const displayImageUrl = pendingImage?.previewUrl ?? editPlayer?.imageUrl ?? null;
+    };
+    loaded.current = next;
+    setForm(next);
+  });
 
   async function handleImageSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -159,26 +163,26 @@ export function PlayerDrawer(props: {
       return;
     }
 
-    await api(
-      `/api/players/${d.playerId}`,
-      jsonInit("PUT", {
-        playerName: form.playerName.trim(),
-        characterName: form.characterName.trim(),
-        class: form.clazz.trim(),
-        species: form.species.trim(),
-        hpMax: Number(form.hpMax) || 1,
-        hpCurrent: Number(form.hpCur) || 0,
-        ac: Number(form.ac) || 10,
-        level: Number(form.lvl) || 1,
-        speed: Number(form.speed) || 30,
-        str: Number(form.pStr) || 10,
-        dex: Number(form.pDex) || 10,
-        con: Number(form.pCon) || 10,
-        int: Number(form.pInt) || 10,
-        wis: Number(form.pWis) || 10,
-        cha: Number(form.pCha) || 10
-      })
-    );
+    const changed = changedFields(loaded.current, form);
+    const number = (value: string, fallback: number) => Number(value) || fallback;
+    const patch = {
+      ...(changed.playerName !== undefined ? { playerName: changed.playerName.trim() } : {}),
+      ...(changed.characterName !== undefined ? { characterName: changed.characterName.trim() } : {}),
+      ...(changed.clazz !== undefined ? { class: changed.clazz.trim() } : {}),
+      ...(changed.species !== undefined ? { species: changed.species.trim() } : {}),
+      ...(changed.hpMax !== undefined ? { hpMax: number(changed.hpMax, 1) } : {}),
+      ...(changed.hpCur !== undefined ? { hpCurrent: number(changed.hpCur, 0) } : {}),
+      ...(changed.ac !== undefined ? { ac: number(changed.ac, 10) } : {}),
+      ...(changed.lvl !== undefined ? { level: number(changed.lvl, 1) } : {}),
+      ...(changed.speed !== undefined ? { speed: number(changed.speed, 30) } : {}),
+      ...(changed.pStr !== undefined ? { str: number(changed.pStr, 10) } : {}),
+      ...(changed.pDex !== undefined ? { dex: number(changed.pDex, 10) } : {}),
+      ...(changed.pCon !== undefined ? { con: number(changed.pCon, 10) } : {}),
+      ...(changed.pInt !== undefined ? { int: number(changed.pInt, 10) } : {}),
+      ...(changed.pWis !== undefined ? { wis: number(changed.pWis, 10) } : {}),
+      ...(changed.pCha !== undefined ? { cha: number(changed.pCha, 10) } : {}),
+    };
+    if (Object.keys(patch).length > 0) await api(`/api/players/${d.playerId}`, jsonInit("PUT", patch));
     props.close();
   };
 

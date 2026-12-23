@@ -13,6 +13,8 @@ import { IconButton } from "@/ui/IconButton";
 
 export function CharacterCreaturesPanel(props: {
   charData: CharacterData | null;
+  /** The character's edition, for creatures added before theirs was recorded. */
+  ruleset?: "5e" | "5.5e" | undefined;
   ownerStats: CreatureOwnerStats;
   accentColor: string;
   onSave: (data: CharacterData) => Promise<unknown>;
@@ -42,7 +44,11 @@ export function CharacterCreaturesPanel(props: {
     [creatures, selectedCreatureId]
   );
 
-  const selectedMonsterState = useCompendiumMonster(selectedCreature?.monsterId, "Failed to load creature details.");
+  const selectedMonsterState = useCompendiumMonster(
+    selectedCreature?.monsterId,
+    selectedCreature?.monsterRuleset ?? props.ruleset,
+    "Failed to load creature details.",
+  );
 
   async function persist(nextCreatures: CharacterCreature[]) {
     setCreatures(nextCreatures);

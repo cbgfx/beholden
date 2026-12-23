@@ -17,8 +17,10 @@ function setup() {
     currency: vi.fn<() => Promise<PartyCurrencyMap>>().mockResolvedValue({ PP: 0, GP: 0, SP: 0, CP: 0 }),
     patchCurrency: vi.fn<(patch: Partial<PartyCurrencyMap>) => Promise<PartyCurrencyMap>>(),
     snapshot: vi.fn(), upsert: vi.fn(), remove: vi.fn(), setCurrency: vi.fn(), scheduleRefresh: vi.fn(),
+    scheduleCurrencyRefresh: vi.fn(() => { void sync.refreshCurrency(); }),
   };
-  return { io, sync: createPartyInventorySync(io) };
+  const sync = createPartyInventorySync(io);
+  return { io, sync };
 }
 it("does not restore an item deleted while its lookup was pending", async () => {
   const { io, sync } = setup();

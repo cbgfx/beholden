@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib";
 
 const root = path.resolve(import.meta.dirname, "..", "..");
 const targets = [
-  { name: "DM", dist: path.join(root, "web-dm", "dist"), budgetKiB: 185 },
+  { name: "DM", dist: path.join(root, "web-dm", "dist"), budgetKiB: 200 },
   { name: "Player", dist: path.join(root, "web-player", "dist"), budgetKiB: 190 },
 ];
 

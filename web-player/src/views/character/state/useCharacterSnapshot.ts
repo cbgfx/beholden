@@ -32,12 +32,12 @@ export function useCharacterSnapshot(id: string | undefined) {
 
   // The single owner of every character read. Background refreshes and explicit
   // recovery reloads share one request-ordering guard, so a slow response can
-  // never replace newer state or retire a newer pending read. `propagate` is the
-  // only difference: an explicit reload rethrows its failure (so a caller
-  // recovering from a conflict can react) while a background refresh only
-  // records the error in state. A superseded reload resolves quietly — a newer
-  // read is already in charge of the result.
-  const load = React.useCallback(async (propagate: boolean) => {
+  // never replace newer state or retire a newer pending read. The kinds differ only
+  // in how they fail. An explicit reload shows the error and rethrows it, so a caller
+  // recovering from a conflict can react. A live one only rethrows it, for the
+  // live-update queue to retry. A background one keeps quiet. A superseded
+  // reload resolves quietly: a newer read is already in charge of the result.
+  const load = React.useCallback(async (kind: "background" | "live" | "explicit") => {
     if (!id || !active.current || activeId.current !== id) return;
     const request = ++revision.current;
     try {
@@ -52,16 +52,17 @@ export function useCharacterSnapshot(id: string | undefined) {
       if (active.current && request === revision.current) {
         // Keep the mounted sheet (including open notes and editor drafts) during
         // a failed background refresh. Initial loads and explicit recovery still report errors.
-        if (propagate || !snapshot.current) setError(failure.message);
-        if (propagate) throw failure;
+        if (kind === "explicit" || !snapshot.current) setError(failure.message);
+        if (kind !== "background") throw failure;
       }
     } finally {
       if (active.current && request === revision.current) setLoading(false);
     }
   }, [id]);
 
-  const fetchChar = React.useCallback(() => load(false), [load]);
-  const reloadChar = React.useCallback(() => load(true), [load]);
+  const fetchChar = React.useCallback(() => load("background"), [load]);
+  const reloadChar = React.useCallback(() => load("explicit"), [load]);
+  const refreshChar = React.useCallback(() => load("live"), [load]);
 
   React.useEffect(() => {
     snapshot.current = null;
@@ -70,5 +71,5 @@ export function useCharacterSnapshot(id: string | undefined) {
     setLoading(Boolean(id));
     void fetchChar();
   }, [id, fetchChar]);
-  return { char, setChar, loading, error, setError, fetchChar, reloadChar };
+  return { char, setChar, loading, error, setError, fetchChar, reloadChar, refreshChar };
 }

@@ -42,7 +42,9 @@ function seedDb(): Database.Database {
 
 type Call = (method: string, path: string, body?: unknown) => Promise<{ status: number; body: any }>;
 
-async function withServer(db: Database.Database, run: (call: (actor: typeof DM) => Call) => Promise<void>) {
+type Sent = { type: string; payload: any };
+
+async function withServer(db: Database.Database, run: (call: (actor: typeof DM) => Call) => Promise<void>, sent: Sent[] = []) {
   let counter = 0;
   const app = express();
   app.use(express.json());
@@ -53,7 +55,7 @@ async function withServer(db: Database.Database, run: (call: (actor: typeof DM) 
   });
   registerEncounterRoutes(app, {
     db,
-    broadcast: () => {},
+    broadcast: (type: string, payload: unknown) => { sent.push({ type, payload }); },
     helpers: { now: () => Date.now(), uid: () => `gen-${++counter}` },
   } as unknown as ServerContext);
   app.use(zodErrorMiddleware);
@@ -244,4 +246,52 @@ test("the encounter summary reports friendly monsters from their snapshots", asy
       assert.equal(result.body.rows[0].baseRuleset, "5e");
     });
   } finally { db.close(); }
+});
+
+test("a copy starts with nothing spent and is not marked as having fought the party", async () => {
+  const db = seedDb();
+  db.exec("INSERT INTO encounters (id,campaign_id,adventure_id,name,created_at,updated_at) VALUES ('fight','camp-1','adv-1','Fight',1,1)");
+  addCombatant(db, "dragon", "fight", { live: { usedLegendaryResistances: 3, engagedWithPlayers: true } });
+  await withServer(db, async (call) => {
+    const copy = await call(DM)("POST", "/api/encounters/fight/duplicate");
+    const live = JSON.parse(db.prepare("SELECT live_json FROM combatants WHERE encounter_id = ?").pluck().get(copy.body.id) as string);
+    assert.equal(live.usedLegendaryResistances ?? 0, 0);
+    assert.equal(live.engagedWithPlayers ?? false, false);
+  });
+  db.close();
+});
+
+test("deleting an encounter ends what its monsters did to the players, and nothing else", async () => {
+  const db = seedDb();
+  db.exec("INSERT INTO encounters (id,campaign_id,adventure_id,name,created_at,updated_at) VALUES ('fight','camp-1','adv-1','Fight',1,1)");
+  addCombatant(db, "hag", "fight");
+  db.prepare("UPDATE players SET live_json = ? WHERE id = 'p-1'").run(JSON.stringify({
+    conditions: [{ key: "hexed", casterId: "hag" }, { key: "poisoned" }, { key: "marked", casterId: "someone-else" }],
+  }));
+  const sent: Sent[] = [];
+  await withServer(db, async (call) => {
+    assert.equal((await call(DM)("DELETE", "/api/encounters/fight")).status, 200);
+  }, sent);
+  const live = JSON.parse(db.prepare("SELECT live_json FROM players WHERE id = 'p-1'").pluck().get() as string);
+  assert.deepEqual(live.conditions.map((condition: { key: string }) => condition.key), ["poisoned", "marked"]);
+  assert.ok(sent.some((event) => event.type === "players:delta" && event.payload.playerId === "p-1"), "open screens are told");
+  db.close();
+});
+
+test("copying or deleting an encounter with loot refreshes the adventure's loot list", async () => {
+  const db = seedDb();
+  db.exec("INSERT INTO encounters (id,campaign_id,adventure_id,name,created_at,updated_at) VALUES ('fight','camp-1','adv-1','Fight',1,1)");
+  const sent: Sent[] = [];
+  const lootEvents = () => sent.filter((event) => event.type === "treasure:delta");
+  await withServer(db, async (call) => {
+    const empty = await call(DM)("POST", "/api/encounters/fight/duplicate");
+    await call(DM)("DELETE", `/api/encounters/${empty.body.id}`);
+    assert.equal(lootEvents().length, 0, "no loot, nothing to announce");
+
+    db.exec("INSERT INTO treasure (id,campaign_id,adventure_id,encounter_id,source,name,text,qty,sort,created_at,updated_at) VALUES ('loot','camp-1','adv-1','fight','custom','Gem','',1,1,1,1)");
+    const copy = await call(DM)("POST", "/api/encounters/fight/duplicate");
+    await call(DM)("DELETE", `/api/encounters/${copy.body.id}`);
+  }, sent);
+  assert.deepEqual(lootEvents().map((event) => [event.payload.action, event.payload.adventureId]), [["refresh", "adv-1"], ["refresh", "adv-1"]]);
+  db.close();
 });

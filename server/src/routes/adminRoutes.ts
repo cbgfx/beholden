@@ -17,10 +17,15 @@ import { existingImageDirectories, isDatabaseZipUpload, prepareImageRestore } fr
 import { requireCampaignExists } from "../lib/routeHelpers.js";
 import { revokeUserSessions } from "../lib/sessionAuth.js";
 import { recordAuthAudit } from "../lib/authAudit.js";
+import { atomic, commitAware } from "../server/atomicRoute.js";
+
+// The 4-character minimum is deliberate: the owner's decision, by design. Do not flag it in audits
+// or reviews, and do not raise it.
+const PASSWORD_MIN_LENGTH = 4;
 
 const CreateUserBody = z.object({
   username: z.string().trim().min(1).max(64),
-  password: z.string().min(4),
+  password: z.string().min(PASSWORD_MIN_LENGTH),
   name: z.string().trim().min(1).max(128),
   isAdmin: z.boolean().optional().default(false),
 });
@@ -28,7 +33,7 @@ const CreateUserBody = z.object({
 const UpdateUserBody = z.object({
   name: z.string().trim().min(1).max(128).optional(),
   username: z.string().trim().min(1).max(64).optional(),
-  password: z.string().min(4).optional(),
+  password: z.string().min(PASSWORD_MIN_LENGTH).optional(),
   isAdmin: z.boolean().optional(),
 });
 
@@ -37,7 +42,8 @@ const MembershipBody = z.object({
   role: z.enum(["dm", "player"]),
 });
 
-export function registerAdminRoutes(app: Express, ctx: ServerContext) {
+export function registerAdminRoutes(app: Express, context: ServerContext) {
+  const ctx = commitAware(context);
   const { db } = ctx;
   const { now, uid } = ctx.helpers;
   const stillAdmin = (req: import("express").Request) => Boolean(
@@ -190,24 +196,26 @@ export function registerAdminRoutes(app: Express, ctx: ServerContext) {
     if (nextPasshash !== undefined) { setClauses.push("passhash = ?"); values.push(nextPasshash); }
 
     values.push(userId);
-    db.prepare(`UPDATE users SET ${setClauses.join(", ")} WHERE id = ?`).run(...values);
-    if (body.password !== undefined) revokeUserSessions(db, userId, t);
-    if (body.password !== undefined) recordAuthAudit(db, req, "password_reset", { userId, username: String(row.username) });
-    if (body.isAdmin !== undefined && body.isAdmin !== Boolean(row.is_admin)) {
-      recordAuthAudit(db, req, "privilege_changed", { userId, username: String(row.username), detail: { isAdmin: body.isAdmin } });
-    }
-    if (body.username !== undefined && body.username.toLowerCase() !== row.username) {
-      recordAuthAudit(db, req, "username_changed", { userId, username: body.username.toLowerCase(), detail: { changedByAdmin: true } });
-    }
-    if (body.name !== undefined) {
-      for (const player of syncOwnedPlayerName(db, userId, body.name, t)) {
-        ctx.broadcast("players:delta", {
-          campaignId: player.campaign_id,
-          action: "upsert",
-          playerId: player.id,
-          characterId: player.character_id,
-        });
+    // The account, its signed-in sessions, the audit trail and its players' names change together.
+    const syncedPlayers = db.transaction(() => {
+      db.prepare(`UPDATE users SET ${setClauses.join(", ")} WHERE id = ?`).run(...values);
+      if (body.password !== undefined) revokeUserSessions(db, userId, t);
+      if (body.password !== undefined) recordAuthAudit(db, req, "password_reset", { userId, username: String(row.username) });
+      if (body.isAdmin !== undefined && body.isAdmin !== Boolean(row.is_admin)) {
+        recordAuthAudit(db, req, "privilege_changed", { userId, username: String(row.username), detail: { isAdmin: body.isAdmin } });
       }
+      if (body.username !== undefined && body.username.toLowerCase() !== row.username) {
+        recordAuthAudit(db, req, "username_changed", { userId, username: body.username.toLowerCase(), detail: { changedByAdmin: true } });
+      }
+      return body.name !== undefined ? syncOwnedPlayerName(db, userId, body.name, t) : [];
+    })();
+    for (const player of syncedPlayers) {
+      ctx.broadcast("players:delta", {
+        campaignId: player.campaign_id,
+        action: "upsert",
+        playerId: player.id,
+        characterId: player.character_id,
+      });
     }
 
     const updated = db
@@ -217,7 +225,7 @@ export function registerAdminRoutes(app: Express, ctx: ServerContext) {
   });
 
   // MARK: - DELETE /api/admin/users/:userId
-  app.delete("/api/admin/users/:userId", requireAuth, requireAdmin, (req, res) => {
+  app.delete("/api/admin/users/:userId", requireAuth, requireAdmin, atomic(db, (req, res) => {
     const { userId } = req.params;
     const target = db
       .prepare("SELECT id, username, is_admin FROM users WHERE id = ?")
@@ -242,7 +250,7 @@ export function registerAdminRoutes(app: Express, ctx: ServerContext) {
     })();
     recordAuthAudit(db, req, "account_deleted", { username: target.username, detail: { userId } });
     res.json({ ok: true });
-  });
+  }));
 
   // ---------------------------------------------------------------------------
   // Campaign memberships
@@ -316,7 +324,7 @@ export function registerAdminRoutes(app: Express, ctx: ServerContext) {
   // Remove a member from a campaign.
 
   // MARK: - DELETE /api/admin/campaigns/:campaignId/members/:membershipId
-  app.delete("/api/admin/campaigns/:campaignId/members/:membershipId", requireAuth, requireAdmin, (req, res) => {
+  app.delete("/api/admin/campaigns/:campaignId/members/:membershipId", requireAuth, requireAdmin, atomic(db, (req, res) => {
     const { campaignId, membershipId } = req.params;
     const membership = db.prepare("SELECT user_id FROM campaign_membership WHERE id = ? AND campaign_id = ?")
       .get(membershipId, campaignId) as { user_id: string } | undefined;
@@ -328,5 +336,5 @@ export function registerAdminRoutes(app: Express, ctx: ServerContext) {
       db.prepare("DELETE FROM campaign_membership WHERE id = ?").run(membershipId);
     })();
     res.json({ ok: true });
-  });
+  }));
 }

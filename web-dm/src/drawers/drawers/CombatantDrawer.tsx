@@ -6,6 +6,7 @@ import { api } from "@/services/api";
 import { theme } from "@/theme/theme";
 import { useStore, type DrawerState } from "@/store";
 import type { DrawerContent } from "@/drawers/types";
+import { changedFields, useFillOnce } from "@/drawers/useFillOnce";
 import { MonsterActions } from "@/views/CombatView/components/MonsterActions";
 import type { AttackOverride } from "@/domain/types/domain";
 import type { MonsterDetail } from "@/domain/types/compendium";
@@ -30,42 +31,53 @@ export function CombatantDrawer(props: {
   const [baseMonster, setBaseMonster] = React.useState<MonsterDetail | null>(null);
   const [attackOverrides, setAttackOverrides] = React.useState<Record<string, AttackOverride>>({});
 
-  React.useEffect(() => {
-    const d = props.drawer;
-    const c = state.combatants.find((x) => x.id === d.combatantId);
-    setLabel(c ? String(c.label) : "");
-    setDescription(c?.description ?? "");
-    setFriendly(Boolean(c?.friendly));
-    setAc(c?.ac != null ? String(c.ac) : "");
-    setHpMax(c?.hpMax != null ? String(c.hpMax) : "");
-    setHpCur(c?.hpCurrent != null ? String(c.hpCurrent) : "");
-    setAttackOverrides((c?.attackOverrides as Record<string, AttackOverride>) ?? {});
+  const combatant = state.combatants.find((entry) => entry.id === props.drawer.combatantId);
+  const isWorld = combatant?.baseType === "world";
 
-    if (c && c.baseType === "monster" && c.baseId) {
-    api<MonsterDetail>(`/api/compendium/monsters/${c.baseId}${c.baseRuleset ? `?ruleset=${c.baseRuleset}` : ""}`)
+  // What the boxes were filled with, so a save can tell which of them the DM changed.
+  const form = { label, description, friendly, ac, hpMax, hpCur, attackOverrides };
+  const loaded = React.useRef<typeof form | null>(null);
+  useFillOnce(props.drawer, combatant, (c) => {
+    const next: typeof form = {
+      label: String(c.label),
+      description: c.description ?? "",
+      friendly: Boolean(c.friendly),
+      ac: c.ac != null ? String(c.ac) : "",
+      hpMax: c.hpMax != null ? String(c.hpMax) : "",
+      hpCur: c.hpCurrent != null ? String(c.hpCurrent) : "",
+      attackOverrides: (c.attackOverrides as Record<string, AttackOverride>) ?? {},
+    };
+    loaded.current = next;
+    setLabel(next.label);
+    setDescription(next.description);
+    setFriendly(next.friendly);
+    setAc(next.ac);
+    setHpMax(next.hpMax);
+    setHpCur(next.hpCur);
+    setAttackOverrides(next.attackOverrides);
+
+    if (c.baseType === "monster" && c.baseId) {
+      api<MonsterDetail>(`/api/compendium/monsters/${c.baseId}${c.baseRuleset ? `?ruleset=${c.baseRuleset}` : ""}`)
         .then((m) => setBaseMonster(m))
         .catch(() => setBaseMonster(null));
     } else {
       setBaseMonster(null);
     }
-  }, [props.drawer, state.combatants]);
+  });
 
-  const submit = React.useCallback(async () => {
+  const submit = async () => {
     const d = props.drawer;
-    await putEncounterCombatant(d.encounterId, d.combatantId, {
-      label,
-      description,
-      friendly,
-      ac: ac !== "" ? Number(ac) : undefined,
-      hpMax: hpMax !== "" ? Number(hpMax) : undefined,
-      hpCurrent: hpCur !== "" ? Number(hpCur) : undefined,
-      attackOverrides
-    });
+    const { ac: nextAc, hpMax: nextHpMax, hpCur: nextHpCur, ...rest } = changedFields(loaded.current, form);
+    const patch = {
+      ...rest,
+      // An emptied number box means "leave it as it is".
+      ...(nextAc ? { ac: Number(nextAc) } : {}),
+      ...(nextHpMax ? { hpMax: Number(nextHpMax) } : {}),
+      ...(nextHpCur ? { hpCurrent: Number(nextHpCur) } : {}),
+    };
+    if (Object.keys(patch).length > 0) await putEncounterCombatant(d.encounterId, d.combatantId, patch);
     props.close();
-  }, [ac, attackOverrides, description, friendly, hpCur, hpMax, label, props]);
-
-  const combatant = state.combatants.find((entry) => entry.id === props.drawer.combatantId);
-  const isWorld = combatant?.baseType === "world";
+  };
 
   return {
     body: (

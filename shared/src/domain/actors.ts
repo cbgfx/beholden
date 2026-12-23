@@ -15,6 +15,8 @@ export interface SharedPolymorphCondition extends SharedConditionInstance {
   key: "polymorphed";
   polymorphName?: string;
   polymorphMonsterId?: string | null;
+  /** Edition the form was picked from. Absent on forms saved before it was recorded. */
+  polymorphMonsterRuleset?: "5e" | "5.5e" | null;
   originalAcBonus?: number;
   originalHpMaxBonus?: number;
   originalHpCurrent?: number | null;

@@ -172,8 +172,8 @@ describe("docs/guides/ai-content.md examples are accepted by the real importers"
     { name: "overrides", covers: inAdventure((b) => b.h3 === "### Overrides"), validate: (block) => importAdventure(withCombatant({ overrides: block.json })) },
     {
       name: "adventure treasure",
-      covers: inAdventure((b) => b.h3 === "### Custom treasure" || b.h3 === "### Existing compendium treasure"),
-      minimum: 2,
+      covers: inAdventure((b) => b.h3 === "### Custom treasure" || b.h3 === "### Coins" || b.h3 === "### Existing compendium treasure"),
+      minimum: 3,
       validate: (block) => importAdventure(adventure({ treasure: [block.json] })),
     },
 

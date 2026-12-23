@@ -23,6 +23,8 @@ import {
 import { toEncounterActorDto } from "../../lib/apiActors.js";
 import { CombatantUpdateBody, CombatStateBody } from "./helpers.js";
 import { removeCombatant } from "../../services/combat.removal.js";
+import { resetFight } from "../../services/combat.reset.js";
+import { deferBroadcasts } from "../../server/deferredBroadcast.js";
 import { registerCombatAddCombatantRoutes } from "./addCombatants.js";
 import { fulfillInitiativePrompt, registerCombatInitiativeRoutes } from "./initiative.js";
 import { registerCombatXpRoutes } from "./xp.js";
@@ -32,8 +34,10 @@ import {
   expireConditionsAtRound,
   type EndedConcentration,
 } from "../../services/combatTransitions.js";
+import { atomic, commitAware } from "../../server/atomicRoute.js";
 
-export function registerCombatRoutes(app: Express, ctx: ServerContext) {
+export function registerCombatRoutes(app: Express, context: ServerContext) {
+  const ctx = commitAware(context);
   registerCombatUndo(app, ctx);
   const { db } = ctx;
   const { now } = ctx.helpers;
@@ -104,7 +108,7 @@ export function registerCombatRoutes(app: Express, ctx: ServerContext) {
   });
 
   // MARK: - PUT /api/encounters/:encounterId/combatState
-  app.put("/api/encounters/:encounterId/combatState", dmOrAdmin(db), (req, res) => {
+  app.put("/api/encounters/:encounterId/combatState", dmOrAdmin(db), atomic(db, (req, res) => {
     const encounterId = requireParam(req, res, "encounterId");
     if (!encounterId) return;
     ensureCombat(db, encounterId);
@@ -216,7 +220,7 @@ export function registerCombatRoutes(app: Express, ctx: ServerContext) {
     }
 
     res.json({ ok: true, ...state });
-  });
+  }));
 
   // ── Add all campaign players ──────────────────────────────────────────────
   registerCombatAddCombatantRoutes(app, ctx);
@@ -225,7 +229,7 @@ export function registerCombatRoutes(app: Express, ctx: ServerContext) {
   app.put(
     "/api/encounters/:encounterId/combatants/:combatantId",
     dmOrAdmin(db),
-    (req, res) => {
+    atomic(db, (req, res) => {
       const encounterId = requireParam(req, res, "encounterId");
       if (!encounterId) return;
       const combatantId = requireParam(req, res, "combatantId");
@@ -252,30 +256,44 @@ export function registerCombatRoutes(app: Express, ctx: ServerContext) {
       }
 
       res.json(toEncounterActorDto(next));
-    }
+    }),
   );
 
-  app.post("/api/encounters/:encounterId/combatants/bulkHp", dmOrAdmin(db), (req, res) => {
+  app.post("/api/encounters/:encounterId/combatants/bulkHp", dmOrAdmin(db), atomic(db, (req, res) => {
     const encounterId = requireParam(req, res, "encounterId"); if (!encounterId) return;
     const body = parseBody(z.object({ ids: z.array(z.string()).min(1).max(1000), kind: z.enum(["damage", "heal"]), amount: z.number().positive() }).strict(), req);
     const ids = [...new Set(body.ids)];
     const actors = loadCombatants(db, encounterId).map(entry => hydratePlayerCombatant(db, entry));
     if (ids.some(id => !actors.some(actor => actor.id === id && actor.baseType !== "world"))) return res.status(400).json({ ok: false, message: "Select creatures in this encounter." });
+    const updates = deferBroadcasts(ctx.broadcast);
     db.transaction(() => {
-      for (const id of ids) updateCombatant(db, ctx.broadcast, encounterId, id, { hpDelta: { kind: body.kind, amount: body.amount } }, now());
+      for (const id of ids) updateCombatant(db, updates.broadcast, encounterId, id, { hpDelta: { kind: body.kind, amount: body.amount } }, now());
     })();
+    updates.flush();
     const current = loadCombatants(db, encounterId).map(entry => hydratePlayerCombatant(db, entry));
     const checks = body.kind === "damage" ? actors.filter(actor => ids.includes(actor.id) && actor.conditions.some(condition => condition.key === "concentration")
       && current.some(next => next.id === actor.id && (next.hpCurrent ?? 0) > 0 && next.conditions.some(condition => condition.key === "concentration")))
       .map(actor => ({ id: actor.id, name: actor.label || actor.name, dc: concentrationSaveDc(body.amount), concentrationId: actor.conditions.find(condition => condition.key === "concentration")?.concentrationId ?? null })) : [];
     res.json({ ok: true, checks });
-  });
+  }));
+
+  // ── Reset the whole fight ─────────────────────────────────────────────────
+
+  // MARK: - POST /api/encounters/:encounterId/reset
+  app.post("/api/encounters/:encounterId/reset", dmOrAdmin(db), atomic(db, (req, res) => {
+    const encounterId = requireParam(req, res, "encounterId");
+    if (!encounterId) return;
+    if (!resetFight(db, ctx.broadcast, encounterId, now())) {
+      return res.status(404).json({ ok: false, message: "Encounter not found" });
+    }
+    res.json({ ok: true });
+  }));
 
   // ── Delete combatant ──────────────────────────────────────────────────────
   app.delete(
     "/api/encounters/:encounterId/combatants/:combatantId",
     dmOrAdmin(db),
-    (req, res) => {
+    atomic(db, (req, res) => {
       const encounterId = requireParam(req, res, "encounterId");
       if (!encounterId) return;
       const combatantId = requireParam(req, res, "combatantId");
@@ -289,7 +307,7 @@ export function registerCombatRoutes(app: Express, ctx: ServerContext) {
       // Hands the turn on, ends anything they were sustaining on others, and tells the clients.
       const { turnHandedTo } = removeCombatant(db, ctx.broadcast, encounterId, combatantId, now());
       res.json({ ok: true, ...(turnHandedTo ? { combat: turnHandedTo } : {}) });
-    }
+    }),
   );
 
   registerCombatInitiativeRoutes(app, ctx);

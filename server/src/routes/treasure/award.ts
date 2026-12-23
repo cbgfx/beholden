@@ -10,6 +10,7 @@ import { parseStoredPresentationEntry } from "../../services/compendium/storedCo
 import { hydrateTreasureEntry, treasureRuleset } from "./core.js";
 import { currencyCodeForItem, currencyCodeForName } from "@beholden/shared/domain/items";
 import { readPartyCurrency } from "../partyInventory.js";
+import { rollMissingItemCharges } from "../../lib/itemCharges.js";
 import { inventoryValidationProblem } from "../../services/inventoryValidation.js";
 
 const TreasureAwardBody = z.object({
@@ -124,8 +125,8 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
         }
 
         const characterRow = db
-          .prepare("SELECT character_data_json FROM user_characters WHERE id = ?")
-          .get(player.character_id) as { character_data_json: string | null } | undefined;
+          .prepare("SELECT character_data_json, ruleset FROM user_characters WHERE id = ?")
+          .get(player.character_id) as { character_data_json: string | null; ruleset: string } | undefined;
         if (!characterRow) {
           return { error: { status: 404, message: "Linked character sheet not found" } } as const;
         }
@@ -181,6 +182,7 @@ export function registerTreasureAwardRoute(app: Express, ctx: ServerContext) {
           });
         }
 
+        rollMissingItemCharges(db, inventory, characterRow.ruleset);
         const inventoryError = inventoryValidationProblem({ ...characterData, inventory });
         if (inventoryError) {
           return { error: { status: 400, ...inventoryError } } as const;

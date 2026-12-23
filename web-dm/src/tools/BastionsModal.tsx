@@ -1,3 +1,5 @@
+import { errorStatus } from "@beholden/shared/api/errorStatus";
+import { useDebouncedTaskQueue } from "@beholden/shared/ui/useDebouncedTaskQueue";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { Modal } from "@/components/overlay/Modal";
@@ -143,6 +145,8 @@ export function BastionsModal(props: { isOpen: boolean; onClose: () => void }) {
         return rows[0]?.id ?? null;
       });
     } catch (error) {
+      // A background refresh is retried by the live-update queue, with the editor left as it is.
+      if (background) throw error;
       if (scopeRef.current === campaignId && sequence === readSequence.current) setMessage(error instanceof Error ? error.message : translateMessage("Failed to load Bastions."));
     } finally {
       if (!background && scopeRef.current === campaignId && sequence === readSequence.current) setLoading(false);
@@ -158,9 +162,10 @@ export function BastionsModal(props: { isOpen: boolean; onClose: () => void }) {
       // Someone else may have just created it.
       setBastions((prev) => (prev.some((bastion) => bastion.id === bastionId) ? prev : [data.bastion, ...prev]));
       queueFor(bastionId).receive(data.bastion);
-    } catch {
-      // It can no longer be read (deleted meanwhile); a full refresh settles the list.
-      if (scopeRef.current === campaignId) void load(undefined, { background: true });
+    } catch (cause) {
+      if (errorStatus(cause) !== 404) throw cause;
+      // It was deleted meanwhile; a full refresh settles the list.
+      if (scopeRef.current === campaignId) await load(undefined, { background: true });
     }
   }, [campaignId, load, queueFor]);
 
@@ -169,8 +174,13 @@ export function BastionsModal(props: { isOpen: boolean; onClose: () => void }) {
     void load();
   }, [props.isOpen, load]);
 
+  const enqueue = useDebouncedTaskQueue();
   useWs((msg) => {
     if (!props.isOpen || !campaignId) return;
+    if (msg.type === "ws:reconnected") {
+      enqueue("list", () => load(selectedBastionId, { background: true }), 0);
+      return;
+    }
     const payload = msg.payload;
     const changedCampaignId = payload && typeof payload === "object"
       ? (payload as { campaignId?: unknown }).campaignId
@@ -192,10 +202,11 @@ export function BastionsModal(props: { isOpen: boolean; onClose: () => void }) {
         return;
       }
       if (delta.action === "upsert" && delta.bastionId) {
-        void refreshBastion(delta.bastionId);
+        const { bastionId } = delta;
+        enqueue(`bastion:${bastionId}`, () => refreshBastion(bastionId), 0);
         return;
       }
-      void load(selectedBastionId, { background: true });
+      enqueue("list", () => load(selectedBastionId, { background: true }), 0);
     }
   });
 

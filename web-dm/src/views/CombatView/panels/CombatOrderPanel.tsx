@@ -29,7 +29,6 @@ export function CombatOrderPanel(props: {
       imageUrl?: string | null;
     }
   >;
-  monsterCrById: Record<string, number | null | undefined>;
   activeId: string | null;
   targetId: string | null;
   onSelectTarget: (id: string) => void;

@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({ api: vi.fn(), put: vi.fn() }));
 vi.mock("@/services/api", () => ({ api: mocks.api }));
 vi.mock("@/services/encounterApi", () => ({ putEncounterCombatant: mocks.put }));
 beforeEach(() => { mocks.api.mockReset(); mocks.put.mockReset(); });
-const args = (orderedCombatants: EncounterActor[]) => ({ encounterId: "enc", orderedCombatants, inpcsById: {}, monsterCache: {}, setMonsterCache: vi.fn(), refresh: vi.fn().mockResolvedValue(undefined) });
+const args = (orderedCombatants: EncounterActor[]) => ({ encounterId: "enc", orderedCombatants, inpcsById: {}, monsterCache: {}, setMonsterCache: vi.fn(), campaignRuleset: "5e" as const, refresh: vi.fn().mockResolvedValue(undefined) });
 it("explains a no-op roll", async () => {
   const hook = await renderHook(useCombatInitiativeActions, args([]));
   await act(async () => { await hook.result!.rollInitiativeForMonsters(); });
@@ -37,10 +37,10 @@ it("fetches the full statblock when only the roster's metrics summary is cached"
   try {
     const hook = await renderHook(useCombatInitiativeActions, {
       ...args([{ id: "b1", baseType: "monster", baseId: "m_bodak", initiative: null } as EncounterActor]),
-      monsterCache: { m_bodak: { id: "m_bodak", cr: 6, _summaryOnly: true } as never },
+      monsterCache: { "/api/compendium/monsters/m_bodak?preferRuleset=5e": { id: "m_bodak", cr: 6, _summaryOnly: true } as never },
     });
     await act(async () => { await hook.result!.rollInitiativeForMonsters(); });
-    expect(mocks.api).toHaveBeenCalledWith("/api/compendium/monsters/m_bodak");
+    expect(mocks.api).toHaveBeenCalledWith("/api/compendium/monsters/m_bodak?preferRuleset=5e");
     expect(mocks.put).toHaveBeenCalledWith("enc", "b1", { initiative: 4 }); // 1 + DEX +3
   } finally { random.mockRestore(); }
 });

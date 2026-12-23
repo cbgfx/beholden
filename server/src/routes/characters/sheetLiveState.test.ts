@@ -511,3 +511,129 @@ test("self-cast conditions commit with their spell slots or item charges", async
     assert.equal(castFromItem.body.live.conditions[2].key, "invisible");
   });
 });
+
+// MARK: - Taking damage and healing
+
+const HP = "/api/me/characters/char-ash/hp";
+const setLive = (db: ServerContext["db"], hp: number, live: Record<string, unknown>) =>
+  db.prepare("UPDATE user_characters SET hp_current = ?, live_json = ? WHERE id = 'char-ash'").run(hp, JSON.stringify(live));
+const noBonuses = { tempHp: 0, acBonus: 0, hpMaxBonus: 0 };
+
+test("damage is taken from the HP the server has, temporary HP first, in one write", async () => {
+  await withServer(async (call, db) => {
+    seedCharacter(db, {});
+    // The DM changed the HP to 12 and gave 5 temporary HP; the player's screen has not heard yet.
+    setLive(db, 12, { overrides: { ...noBonuses, tempHp: 5, inspiration: true }, conditions: [{ key: "concentration" }] });
+    const hit = await call("PATCH", HP, { kind: "damage", amount: 8 });
+    assert.equal(hit.status, 200, JSON.stringify(hit.body));
+    assert.equal(hit.body.hpCurrent, 9);
+    assert.equal(hit.body.overrides.tempHp, 0);
+    assert.equal(hit.body.overrides.inspiration, true, "inspiration is not a casualty");
+    assert.equal(hit.body.concentrationDc, 10);
+    assert.equal(storedLive(db).overrides.tempHp, 0);
+  });
+});
+
+test("healing stops at the worked-out maximum plus any bonus, not at the sheet's base one", async () => {
+  await withServer(async (call, db) => {
+    seedCharacter(db, {}, { hpCurrent: 0, deathSaves: [1, 2] });
+    db.exec("UPDATE user_characters SET derived_hp_max = 26");
+    setLive(db, 0, { overrides: { ...noBonuses, hpMaxBonus: 4 }, conditions: [{ key: "unconscious" }] });
+    const healed = await call("PATCH", HP, { kind: "heal", amount: 99 });
+    assert.equal(healed.body.hpCurrent, 30);
+    assert.deepEqual(healed.body.deathSaves, { success: 0, fail: 0 });
+    assert.deepEqual(healed.body.conditions, []);
+  });
+});
+
+test("damage past a form's HP breaks it: temporary HP is spent, the rest carries over, concentration goes on", async () => {
+  await withServer(async (call, db) => {
+    seedCharacter(db, {});
+    setLive(db, 6, {
+      overrides: { tempHp: 5, acBonus: -3, hpMaxBonus: -9 },
+      conditions: [{ key: "concentration", concentrationId: "c1" }, { key: "polymorphed", originalHpCurrent: 18, originalAcBonus: 1, originalHpMaxBonus: 2 }],
+    });
+    const hit = await call("PATCH", HP, { kind: "damage", amount: 24 });
+    // 5 temporary, 6 from the form, 13 carried over to the 18 HP from before the transformation.
+    assert.equal(hit.body.hpCurrent, 5);
+    assert.deepEqual([hit.body.overrides.tempHp, hit.body.overrides.acBonus, hit.body.overrides.hpMaxBonus], [0, 1, 2]);
+    assert.deepEqual(hit.body.conditions.map((condition: { key: string }) => condition.key), ["concentration"]);
+    assert.equal(hit.body.concentrationDc, 12);
+  });
+});
+
+test("dropping to 0 ends concentration without asking for a save", async () => {
+  await withServer(async (call, db) => {
+    seedCharacter(db, { concentrationSpell: "Bless" });
+    setLive(db, 3, { overrides: noBonuses, conditions: [{ key: "concentration" }] });
+    const hit = await call("PATCH", HP, { kind: "damage", amount: 40 });
+    assert.equal(hit.body.hpCurrent, 0);
+    assert.equal(hit.body.concentrationDc, null);
+    assert.equal(storedData(db).concentrationSpell, null);
+    db.exec("UPDATE user_characters SET is_dead = 1");
+    assert.equal((await call("PATCH", HP, { kind: "heal", amount: 5 })).status, 409);
+  });
+});
+
+// MARK: - Rolled item charges
+
+test("creating or saving a sheet rolls missing item charges once and keeps a number it is sent", async () => {
+  await withServer(async (call, db) => {
+    db.prepare("INSERT INTO compendium_items (id, ruleset, name, data_json) VALUES ('i_stealer', '5.5e', 'Stealer', ?)")
+      .run(JSON.stringify({ uses: { max: "1d8+1", recover: false } }));
+    const created = await call("POST", "/api/me/characters", {
+      name: "Bo", ruleset: "5.5e",
+      characterData: { age: 30, gender: "female", inventory: [{ id: "a", name: "Stealer", itemId: "i_stealer", quantity: 1 }] },
+    });
+    assert.equal(created.status, 200, JSON.stringify(created.body));
+    const start = JSON.parse(db.prepare("SELECT character_data_json FROM user_characters WHERE name = 'Bo'").pluck().get() as string);
+    assert.ok(start.inventory[0].chargesMax >= 2);
+
+    seedCharacter(db, { inventory: [] });
+    const before = await call("GET", "/api/me/characters/char-ash");
+    const saved = await call("PUT", "/api/me/characters/char-ash", {
+      expectedInventoryRev: before.body.inventoryRev,
+      characterData: { inventory: [
+        { id: "a", name: "Stealer", itemId: "i_stealer", quantity: 1 },
+        { id: "b", name: "Stealer", itemId: "i_stealer", quantity: 1, chargesMax: 5, charges: 1 },
+      ] },
+    });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    const [rolled, sent] = storedData(db).inventory;
+    assert.ok(rolled.chargesMax >= 2 && rolled.charges === rolled.chargesMax);
+    assert.deepEqual([sent.chargesMax, sent.charges], [5, 1]);
+    const after = await call("GET", "/api/me/characters/char-ash");
+    assert.equal(saved.body.inventoryRev, after.body.inventoryRev, "the next save must not look stale");
+  });
+});
+
+// MARK: - All or nothing
+
+test("joining two campaigns or saving a sheet is undone completely when part of it fails", async () => {
+  await withServer(async (call, db, events) => {
+    seedCharacter(db, {});
+    const t = Date.now();
+    db.prepare("INSERT INTO campaigns (id, name, created_at, updated_at) VALUES ('camp-2', 'Second', ?, ?)").run(t, t);
+    db.prepare("INSERT INTO campaign_membership (id, campaign_id, user_id, role, created_at, updated_at) VALUES ('m-3', 'camp-2', 'user-1', 'player', ?, ?)").run(t, t);
+    db.prepare("INSERT INTO binders (id, owner_user_id, name, name_key, created_at, updated_at) VALUES ('binder-1', 'dm-1', 'World', 'world', ?, ?)").run(t, t);
+    db.prepare("UPDATE campaigns SET binder_id = 'binder-1' WHERE id = 'camp-1'").run();
+    const players = () => db.prepare("SELECT COUNT(*) FROM player_rows WHERE character_id = 'char-ash'").pluck().get();
+
+    db.exec("CREATE TRIGGER fail_second BEFORE INSERT ON players WHEN NEW.campaign_id = 'camp-2' BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+    assert.equal((await call("POST", "/api/me/characters/char-ash/assign", { campaignIds: ["camp-1", "camp-2"] })).status, 500);
+    assert.equal(players(), 0, "not left in only the first campaign");
+    assert.deepEqual(events, []);
+    db.exec("DROP TRIGGER fail_second");
+
+    assert.equal((await call("POST", "/api/me/characters/char-ash/assign", { campaignIds: ["camp-1", "camp-2"] })).status, 200);
+    assert.equal(players(), 2);
+
+    // A renamed character also renames its Binder entry. If that fails, the sheet keeps its old name.
+    assert.ok(db.prepare("SELECT mortal_id FROM binder_player_characters WHERE character_id = 'char-ash'").pluck().get());
+    events.length = 0;
+    db.exec("CREATE TRIGGER fail_binder BEFORE UPDATE ON binder_records BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+    assert.equal((await call("PUT", "/api/me/characters/char-ash", { name: "Cinder" })).status, 500);
+    assert.equal(db.prepare("SELECT name FROM user_characters WHERE id = 'char-ash'").pluck().get(), "Ash");
+    assert.deepEqual(events, []);
+  });
+});

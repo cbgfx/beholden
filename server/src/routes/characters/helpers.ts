@@ -281,3 +281,20 @@ export function collectCampaignSharedNotes(db: Db, assignments: Assignment[], ch
 
   return JSON.stringify(campaignNotes);
 }
+
+/** The name on the account that owns a character, shown as its player. */
+export function accountNameFor(db: ServerContext["db"], userId: string): string {
+  const user = db.prepare("SELECT name FROM users WHERE id = ?").get(userId) as { name: string } | undefined;
+  return String(user?.name ?? "").trim() || "Player";
+}
+
+export function identityRequirementError(characterData: Record<string, unknown> | null | undefined, requireAge = true): string | null {
+  const age = Number(String(characterData?.age ?? "").trim());
+  if (requireAge && (!Number.isInteger(age) || age <= 0 || age > 10_000)) return "Character age is required and must be a positive whole number";
+  // This check runs on the stored data, so it also decides whether an older character may be saved
+  // at all. Sheets written before the value was normalised hold "Male"; read it the way the Binder
+  // projection does (trimmed, lower case) rather than refusing every save that character makes.
+  const gender = String(characterData?.gender ?? "").trim().toLowerCase();
+  if (gender !== "male" && gender !== "female") return "Character gender is required";
+  return null;
+}

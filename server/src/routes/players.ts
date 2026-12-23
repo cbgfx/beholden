@@ -21,6 +21,7 @@ import {
   writePlayerLiveState,
 } from "../services/characters.js";
 import { dmOrAdmin, memberOrAdmin } from "../middleware/campaignAuth.js";
+import { atomic, commitAware } from "../server/atomicRoute.js";
 
 // What a campaign roster row may hold. These were unbounded integers, so a level of -5, an armour
 // class of -1 or a Strength of 900 was stored as readily as anything else. The ranges are generous:
@@ -176,7 +177,8 @@ function partySheetData(data: unknown): unknown {
   return sheet;
 }
 
-export function registerPlayerRoutes(app: Express, ctx: ServerContext) {
+export function registerPlayerRoutes(app: Express, context: ServerContext) {
+  const ctx = commitAware(context);
   const { db } = ctx;
   const { uid, now } = ctx.helpers;
   const queryFlag = (value: unknown): boolean => {
@@ -201,7 +203,7 @@ export function registerPlayerRoutes(app: Express, ctx: ServerContext) {
     ) dto.live.concentrationSpell = cs;
   }
 
-  app.post("/api/players/:playerId/life-status", dmOrAdmin(db), (req, res) => {
+  app.post("/api/players/:playerId/life-status", dmOrAdmin(db), atomic(db, (req, res) => {
     const playerId = requireParam(req, res, "playerId");
     if (!playerId) return;
     const { action } = parseBody(z.object({ action: z.enum(["markDead", "revive"]) }).strict(), req);
@@ -213,7 +215,7 @@ export function registerPlayerRoutes(app: Express, ctx: ServerContext) {
       if (error instanceof Error && "status" in error && error.status === 409) return res.status(409).json({ ok: false, message: error.message });
       throw error;
     }
-  });
+  }));
 
   // MARK: - GET /api/campaigns/:campaignId/players
   // The DM's roster: raw hit points, temporary HP, death saves and each player's private notes with
@@ -438,7 +440,7 @@ export function registerPlayerRoutes(app: Express, ctx: ServerContext) {
   // A player's shared notes are edited through routes/sharedNotes.ts.
 
   // MARK: - DELETE /api/players/:playerId
-  app.delete("/api/players/:playerId", dmOrAdmin(db), (req, res) => {
+  app.delete("/api/players/:playerId", dmOrAdmin(db), atomic(db, (req, res) => {
     const playerId = requireParam(req, res, "playerId");
     if (!playerId) return;
     const existingRow = getCampaignCharacterRow(db, playerId);
@@ -451,7 +453,7 @@ export function registerPlayerRoutes(app: Express, ctx: ServerContext) {
       removePlayerFromCampaign(ctx, { id: playerId, campaignId: existing.campaignId, characterId: existing.characterId ?? null });
     })();
     res.json({ ok: true });
-  });
+  }));
 
   // Upload player character image — resized to a thumbnail (max 400px, WebP).
 

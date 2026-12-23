@@ -16,14 +16,24 @@ import {
   broadcastPlayerCombatantChanges,
   sheetOwnLiveState,
   buildCharacterSheetState,
+  mergeLiveStats,
   characterSheetDbColumns,
 } from "../../services/characters.js";
+import { concentrationSaveDc } from "@beholden/shared/domain/conditions";
+import { resolveActorDamage, resolveActorHealing } from "@beholden/shared/domain/actors";
+import { DEFAULT_OVERRIDES } from "../../lib/defaults.js";
 import { ConditionInstanceSchema, sameConditions } from "../../lib/schemas.js";
 import { resolveConditionTransition, shouldClearTrackedConcentration } from "../../services/combatTransitions.js";
 import { sweepPlayerConcentration } from "../../services/combat.js";
 import { OverridesBody, requireOwnedCharacter, makeEmitPlayerChange, spellStateRevOf } from "./helpers.js";
+import { atomic, commitAware } from "../../server/atomicRoute.js";
 
 const ResourceList = z.array(z.record(z.string(), z.unknown()));
+
+const HpChangeBody = z.object({
+  kind: z.enum(["damage", "heal"]),
+  amount: z.number().int().min(1).max(1_000_000),
+}).strict();
 
 const ConditionsBody = z.object({
   conditions: z.array(ConditionInstanceSchema).max(100),
@@ -46,7 +56,8 @@ function normalizeAbilityScores(value: unknown): { str?: number; dex?: number; c
   return Object.keys(next).length > 0 ? next : undefined;
 }
 
-export function registerCharacterFieldPatchRoutes(app: Express, ctx: ServerContext) {
+export function registerCharacterFieldPatchRoutes(app: Express, context: ServerContext) {
+  const ctx = commitAware(context);
   const { db } = ctx;
   const { now } = ctx.helpers;
   const emitPlayerChange = makeEmitPlayerChange(ctx);
@@ -63,7 +74,7 @@ export function registerCharacterFieldPatchRoutes(app: Express, ctx: ServerConte
   // Player self-updates their linked campaign-character conditions.
 
   // MARK: - PATCH /api/me/characters/:id/conditions
-  app.patch("/api/me/characters/:id/conditions", requireAuth, (req, res) => {
+  app.patch("/api/me/characters/:id/conditions", requireAuth, atomic(db, (req, res) => {
     const charId = requireParam(req, res, "id");
     if (!charId) return;
     if (!requireOwnedCharacter(db, charId, req.user!.userId, res)) return;
@@ -137,7 +148,78 @@ export function registerCharacterFieldPatchRoutes(app: Express, ctx: ServerConte
       .pluck()
       .get(charId) as string | null) ?? "{}") as Record<string, unknown>;
     res.json({ ok: true, conditions, updatedAt: t, spellStateRev: spellStateRevOf(updatedCharacterData) });
-  });
+  }));
+
+  // Player takes damage or heals. The app sends the change, not the resulting total: the server
+  // applies it to the HP it has stored, so a change the DM made a moment earlier is added to rather
+  // than overwritten. Temporary HP, a broken polymorph and what the new HP does to conditions are
+  // all settled here by the same shared rules combat uses, in one write.
+
+  // MARK: - PATCH /api/me/characters/:id/hp
+  app.patch("/api/me/characters/:id/hp", requireAuth, atomic(db, (req, res) => {
+    const charId = requireParam(req, res, "id");
+    if (!charId) return;
+    if (!requireOwnedCharacter(db, charId, req.user!.userId, res)) return;
+    const { kind, amount } = parseBody(HpChangeBody, req);
+
+    const result = db.transaction(() => {
+      const row = db.prepare(`SELECT ${CHARACTER_SHEET_COLS} FROM user_characters WHERE id = ?`).get(charId) as Record<string, unknown>;
+      const sheet = rowToCharacterSheet(row);
+      if (sheet.isDead) return null;
+      // The maximum the player's app worked out (feats, items, exhaustion), as the campaign shows it.
+      const hpMax = db.prepare("SELECT COALESCE(derived_hp_max, hp_max) FROM user_characters WHERE id = ?").pluck().get(charId) as number;
+      const previousConditions = sheetOwnLiveState(sheet).conditions;
+      const actor = {
+        hpCurrent: Number(sheet.hpCurrent) || 0,
+        hpMax,
+        overrides: { ...DEFAULT_OVERRIDES, ...(sheet.live?.overrides ?? {}) },
+        conditions: previousConditions,
+      };
+      const resolved = (kind === "heal" ? resolveActorHealing(actor, amount) : resolveActorDamage(actor, amount))!;
+      const conditions = resolveConditionTransition({
+        previousHpCurrent: actor.hpCurrent,
+        hpCurrent: resolved.hpCurrent,
+        conditions: (resolved.conditions ?? previousConditions) as StoredConditionInstance[],
+      });
+      const wasConcentrating = previousConditions.some((condition) => condition.key === "concentration");
+      const stillConcentrating = conditions.some((condition) => condition.key === "concentration");
+      const t = now();
+      // Death saves need no write here: a trigger clears them whenever HP is above 0.
+      db.prepare(`
+        UPDATE user_characters
+        SET hp_current = ?, live_json = json_set(live_json, '$.overrides', json(?), '$.conditions', json(?)), updated_at = ?
+        WHERE id = ?
+      `).run(resolved.hpCurrent, JSON.stringify(resolved.overrides), JSON.stringify(conditions), t, charId);
+      if (!stillConcentrating && (wasConcentrating || resolved.hpCurrent <= 0)) {
+        db.prepare("UPDATE user_characters SET character_data_json = json_set(COALESCE(character_data_json, '{}'), '$.concentrationSpell', NULL) WHERE id = ?")
+          .run(charId);
+      }
+      return { previousConditions, conditions, t, stillConcentrating };
+    }).immediate();
+    if (!result) {
+      return res.status(409).json({ ok: false, code: "character-dead", message: "This character is dead. Ask the DM to use Revive." });
+    }
+
+    announceLiveChange(charId);
+    for (const { player_id } of getAssignedPlayers(db, charId)) {
+      sweepPlayerConcentration(db, ctx.broadcast, player_id, result.previousConditions, result.conditions, result.t);
+    }
+
+    const updated = rowToCharacterSheet(db.prepare(`SELECT ${CHARACTER_SHEET_COLS} FROM user_characters WHERE id = ?`).get(charId) as Record<string, unknown>);
+    const live = mergeLiveStats(db, updated, []);
+    res.json({
+      ok: true,
+      hpCurrent: updated.hpCurrent,
+      overrides: live.overrides,
+      conditions: live.conditions,
+      deathSaves: updated.deathSaves ?? { success: 0, fail: 0 },
+      concentrationSpell: updated.characterData?.concentrationSpell ?? null,
+      updatedAt: updated.updatedAt,
+      spellStateRev: spellStateRevOf(updated.characterData),
+      // Set when the character took damage and is still concentrating, so has a save to make.
+      concentrationDc: kind === "damage" && result.stillConcentrating ? concentrationSaveDc(amount) : null,
+    });
+  }));
 
   // Player self-updates death saves on both the sheet and any linked campaign characters.
 

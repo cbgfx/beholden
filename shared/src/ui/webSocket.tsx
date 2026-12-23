@@ -13,6 +13,7 @@ import { trimTrailingSlash } from "../domain/url";
 import React, { createContext, useContext, useEffect, useRef } from "react";
 import { createWebSocketConnection } from "./webSocketConnection";
 import { AUTH_INVALID_EVENT } from "../api/browserClient";
+import { RefetchFailureNotice } from "./RefetchFailureNotice";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -152,7 +153,12 @@ export function WsProvider({ children }: { children: React.ReactNode }) {
 
   const ctx = React.useMemo(() => ({ subscribe, setScope, connected }), [subscribe, setScope, connected]);
 
-  return <WsContext.Provider value={ctx}>{children}</WsContext.Provider>;
+  return (
+    <WsContext.Provider value={ctx}>
+      {children}
+      <RefetchFailureNotice />
+    </WsContext.Provider>
+  );
 }
 
 // ---------------------------------------------------------------------------

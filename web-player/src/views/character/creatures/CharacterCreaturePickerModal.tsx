@@ -2,6 +2,7 @@ import { scaledCompanionStats, scaledCompanionStatblock, type CreatureOwnerStats
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { averageHpFromFormula } from "@beholden/shared/domain/monsters";
 import { useEffect, useState } from "react";
+import { monsterRowPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { api } from "@/services/api";
 import { C, withAlpha } from "@/lib/theme";
 import { MonsterStatblock } from "@beholden/shared/views/statblock/MonsterStatblock";
@@ -13,6 +14,7 @@ import { Button } from "@/ui/Button";
 
 type CompendiumMonsterRow = {
   id: string;
+  ruleset?: "5e" | "5.5e";
   name: string;
   cr?: string | number | null;
   type?: string | null;
@@ -55,7 +57,7 @@ export function CharacterCreaturePickerModal(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [detail, setDetail] = useState<any | null>(null);
   const [detailCache, setDetailCache] = useState<Record<string, any>>({});
   const [detailBusy, setDetailBusy] = useState(false);
@@ -71,7 +73,7 @@ export function CharacterCreaturePickerModal(props: {
           q: query,
           limit: query.trim().length >= 2 ? "220" : "120",
           sort: "az",
-          fields: "id,name,cr,type,environment",
+          fields: "id,ruleset,name,cr,type,environment",
         });
         const data = await api<CompendiumMonsterRow[]>(`/api/compendium/search?${params.toString()}`, {
           signal: controller.signal,
@@ -95,7 +97,7 @@ export function CharacterCreaturePickerModal(props: {
   useEffect(() => {
     if (!props.isOpen) {
       setQuery("");
-      setSelectedId(null);
+      setSelectedPath(null);
       setDetail(null);
       setDetailCache({});
       setDetailBusy(false);
@@ -104,12 +106,12 @@ export function CharacterCreaturePickerModal(props: {
   }, [props.isOpen]);
 
   useEffect(() => {
-    if (!props.isOpen || !selectedId) {
+    if (!props.isOpen || !selectedPath) {
       setDetail(null);
       setDetailBusy(false);
       return;
     }
-    const cached = detailCache[selectedId];
+    const cached = detailCache[selectedPath];
     if (cached) {
       setDetail(cached);
       setDetailBusy(false);
@@ -118,20 +120,20 @@ export function CharacterCreaturePickerModal(props: {
     let alive = true;
     setDetail(null);
     setDetailBusy(true);
-    api<any>(`/api/compendium/monsters/${encodeURIComponent(selectedId)}`)
+    api<any>(selectedPath)
       .then((data) => {
         if (!alive) return;
         setDetail(data);
-        setDetailCache((prev) => ({ ...prev, [selectedId]: data }));
+        setDetailCache((prev) => ({ ...prev, [selectedPath]: data }));
       })
       .catch(() => { if (alive) setDetail(null); })
       .finally(() => { if (alive) setDetailBusy(false); });
     return () => { alive = false; };
-  }, [props.isOpen, selectedId, detailCache]);
+  }, [props.isOpen, selectedPath, detailCache]);
 
   const filteredRows = rows;
 
-  const selectedRow = filteredRows.find((row) => row.id === selectedId) ?? rows.find((row) => row.id === selectedId) ?? null;
+  const selectedRow = rows.find((row) => monsterRowPath(row) === selectedPath) ?? null;
 
   if (!props.isOpen) return null;
 
@@ -159,11 +161,11 @@ export function CharacterCreaturePickerModal(props: {
             {!busy && !error && filteredRows.length === 0 ? <div style={{ padding: 12, color: C.muted }}>{translateUi("No creatures found.")}</div> : null}
             {filteredRows.map((row) => (
               <ItemListRow
-                key={row.id}
+                key={monsterRowPath(row)}
                 name={row.name}
                 subtitle={[row.size, row.type, row.cr != null ? `CR ${row.cr}` : null].filter(Boolean).join(" • ") || null}
-                active={row.id === selectedId}
-                onClick={() => setSelectedId(row.id)}
+                active={monsterRowPath(row) === selectedPath}
+                onClick={() => setSelectedPath(monsterRowPath(row))}
                 textColor={C.text}
                 mutedColor={C.muted}
                 borderColor={C.panelBorder}
@@ -190,6 +192,7 @@ export function CharacterCreaturePickerModal(props: {
                 props.onAdd({
                   id: uid(),
                   monsterId: selectedRow.id,
+                  ...(selectedRow.ruleset ? { monsterRuleset: selectedRow.ruleset } : {}),
                   name: selectedRow.name,
                   friendly: true,
                   statMode: scaled ? "owner" : undefined,

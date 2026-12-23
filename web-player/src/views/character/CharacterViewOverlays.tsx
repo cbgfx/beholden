@@ -34,7 +34,7 @@ export function CharacterViewOverlays({ model }: { model: CharacterViewModel }) 
           initiativeBonus={(derived.transformedCombatStats?.initiativeBonus ?? derived.initiativeBonus) - initiativePenalty}
           accentColor={derived.accentColor}
           onClose={() => void live.dismissInitiativePrompt(live.initiativePrompt!.combatantId)}
-          onSubmitted={() => { void live.refreshInitiativePrompt(); }}
+          onSubmitted={() => { live.refreshInitiativePrompt(); }}
         />
       )}
 

@@ -209,7 +209,7 @@ it.each([true, false])("adds reinforcements from the Initiative title bar withou
   const router = createMemoryRouter([{ path: "/", element: <><CombatantHeader title="Round three" backTo="/roster" started needsInitiative
     rollLabel="Roll Initiative" onRollOrReset={roll} onResetFight={reset}
     onEndCombat={vi.fn()} onOpenSpellBook={vi.fn()} onOpenAdventureNotes={vi.fn()} />
-    <CombatOrderPanel combatants={[]} playersById={{}} monsterCrById={{}} activeId={null} targetId={null}
+    <CombatOrderPanel combatants={[]} playersById={{}} activeId={null} targetId={null}
       onSelectTarget={vi.fn()} onSetInitiative={vi.fn()} onToggleReaction={vi.fn()} onAddMonsters={add} />
     </> }]);
   await act(async () => root.render(<RouterProvider router={router} />));

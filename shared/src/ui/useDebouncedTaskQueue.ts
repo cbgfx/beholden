@@ -1,66 +1,32 @@
 import React from "react";
+import { createRefetchTask, type RefetchTask } from "./refetchTask";
 
-type TaskState = {
-  timer: number | null;
-  inflight: boolean;
-  pending: boolean;
-  run: () => Promise<void> | void;
-};
-
+/**
+ * Live-update reloads, one per key: `enqueue(key, run, delayMs)`. Repeats of a key are combined,
+ * and failures are retried and then shown to the user, so `run` must let its errors through
+ * (see createRefetchTask).
+ */
 export function useDebouncedTaskQueue() {
-  const active = React.useRef(true);
-  const taskStateRef = React.useRef(new Map<string, TaskState>());
+  // Null while unmounted, so late callers can't start anything.
+  const tasksRef = React.useRef<Map<string, RefetchTask> | null>(null);
 
   React.useEffect(() => {
-    active.current = true;
-    const taskStates = taskStateRef.current;
+    const tasks = new Map<string, RefetchTask>();
+    tasksRef.current = tasks;
     return () => {
-      active.current = false;
-      for (const state of taskStates.values()) {
-        if (state.timer != null) window.clearTimeout(state.timer);
-      }
-      taskStates.clear();
+      tasksRef.current = null;
+      for (const task of tasks.values()) task.dispose();
     };
   }, []);
 
-  const enqueue = React.useCallback(
-    (key: string, run: () => Promise<void> | void, delayMs = 150) => {
-      if (!active.current) return;
-      let state = taskStateRef.current.get(key);
-      if (!state) {
-        state = { timer: null, inflight: false, pending: false, run };
-        taskStateRef.current.set(key, state);
-      }
-
-      state.run = run;
-      if (state.timer != null) window.clearTimeout(state.timer);
-      state.timer = window.setTimeout(() => {
-        state!.timer = null;
-        const execute = () => {
-          if (!active.current || taskStateRef.current.get(key) !== state) return;
-          if (state!.inflight) {
-            state!.pending = true;
-            return;
-          }
-
-          state!.inflight = true;
-          Promise.resolve().then(() => {
-            if (active.current && taskStateRef.current.get(key) === state) return state!.run();
-          })
-            .catch(() => {})
-            .finally(() => {
-              state!.inflight = false;
-              if (active.current && taskStateRef.current.get(key) === state && state!.pending) {
-                state!.pending = false;
-                execute();
-              }
-            });
-        };
-        execute();
-      }, delayMs);
-    },
-    [],
-  );
-
-  return enqueue;
+  return React.useCallback((key: string, run: () => Promise<void> | void, delayMs = 150) => {
+    const tasks = tasksRef.current;
+    if (!tasks) return;
+    let task = tasks.get(key);
+    if (!task) {
+      task = createRefetchTask();
+      tasks.set(key, task);
+    }
+    task.enqueue(run, delayMs);
+  }, []);
 }

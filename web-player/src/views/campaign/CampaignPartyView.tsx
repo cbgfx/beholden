@@ -8,6 +8,7 @@ import type { SharedConditionInstance } from "@beholden/shared/domain";
 import { EmptyState } from "@beholden/shared/ui";
 import { C } from "@/lib/theme";
 import { api, resolveAssetUrl } from "@/services/api";
+import { errorStatus } from "@beholden/shared/api/errorStatus";
 import { IconPlayer, IconConditionByKey } from "@/icons";
 import { useWs } from "@/services/ws";
 import { useDebouncedTaskQueue } from "@beholden/shared/ui";
@@ -53,6 +54,17 @@ interface CampaignBastionResponse {
   role: "dm" | "player";
   currentUserPlayerIds: string[];
   bastion: CampaignBastionSummary;
+}
+
+/** The record, or null when it is gone or no longer visible. Any other failure is thrown, to be retried. */
+async function readOrNull<T>(request: Promise<T>): Promise<T | null> {
+  try {
+    return await request;
+  } catch (cause) {
+    const status = errorStatus(cause);
+    if (status === 404 || status === 403) return null;
+    throw cause;
+  }
 }
 
 function hpLabel(pct: number, t: UiTranslator): string {
@@ -198,57 +210,49 @@ export function CampaignPartyView() {
   const [bastions, setBastions] = React.useState<CampaignBastionSummary[]>([]);
   const enqueue = useDebouncedTaskQueue();
 
-  const fetchParty = React.useCallback(() => {
+  // These let their failures through: the live-update queue retries them, keeping what is on screen.
+  const fetchParty = React.useCallback(async () => {
     if (!campaignId) return;
-    api<PartyMember[]>(`/api/campaigns/${campaignId}/party`)
-      .then(setParty)
-      .catch((e) => setError(e?.message ?? translateMessage("Failed to load party")))
-      .finally(() => setLoading(false));
-  }, [campaignId, translateMessage]);
+    setParty(await api<PartyMember[]>(`/api/campaigns/${campaignId}/party`));
+    setError(null);
+  }, [campaignId]);
 
   const fetchPartyMember = React.useCallback(async (playerId: string): Promise<PartyMember | null> => {
     if (!campaignId || !playerId) return null;
-    try {
-      return await api<PartyMember>(`/api/campaigns/${campaignId}/party/${playerId}`);
-    } catch {
-      return null;
-    }
+    return readOrNull(api<PartyMember>(`/api/campaigns/${campaignId}/party/${playerId}`));
   }, [campaignId]);
 
   const fetchSingleBastion = React.useCallback(async (bastionId: string): Promise<CampaignBastionSummary | null> => {
     if (!campaignId || !bastionId) return null;
-    try {
-      const res = await api<CampaignBastionResponse>(`/api/campaigns/${campaignId}/bastions/${bastionId}`);
-      return res.bastion ?? null;
-    } catch {
-      return null;
-    }
+    const res = await readOrNull(api<CampaignBastionResponse>(`/api/campaigns/${campaignId}/bastions/${bastionId}`));
+    return res?.bastion ?? null;
   }, [campaignId]);
 
-  const fetchBastions = React.useCallback(() => {
-    if (!campaignId) return Promise.resolve();
-    return api<{ bastions: CampaignBastionSummary[] }>(`/api/campaigns/${campaignId}/bastions`)
-      .then((res) => { setBastions((res.bastions ?? []).filter((entry) => entry.active)); })
-      .catch(() => { /* Preserve the last good snapshot across a transient reconnect failure. */ });
+  const fetchBastions = React.useCallback(async () => {
+    if (!campaignId) return;
+    const res = await api<{ bastions: CampaignBastionSummary[] }>(`/api/campaigns/${campaignId}/bastions`);
+    setBastions((res.bastions ?? []).filter((entry) => entry.active));
   }, [campaignId]);
 
   React.useEffect(() => {
     if (!campaignId) return;
-    fetchParty();
-    void fetchBastions();
+    fetchParty()
+      .catch((e) => setError(e?.message ?? translateMessage("Failed to load party")))
+      .finally(() => setLoading(false));
+    enqueue(`bastions:${campaignId}`, fetchBastions, 0);
     api<{ id: string; name: string }[]>("/api/me/campaigns")
       .then((list) => {
         const c = list.find((entry) => entry.id === campaignId);
         if (c) setCampaignName(c.name);
       })
       .catch(() => {});
-  }, [campaignId, fetchBastions, fetchParty]);
+  }, [campaignId, enqueue, fetchBastions, fetchParty, translateMessage]);
 
   useWs(
     React.useCallback(
       (msg) => {
         if (msg.type === "ws:reconnected") {
-          enqueue(`party:${campaignId}`, async () => { fetchParty(); });
+          enqueue(`party:${campaignId}`, fetchParty);
           enqueue(`bastions:${campaignId}`, fetchBastions);
           return;
         }
@@ -280,9 +284,7 @@ export function CampaignPartyView() {
             }, 80);
             return;
           }
-          enqueue(`party:${campaignId}`, async () => {
-            fetchParty();
-          });
+          enqueue(`party:${campaignId}`, fetchParty);
         }
         const cId = (msg.payload as any)?.campaignId as string | undefined;
         if (cId !== campaignId) return;
@@ -313,10 +315,7 @@ export function CampaignPartyView() {
             }, 80);
             return;
           }
-          enqueue(`bastions:${campaignId}`, async () => {
-            const res = await api<{ bastions: CampaignBastionSummary[] }>(`/api/campaigns/${campaignId}/bastions`);
-            setBastions((res.bastions ?? []).filter((entry) => entry.active));
-          });
+          enqueue(`bastions:${campaignId}`, fetchBastions);
           return;
         }
 

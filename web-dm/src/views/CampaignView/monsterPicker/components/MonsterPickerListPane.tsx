@@ -1,3 +1,4 @@
+import { monsterRowPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import * as React from "react";
 import { EmptyState, ListShell } from "@beholden/shared/ui";
@@ -58,7 +59,7 @@ export function MonsterPickerListPane(props: {
   rows: (CompendiumMonsterRow | undefined)[];
   totalRows: number;
   ensureRange: (start: number, end: number) => void;
-  selectedMonsterId: string | null;
+  selectedMonsterPath: string | null;
   onSelectMonster: (id: string) => void;
   lettersInList: string[];
   onJumpToLetter: (letter: string) => void;
@@ -102,23 +103,24 @@ export function MonsterPickerListPane(props: {
       <div style={{ paddingTop: padTop, paddingBottom: padBottom }}>
         {items.map((m, offset) => {
           if (!m) return <MonsterRowPlaceholder compact={props.compact} key={`pending-${start + offset}`} />;
-          const qty = props.qtyById[m.id] ?? 1;
-          const active = m.id === props.selectedMonsterId;
+          const path = monsterRowPath(m);
+          const qty = props.qtyById[path] ?? 1;
+          const active = path === props.selectedMonsterPath;
           return (
             <MonsterRow
-              key={m.id}
+              key={path}
               compact={props.compact}
               row={m}
               active={active}
               qty={qty}
-              onSelect={() => props.onSelectMonster(m.id)}
-              onChangeQty={(n) => props.setQtyForId(m.id, n)}
-              labelBase={props.labelById[m.id] ?? m.name}
-              acRaw={props.acById[m.id] ?? ""}
-              acDetail={props.acDetailById[m.id] ?? ""}
-              hpRaw={props.hpById[m.id] ?? ""}
-              hpDetail={props.hpDetailById[m.id] ?? ""}
-              friendly={props.friendlyById[m.id] ?? false}
+              onSelect={() => props.onSelectMonster(path)}
+              onChangeQty={(n) => props.setQtyForId(path, n)}
+              labelBase={props.labelById[path] ?? m.name}
+              acRaw={props.acById[path] ?? ""}
+              acDetail={props.acDetailById[path] ?? ""}
+              hpRaw={props.hpById[path] ?? ""}
+              hpDetail={props.hpDetailById[path] ?? ""}
+              friendly={props.friendlyById[path] ?? false}
               attackOverridesById={props.attackOverridesById}
               onSetLabelBase={() => {
                 // kept for parity; label is edited on right panel

@@ -26,7 +26,7 @@
     "build:web-player": "npm -w web-player run build",
     "build:single-service": "npm -w server run build && npm -w web-dm run build && npm -w web-player run build -- --base=/player/",
     "start": "npm -w server run start",
-    "test": "npm -w server run test && npm -w web-player run test && npm -w web-dm run test",
+    "test": "npm -w shared run test && npm -w server run test && npm -w web-player run test && npm -w web-dm run test",
     "check:payload-budgets": "node scripts/checks/check-payload-budgets.mjs",
     "check:build-paths": "node scripts/checks/check-build-paths.mjs",
     "check:bundle-budgets": "node scripts/checks/check-bundle-budgets.mjs",

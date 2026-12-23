@@ -1,6 +1,7 @@
 import * as React from "react";
 import { api } from "@/services/api";
 import { splitLeadingNumberAndDetail } from "@/lib/parse/statDetails";
+import { monsterPath, monsterRowPath } from "@beholden/shared/domain/compendium/monsterPath";
 import type { AddMonsterOptions } from "@/domain/types/domain";
 import type { MonsterDetail } from "@/domain/types/compendium";
 import type { AttackOverridesByMonsterId, CompendiumMonsterRow } from "@/views/CampaignView/monsterPicker/types";
@@ -34,11 +35,11 @@ function initializeDraft(draft: MonsterOverrideDraft, monster: MonsterDetail): M
 
 export function useMonsterOverrides(args: {
   isOpen: boolean;
-  selectedMonsterId: string | null;
+  selectedMonsterPath: string | null;
   rows: CompendiumMonsterRow[];
   onAddMonster: (monsterId: string, qty: number, options?: AddMonsterOptions) => void;
 }) {
-  const { isOpen, selectedMonsterId, rows, onAddMonster } = args;
+  const { isOpen, selectedMonsterPath, rows, onAddMonster } = args;
   const [monster, setMonster] = React.useState<MonsterDetail | null>(null);
   const cache = React.useRef<Record<string, MonsterDetail>>({});
   const [drafts, setDrafts] = React.useState<Record<string, MonsterOverrideDraft>>({});
@@ -46,51 +47,51 @@ export function useMonsterOverrides(args: {
     setDrafts((previous) => ({ ...previous, [id]: { ...previous[id], ...patch } }));
   }, []);
 
-  const hydrateMonster = React.useCallback(async (monsterId: string) => {
-    const cached = cache.current[monsterId];
-    const detail = cached ?? await api<MonsterDetail>(`/api/compendium/monsters/${monsterId}`);
-    cache.current[monsterId] = detail;
+  const hydrateMonster = React.useCallback(async (path: string) => {
+    const cached = cache.current[path];
+    const detail = cached ?? await api<MonsterDetail>(path);
+    cache.current[path] = detail;
     setDrafts((previous) => ({
       ...previous,
-      [monsterId]: initializeDraft(previous[monsterId] ?? {}, detail),
+      [path]: initializeDraft(previous[path] ?? {}, detail),
     }));
     return detail;
   }, []);
 
   React.useEffect(() => {
-    if (!isOpen || !selectedMonsterId) return;
-    const row = rows.find((entry) => entry.id === selectedMonsterId);
+    if (!isOpen || !selectedMonsterPath) return;
+    const row = rows.find((entry) => monsterRowPath(entry) === selectedMonsterPath);
     if (!row) return;
     setDrafts((previous) => {
-      const current = previous[selectedMonsterId] ?? {};
+      const current = previous[selectedMonsterPath] ?? {};
       if (current.label) return previous;
-      return { ...previous, [selectedMonsterId]: { ...current, label: row.name } };
+      return { ...previous, [selectedMonsterPath]: { ...current, label: row.name } };
     });
-  }, [isOpen, rows, selectedMonsterId]);
+  }, [isOpen, rows, selectedMonsterPath]);
 
   React.useEffect(() => {
     let cancelled = false;
-    if (!isOpen || !selectedMonsterId) {
+    if (!isOpen || !selectedMonsterPath) {
       setMonster(null);
       return;
     }
-    hydrateMonster(selectedMonsterId)
+    hydrateMonster(selectedMonsterPath)
       .then((detail) => { if (!cancelled) setMonster(detail); })
       .catch(() => { if (!cancelled) setMonster(null); });
     return () => { cancelled = true; };
-  }, [hydrateMonster, isOpen, selectedMonsterId]);
+  }, [hydrateMonster, isOpen, selectedMonsterPath]);
 
   const onChangeAttack = React.useCallback((
     actionName: string,
     patch: { toHit?: number; damage?: string; damageType?: string },
   ) => {
-    if (!selectedMonsterId) return;
+    if (!selectedMonsterPath) return;
     setDrafts((previous) => {
-      const draft = previous[selectedMonsterId] ?? {};
+      const draft = previous[selectedMonsterPath] ?? {};
       const attacks = draft.attackOverrides ?? {};
       return {
         ...previous,
-        [selectedMonsterId]: {
+        [selectedMonsterPath]: {
           ...draft,
           attackOverrides: {
             ...attacks,
@@ -99,7 +100,7 @@ export function useMonsterOverrides(args: {
         },
       };
     });
-  }, [selectedMonsterId]);
+  }, [selectedMonsterPath]);
 
   const projectedDrafts = React.useMemo(() => {
     const qtyById: Record<string, number> = {};
@@ -129,9 +130,10 @@ export function useMonsterOverrides(args: {
     options?: AddMonsterOptions,
   ) => {
     try {
-      let draft = drafts[monsterId] ?? {};
+      const path = monsterPath(monsterId, options?.ruleset);
+      let draft = drafts[path] ?? {};
       if (draft.ac == null || draft.hp == null) {
-        const detail = await hydrateMonster(monsterId);
+        const detail = await hydrateMonster(path);
         draft = initializeDraft(draft, detail);
       }
       await Promise.resolve(onAddMonster(monsterId, qty, {
@@ -149,7 +151,7 @@ export function useMonsterOverrides(args: {
     }
   }, [drafts, hydrateMonster, onAddMonster]);
 
-  const selectedDraft = selectedMonsterId ? drafts[selectedMonsterId] : undefined;
+  const selectedDraft = selectedMonsterPath ? drafts[selectedMonsterPath] : undefined;
   return {
     monster,
     ...projectedDrafts,

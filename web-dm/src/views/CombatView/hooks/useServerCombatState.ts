@@ -1,6 +1,7 @@
 import { useUiMessages } from "@beholden/shared/i18n/useUiTranslation";
 import * as React from "react";
 import { useWs } from "@/services/ws";
+import { useDebouncedSingleflight } from "@beholden/shared/ui/useDebouncedSingleflight";
 import { fetchEncounterCombatState, putEncounterCombatState } from "@/services/encounterApi";
 
 type CombatState = { round: number; activeCombatantId: string | null };
@@ -20,7 +21,7 @@ export function useServerCombatState(encounterId: string | undefined) {
     setLoaded(true);
     setError(null);
   }, []);
-  const refresh = React.useCallback(async (retainError?: string) => {
+  const load = React.useCallback(async (retainError?: string) => {
     const current = scope.current;
     if (!encounterId || !current || current.id !== encounterId || current.writes) return;
     const revision = ++current.revision;
@@ -28,9 +29,14 @@ export function useServerCombatState(encounterId: string | undefined) {
       const next = await fetchEncounterCombatState<CombatState>(encounterId);
       if (scope.current === current && current.revision === revision) { apply(next); if (retainError) setError(retainError); }
     } catch (cause) {
-      if (scope.current === current && current.revision === revision) setError(cause instanceof Error ? cause.message : translateMessage("Failed to load combat state."));
+      if (scope.current !== current || current.revision !== revision) return;
+      setError(cause instanceof Error ? cause.message : translateMessage("Failed to load combat state."));
+      throw cause;
     }
   }, [encounterId, apply, translateMessage]);
+  // The error is shown above the fight already; only the live-update queue also retries it.
+  const refresh = React.useCallback((retainError?: string) => load(retainError).catch(() => {}), [load]);
+  const refreshLive = useDebouncedSingleflight(React.useCallback(() => load(), [load]));
   React.useEffect(() => {
     scope.current = { id: encounterId, revision: 0, writes: 0 };
     setLoaded(false); setStarted(false); setRound(1); setActiveId(null); setError(null);
@@ -39,12 +45,12 @@ export function useServerCombatState(encounterId: string | undefined) {
   }, [encounterId, refresh]);
   useWs((msg) => {
     if (msg.type === "ws:reconnected") {
-      void refresh();
+      refreshLive(0);
       return;
     }
     if (msg.type !== "encounter:combatStateChanged") return;
     const payload = msg.payload as { encounterId?: string } | undefined;
-    if (payload?.encounterId === encounterId) void refresh();
+    if (payload?.encounterId === encounterId) refreshLive(0);
   });
   const persist = React.useCallback(async (next: { round: number; activeId: string | null }) => {
     const current = scope.current;

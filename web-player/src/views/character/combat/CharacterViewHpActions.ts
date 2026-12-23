@@ -1,9 +1,20 @@
 import type React from "react";
-import { patchMyCharacter, putMyCharacter } from "@/views/character/state/characterApi";
+import { patchMyCharacter } from "@/views/character/state/characterApi";
 import { hasDiceTerm } from "@beholden/shared/domain/dice";
 import { parseCharacterHpDelta } from "@/views/character/combat/CharacterHpDelta";
-import type { Character, PolymorphConditionData, SheetOverrides } from "@/views/character/CharacterViewHelpers";
-import { concentrationSaveDc } from "@beholden/shared/domain";
+import type { ConditionInstance } from "@/views/character/CharacterSheetTypes";
+import type { Character, SheetOverrides } from "@/views/character/CharacterViewHelpers";
+
+type HpChangeResult = {
+  hpCurrent: number;
+  overrides: SheetOverrides;
+  conditions: ConditionInstance[];
+  deathSaves: { success: number; fail: number };
+  concentrationSpell: string | null;
+  updatedAt: number;
+  spellStateRev: string;
+  concentrationDc: number | null;
+};
 
 export function buildCharacterHpActions(args: {
   hpAmount: string;
@@ -16,10 +27,6 @@ export function buildCharacterHpActions(args: {
   setConcentrationAlert: React.Dispatch<React.SetStateAction<{ dc: number } | null>>;
   char: Character;
   setChar: React.Dispatch<React.SetStateAction<Character | null>>;
-  effectiveHpMax: number;
-  overrides: SheetOverrides;
-  polymorphCondition: PolymorphConditionData | null;
-  revertPolymorph: (overflowDamage?: number) => Promise<void>;
 }) {
   const {
     hpAmount,
@@ -32,10 +39,6 @@ export function buildCharacterHpActions(args: {
     setConcentrationAlert,
     char,
     setChar,
-    effectiveHpMax,
-    overrides,
-    polymorphCondition,
-    revertPolymorph,
   } = args;
 
   const rollAndFlash = (defaultKind: "damage" | "heal"): number => {
@@ -63,49 +66,25 @@ export function buildCharacterHpActions(args: {
     setHpError(null);
     setHpSaving(true);
     try {
-      if (resolvedKind === "heal") {
-        const newHp = Math.min(char.hpCurrent + amt, effectiveHpMax);
-        const updated = await putMyCharacter<Character>(char.id, { hpCurrent: newHp });
-        setChar((prev) => prev ? {
-          ...prev,
-          hpCurrent: updated.hpCurrent,
-          isDead: updated.isDead === true,
-          conditions: updated.conditions ?? prev.conditions,
-          ...(updated.hpCurrent > 0 ? { deathSaves: { success: 0, fail: 0 } } : {}),
-        } : prev);
-      } else {
-        const currentTemp = Math.max(0, Number(overrides.tempHp ?? 0) || 0);
-        const fromTemp = Math.min(currentTemp, amt);
-        const nextTemp = currentTemp - fromTemp;
-        const remaining = Math.max(0, amt - fromTemp);
-        if (polymorphCondition && remaining >= char.hpCurrent) {
-          await revertPolymorph(remaining - char.hpCurrent);
-        } else {
-          const newHp = Math.max(0, char.hpCurrent - remaining);
-          const nextOverrides = nextTemp === currentTemp
-            ? null
-            : { ...overrides, tempHp: nextTemp };
-          const updated = await putMyCharacter<Character>(char.id, { hpCurrent: newHp });
-          if (nextOverrides) {
-            await patchMyCharacter(char.id, "overrides", nextOverrides);
-          }
-          setChar((prev) => prev ? {
-            ...prev,
-            hpCurrent: updated.hpCurrent,
-            isDead: updated.isDead === true,
-            conditions: updated.conditions ?? prev.conditions,
-            characterData: updated.characterData ?? prev.characterData,
-            overrides: nextOverrides ? { ...(prev.overrides ?? {}), ...nextOverrides } : prev.overrides,
-          } : prev);
-        }
-      }
+      // Only the change is sent. The server knows the HP, temporary HP and form the character has
+      // right now, which this screen may not, and settles all of it in one write.
+      const updated = await patchMyCharacter<HpChangeResult>(char.id, "hp", { kind: resolvedKind, amount: amt });
+      setChar((prev) => prev?.id === char.id ? {
+        ...prev,
+        hpCurrent: updated.hpCurrent,
+        overrides: updated.overrides,
+        conditions: updated.conditions,
+        deathSaves: updated.deathSaves,
+        updatedAt: Math.max(prev.updatedAt ?? 0, updated.updatedAt ?? 0),
+        spellStateRev: updated.spellStateRev ?? prev.spellStateRev,
+        characterData: prev.characterData ? { ...prev.characterData, concentrationSpell: updated.concentrationSpell } : prev.characterData,
+      } : prev);
       setHpAmount("");
       setLastRoll(null);
-      const hpAfterDamage = Math.max(0, char.hpCurrent - Math.max(0, amt - Math.max(0, Number(overrides.tempHp ?? 0) || 0)));
-      if (resolvedKind === "damage" && amt > 0 && hpAfterDamage > 0 && (char.conditions ?? []).some((condition) => condition.key === "concentration")) {
-        setConcentrationAlert({ dc: concentrationSaveDc(amt) });
-      } else if (resolvedKind === "damage" && hpAfterDamage <= 0) {
-        setConcentrationAlert(null);
+      if (resolvedKind === "damage") {
+        setConcentrationAlert((alert) => updated.concentrationDc !== null
+          ? { dc: updated.concentrationDc }
+          : updated.conditions.some((condition) => condition.key === "concentration") ? alert : null);
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);

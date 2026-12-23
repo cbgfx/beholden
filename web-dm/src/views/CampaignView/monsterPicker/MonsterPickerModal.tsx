@@ -1,3 +1,4 @@
+import { monsterRowPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import * as React from "react";
 import type { AddMonsterOptions } from "@/domain/types/domain";
@@ -105,9 +106,9 @@ export function MonsterPickerModal(props: {
               rows={s.rows}
               totalRows={s.totalRows}
               ensureRange={s.ensureRange}
-              selectedMonsterId={s.selectedMonsterId}
-              onSelectMonster={(id) => {
-                s.setSelectedMonsterId(id);
+              selectedMonsterPath={s.selectedMonsterPath}
+              onSelectMonster={(path) => {
+                s.setSelectedMonsterPath(path);
                 if (compact) setDetailOpen(true);
               }}
               lettersInList={s.lettersInList}
@@ -152,12 +153,12 @@ export function MonsterPickerModal(props: {
             ) : null}
             <MonsterPickerDetailPane
               compact={compact}
-              selectedMonsterId={s.selectedMonsterId}
+              selectedMonsterPath={s.selectedMonsterPath}
               monster={s.monster}
               label={s.selectedLabel}
               onChangeLabel={(v) => {
-                if (s.selectedMonsterId)
-                  s.setLabelForId(s.selectedMonsterId, v);
+                if (s.selectedMonsterPath)
+                  s.setLabelForId(s.selectedMonsterPath, v);
               }}
               ac={s.selectedAc}
               acDetail={s.selectedAcDetail}
@@ -165,21 +166,21 @@ export function MonsterPickerModal(props: {
               hpDetail={s.selectedHpDetail}
               friendly={s.selectedFriendly}
               onChangeAc={(numText, detail) => {
-                if (s.selectedMonsterId)
-                  s.setAcForId(s.selectedMonsterId, numText, detail);
+                if (s.selectedMonsterPath)
+                  s.setAcForId(s.selectedMonsterPath, numText, detail);
               }}
               onChangeHp={(numText, detail) => {
-                if (s.selectedMonsterId)
-                  s.setHpForId(s.selectedMonsterId, numText, detail);
+                if (s.selectedMonsterPath)
+                  s.setHpForId(s.selectedMonsterPath, numText, detail);
               }}
               onChangeFriendly={(v) => {
-                if (s.selectedMonsterId)
-                  s.setFriendlyForId(s.selectedMonsterId, v);
+                if (s.selectedMonsterPath)
+                  s.setFriendlyForId(s.selectedMonsterPath, v);
               }}
               attackOverrides={s.attackOverridesById}
               onChangeAttack={s.onChangeAttack}
             />
-            {compact && s.selectedMonsterId ? (
+            {compact && s.selectedMonsterPath ? (
               <div
                 style={{
                   display: "flex",
@@ -191,19 +192,17 @@ export function MonsterPickerModal(props: {
                 }}
               >
                 <QtyStepper
-                  value={s.qtyById[s.selectedMonsterId] ?? 1}
-                  onChange={(qty) => s.setQtyForId(s.selectedMonsterId!, qty)}
+                  value={s.qtyById[s.selectedMonsterPath] ?? 1}
+                  onChange={(qty) => s.setQtyForId(s.selectedMonsterPath!, qty)}
                 />
                 <Button
                   disabled={adding}
                   onClick={async () => {
-                    const id = s.selectedMonsterId;
-                    if (!id) return;
+                    const row = s.rows.find((entry) => entry && monsterRowPath(entry) === s.selectedMonsterPath);
+                    if (!row) return;
                     setAdding(true);
                     try {
-                      await s.handleAddMonster(id, s.qtyById[id] ?? 1, {
-                        ruleset: s.rows.find((row) => row?.id === id)?.ruleset,
-                      });
+                      await s.handleAddMonster(row.id, s.qtyById[monsterRowPath(row)] ?? 1, { ruleset: row.ruleset });
                     } finally {
                       setAdding(false);
                     }

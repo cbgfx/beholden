@@ -32,7 +32,7 @@ export function CharacterView() {
   const {
     char, setChar, classDetail, classSelections, raceDetail, backgroundDetail, bgOriginFeatDetail,
     raceFeatDetail, classFeatDetails, levelUpFeatDetails, extraFeatDetails,
-    invocationDetails, loading, error, fetchChar, characterData, primaryClassEntry,
+    invocationDetails, detailsReady, loading, error, fetchChar, refreshChar, characterData, primaryClassEntry,
   } = data;
   const handlePortraitSelected = useCharacterViewUiSync({ id, char, characterData, setChar, ui });
   const live = useCharacterLiveUpdates(id, fetchChar, ui.setConcentrationAlert);
@@ -40,6 +40,7 @@ export function CharacterView() {
   const polymorphCondition = getPolymorphConditionData(char?.conditions);
   const polymorphMonsterState = useCompendiumMonster(
     polymorphCondition?.polymorphMonsterId ?? null,
+    polymorphCondition?.polymorphMonsterRuleset ?? char?.ruleset,
     "Failed to load transformed form.",
   );
 
@@ -73,13 +74,15 @@ export function CharacterView() {
   useCharacterSyncEffects({
     char,
     setChar,
-    fetchChar,
+    refreshChar,
     // An active condition may set AC (Mage Armor). Until the compendium says which ones do, hold the
     // AC back rather than tell the DM a number that is too low.
     syncedAcValue: derived && (spellConditions || !char?.conditions?.length)
       ? derived.effectiveAc - (derived.overrides?.acBonus ?? 0)
       : null,
-    syncedHpMaxValue: derived ? derived.effectiveHpMax - (derived.overrides?.hpMaxBonus ?? 0) : null,
+    // Feats, species and class features change these numbers and load separately. Until every one of
+    // them has arrived nothing is sent, so the DM never sees (or heals to) a half-counted maximum.
+    syncedHpMaxValue: derived && detailsReady ? derived.effectiveHpMax - (derived.overrides?.hpMaxBonus ?? 0) : null,
     syncedSpeedValue: derived?.effectiveSpeed ?? null,
   });
 
@@ -118,6 +121,7 @@ export function CharacterView() {
     spellStateRev: char.spellStateRev,
     effectiveHpMaxWithoutOverrides: derived.effectiveHpMaxWithoutOverrides,
     effectiveHpMax: derived.effectiveHpMax,
+    effectiveAc: derived.effectiveAc,
     overrides: derived.overrides,
     polymorphCondition,
     saveCharacterData: notes.saveCharacterData,
@@ -146,10 +150,6 @@ export function CharacterView() {
     setConcentrationAlert: ui.setConcentrationAlert,
     char,
     setChar,
-    effectiveHpMax: derived.effectiveHpMax,
-    overrides: derived.overrides,
-    polymorphCondition,
-    revertPolymorph: runtime.revertPolymorph,
   });
 
   const handleAddFeat = async (feat: { id: string; name: string }, abilityChoices: string[]) => {

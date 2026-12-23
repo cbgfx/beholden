@@ -1,11 +1,7 @@
 import { CreatorNavigation } from "./shared/CharacterCreatorParts";
-import { dropUnavailableFoundations, moveLegacyClassLanguages, recoverBackgroundChoices } from "./utils/creatorFoundationChanges";
-import { creatorStepProblems, incompleteSteps } from "./utils/creatorStepProblems";
-import type { ClassSpellSelection } from "@/domain/character/classSpellSelections";
-import type { ProgressionReplacementEvent, ProgressionSelectionOccurrence } from "@beholden/shared/domain/progressionOwnership";
-import { reconcileCreatorHp } from "@beholden/shared/domain/progressionHp";
-import { evaluateChoiceRequirement, requirementBlocks, retainPendingRequirements, type ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
-import { creatorRequirements, requirementNotification } from "./creatorRequirements";
+import { incompleteSteps } from "./utils/creatorStepProblems";
+import { requirementBlocks, retainPendingRequirements, type ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
+import { requirementNotification } from "./creatorRequirements";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { getInvocationFeatChoices } from "@/domain/character/invocationFeatChoices";
@@ -14,33 +10,10 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { C } from "@/lib/theme";
 import { Button } from "@/ui/Button";
 import { useAuth } from "@/contexts/AuthContext";
-import {
-  abilityMod,
-  calcHpMax,
-  classifyFeatSelection,
-  getCantripCount,
-  getClassFeatureTable,
-  getMaxSlotLevel,
-  getPreparedSpellCount,
-  usesFlexiblePreparedSpells,
-  getSubclassLevel,
-  parseStartingEquipmentOptions,
-  tableValueAtLevel,
-} from "@/views/character-creator/utils/CharacterCreatorUtils";
-import { trimAcquiredIdsForLevel } from "@/domain/character/spellAcquisition";
-import {
-  getGrowthChoiceSelectedAbility,
-} from "@/views/character-creator/utils/GrowthChoiceUtils";
-import { deriveCreatorSheetFacts } from "@/views/character-creator/utils/CharacterCreatorDerivedStats";
-import { parseAppliedClassFeatureEffects, parseAppliedSpeciesTraitEffects } from "@/views/character-creator/utils/CharacterCreatorClassFeatureUtils";
-import type {
-  ParsedFeatDetailLike as BackgroundFeat,
-} from "@/views/character-creator/utils/FeatChoiceTypes";
-import type {
-  LevelUpFeatDetail,
-  LevelUpFeatSelection,
-} from "@/views/character-creator/utils/CharacterCreatorTypes";
-import type { ProficiencyMap } from "@/views/character/CharacterSheetTypes";
+import { classifyFeatSelection, getClassFeatureTable, tableValueAtLevel } from "@/views/character-creator/utils/CharacterCreatorUtils";
+import { getGrowthChoiceSelectedAbility } from "@/views/character-creator/utils/GrowthChoiceUtils";
+import type { ParsedFeatDetailLike as BackgroundFeat } from "@/views/character-creator/utils/FeatChoiceTypes";
+import type { LevelUpFeatDetail } from "@/views/character-creator/utils/CharacterCreatorTypes";
 import { StepHeader } from "@/views/character-creator/shared/CharacterCreatorParts";
 import { CharacterCreatorSideSummary } from "@/views/character-creator/shared/CharacterCreatorSideSummary";
 import { getStep5ChoiceState } from "@/views/character-creator/utils/CharacterCreatorStep5Utils";
@@ -48,7 +21,6 @@ import {
   deriveRaceAbilityBonuses,
   getClassFeatChoiceLabel,
   getClassFeatOptionLabel,
-  getOptionalGroups,
   initForm,
   resolvedScores,
   withPreservedAbilityBonuses,
@@ -64,7 +36,10 @@ import { useCharacterCreatorFeatDetails } from "@/views/character-creator/useCha
 import { useCharacterCreatorSubmit } from "@/views/character-creator/useCharacterCreatorSubmit";
 import { useCreatorSelectedCompendium } from "@/views/character-creator/useCreatorSelectedCompendium";
 import { ClassOptionOwnership } from "./ClassOptionOwnership";
-
+import { collectCreatorRequirements } from "./collectCreatorRequirements";
+import { useCreatorFormDefaults } from "./useCreatorFormDefaults";
+import { useCreatorLevelLimits } from "./useCreatorLevelLimits";
+import type { CreatorEditSummary } from "./creatorEditSummary";
 
 // ---------------------------------------------------------------------------
 // Main view
@@ -120,33 +95,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
   const [portraitFile, setPortraitFile] = React.useState<File | null>(null);
   const [portraitPreview, setPortraitPreview] = React.useState<string | null>(null);
   const portraitInputRef = React.useRef<HTMLInputElement>(null);
-  const [editSummaryFallback, setEditSummaryFallback] = React.useState<{
-    className: string;
-    species: string;
-    hitDie: number | null;
-    hpCurrent: number | null;
-    hpMax: number | null;
-    hpProgressionHistory: unknown[];
-    progressionRepairIssues: Array<{ code: string; message: string }>;
-    hpBuildKey: string;
-    characterRevision: number | null;
-    existingClassSpellSelections: Record<string, ClassSpellSelection>;
-    extraFeatIds: string[];
-    invocationFeatIds: string[];
-    existingSpells: Array<{ id?: string; name?: string; level?: number | null; classEntryId?: string | null; prepared?: boolean }>;
-    existingInvocations: Array<{ id?: string; level?: number | null }>;
-    existingAcquisitionLevels: Record<string, number | null>;
-    preservedLevelUpFeats: LevelUpFeatSelection[];
-    preservedLevelUpFeatOptions: Record<string, string[]>;
-    existingClasses: Array<{ id?: string; classId?: string | null; className?: string | null; level?: number; subclass?: string | null }>;
-    existingSelectedFeatureNames: string[];
-    existingProficiencies: Partial<ProficiencyMap>;
-    progressionSelectionOccurrences: ProgressionSelectionOccurrence[];
-    progressionReplacementEvents: ProgressionReplacementEvent[];
-    progressionHpEffects: Array<{ sourceKey: string; multiplier: number; classEntryId?: string; classLevel?: number }>;
-    original: { raceId: string; bgId: string };
-    backgroundChoicesUnsaved: boolean;
-  } | null>(null);
+  const [editSummaryFallback, setEditSummaryFallback] = React.useState<CreatorEditSummary | null>(null);
 
   // Search states for long lists (hoisted to avoid Rules-of-Hooks violations in inner fns)
   const [classSearch, setClassSearch] = React.useState("");
@@ -298,76 +247,10 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
     setLevelUpFeatDetails([]);
   }, [form.ruleset]);
 
-  // After a ruleset change, drop a class, species or background that ruleset doesn't have.
-  React.useEffect(() => {
-    if (isEditing) return;
-    setForm((current) => dropUnavailableFoundations(current, {
-      classes: catalogs.loadStates.classes === "complete" ? classes : null,
-      species: catalogs.loadStates.species === "complete" ? races : null,
-      backgrounds: catalogs.loadStates.backgrounds === "complete" ? bgs : null,
-    }));
-  }, [isEditing, catalogs.loadStates, classes, races, bgs]);
-
-  // Characters saved before background picks were stored: recover them, or saving would remove them.
-  React.useEffect(() => {
-    if (!bgDetail || !editSummaryFallback?.backgroundChoicesUnsaved || bgDetail.id !== editSummaryFallback.original.bgId) return;
-    setForm((current) => current.bgId !== bgDetail.id ? current
-      : { ...current, ...recoverBackgroundChoices(bgDetail, editSummaryFallback.existingProficiencies) });
-  }, [bgDetail, editSummaryFallback]);
-
-  // Class languages now have one picker, under their feature. Move picks from the retired one.
-  React.useEffect(() => {
-    if (!classDetail || editLoading) return;
-    const choices = selectedClassFeatureProficiencyChoices.flatMap((choice) =>
-      choice.choice?.optionCategory === "language" && choice.choice.count.kind === "fixed"
-        ? [{ key: `classfeature:${choice.choiceId ?? choice.id}`, count: choice.choice.count.value }] : []);
-    setForm((current) => moveLegacyClassLanguages(current, choices));
-  }, [classDetail, editLoading, form.chosenClassLanguages, selectedClassFeatureProficiencyChoices]);
-
-  // Auto-select directly-granted background feats (e.g. Charlatan → Skilled)
-  React.useEffect(() => {
-    if (!bgDetail) return;
-    const prof = bgDetail.proficiencies;
-    if (!prof || prof.featChoice > 0 || prof.feats.length === 0) {
-      return;
-    }
-    const fixedFeatId = prof.feats[0]?.id;
-    if (!fixedFeatId) return;
-    setForm((f) => (f.chosenBgOriginFeatId === fixedFeatId ? f : { ...f, chosenBgOriginFeatId: fixedFeatId }));
-  }, [bgDetail]);
-
-  // Auto-select the first feat for backgrounds that explicitly grant a feat choice.
-  React.useEffect(() => {
-    if (!bgDetail) return;
-    const prof = bgDetail.proficiencies;
-    if (!prof || prof.featChoice <= 0 || prof.feats.length === 0) return;
-    const grantedName = prof.feats[0]?.name;
-    if (!grantedName) return;
-    const match = featSummaries.find((f) =>
-      f.name.toLowerCase().startsWith(grantedName.toLowerCase())
-    );
-    if (match) {
-      setForm((f) => f.chosenBgOriginFeatId === match.id ? f : { ...f, chosenBgOriginFeatId: match.id });
-    }
-  }, [bgDetail, featSummaries]);
-
-  // Auto-select the first equipment option when bgDetail loads
-  React.useEffect(() => {
-    if (!bgDetail?.equipment) return;
-    const options = parseStartingEquipmentOptions(bgDetail.equipmentOptions);
-    if (options.length > 0) {
-      setForm(f => f.chosenBgEquipmentOption ? f : { ...f, chosenBgEquipmentOption: options[0].id });
-    }
-  }, [bgDetail]);
-
-  // Auto-select the first equipment option when classDetail loads
-  React.useEffect(() => {
-    if (!classDetail) return;
-    const options = parseStartingEquipmentOptions(classDetail.equipmentOptions);
-    if (options.length > 0) {
-      setForm(f => f.chosenClassEquipmentOption ? f : { ...f, chosenClassEquipmentOption: options[0].id });
-    }
-  }, [classDetail]);
+  useCreatorFormDefaults({
+    form, setForm, isEditing, editLoading, editSummaryFallback, classDetail, bgDetail, classes, races, bgs,
+    featSummaries, loadStates: catalogs.loadStates, selectedClassFeatureProficiencyChoices,
+  });
 
   const creatorResolvedScores = React.useMemo(() => {
     const raceAbilityBonuses = deriveRaceAbilityBonuses(
@@ -382,134 +265,10 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
   const hpBuildKey = JSON.stringify([form.classId, form.level, creatorResolvedScores.con ?? 10]);
   const hpReviewRequired = Boolean(isEditing && editSummaryFallback && editSummaryFallback.hpBuildKey !== hpBuildKey);
   const hpReview = { required: hpReviewRequired, reviewed: hpReviewedBuild === hpBuildKey, onReview: (reviewed: boolean) => setHpReviewedBuild(reviewed ? hpBuildKey : null) };
-  const previousComputedHp = React.useRef<string | null>(null);
-
-  // Auto-calculate HP, AC, speed when class/race/scores change
-  React.useEffect(() => {
-    const hd = effectiveHitDie;
-    const scores = creatorResolvedScores;
-    const conMod = abilityMod(scores.con ?? 10);
-    const physicalRolls = Array.from({ length: Math.max(0, form.level - 1) }, (_, index) => Number(form.creationHpRolls[String(index + 2)]));
-    const physicalRollsComplete = physicalRolls.every((roll) => Number.isInteger(roll) && roll >= 1 && roll <= hd);
-    const hp = form.creationHpMethod === "physical" && physicalRollsComplete
-      ? Math.max(1, hd + conMod) + physicalRolls.reduce((sum, roll) => sum + Math.max(1, roll + conMod), 0)
-      : calcHpMax(hd, form.level, conMod);
-    const baseSpeed = raceDetail?.speed ?? races.find((race) => race.id === form.raceId)?.speed ?? 30;
-    const classFeatureEffects = parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass, form.chosenOptionals, form.chosenFeatureChoices);
-    const speciesTraitEffects = parseAppliedSpeciesTraitEffects(raceDetail);
-    const { ac, speed } = deriveCreatorSheetFacts({
-      baseSpeed,
-      level: form.level,
-      scores,
-      classFeatureEffects,
-      speciesTraitEffects,
-    });
-    const hpStr = String(hp);
-    const lastHp = previousComputedHp.current;
-    previousComputedHp.current = hpStr;
-    const acStr = String(ac);
-    const speedStr = String(speed);
-    setForm((f) => {
-      const nextHp = !isEditing && f.creationHpMethod === "manual"
-        ? f.hpMax
-        : !isEditing && f.creationHpMethod === "physical" && !physicalRollsComplete
-          ? f.hpMax
-          : reconcileCreatorHp(f.hpMax, hpStr, lastHp, isEditing);
-      return f.hpMax === nextHp && f.ac === acStr && f.speed === speedStr ? f : { ...f, hpMax: nextHp, ac: acStr, speed: speedStr };
-    });
-  }, [isEditing, effectiveHitDie, effectiveClassName, classDetail, raceDetail, races, form, creatorResolvedScores, resolvedRaceFeatDetail?.name, resolvedBgOriginFeatDetail?.name, featSummaries, levelUpFeatDetails, bgDetail?.proficiencies?.feats, bgDetail?.traits]);
-
-  // Trim cantrips/spells that no longer fit once the level field (creation or edit-time) drops --
-  // unlike invocations and level-up feats, nothing else caps these against the *current* count/max
-  // spell level, so a lowered level otherwise leaves the character over-provisioned.
-  React.useEffect(() => {
-    if (!classDetail || !classSpellOptionsLoaded) return;
-    const cantripCount = getCantripCount(classDetail, form.level, form.subclass);
-    const scores = creatorResolvedScores;
-    const spellAbility = String(classDetail.spellAbility ?? "").toLowerCase();
-    const prepCount = getPreparedSpellCount(classDetail, form.level, form.subclass, scores[spellAbility as keyof typeof scores]);
-    const maxSpellLevel = getMaxSlotLevel(classDetail, form.level, form.subclass);
-    const usesSpellbook = classDetail.autolevels.some((autolevel) =>
-      (autolevel.level ?? 0) <= form.level && autolevel.features.some((feature) =>
-        (feature.choices ?? []).some((choice) => choice.kind === "spell" && choice.mode === "spellbook"),
-      ),
-    );
-    const classCantripIds = new Set(classCantrips.map((spell) => spell.id));
-    const classSpellById = new Map(classSpells.map((spell) => [spell.id, spell]));
-    // When there's more to trim than fits, drop the most-recently-acquired first instead of
-    // whatever happens to be last in the array -- uses the *original* loaded character's tags
-    // (editSummaryFallback, set once at hydration, not live-updated), so this reflects real
-    // acquisition history rather than incidental array order. Anything not in that history (added
-    // this editing session) sorts as form.level, i.e. "just learned" -- trimmed first if over cap.
-    const existingSpellLevelById = new Map((editSummaryFallback?.existingSpells ?? []).map((entry) => [entry.id, entry.level ?? form.level]));
-    const levelOf = (id: string) => existingSpellLevelById.get(id) ?? form.level;
-    setForm((f) => {
-      // Only drop entries for not-currently-available ids once classCantrips/classSpells have
-      // actually loaded -- both start empty while their async fetch is in flight (kicked off by
-      // a separate effect keyed on the same classDetail change), so filtering against them before
-      // they resolve would misread "not loaded yet" as "not available" and wipe every real
-      // cantrip/spell the character already has. Count-based trimming below doesn't have this
-      // problem since it doesn't depend on the lists having loaded.
-      const filteredCantrips = classCantrips.length > 0
-        ? f.chosenCantrips.filter((id) => classCantripIds.has(id))
-        : f.chosenCantrips;
-      const nextCantrips = filteredCantrips.length > cantripCount
-        ? [...filteredCantrips].sort((a, b) => levelOf(a) - levelOf(b)).slice(0, cantripCount)
-        : filteredCantrips;
-      const filteredSpells = classSpells.length > 0
-        ? f.chosenSpells.filter((id) => {
-            const spell = classSpellById.get(id);
-            const level = Number(spell?.level ?? 0);
-            return Boolean(spell) && level > 0 && level <= maxSpellLevel;
-          })
-        : f.chosenSpells;
-      // A spellbook is accumulated knowledge, not the currently prepared list. Down-leveling may
-      // remove spells learned above the target level, but must never truncate the remaining book
-      // to the prepared-spell allowance.
-      const nextSpells = usesFlexiblePreparedSpells(classDetail)
-        ? f.chosenSpells
-        : trimAcquiredIdsForLevel(filteredSpells, levelOf, form.level, usesSpellbook ? null : prepCount);
-      const sameArray = (a: string[], b: string[]) => a.length === b.length && a.every((id, index) => id === b[index]);
-      if (sameArray(nextCantrips, f.chosenCantrips) && sameArray(nextSpells, f.chosenSpells)) return f;
-      return { ...f, chosenCantrips: nextCantrips, chosenSpells: nextSpells };
-    });
-  }, [classDetail, classSpellOptionsLoaded, classCantrips, classSpells, form, creatorResolvedScores, editSummaryFallback]);
-
-  // Trim invocations down to the current level's count when it exceeds the allowance -- the
-  // eligibility sanitizer (useCharacterCreatorSanitizers.ts) only drops entries that no longer
-  // individually qualify, it doesn't cap by count, so a level-down could otherwise leave more
-  // invocations selected than the new level allows even though each one still qualifies. Same
-  // level-aware drop-most-recent-first logic as the cantrip/spell trim above.
-  React.useEffect(() => {
-    if (!classDetail) return;
-    const invocTableForTrim = getClassFeatureTable(classDetail, "Invocation", form.level, form.subclass);
-    const invocCountForTrim = invocTableForTrim.length > 0 ? tableValueAtLevel(invocTableForTrim, form.level) : 0;
-    const existingInvocationLevelById = new Map((editSummaryFallback?.existingInvocations ?? []).map((entry) => [entry.id, entry.level ?? form.level]));
-    const invocationLevelOf = (id: string) => existingInvocationLevelById.get(id) ?? form.level;
-    setForm((f) => {
-      if (f.chosenInvocations.length <= invocCountForTrim) return f;
-      const nextInvocations = [...f.chosenInvocations].sort((a, b) => invocationLevelOf(a) - invocationLevelOf(b)).slice(0, invocCountForTrim);
-      return { ...f, chosenInvocations: nextInvocations };
-    });
-  }, [classDetail, form, editSummaryFallback]);
-
-  // Clear subclass / optional-group picks (Pact Boon, Fighting Style, etc.) once level drops below
-  // the level that grants them -- mirrors the invocation-eligibility sanitizer above, so a
-  // level-down can't leave subclass features active past what the level actually qualifies for.
-  React.useEffect(() => {
-    if (!classDetail) return;
-    const subclassLevel = getSubclassLevel(classDetail);
-    const needsSubclassClear = Boolean(form.subclass) && subclassLevel != null && form.level < subclassLevel;
-    const validOptionalNames = new Set(
-      getOptionalGroups(classDetail, form.level).flatMap((group) => group.features.flatMap((feature) => feature.selectionNames))
-    );
-    setForm((f) => {
-      const nextSubclass = needsSubclassClear ? "" : f.subclass;
-      const nextOptionals = f.chosenOptionals.filter((name) => validOptionalNames.has(name));
-      if (nextSubclass === f.subclass && nextOptionals.length === f.chosenOptionals.length) return f;
-      return { ...f, subclass: nextSubclass, chosenOptionals: nextOptionals };
-    });
-  }, [classDetail, form.level, form.subclass]);
+  useCreatorLevelLimits({
+    form, setForm, isEditing, editSummaryFallback, creatorResolvedScores, effectiveHitDie, classDetail,
+    raceDetail, classCantrips, classSpells, classSpellOptionsLoaded, races,
+  });
 
   function set<K extends keyof FormState>(key: K, val: FormState[K]) {
     setForm((f) => ({ ...f, [key]: val }));
@@ -517,71 +276,18 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
 
   const invocTable = classDetail ? getClassFeatureTable(classDetail, "Invocation", form.level, form.subclass) : [];
   const invocCount = invocTable.length > 0 ? tableValueAtLevel(invocTable, form.level) : 0;
-  const currentRequirements = creatorRequirements({
-    existingClasses: editSummaryFallback?.existingClasses,
-    form, classDetail, scores: creatorResolvedScores, levelUpFeatLevels,
-    scoresBeforeAsi: resolvedScores(form, selectedFeatGrantedAbilityBonuses, deriveRaceAbilityBonuses(raceDetail, raceDetail?.parsedChoices?.abilityScoreChoice, form), selectedFeatAbilityMaximums, selectedFeatAbilityProgression.filter((step) => form.chosenLevelUpFeats.some((entry) => entry.level === step.level && entry.type === "feat"))),
-    levelUpFeatConflict: Boolean(levelUpFeatConflict), loads: [
-      ...loadRequirements,
-      ...Object.entries(catalogs.loadStates).map(([name, state]) => ({
-        id: `load:catalog:${name}`, step: name === "classes" ? 2 : name === "species" ? 3 : name === "backgrounds" ? 4 : 6,
-        state,
-        message: state === "failed" ? `Could not load the ${name} catalog. Retry loading options.` : state === "loading" ? `Loading the ${name} catalog...` : `Loaded the ${name} catalog.`,
-      })),
-    ],
-    optionsLoaded: classSpellOptionsLoaded, step5: step5ChoiceState,
-    stepProblems: creatorStepProblems({ form, raceDetail, bgDetail, skillOverlaps, original: isEditing ? editSummaryFallback?.original ?? { raceId: form.raceId, bgId: form.bgId } : null }),
-    skillsCount: step5NumSkills, skillOptions: step5SkillList,
-    invocCount, invocationIds: [...eligibleInvocationIds],
-    invocationFeatChoices, invocationGrantedFeatChoicesValid: invocationGrantedFeatChoices.valid,
-    spellLists: step6SpellListChoices, spellChoices: step6ResolvedSpellChoices,
-    spellOptions: allFeatSpellChoiceOptions,
-  });
-  const selectedFeatIds = [
-    form.chosenRaceFeatId, form.chosenBgOriginFeatId,
-    ...Object.values(form.chosenClassFeatIds),
-    ...form.chosenLevelUpFeats.filter((entry) => entry.type === "feat").map((entry) => entry.featId),
-  ].filter((id): id is string => Boolean(id));
-  for (const id of new Set(selectedFeatIds)) {
-    const detail = featDetailCache[id];
-    currentRequirements.push({
-      id: "feat:" + id, step: 7,
-      state: featLoad.failed ? "failed" : !featLoad.loading && detail ? "complete" : "loading",
-      message: featLoad.failed ? "Could not load selected feats. Retry loading options." : !featLoad.loading && detail ? detail.name : "Loading selected feat choices...",
-    });
-  }
-  for (const entry of growthChoiceDefinitions) {
-    const selected = form.chosenFeatureChoices[entry.key] ?? [];
-    currentRequirements.push({
-      ...evaluateChoiceRequirement({ id: entry.key, step: 8, loading: growthChoiceLoadState === "loading" || growthOptionEntriesByKey[entry.key] === undefined, selected, count: entry.totalCount, options: growthOptionEntriesByKey[entry.key]?.map((option) => option.id), message: "Complete " + entry.title + "." }),
-      ...(growthChoiceLoadState === "failed" ? { state: "failed" as const, message: "Could not load options for " + entry.title + ". Retry loading options." } : {}),
-    });
-  }
-  if (step6ResolvedSpellChoices.length > 0 && featSpellChoiceLoadState !== "complete") currentRequirements.push({
-    id: "load:feat-spell-choices", step: 8, state: featSpellChoiceLoadState,
-    message: featSpellChoiceLoadState === "failed" ? "Could not load feat spell choices. Retry loading options." : "Loading feat spell choices...",
-  });
-  for (const entry of selectedFeatSpellcastingAbilityChoices) {
-    currentRequirements.push(evaluateChoiceRequirement({ id: entry.key, selected: entry.chosen, count: entry.max, step: 8, message: "Choose the spellcasting ability for " + entry.title + "." }));
-  }
-  for (const entry of preparedSpellProgressionChoiceDefinitions) {
-    currentRequirements.push(evaluateChoiceRequirement({ id: entry.key, selected: form.chosenFeatureChoices[entry.key] ?? [], count: 1, options: entry.options, step: 8, message: entry.prompt }));
-  }
-  for (const entry of growthChoiceDefinitions) {
-    if (!entry.abilityChoice) continue;
-    currentRequirements.push(evaluateChoiceRequirement({ id: entry.abilityChoice.key, selected: form.chosenFeatureChoices[entry.abilityChoice.key] ?? [], count: 1, options: entry.abilityChoice.options, step: 8, message: "Choose an ability for " + entry.title + "." }));
-  }
-  for (const entry of selectedClassFeatureProficiencyChoices) {
-    if (entry.choice?.count.kind !== "fixed") continue;
-    const id = "classfeature:" + (entry.choiceId ?? entry.id);
-    currentRequirements.push(evaluateChoiceRequirement({ id, selected: form.chosenFeatureChoices[id] ?? [], count: entry.choice.count.value, step: 7, message: "Complete " + entry.source.name + "." }));
-  }
-  if (hpReviewRequired) currentRequirements.push({
-    id: "hp-review", step: 9, state: hpReview.reviewed ? "complete" : "incomplete",
-    message: "Review HP Max after changing class, level, or Constitution.",
-  });
-  for (const issue of editSummaryFallback?.progressionRepairIssues ?? []) currentRequirements.push({
-    id: `migration:${issue.code}`, step: 6, state: "failed", message: `This beta character needs progression repair: ${issue.message}`,
+  const currentRequirements = collectCreatorRequirements({
+    form, isEditing, editSummaryFallback, creatorResolvedScores, invocCount, hpReviewRequired,
+    hpReviewed: hpReview.reviewed, invocationFeatChoices,
+    invocationGrantedFeatChoicesValid: invocationGrantedFeatChoices.valid, allFeatSpellChoiceOptions,
+    featDetailCache, featLoad, classDetail, raceDetail, bgDetail, loadRequirements,
+    classSpellOptionsLoaded, loadStates: catalogs.loadStates,
+    selectedClassFeatureProficiencyChoices, selectedFeatGrantedAbilityBonuses, selectedFeatAbilityMaximums,
+    selectedFeatAbilityProgression, step5SkillList, step5NumSkills, step5ChoiceState, skillOverlaps,
+    step6SpellListChoices, step6ResolvedSpellChoices, selectedFeatSpellcastingAbilityChoices,
+    growthChoiceDefinitions, featSpellChoiceLoadState, growthChoiceLoadState, growthOptionEntriesByKey,
+    preparedSpellProgressionChoiceDefinitions, levelUpFeatLevels, levelUpFeatConflict,
+    eligibleInvocationIds,
   });
   const previousRequirements = React.useRef<ProgressionRequirement[]>([]);
   const requirements = retainPendingRequirements(previousRequirements.current, currentRequirements);

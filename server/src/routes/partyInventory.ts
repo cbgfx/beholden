@@ -1,3 +1,4 @@
+import { rollMissingItemCharges } from "../lib/itemCharges.js";
 import { z } from "zod";
 import { totalInventoryWeight } from "@beholden/shared/domain/items";
 import type { Express } from "express";
@@ -338,8 +339,8 @@ export function registerPartyInventoryRoutes(app: Express, ctx: ServerContext) {
       // Re-read the sheet inside the transaction and merge only the inventory
       // fields, so a concurrent unrelated sheet save is never clobbered.
       const freshRow = db
-        .prepare("SELECT character_data_json FROM user_characters WHERE id = ? AND user_id = ?")
-        .get(body.characterId, userId) as { character_data_json: string | null } | undefined;
+        .prepare("SELECT character_data_json, ruleset FROM user_characters WHERE id = ? AND user_id = ?")
+        .get(body.characterId, userId) as { character_data_json: string | null; ruleset: string } | undefined;
       const characterData = JSON.parse(freshRow?.character_data_json ?? "{}") as Record<string, unknown>;
       if (!freshRow || inventoryRevOf(characterData) !== body.expectedInventoryRev) {
         return { code: "stale-inventory", message: "Inventory changed; refresh and retry." };
@@ -351,6 +352,7 @@ export function registerPartyInventoryRoutes(app: Express, ctx: ServerContext) {
           return { code: "stale-stash", message: "Party stash item changed; refresh and retry." };
         }
       }
+      rollMissingItemCharges(db, body.inventory, freshRow.ruleset);
       const nextData = {
         ...characterData,
         inventory: body.inventory,

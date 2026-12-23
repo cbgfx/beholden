@@ -201,7 +201,7 @@ export function createBroadcaster(
 
 function shouldDeliverToScope(
   ws: WebSocket,
-  _type: ServerEventType,
+  type: ServerEventType,
   payload: ServerEventMap[ServerEventType],
 ): boolean {
   const authorize = (ws as WebSocket & { __authorize?: () => boolean }).__authorize;
@@ -218,7 +218,18 @@ function shouldDeliverToScope(
   const payloadEncounter = payloadObj && typeof payloadObj.encounterId === "string" ? payloadObj.encounterId : null;
 
   if (scopeCampaign && payloadCampaign && payloadCampaign !== scopeCampaign) return false;
+  // These events update a list in which the selected row is only one entry. Their id says which row
+  // changed, so comparing it with the selection would hide every new, renamed or deleted sibling:
+  // an imported adventure, for example, is never the one already selected.
+  if (type === "adventures:delta") return true;
+  // Treasure can be on screen in two places: the selected adventure's list, which includes treasure
+  // from all of its encounters, and the open encounter's own list. Matching either one is enough.
+  if (type === "treasure:delta") {
+    return !scopeAdventure || !payloadAdventure || payloadAdventure === scopeAdventure
+      || (payloadEncounter !== null && payloadEncounter === scopeEncounter);
+  }
   if (scopeAdventure && payloadAdventure && payloadAdventure !== scopeAdventure) return false;
+  if (type === "encounters:delta") return true;
   if (scopeEncounter && payloadEncounter && payloadEncounter !== scopeEncounter) return false;
   return true;
 }

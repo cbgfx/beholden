@@ -22,6 +22,7 @@ import {
   hydrateLinkedMortalFromCharacter,
   syncLinkedCharacterPortraitFromMortal,
 } from "../../services/binders/linkedCharacterSync.js";
+import { announceMortalChange, mortalUses } from "../../services/binders/announceMortal.js";
 import { absolutizePublicUrlForRequest } from "../../lib/publicUrl.js";
 import { EntityNameSchema } from "../../lib/schemas.js";
 import { SELECT_MORTAL, toMortalDto as dto, type MortalRow } from "../../services/binders/mortalProjection.js";
@@ -297,6 +298,7 @@ export function registerBinderMortalRoutes(app: Express, ctx: ServerContext) {
       nextMonsterId,
       linkChanged,
     }, now);
+    announceMortalChange(db, ctx.broadcast, mortalUses(db, mortalId));
     const row = db.prepare(`${SELECT_MORTAL} WHERE m.id = ?`).get(mortalId) as MortalRow;
     res.json(dto(row, db));
   });
@@ -318,8 +320,11 @@ export function registerBinderMortalRoutes(app: Express, ctx: ServerContext) {
     installPreparedImage(ctx, imagesDir, mortalId, image);
     const imageUrl = `/binder-mortal-images/${filename}`;
     const now = ctx.helpers.now();
-    db.prepare("UPDATE mortals SET image_url = ?, image_updated_at = ?, updated_at = ? WHERE id = ?").run(imageUrl, now, now, mortalId);
-    syncLinkedCharacterPortraitFromMortal(db, mortalId, imageUrl, now);
+    db.transaction(() => {
+      db.prepare("UPDATE mortals SET image_url = ?, image_updated_at = ?, updated_at = ? WHERE id = ?").run(imageUrl, now, now, mortalId);
+      syncLinkedCharacterPortraitFromMortal(db, mortalId, imageUrl, now);
+    })();
+    announceMortalChange(db, ctx.broadcast, mortalUses(db, mortalId));
     res.json({ ok: true, imageUrl: absolutizePublicUrlForRequest(req, imageUrl) });
   });
 
@@ -328,12 +333,14 @@ export function registerBinderMortalRoutes(app: Express, ctx: ServerContext) {
     const binderId = requireParam(req, res, "binderId");
     const mortalId = requireParam(req, res, "mortalId");
     if (!binderId || !mortalId) return;
+    const uses = mortalUses(db, mortalId);
     const result = db.prepare(`
       DELETE FROM binder_records
       WHERE id = ? AND binder_id = ? AND record_type = 'mortal'
     `).run(mortalId, binderId);
     if (!result.changes) return res.status(404).json({ ok: false, message: "Mortal not found" });
     deleteImageFiles(ctx, ctx.path.join(ctx.paths.dataDir, "binder-mortal-images"), mortalId);
+    announceMortalChange(db, ctx.broadcast, uses);
     res.json({ ok: true });
   });
 }

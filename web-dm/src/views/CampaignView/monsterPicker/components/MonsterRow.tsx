@@ -1,3 +1,4 @@
+import { monsterRowPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import * as React from "react";
 import { theme, withAlpha } from "@/theme/theme";
@@ -98,7 +99,7 @@ export function MonsterRow(props: {
               hpMax: Number.isFinite(hpNum) ? hpNum : undefined,
               hpDetails: props.hpDetail.trim() || undefined,
               friendly: props.friendly,
-              attackOverrides: props.attackOverridesById[m.id],
+              attackOverrides: props.attackOverridesById[monsterRowPath(m)],
             });
           }}
         >

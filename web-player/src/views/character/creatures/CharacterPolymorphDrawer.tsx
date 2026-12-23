@@ -1,3 +1,4 @@
+import { monsterRowPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { C } from "@/lib/theme";
 import { formatCr } from "@beholden/shared/domain/monsters";
@@ -99,7 +100,7 @@ export function CharacterPolymorphDrawer(props: {
           ) : null}
           {props.filteredPolymorphRows.map((row) => (
             <button
-              key={row.id}
+              key={monsterRowPath(row)}
               type="button"
               disabled={props.polymorphApplyingId !== null}
               onClick={() => void props.onApply(row)}
@@ -128,8 +129,8 @@ export function CharacterPolymorphDrawer(props: {
                 <span style={{ color: props.accentColor, fontSize: "var(--fs-small)", fontWeight: 800 }}>
                   {translateUi("CR")} {formatCr(row.cr)}
                 </span>
-                <span style={{ color: props.polymorphApplyingId === row.id ? C.muted : props.accentColor, fontSize: "var(--fs-small)", fontWeight: 900, letterSpacing: "0.06em", textTransform: "uppercase" }}>
-                  {props.polymorphApplyingId === row.id ? translateUi("Applying...") : translateUi("Transform")}
+                <span style={{ color: props.polymorphApplyingId === monsterRowPath(row) ? C.muted : props.accentColor, fontSize: "var(--fs-small)", fontWeight: 900, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+                  {props.polymorphApplyingId === monsterRowPath(row) ? translateUi("Applying...") : translateUi("Transform")}
                 </span>
               </div>
             </button>

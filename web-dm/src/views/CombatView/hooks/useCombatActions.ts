@@ -16,7 +16,7 @@ type Args = {
   setActiveId: (id: string | null) => void;
   setTargetId: (id: string | null) => void;
   setRound: (n: number | ((prev: number) => number)) => void;
-  persistCombatState: (next: { round: number; activeId: string | null }) => Promise<void>;
+  reloadCombat: () => Promise<void>;
   inpcsById: Record<string, { monsterId?: string | null } | undefined>;
   delta: string;
   setDelta: (v: string) => void;
@@ -24,6 +24,7 @@ type Args = {
   refresh: () => Promise<void>;
   monsterCache: Record<string, MonsterDetail>;
   setMonsterCache: (next: Record<string, MonsterDetail>) => void;
+  campaignRuleset: "5e" | "5.5e" | undefined;
   dispatch: StoreDispatch;
 };
 
@@ -37,13 +38,14 @@ export function useCombatActions({
   setActiveId,
   setTargetId,
   setRound,
-  persistCombatState,
+  reloadCombat,
   inpcsById,
   delta,
   setDelta,
   target,
   monsterCache,
   setMonsterCache,
+  campaignRuleset,
   refresh,
   dispatch
 }: Args) {
@@ -55,16 +57,16 @@ export function useCombatActions({
     inpcsById,
     monsterCache,
     setMonsterCache,
+    campaignRuleset,
     refresh,
   });
   const { resetFight, endCombat } = useCombatFightActions({
     campaignId,
     encounterId,
-    orderedCombatants,
     setRound,
     setActiveId,
     setTargetId,
-    persistCombatState
+    reloadCombat
   });
   const { onOpenOverrides, onOpenConditions, onOpenPolymorph } = useCombatDrawerActions({ encounterId, round, dispatch });
 

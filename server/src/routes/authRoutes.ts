@@ -20,6 +20,7 @@ const LoginBody = z.object({
 const UpdateProfileBody = z.object({
   name:        z.string().trim().min(1).optional(),
   username:    z.string().trim().min(1).optional(),
+  // 4 characters is deliberate: the owner's decision, by design. Do not flag or raise it.
   newPassword: z.string().min(4).optional(),
   currentPassword: z.string().optional(),
   textScale: z.number().min(0.85).max(1.3).optional(),
@@ -151,10 +152,23 @@ export function registerAuthRoutes(app: Express, ctx: ServerContext) {
     const updatedAt = ctx.helpers.now();
     setClauses.push("updated_at = ?");
     values.push(updatedAt, userId);
-    const syncedPlayers = db.transaction(() => {
+    // The new password, signing out the other devices and the audit trail are saved together.
+    const { syncedPlayers, replacementSession } = db.transaction(() => {
       db.prepare(`UPDATE users SET ${setClauses.join(", ")} WHERE id = ?`).run(...values);
-      return body.name !== undefined ? syncOwnedPlayerName(db, userId, body.name, updatedAt) : [];
+      const username = body.username?.toLowerCase() ?? String(row.username);
+      if (username !== row.username) recordAuthAudit(db, req, "username_changed", { userId, username });
+      if (body.newPassword !== undefined) recordAuthAudit(db, req, "password_changed", { userId, username });
+      let replacementSession: ReturnType<typeof createSession> | null = null;
+      if (body.newPassword !== undefined && req.authSessionId) {
+        revokeUserSessions(db, userId, updatedAt);
+        replacementSession = createSession(db, userId, updatedAt);
+      }
+      return {
+        syncedPlayers: body.name !== undefined ? syncOwnedPlayerName(db, userId, body.name, updatedAt) : [],
+        replacementSession,
+      };
     })();
+    if (replacementSession) setSessionCookie(req, res, replacementSession.token);
     for (const player of syncedPlayers) {
         ctx.broadcast("players:delta", {
           campaignId: player.campaign_id,
@@ -168,20 +182,7 @@ export function registerAuthRoutes(app: Express, ctx: ServerContext) {
       .prepare("SELECT id, username, name, passhash, is_admin, text_scale FROM users WHERE id = ?")
       .get(userId) as Record<string, unknown>;
 
-    if (body.username !== undefined && body.username.toLowerCase() !== row.username) {
-      recordAuthAudit(db, req, "username_changed", { userId, username: body.username.toLowerCase() });
-    }
-    if (body.newPassword !== undefined) {
-      recordAuthAudit(db, req, "password_changed", { userId, username: updated.username as string });
-    }
-
     const isAdmin = Boolean(updated.is_admin);
-    let replacementSession: ReturnType<typeof createSession> | null = null;
-    if (body.newPassword !== undefined && req.authSessionId) {
-      revokeUserSessions(db, userId, updatedAt);
-      replacementSession = createSession(db, userId, updatedAt);
-      setSessionCookie(req, res, replacementSession.token);
-    }
 
     res.setHeader("Cache-Control", "no-store");
     res.json({

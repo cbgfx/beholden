@@ -110,6 +110,19 @@ it("self-service password changes verify the current password and revoke the pre
   } finally { await f.close(); }
 });
 
+it("a password change that cannot be finished keeps the old password and session", async () => {
+  const f = await fixture();
+  try {
+    const change = put({ newPassword: "replacement", currentPassword: "initial-password" });
+    f.db.exec("CREATE TRIGGER no_sessions BEFORE INSERT ON auth_sessions BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+    assert.equal((await f.request("/api/me/profile", change)).status, 500);
+    f.db.exec("DROP TRIGGER no_sessions");
+    // Still signed in, and the old password is still the one that works.
+    assert.equal((await f.request("/api/admin/users")).status, 200);
+    assert.equal((await f.request("/api/me/profile", change)).status, 200);
+  } finally { await f.close(); }
+});
+
 it("login failures are generic, auth responses are never cached, and existing credential lengths remain supported", async () => {
   const f = await fixture();
   try {

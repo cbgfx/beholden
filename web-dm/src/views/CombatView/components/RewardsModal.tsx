@@ -148,8 +148,8 @@ export function RewardsModal(props: {
   playerCount: number;
   orderedCombatants: EncounterActor[];
   monsterCache: Record<string, MonsterDetail>;
-  resolveMonsterId: (c: EncounterActor | null) => string | null;
-  ensureMonster: (id: string) => Promise<void>;
+  resolveMonsterPath: (c: EncounterActor | null) => string | null;
+  ensureMonster: (path: string) => Promise<void>;
   players: CampaignCharacter[];
   onClose: () => void;
 }) {
@@ -168,7 +168,7 @@ export function RewardsModal(props: {
             encounterId={props.encounterId}
             orderedCombatants={props.orderedCombatants}
             monsterCache={props.monsterCache}
-            resolveMonsterId={props.resolveMonsterId}
+            resolveMonsterPath={props.resolveMonsterPath}
             ensureMonster={props.ensureMonster}
             players={props.players}
           />

@@ -8,6 +8,8 @@ import { rowToEncounter, nextSortFor, ENCOUNTER_COLS } from "../lib/db.js";
 import { dmOrAdmin, memberOrAdmin } from "../middleware/campaignAuth.js";
 import { DEFAULT_OVERRIDES, DEFAULT_DEATH_SAVES } from "../lib/defaults.js";
 import { ensureCombat, insertCombatant, loadCombatants, buildEncounterActorLive } from "../services/combat.js";
+import { endConditionsFromEncounters } from "../services/combat.removal.js";
+import { atomic, commitAware } from "../server/atomicRoute.js";
 
 const EncounterCreateBody = z.object({
   name: z.string().trim().optional(),
@@ -22,7 +24,8 @@ const EncounterUpdateBody = z.object({
   }).optional(),
 });
 
-export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
+export function registerEncounterRoutes(app: Express, context: ServerContext) {
+  const ctx = commitAware(context);
   const { db } = ctx;
   const { uid, now } = ctx.helpers;
   const emitEncounterChange = (args: {
@@ -38,6 +41,12 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
       ...(args.encounterId ? { encounterId: args.encounterId } : {}),
     });
   };
+
+  // An encounter's loot is also listed on its adventure, so copying or deleting the encounter
+  // changes that list. Screens showing it are told to read it again.
+  const emitEncounterLootChange = (args: { campaignId: string; adventureId: string; encounterId: string }) =>
+    ctx.broadcast("treasure:delta", { ...args, action: "refresh" });
+  const hasLoot = (encounterId: string) => Boolean(db.prepare("SELECT 1 FROM treasure WHERE encounter_id = ?").get(encounterId));
 
   // MARK: - GET /api/encounters/:encounterId
   app.get("/api/encounters/:encounterId", memberOrAdmin(db), (req, res) => {
@@ -120,7 +129,7 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
   });
 
   // MARK: - POST /api/adventures/:adventureId/encounters
-  app.post("/api/adventures/:adventureId/encounters", dmOrAdmin(db), (req, res) => {
+  app.post("/api/adventures/:adventureId/encounters", dmOrAdmin(db), atomic(db, (req, res) => {
     const adventureId = requireParam(req, res, "adventureId");
     if (!adventureId) return;
     const advRow = db
@@ -148,7 +157,7 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
       .prepare(`SELECT ${ENCOUNTER_COLS} FROM encounters WHERE id = ?`)
       .get(id) as Record<string, unknown>;
     res.json(rowToEncounter(row));
-  });
+  }));
 
   // MARK: - PUT /api/encounters/:encounterId
   app.put("/api/encounters/:encounterId", dmOrAdmin(db), (req, res) => {
@@ -215,8 +224,15 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
       .get(encounterId) as { campaign_id: string; adventure_id: string } | undefined;
     if (!encRow)
       return res.status(404).json({ ok: false, message: "Encounter not found" });
-    // FK CASCADE: encounter → combatants
-    db.prepare("DELETE FROM encounters WHERE id = ?").run(encounterId);
+    const hadLoot = hasLoot(encounterId);
+    // FK CASCADE: encounter → combatants, treasure
+    const announceEndedConditions = db.transaction(() => {
+      const announce = endConditionsFromEncounters(db, ctx.broadcast, [encounterId], now());
+      db.prepare("DELETE FROM encounters WHERE id = ?").run(encounterId);
+      return announce;
+    })();
+    announceEndedConditions();
+    if (hadLoot) emitEncounterLootChange({ campaignId: encRow.campaign_id, adventureId: encRow.adventure_id, encounterId });
     emitEncounterChange({
       campaignId: encRow.campaign_id,
       adventureId: encRow.adventure_id,
@@ -274,8 +290,11 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
             deathSaves: { ...DEFAULT_DEATH_SAVES },
             usedReaction: false,
             usedLegendaryActions: 0,
+            usedLegendaryResistances: 0,
             usedSpellSlots: {},
           }),
+          // Nobody has fought this copy yet, whatever happened to the original.
+          engagedWithPlayers: false,
           createdAt: t,
           updatedAt: t,
         };
@@ -298,6 +317,7 @@ export function registerEncounterRoutes(app: Express, ctx: ServerContext) {
       action: "upsert",
       encounterId: newId,
     });
+    if (hasLoot(newId)) emitEncounterLootChange({ campaignId: enc.campaignId, adventureId: enc.adventureId, encounterId: newId });
     const newRow = db
       .prepare(`SELECT ${ENCOUNTER_COLS} FROM encounters WHERE id = ?`)
       .get(newId) as Record<string, unknown>;

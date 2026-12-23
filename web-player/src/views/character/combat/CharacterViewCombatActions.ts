@@ -1,3 +1,4 @@
+import { monsterRowPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { countOrdinaryPreparations } from "@beholden/shared/domain/progressionRequirements";
 import { sheetSpellChanges } from "./sheetSpellChanges";
 import type React from "react";
@@ -97,6 +98,7 @@ export function buildCharacterRuntimeActions(args: {
   spellStateRev?: string;
   effectiveHpMaxWithoutOverrides: number;
   effectiveHpMax: number;
+  effectiveAc: number;
   overrides: SheetOverrides;
   polymorphCondition: PolymorphConditionData | null;
   saveCharacterData: (updatedData: CharacterData, opts?: { expectedInventoryRev?: string; expectedSpellStateRev?: string; expectedCharacterRevision?: number }) => Promise<Character | null>;
@@ -131,6 +133,7 @@ export function buildCharacterRuntimeActions(args: {
     spellStateRev,
     effectiveHpMaxWithoutOverrides,
     effectiveHpMax,
+    effectiveAc,
     overrides,
     polymorphCondition,
     saveCharacterData,
@@ -366,20 +369,36 @@ export function buildCharacterRuntimeActions(args: {
         : resource,
     );
     const pactPrefixes = (spellSlotState?.pactPools ?? []).map((pool) => `${pool.key}:`);
-    if (pactPrefixes.length > 0 || /S/i.test(classDetail?.slotsReset ?? "L")) {
-      const usedSpellSlots = Object.fromEntries(Object.entries(currentCharacterData.usedSpellSlots ?? {})
-        .filter(([key]) => !pactPrefixes.some((prefix) => key.startsWith(prefix))));
-      await saveCharacterData({ resources: nextResources, usedSpellSlots }, { expectedSpellStateRev: spellStateRev });
-    } else {
-      await saveResources(nextResources);
-    }
+    const usedSpellSlots = pactPrefixes.length > 0 || /S/i.test(classDetail?.slotsReset ?? "L")
+      ? Object.fromEntries(Object.entries(currentCharacterData.usedSpellSlots ?? {})
+          .filter(([key]) => !pactPrefixes.some((prefix) => key.startsWith(prefix))))
+      : null;
 
     // An hour outlasts anything measured in rounds, and nobody holds concentration through a rest.
     const nextConditions = conditionsAfterRest(char.conditions ?? [], "short");
-    if (nextConditions.length !== (char.conditions ?? []).length) {
-      await patchMyCharacter(char.id, "conditions", { conditions: nextConditions, previousConditions: char.conditions ?? [] });
-      setChar((prev) => prev ? { ...prev, conditions: nextConditions } : prev);
+    const conditionsEnd = nextConditions.length !== (char.conditions ?? []).length;
+    const characterData = { resources: nextResources, ...(usedSpellSlots ? { usedSpellSlots } : {}) };
+    // One write, so a rest either happens or does not. As two, a lost second request gave the
+    // resources back and left the conditions, and resting again gave the resources back twice.
+    let rested: Character;
+    try {
+      rested = await putMyCharacter<Character>(char.id, {
+        characterData,
+        ...(usedSpellSlots ? { expectedSpellStateRev: spellStateRev } : {}),
+        ...(conditionsEnd ? { liveState: { conditions: nextConditions, previousConditions: char.conditions ?? [] } } : {}),
+      });
+    } catch (error) {
+      if (["stale-spell-state", "conditions-conflict"].includes((error as { code?: string } | null)?.code ?? "")) await fetchChar();
+      throw error;
     }
+    const stopsConcentrating = conditionsEnd && !nextConditions.some((condition) => condition.key === "concentration");
+    setChar((prev) => prev?.id === char.id ? {
+      ...prev,
+      updatedAt: Math.max(prev.updatedAt ?? 0, rested.updatedAt ?? 0),
+      spellStateRev: rested.spellStateRev ?? prev.spellStateRev,
+      conditions: conditionsEnd ? rested.conditions ?? nextConditions : prev.conditions,
+      characterData: { ...prev.characterData, ...characterData, ...(stopsConcentrating ? { concentrationSpell: null } : {}) },
+    } : prev);
   };
 
   const handleLongRest = async () => {
@@ -507,7 +526,9 @@ export function buildCharacterRuntimeActions(args: {
     } : prev);
   };
 
-  const revertPolymorph = async (applyOverflowDamage = 0) => {
+  // Ending the form by choice: back to the HP from before it. Damage that breaks a form is settled
+  // by the server with the rest of the damage (PATCH .../hp).
+  const revertPolymorph = async () => {
     if (!polymorphCondition) return;
     const originalHp = typeof polymorphCondition.originalHpCurrent === "number"
       ? polymorphCondition.originalHpCurrent
@@ -521,26 +542,31 @@ export function buildCharacterRuntimeActions(args: {
     };
     const nextConditions = (char.conditions ?? []).filter((condition) => condition.key !== "polymorphed");
     await commitPolymorphResolution({
-      hpCurrent: Math.max(0, originalHp - Math.max(0, applyOverflowDamage)),
+      hpCurrent: Math.max(0, originalHp),
       overrides: nextOverrides,
       conditions: nextConditions,
     });
   };
 
   const applyPolymorphSelf = async (row: CompendiumMonsterRow) => {
-    setPolymorphApplyingId(row.id);
+    setPolymorphApplyingId(monsterRowPath(row));
     try {
-      const detail = await api<any>(`/api/compendium/monsters/${encodeURIComponent(row.id)}`);
+      const detail = await api<any>(monsterRowPath(row));
       const ac = parseLeadingNumberLoose(detail?.ac);
       const hp = parseLeadingNumberLoose(detail?.hp);
       if (!Number.isFinite(ac) || !Number.isFinite(hp) || ac <= 0 || hp <= 0) {
         throw new Error("Selected form is missing usable AC or HP.");
       }
+      // The bonuses are what turns this character's own AC and HP maximum into the form's. Those are
+      // the worked-out numbers (feats, items, Constitution), not the base ones on the sheet, with
+      // whatever bonus is active now taken off.
+      const naturalAc = effectiveAc - (overrides.acBonus ?? 0);
+      const naturalHpMax = effectiveHpMax - (overrides.hpMaxBonus ?? 0);
       const nextOverrides: SheetOverrides = {
         ...overrides,
         tempHp: Math.max(0, Number(overrides.tempHp ?? 0) || 0),
-        acBonus: Math.round(ac) - char.ac,
-        hpMaxBonus: Math.round(hp) - char.hpMax,
+        acBonus: Math.round(ac) - naturalAc,
+        hpMaxBonus: Math.round(hp) - naturalHpMax,
         inspiration: overrides.inspiration,
       };
       const nextConditions: ConditionInstance[] = [
@@ -549,6 +575,7 @@ export function buildCharacterRuntimeActions(args: {
           key: "polymorphed",
           polymorphName: row.name,
           polymorphMonsterId: row.id,
+          polymorphMonsterRuleset: row.ruleset ?? null,
           ...polymorphOriginalStats(polymorphCondition, char.hpCurrent, overrides),
         },
       ];
@@ -567,7 +594,7 @@ export function buildCharacterRuntimeActions(args: {
     if (key === "polymorphed") {
       setCondSaving(true);
       try {
-        await revertPolymorph(0);
+        await revertPolymorph();
       } catch (error) {
         fetchChar();
         console.error("Polymorph revert failed:", error);

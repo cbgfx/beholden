@@ -2,6 +2,8 @@
 export default {
   "Map": "Carte",
   "Open map": "Ouvrir la carte",
+  "Some changes couldn't be loaded. What you see may be out of date.": "Certaines modifications n’ont pas pu être chargées. Les informations affichées ne sont peut-être plus à jour.",
+  "Try again": "Réessayer",
   "Upload map": "Ajouter une carte",
   "Replace map": "Remplacer la carte",
   "Remove map": "Supprimer la carte",

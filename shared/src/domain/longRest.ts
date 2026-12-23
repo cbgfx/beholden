@@ -2,7 +2,7 @@
 // What a rest restores on a character sheet. Shared so the player's own Long Rest button and the
 // DM's party-wide Full Rest apply the same rules to the same stored data.
 
-import { rollDiceExpr } from "./dice";
+import { hasDiceTerm, rollDiceExpr } from "./dice";
 
 /** Whether a resource with this reset code ("S", "L", "SL") comes back on this kind of rest. */
 export function shouldResetOnRest(resetCode: string | undefined, restType: "short" | "long"): boolean {
@@ -28,6 +28,21 @@ export function initializeItemUsesMaximum(uses: RestItemUses | null | undefined,
   const maximum = typeof uses === "object" ? uses.max : uses;
   const resolved = resolveUseAmount(maximum, roll);
   return Number.isInteger(resolved) && resolved > 0 ? resolved : null;
+}
+
+/**
+ * The charge maximum of an item someone already has. A rolled maximum ("1d8+1") is rolled once and
+ * kept: rolling it again on each look changed the item every time the sheet opened. A fixed one
+ * follows the item's current definition.
+ */
+export function currentItemUsesMaximum(
+  uses: RestItemUses | null | undefined,
+  stored: number | null | undefined,
+  roll: Roll = rollDiceExpr,
+): number | null {
+  const maximum = uses != null && typeof uses === "object" ? uses.max : uses;
+  if (stored != null && typeof maximum === "string" && hasDiceTerm(maximum)) return stored;
+  return initializeItemUsesMaximum(uses, roll) ?? stored ?? null;
 }
 
 /**

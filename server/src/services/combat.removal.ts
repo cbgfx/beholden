@@ -17,6 +17,8 @@
 import type Database from "better-sqlite3";
 import { nextTurn, orderByInitiative, type TurnableCombatant } from "@beholden/shared/domain/combatTurnOrder";
 import type { BroadcastFn } from "../server/events.js";
+import { deferBroadcasts } from "../server/deferredBroadcast.js";
+import { broadcastPlayerCombatantChanges, getAssignedPlayers } from "./characters.js";
 import { hydratePlayerCombatant, loadCombatants, sweepDependentConditions } from "./combat.js";
 
 /** Who acts after `combatantId`, worked out while they are still in the order. */
@@ -73,15 +75,17 @@ export function removeCombatant(
     ? turnAfter(db, encounterId, combatantId, encounter?.combat_round ?? 1)
     : null;
 
+  const updates = deferBroadcasts(broadcast);
   db.transaction(() => {
     // Everything they were concentrating on for someone else ends with them.
-    sweepDependentConditions(db, broadcast, encounterId, { casterId: combatantId, concentrationId: null }, t, combatantId);
+    sweepDependentConditions(db, updates.broadcast, encounterId, { casterId: combatantId, concentrationId: null }, t, combatantId);
     db.prepare("DELETE FROM combatants WHERE id = ? AND encounter_id = ?").run(combatantId, encounterId);
     if (turnHandedTo) {
       db.prepare("UPDATE encounters SET combat_round = ?, combat_active_combatant_id = ?, updated_at = ? WHERE id = ?")
         .run(turnHandedTo.round, turnHandedTo.activeId, t, encounterId);
     }
   })();
+  updates.flush();
 
   broadcast("encounter:combatantsDelta", { encounterId, action: "delete", combatantId });
   if (turnHandedTo) broadcast("encounter:combatStateChanged", { encounterId });
@@ -114,6 +118,66 @@ export function removePlayerCombatants(db: Database.Database, broadcast: Broadca
 /** Nor can an INPC who has been deleted. */
 export function removeInpcCombatants(db: Database.Database, broadcast: BroadcastFn, inpcId: string, t = Date.now()): number {
   return removeCombatantsOf(db, broadcast, "inpc", inpcId, t);
+}
+
+/**
+ * Before whole encounters are deleted: ends the conditions their combatants put on players.
+ *
+ * The database removes the combatants along with the encounter, but a player's conditions live on
+ * the player (the linked character sheet, or a hand-made player's row), which stays. Without this a
+ * character kept Hexed or Grappled from a monster that no longer existed anywhere.
+ *
+ * Call it in the same transaction as the delete. It returns the announcement to make afterwards,
+ * once the delete has been saved.
+ */
+export function endConditionsFromEncounters(
+  db: Database.Database,
+  broadcast: BroadcastFn,
+  encounterIds: string[],
+  t: number,
+): () => void {
+  const casters = new Set<string>();
+  const campaigns = new Set<string>();
+  for (const encounterId of encounterIds) {
+    const encounter = db.prepare("SELECT campaign_id FROM encounters WHERE id = ?").get(encounterId) as { campaign_id: string } | undefined;
+    if (encounter) campaigns.add(encounter.campaign_id);
+    for (const id of db.prepare("SELECT id FROM combatants WHERE encounter_id = ?").pluck().all(encounterId) as string[]) casters.add(id);
+  }
+  if (casters.size === 0) return () => {};
+
+  const affected: Array<{ playerId: string; characterId: string | null; campaignId: string }> = [];
+  for (const campaignId of campaigns) {
+    // Everyone in the campaign, not only who is still in the encounter: a player taken out of the
+    // fight earlier can still carry what a monster did to them.
+    const players = db.prepare("SELECT id, character_id AS characterId, live_json AS liveJson FROM player_rows WHERE campaign_id = ?")
+      .all(campaignId) as Array<{ id: string; characterId: string | null; liveJson: string | null }>;
+    for (const player of players) {
+      let conditions: Array<{ casterId?: unknown }>;
+      try { conditions = (JSON.parse(player.liveJson ?? "{}") as { conditions?: typeof conditions }).conditions ?? []; } catch { continue; }
+      if (!Array.isArray(conditions)) continue;
+      const keep = conditions.filter((condition) => !casters.has(String(condition?.casterId ?? "")));
+      if (keep.length === conditions.length) continue;
+      const [table, id] = player.characterId ? ["user_characters", player.characterId] : ["players", player.id];
+      db.prepare(`UPDATE ${table} SET live_json = json_set(live_json, '$.conditions', json(?)), updated_at = ? WHERE id = ?`)
+        .run(JSON.stringify(keep), t, id);
+      affected.push({ playerId: player.id, characterId: player.characterId, campaignId });
+    }
+  }
+
+  return () => {
+    for (const player of affected) {
+      // One sheet can be in several campaigns, and each of them shows its conditions.
+      const rows = player.characterId
+        ? getAssignedPlayers(db, player.characterId)
+        : [{ player_id: player.playerId, campaign_id: player.campaignId }];
+      for (const row of rows) {
+        broadcast("players:delta", {
+          campaignId: row.campaign_id, action: "upsert", playerId: row.player_id, characterId: player.characterId,
+        });
+        broadcastPlayerCombatantChanges(db, broadcast, row.player_id);
+      }
+    }
+  };
 }
 
 // --- repairing what is already stranded ------------------------------------------------------

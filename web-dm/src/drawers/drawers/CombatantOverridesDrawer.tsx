@@ -5,6 +5,7 @@ import { Input } from "@/ui/Input";
 import { theme } from "@/theme/theme";
 import { useStore, type DrawerState } from "@/store";
 import type { DrawerContent } from "@/drawers/types";
+import { changedFields, useFillOnce } from "@/drawers/useFillOnce";
 import { putEncounterCombatant } from "@/services/encounterApi";
 
 type OverridesDrawerState = Exclude<Extract<DrawerState, { type: "combatantOverrides"; encounterId: string; combatantId: string }>, null>;
@@ -32,35 +33,46 @@ export function CombatantOverridesDrawer(props: {
     [props.drawer.combatantId, state.combatants]
   );
 
-  React.useEffect(() => {
-if (!combatant) return;
-  setInitiative(combatant.initiative != null ? String(combatant.initiative) : "");
-  setColor(String(combatant.color ?? ""));
-  setFriendly(Boolean(combatant.friendly));
-  const o = combatant.overrides;
-  setAcBonus(String(o.acBonus ?? 0));
-  setTempHp(String(o.tempHp ?? 0));
-  setHpMaxBonus(String(o.hpMaxBonus ?? 0));
-  }, [combatant]);
+  // What the boxes were filled with, so a save can tell which of them the DM changed.
+  const form = { initiative, color, friendly, acBonus, tempHp, hpMaxBonus };
+  const loaded = React.useRef<typeof form | null>(null);
+  useFillOnce(props.drawer, combatant, (c) => {
+    const next: typeof form = {
+      initiative: c.initiative != null ? String(c.initiative) : "",
+      color: String(c.color ?? ""),
+      friendly: Boolean(c.friendly),
+      acBonus: String(c.overrides.acBonus ?? 0),
+      tempHp: String(c.overrides.tempHp ?? 0),
+      hpMaxBonus: String(c.overrides.hpMaxBonus ?? 0),
+    };
+    loaded.current = next;
+    setInitiative(next.initiative);
+    setColor(next.color);
+    setFriendly(next.friendly);
+    setAcBonus(next.acBonus);
+    setTempHp(next.tempHp);
+    setHpMaxBonus(next.hpMaxBonus);
+  });
 
-  const submit = React.useCallback(async () => {
+  const submit = async () => {
     const d = props.drawer;
     if (!combatant) { props.close(); return; }
-    const initVal = initiative.trim() === "" ? null : Number(initiative);
-   const nextOverrides = {
-    ...combatant.overrides,
-      acBonus: Number(acBonus) || 0,
-      tempHp: Number(tempHp) || 0,
-      hpMaxBonus: Number(hpMaxBonus) || 0
+    const changed = changedFields(loaded.current, form);
+    const bonuses = {
+      ...(changed.acBonus !== undefined ? { acBonus: Number(changed.acBonus) || 0 } : {}),
+      ...(changed.tempHp !== undefined ? { tempHp: Number(changed.tempHp) || 0 } : {}),
+      ...(changed.hpMaxBonus !== undefined ? { hpMaxBonus: Number(changed.hpMaxBonus) || 0 } : {}),
     };
-    await putEncounterCombatant(d.encounterId, d.combatantId, {
-      initiative: initVal,
-      color: color || null,
-      friendly,
-      overrides: nextOverrides
-    });
+    const patch = {
+      ...(changed.initiative !== undefined ? { initiative: changed.initiative.trim() === "" ? null : Number(changed.initiative) } : {}),
+      ...(changed.color ? { color: changed.color } : {}),
+      ...(changed.friendly !== undefined ? { friendly: changed.friendly } : {}),
+      // Bonuses are saved together, so the ones not touched here are taken as they are now.
+      ...(Object.keys(bonuses).length > 0 ? { overrides: { ...combatant.overrides, ...bonuses } } : {}),
+    };
+    if (Object.keys(patch).length > 0) await putEncounterCombatant(d.encounterId, d.combatantId, patch);
     props.close();
-  }, [acBonus, color, combatant, friendly, hpMaxBonus, initiative, props, tempHp]);
+  };
 
   const showMonsterFields = combatant?.baseType === "monster";
 

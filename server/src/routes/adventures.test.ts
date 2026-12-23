@@ -161,3 +161,39 @@ test("adventure round trips remap condition casters to imported combatants", asy
     });
   } finally { db.close(); }
 });
+
+test("currency treasure must be a real coin", async () => {
+  const db = seedDb();
+  try {
+    await withServer(db, async (call) => {
+      const load = (treasure: unknown, compendium: unknown[] = []) => call("POST", "/api/campaigns/camp/adventures/import", {
+        format: "beholden.adventure", version: 2, compendium, adventure: { name: "Loot", treasure: [treasure] },
+      });
+
+      for (const bad of [
+        { name: "Zandria Rescue Payment (Gold Piece)", type: "Currency", qty: 250 },
+        { name: "250 gp", type: null, type_key: "currency" },
+      ]) {
+        const response = await load(bad);
+        assert.equal(response.status, 400);
+        assert.match(response.body.message, /not a coin.*Gold Piece \(GP\)/);
+      }
+      for (const name of ["Platinum Piece (PP)", "Gold Piece (GP)", "Electrum Piece (EP)", "Silver Piece (SP)", "Copper Piece (CP)"]) {
+        assert.equal((await load({ name, type: "Currency", type_key: "currency", qty: 250 })).status, 200, name);
+      }
+      // Valuables that merely mention gold are ordinary treasure, not coins.
+      assert.equal((await load({ name: "Gold ring (25 gp)", type: "Other" })).status, 200);
+
+      // Compendium catalogs file gems and art objects under Currency too, so linked items are allowed.
+      db.prepare("INSERT INTO compendium_items (id, ruleset, name, data_json) VALUES ('i_ruby', '5.5e', 'Ruby', ?)")
+        .run(JSON.stringify({ id: "i_ruby", ruleset: "5.5e", name: "Ruby", source: "Test", type: "Currency", rarity: "common", description: "A gem." }));
+      assert.equal((await load({ source: "compendium", itemId: "i_ruby", name: "Ruby", type: "Currency" })).status, 200);
+
+      // Older adventures may already hold mislabelled treasure. Their exports must still import.
+      db.prepare("INSERT INTO treasure (id, campaign_id, adventure_id, source, name, type, type_key, text, qty, sort, created_at, updated_at) VALUES ('old', 'camp', 'adv', 'custom', 'Scavenged Valuables', 'Currency', 'currency', '', 1, 1, 1, 1)").run();
+      const exported = await call("GET", "/api/adventures/adv/export");
+      assert.equal(exported.body.adventure.treasure[0].type, "Other");
+      assert.equal((await call("POST", "/api/campaigns/camp/adventures/import", exported.body)).status, 200);
+    });
+  } finally { db.close(); }
+});

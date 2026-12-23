@@ -1,13 +1,21 @@
 import { useEffect, useState } from "react";
+import { monsterPath } from "@beholden/shared/domain/compendium/monsterPath";
+import type { Ruleset } from "@beholden/shared/domain/compendium/useAvailableRulesets";
 import { api } from "@/services/api";
 
-export function useCompendiumMonster(monsterId: string | null | undefined, missingMessage: string) {
+/** `edition` is the one to use when the monster exists in both. */
+export function useCompendiumMonster(
+  monsterId: string | null | undefined,
+  edition: Ruleset | null | undefined,
+  missingMessage: string,
+) {
+  const path = monsterId ? monsterPath(monsterId, edition) : null;
   const [monster, setMonster] = useState<any | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!monsterId) {
+    if (!path) {
       setMonster(null);
       setBusy(false);
       setError(null);
@@ -16,7 +24,7 @@ export function useCompendiumMonster(monsterId: string | null | undefined, missi
     let alive = true;
     setBusy(true);
     setError(null);
-    api<any>(`/api/compendium/monsters/${encodeURIComponent(monsterId)}`)
+    api<any>(path)
       .then((data) => { if (alive) setMonster(data); })
       .catch((e) => {
         if (alive) {
@@ -26,7 +34,7 @@ export function useCompendiumMonster(monsterId: string | null | undefined, missi
       })
       .finally(() => { if (alive) setBusy(false); });
     return () => { alive = false; };
-  }, [monsterId, missingMessage]);
+  }, [path, missingMessage]);
 
   return { monster, busy, error };
 }

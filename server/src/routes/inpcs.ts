@@ -7,6 +7,7 @@ import { rowToINpc, INPC_COLS } from "../lib/db.js";
 import { dmOrAdmin } from "../middleware/campaignAuth.js";
 import { removeInpcCombatants } from "../services/combat.removal.js";
 import { compendiumMonsterMechanics, resolveCompendiumMonster } from "../services/binders/mortals.js";
+import { atomic, commitAware } from "../server/atomicRoute.js";
 
 const InpcCreateBody = z.object({
   monsterId: z.string().trim().min(1).max(128),
@@ -38,7 +39,8 @@ const InpcUpdateBody = z.object({
   acDetails: z.string().trim().max(2_000).nullable().optional(),
 });
 
-export function registerInpcRoutes(app: Express, ctx: ServerContext) {
+export function registerInpcRoutes(app: Express, context: ServerContext) {
+  const ctx = commitAware(context);
   const { db } = ctx;
   const { uid, now } = ctx.helpers;
   const emitInpcChange = (args: {
@@ -76,7 +78,7 @@ export function registerInpcRoutes(app: Express, ctx: ServerContext) {
   });
 
   // MARK: - POST /api/campaigns/:campaignId/inpcs
-  app.post("/api/campaigns/:campaignId/inpcs", dmOrAdmin(db), (req, res) => {
+  app.post("/api/campaigns/:campaignId/inpcs", dmOrAdmin(db), atomic(db, (req, res) => {
     const campaignId = requireParam(req, res, "campaignId");
     if (!campaignId) return;
     const b = parseBody(InpcCreateBody, req);
@@ -131,7 +133,7 @@ export function registerInpcRoutes(app: Express, ctx: ServerContext) {
       emitInpcChange({ campaignId, action: "refresh" });
     }
     res.json(created.length === 1 ? created[0] : { ok: true, created });
-  });
+  }));
 
   // MARK: - POST /api/campaigns/:campaignId/inpcs/from-binder
   app.post("/api/campaigns/:campaignId/inpcs/from-binder", dmOrAdmin(db), (req, res) => {
@@ -273,7 +275,7 @@ export function registerInpcRoutes(app: Express, ctx: ServerContext) {
   });
 
   // MARK: - DELETE /api/inpcs/:inpcId
-  app.delete("/api/inpcs/:inpcId", dmOrAdmin(db), (req, res) => {
+  app.delete("/api/inpcs/:inpcId", dmOrAdmin(db), atomic(db, (req, res) => {
     const inpcId = requireParam(req, res, "inpcId");
     if (!inpcId) return;
     const existingRow = db
@@ -289,5 +291,5 @@ export function registerInpcRoutes(app: Express, ctx: ServerContext) {
     db.prepare("DELETE FROM inpcs WHERE id = ?").run(inpcId);
     emitInpcChange({ campaignId: existing.campaignId, action: "delete", inpcId });
     res.json({ ok: true });
-  });
+  }));
 }

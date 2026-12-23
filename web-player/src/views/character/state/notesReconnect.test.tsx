@@ -20,9 +20,9 @@ import { NoteEditDrawer } from "../notes/CharacterViewNoteDrawer";
 import type { Character } from "../CharacterViewHelpers";
 const character = (text: string) => ({ id: "hero", name: "Hero", campaigns: [], characterData: { playerNotesList: [{ id: "n1", title: "Table notes", text }] } } as unknown as Character);
 function Sheet() {
-  const { char, setChar, fetchChar, loading, error } = useCharacterSnapshot("hero");
+  const { char, setChar, refreshChar, loading, error } = useCharacterSnapshot("hero");
   const ui = useCharacterViewUiState();
-  useCharacterSyncEffects({ char, setChar, fetchChar, syncedAcValue: null, syncedHpMaxValue: null });
+  useCharacterSyncEffects({ char, setChar, refreshChar, syncedAcValue: null, syncedHpMaxValue: null });
   const notes = useCharacterViewNotes({ char, setChar, currentCharacterData: char?.characterData ?? {}, ui });
   if (loading || error || !char) return <div>Unavailable</div>;
   return <>

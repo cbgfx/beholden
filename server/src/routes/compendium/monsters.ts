@@ -61,7 +61,6 @@ export function registerMonsterRoutes(app: Express, ctx: ServerContext, anyDm: R
     });
   });
 
-  // MARK: - GET /api/compendium/monsters/:monsterId
   // MARK: - GET /api/compendium/monsters/letters
   // Registered above /:monsterId, which would otherwise match "letters" as a monster id.
   // Row index of the first monster under each initial letter, for the browser's A-Z jump bar.
@@ -90,12 +89,16 @@ export function registerMonsterRoutes(app: Express, ctx: ServerContext, anyDm: R
     });
   });
 
+  // MARK: - GET /api/compendium/monsters/:monsterId
+  // `ruleset` asks for exactly that edition. `preferRuleset` asks for it when there is a choice, and
+  // otherwise returns the edition there is, for callers that keep a monster's ID but not its edition.
   app.get("/api/compendium/monsters/:monsterId", (req, res) => {
     applySharedApiCacheHeaders(res, { maxAgeSeconds: 60, staleWhileRevalidateSeconds: 300 });
     const monsterId = requireParam(req, res, "monsterId");
     if (!monsterId) return;
     const view = String(req.query.view ?? "").trim().toLowerCase();
     const ruleset = parseRulesetFilter(req.query.ruleset);
+    const preferred = parseRulesetFilter(req.query.preferRuleset);
     const metricsOnly = view === "metrics" || view === "summary";
     const rows = db
       .prepare(`SELECT id, ruleset, name, name_key, cr, type_key, type_full, size, environment, data_json
@@ -112,10 +115,10 @@ export function registerMonsterRoutes(app: Express, ctx: ServerContext, anyDm: R
       environment: string | null;
       data_json: string;
     }>;
-    if (!ruleset && rows.length > 1) {
+    if (!ruleset && !preferred && rows.length > 1) {
       return res.status(409).json({ ok: false, message: "Monster ID exists in multiple rulesets; specify ?ruleset=5e or ?ruleset=5.5e." });
     }
-    const row = rows[0];
+    const row = rows.find((entry) => entry.ruleset === preferred) ?? rows[0];
     if (!row)
       return res.status(404).json({ ok: false, message: "Monster not found in compendium" });
 

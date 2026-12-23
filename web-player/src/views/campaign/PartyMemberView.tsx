@@ -4,6 +4,7 @@ import type { UiTranslator } from "@beholden/shared/i18n";
 import { useParams } from "react-router-dom";
 import { C } from "@/lib/theme";
 import { api } from "@/services/api";
+import { errorStatus } from "@beholden/shared/api/errorStatus";
 import { useWs } from "@/services/ws";
 import type { PartyMember } from "./CampaignPartyView";
 import type { AbilKey } from "@/views/character/CharacterSheetTypes";
@@ -93,22 +94,38 @@ export function PartyMemberView() {
   const isPhone = useIsNarrow("(width < 900px)");
   const isTablet = useIsNarrow("(width < 1220px)");
 
-  const fetchMember = React.useCallback(() => {
+  const memberKey = `${campaignId}/${playerId}`;
+  const memberKeyRef = React.useRef(memberKey);
+  memberKeyRef.current = memberKey;
+  const fetchMember = React.useCallback(async () => {
     if (!campaignId || !playerId) return;
-    api<PartyMember>(`/api/campaigns/${campaignId}/party/${playerId}`)
-      .then((found) => {
-        setMember(found);
-        setError(null);
-      })
-      .catch((e) => setError(e?.message ?? translateMessage("Failed to load.")))
-      .finally(() => setLoading(false));
-  }, [campaignId, playerId, translateMessage]);
+    const found = await api<PartyMember>(`/api/campaigns/${campaignId}/party/${playerId}`);
+    if (memberKeyRef.current !== `${campaignId}/${playerId}`) return;
+    setMember(found);
+    setError(null);
+  }, [campaignId, playerId]);
 
-  const enqueueFetchMember = useDebouncedSingleflight(fetchMember);
+  // A failed live reload keeps the page as it was; the queue retries it. Only a member who is gone
+  // replaces the page.
+  const enqueueFetchMember = useDebouncedSingleflight(React.useCallback(async () => {
+    try {
+      await fetchMember();
+    } catch (cause) {
+      if (errorStatus(cause) === 404) {
+        setMember(null);
+        setError(translateMessage("Member not found."));
+      }
+      throw cause;
+    }
+  }, [fetchMember, translateMessage]));
 
   React.useEffect(() => {
-    fetchMember();
-  }, [fetchMember]);
+    let current = true;
+    fetchMember()
+      .catch((e) => { if (current) setError(e?.message ?? translateMessage("Failed to load.")); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [fetchMember, translateMessage]);
 
   useWs(React.useCallback((msg) => {
     if (msg.type === "ws:reconnected") {

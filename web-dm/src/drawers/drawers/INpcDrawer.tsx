@@ -4,10 +4,12 @@ import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Input";
 import { Select } from "@/ui/Select";
 import { api, jsonInit } from "@/services/api";
+import { monsterPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { theme } from "@/theme/theme";
 import { useStore, type DrawerState } from "@/store";
 import { useConfirm } from "@/confirm/ConfirmContext";
 import type { DrawerContent } from "@/drawers/types";
+import { changedFields, useFillOnce } from "@/drawers/useFillOnce";
 import { MonsterPreview } from "@/drawers/drawers/combatant/MonsterPreview";
 
 type INpcDrawerState = Exclude<Extract<DrawerState, { type: "editINpc"; inpcId: string }>, null>;
@@ -34,27 +36,43 @@ export function INpcDrawer(props: {
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    if (!inpc) return;
-    setName(inpc.name ?? "");
-    setFriendly(inpc.friendly ? "true" : "false");
-    setHpMax(String(inpc.hpMax ?? 10));
-    setHpCurrent(String(inpc.hpCurrent ?? inpc.hpMax ?? 10));
-    setHpDetails(String(inpc.hpDetails ?? ""));
-    setAc(String(inpc.ac ?? 10));
-    setAcDetails(String(inpc.acDetails ?? ""));
+  // What the boxes were filled with, so a save can tell which of them the DM changed.
+  const form = { name, friendly, hpMax, hpCurrent, hpDetails, ac, acDetails };
+  const loaded = React.useRef<typeof form | null>(null);
+  useFillOnce(props.drawer, inpc, (entry) => {
+    const next: typeof form = {
+      name: entry.name ?? "",
+      friendly: entry.friendly ? "true" : "false",
+      hpMax: String(entry.hpMax ?? 10),
+      hpCurrent: String(entry.hpCurrent ?? entry.hpMax ?? 10),
+      hpDetails: String(entry.hpDetails ?? ""),
+      ac: String(entry.ac ?? 10),
+      acDetails: String(entry.acDetails ?? ""),
+    };
+    loaded.current = next;
+    setName(next.name);
+    setFriendly(next.friendly);
+    setHpMax(next.hpMax);
+    setHpCurrent(next.hpCurrent);
+    setHpDetails(next.hpDetails);
+    setAc(next.ac);
+    setAcDetails(next.acDetails);
 
-    if (inpc.monsterId) {
-      api<any>(`/api/compendium/monsters/${inpc.monsterId}`)
+    if (entry.monsterId) {
+      // NPCs don't record which edition their monster came from, so ask for the campaign's.
+      const edition = state.campaigns.find((campaign) => campaign.id === entry.campaignId)?.ruleset;
+      api<any>(monsterPath(entry.monsterId, edition))
         .then((m) => setBaseMonster(m))
         .catch(() => setBaseMonster(null));
     } else {
       setBaseMonster(null);
     }
-  }, [inpc]);
+  });
 
-  const submit = React.useCallback(async () => {
+  const submit = async () => {
     if (!inpc) return;
+    const changed = changedFields(loaded.current, form);
+    if (Object.keys(changed).length === 0) { props.close(); return; }
     setSaving(true);
     setError(null);
     try {
@@ -62,13 +80,13 @@ export function INpcDrawer(props: {
         `/api/inpcs/${inpc.id}`,
         jsonInit("PUT", {
           expectedUpdatedAt: Number(inpc.updatedAt ?? 0),
-          name: name.trim() || inpc.name,
-          friendly: friendly === "true",
-          hpMax: Number(hpMax) || 1,
-          hpCurrent: Math.max(0, Number(hpCurrent) || 0),
-          hpDetails: hpDetails.trim() || null,
-          ac: Number(ac) || 10,
-          acDetails: acDetails.trim() || null
+          ...(changed.name !== undefined ? { name: changed.name.trim() || inpc.name } : {}),
+          ...(changed.friendly !== undefined ? { friendly: changed.friendly === "true" } : {}),
+          ...(changed.hpMax !== undefined ? { hpMax: Number(changed.hpMax) || 1 } : {}),
+          ...(changed.hpCurrent !== undefined ? { hpCurrent: Math.max(0, Number(changed.hpCurrent) || 0) } : {}),
+          ...(changed.hpDetails !== undefined ? { hpDetails: changed.hpDetails.trim() || null } : {}),
+          ...(changed.ac !== undefined ? { ac: Number(changed.ac) || 10 } : {}),
+          ...(changed.acDetails !== undefined ? { acDetails: changed.acDetails.trim() || null } : {}),
         })
       );
       props.close();
@@ -77,7 +95,7 @@ export function INpcDrawer(props: {
     } finally {
       setSaving(false);
     }
-  }, [inpc, name, friendly, hpMax, hpCurrent, hpDetails, ac, acDetails, props, translateMessage]);
+  };
 
   const deleteINpc = React.useCallback(async () => {
     if (!inpc) return;

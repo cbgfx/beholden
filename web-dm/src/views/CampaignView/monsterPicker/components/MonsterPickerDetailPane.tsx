@@ -15,7 +15,7 @@ function cleanDetail(detail: string): string {
 }
 
 export function MonsterPickerDetailPane(props: {
-  selectedMonsterId: string | null;
+  selectedMonsterPath: string | null;
   compact?: boolean;
   monster: any | null;
   label: string;
@@ -32,7 +32,7 @@ export function MonsterPickerDetailPane(props: {
   onChangeAttack: (actionName: string, patch: { toHit?: number; damage?: string; damageType?: string }) => void;
 }) {
   const translateUi = useUiTranslation("dmUi");
-  const id = props.selectedMonsterId;
+  const id = props.selectedMonsterPath;
   const disabled = !id;
 
   return (

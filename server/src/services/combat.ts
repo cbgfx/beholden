@@ -578,7 +578,9 @@ export function updateCombatant(
     if (
       synced.characterId &&
       damageTaken > 0 &&
-      existing.conditions.some((c) => c.key === "concentration")
+      existing.conditions.some((c) => c.key === "concentration") &&
+      // Dropping to 0 HP has already ended it, so there is nothing left to save for.
+      next.conditions.some((c) => c.key === "concentration")
     ) {
       broadcast("concentration:check", {
         campaignId: synced.campaignId,

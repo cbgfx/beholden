@@ -24,6 +24,7 @@ import { MortalRecordModal } from "@/views/BinderView/MortalRecordModal";
 import { fetchBinderRecordOptions, syncBinderMentions, type BinderRecordOption } from "@/services/binderLoreApi";
 import { BacklinksPanel } from "./BacklinksPanel";
 import { useValidMentionIds } from "./useValidMentionIds";
+import { useDebouncedSingleflight } from "@beholden/shared/ui/useDebouncedSingleflight";
 import { useDebouncedEffect } from "@/hooks/useDebouncedEffect";
 import { useIsNarrow } from "@/hooks/useIsNarrow";
 import { VisibilityIcon } from "./VisibilityIcon";
@@ -170,7 +171,7 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
 
   const hasLoadedRef = useRef(false);
   const loadRevision = useRef(0);
-  const reload = useCallback(async () => {
+  const loadRecords = useCallback(async () => {
     const revision = ++loadRevision.current;
     // Only show the full-page loading state for the true first load. This also runs on every
     // window focus/visibility regain (see below) to pick up changes made elsewhere without a
@@ -190,15 +191,21 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
       setLoreRecords(allRecords);
       hasLoadedRef.current = true;
     } catch (cause) {
-      if (revision === loadRevision.current) setError(cause instanceof Error ? cause.message : translateMessage("Unable to load Mortals."));
+      if (revision !== loadRevision.current) return;
+      setError(cause instanceof Error ? cause.message : translateMessage("Unable to load Mortals."));
+      throw cause;
     } finally {
       if (revision === loadRevision.current) setLoading(false);
     }
   }, [props.binderId, props.recordId, query, translateMessage]);
 
+  // The error is on the page already; only the live-update queue also retries it.
+  const reload = useCallback(() => loadRecords().catch(() => {}), [loadRecords]);
+  const reloadLive = useDebouncedSingleflight(loadRecords);
+
   useDebouncedEffect(reload, 180);
   useWs((message) => {
-    if (message.type === "players:delta" && (message.payload as { lifeStatusChanged?: boolean } | undefined)?.lifeStatusChanged) void reload();
+    if (message.type === "players:delta" && (message.payload as { lifeStatusChanged?: boolean } | undefined)?.lifeStatusChanged) reloadLive(0);
   });
 
   // Binder has no live websocket layer yet, so a linked Player's portrait (or any other

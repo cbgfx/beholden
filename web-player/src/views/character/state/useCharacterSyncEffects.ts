@@ -8,12 +8,13 @@ import { createDerivedStatSync } from "@/views/character/state/derivedStatSync";
 export function useCharacterSyncEffects(args: {
   char: Character | null;
   setChar: React.Dispatch<React.SetStateAction<Character | null>>;
-  fetchChar: () => Promise<void>;
+  /** Reloads the character, and throws if it can't, so the reload is retried. */
+  refreshChar: () => Promise<void>;
   syncedAcValue: number | null;
   syncedHpMaxValue: number | null;
   syncedSpeedValue?: number | null;
 }) {
-  const { char, fetchChar, syncedAcValue, syncedHpMaxValue, syncedSpeedValue } = args;
+  const { char, refreshChar, syncedAcValue, syncedHpMaxValue, syncedSpeedValue } = args;
   const charId = char?.id;
   const statSyncRef = React.useRef<ReturnType<typeof createDerivedStatSync> | null>(null);
   React.useEffect(() => {
@@ -21,7 +22,7 @@ export function useCharacterSyncEffects(args: {
     statSyncRef.current = sync;
     return () => { sync.dispose(); statSyncRef.current = null; };
   }, []);
-  const enqueueFetchChar = useDebouncedSingleflight(fetchChar);
+  const enqueueFetchChar = useDebouncedSingleflight(refreshChar);
 
   React.useEffect(() => {
     if (char?.id && char.name) {

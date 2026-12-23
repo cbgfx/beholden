@@ -21,3 +21,24 @@ it('does not load removed invocation effects from stale sheet proficiency tags',
  try{await act(async()=>root.render(<Harness/>));expect(result.invocationDetails.map(entry=>entry.id)).toEqual(['armor']);}
  finally{await act(async()=>root.unmount());vi.unstubAllGlobals();}
 });
+
+it('says the details are ready only when every load succeeded, so a half-loaded sheet is never reported',async()=>{
+ vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+ let answer!:(value:unknown)=>void;let refuse!:(cause:unknown)=>void;
+ mocks.api.mockImplementation(()=>new Promise((yes,no)=>{answer=yes;refuse=no;}));
+ mocks.char={id:'hero',level:4,ruleset:'5.5e',characterData:{extraFeatIds:['tough']}};
+ let result!:ReturnType<typeof useCharacterData>;
+ function Harness(){result=useCharacterData('hero');return null;}
+ const root=createRoot(document.createElement('div'));
+ try{
+  await act(async()=>root.render(<Harness/>));
+  expect(result.detailsReady).toBe(false);
+  await act(async()=>refuse(new Error('offline')));
+  expect(result.detailsReady).toBe(false);
+  mocks.char={...mocks.char,characterData:{extraFeatIds:['tough','alert']}};
+  await act(async()=>root.render(<Harness/>));
+  await act(async()=>answer({rows:[{id:'tough',feat:{name:'Tough'}}]}));
+  expect(result.detailsReady).toBe(true);
+  expect(result.extraFeatDetails).toHaveLength(1);
+ }finally{await act(async()=>root.unmount());vi.unstubAllGlobals();}
+});

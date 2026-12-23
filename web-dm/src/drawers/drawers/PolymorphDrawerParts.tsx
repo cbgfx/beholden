@@ -1,3 +1,4 @@
+import { monsterRowPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { Button } from "@/ui/Button";
@@ -56,7 +57,7 @@ export function PolymorphCurrentBanner(props: {
 
 export function PolymorphCreatureList(props: {
   rows: CompendiumMonsterRow[];
-  selectedId: string | null;
+  selectedPath: string | null;
   typeOptions: string[];
   query: string;
   crMax: string;
@@ -117,9 +118,9 @@ export function PolymorphCreatureList(props: {
         ) : (
           props.rows.map((row) => (
             <PolymorphCreatureRow
-              key={row.id}
+              key={monsterRowPath(row)}
               row={row}
-              selected={props.selectedId === row.id}
+              selected={props.selectedPath === monsterRowPath(row)}
               onSelect={() => props.onSelect(row)}
               onTransform={() => props.onTransform(row)}
             />

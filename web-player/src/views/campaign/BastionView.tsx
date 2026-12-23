@@ -4,6 +4,8 @@ import { useParams } from "react-router-dom";
 import { C } from "@/lib/theme";
 import { api, jsonInit } from "@/services/api";
 import { useWs } from "@/services/ws";
+import { useDebouncedSingleflight } from "@beholden/shared/ui";
+import { errorStatus } from "@beholden/shared/api/errorStatus";
 import { createOperationQueue, getClientId, isOwnEcho } from "@beholden/shared/ui";
 import { Panel, SubsectionLabel } from "@beholden/shared/ui";
 import type { PlayerBastion as Bastion, PlayerBastionCompendiumResponse as BastionCompendiumResponse, BastionFacility, PlayerBastionResponse as BastionResponse, CompendiumFacility } from "@beholden/shared/api/bastions";
@@ -70,43 +72,52 @@ export function BastionView() {
     return map;
   }, [compendium?.facilities]);
 
-  const load = React.useCallback((options?: { background?: boolean }) => {
-    const background = options?.background ?? false;
+  const load = React.useCallback(async () => {
     if (!campaignId || !bastionId) return;
-    if (!background) {
-      setLoading(true);
-      setError(null);
-    }
-    Promise.all([
+    const [compendiumData, bastionData] = await Promise.all([
       // Static rules data: fetched once per session, not on every refresh.
       compendiumRef.current ?? api<BastionCompendiumResponse>("/api/compendium/bastions"),
       api<BastionResponse>(`/api/campaigns/${campaignId}/bastions/${bastionId}`),
-    ])
-      .then(([compendiumData, bastionData]) => {
-        compendiumRef.current = compendiumData;
-        setCompendium(compendiumData);
-        setCurrentUserPlayerIds(bastionData.currentUserPlayerIds ?? []);
-        if (!bastionData.bastion) {
-          setError(translateMessage("Bastion not found."));
-          queue.receive(null);
-          return;
-        }
-        // Edits still on their way stay applied on top, and a refresh older than what's shown is ignored.
-        queue.receive(bastionData.bastion);
-      })
-      .catch((e) => {
-        setError(e?.message ?? translateMessage("Failed to load Bastion."));
-      })
-      .finally(() => {
-        if (!background) setLoading(false);
-      });
+    ]);
+    compendiumRef.current = compendiumData;
+    setCompendium(compendiumData);
+    setCurrentUserPlayerIds(bastionData.currentUserPlayerIds ?? []);
+    if (!bastionData.bastion) {
+      setError(translateMessage("Bastion not found."));
+      queue.receive(null);
+      return;
+    }
+    setError(null);
+    // Edits still on their way stay applied on top, and a refresh older than what's shown is ignored.
+    queue.receive(bastionData.bastion);
   }, [campaignId, bastionId, queue, translateMessage]);
 
-  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => {
+    let current = true;
+    setLoading(true);
+    setError(null);
+    load()
+      .catch((e) => { if (current) setError(e?.message ?? translateMessage("Failed to load Bastion.")); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [load, translateMessage]);
+
+  // A failed live reload keeps the page and is retried. Only a bastion that is gone replaces it.
+  const reloadLive = useDebouncedSingleflight(React.useCallback(async () => {
+    try {
+      await load();
+    } catch (cause) {
+      if (errorStatus(cause) === 404) {
+        queue.receive(null);
+        setError(translateMessage("Bastion not found."));
+      }
+      throw cause;
+    }
+  }, [load, queue, translateMessage]));
 
   useWs(React.useCallback((msg) => {
     if (msg.type === "ws:reconnected") {
-      load({ background: true });
+      reloadLive(0);
       return;
     }
     const changedCampaignId = (msg.payload as any)?.campaignId as string | undefined;
@@ -123,10 +134,10 @@ export function BastionView() {
         return;
       }
       if ((payload.action === "upsert" && payload.bastionId === bastionId) || payload.action === "refresh") {
-        load({ background: true });
+        reloadLive(0);
       }
     }
-  }, [bastionId, campaignId, load, queue, translateMessage]));
+  }, [bastionId, campaignId, reloadLive, queue, translateMessage]));
 
   /** Performs one operation on this bastion and returns the saved bastion. */
   const send = React.useCallback(

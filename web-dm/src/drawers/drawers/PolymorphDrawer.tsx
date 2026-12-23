@@ -1,6 +1,7 @@
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { getPolymorphCondition, polymorphOriginalStats, type SharedPolymorphCondition } from "@beholden/shared/domain";
+import { monsterRowPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { Button } from "@/ui/Button";
 import { api } from "@/services/api";
 import { theme } from "@/theme/theme";
@@ -50,7 +51,7 @@ export function PolymorphDrawer(props: {
   const [typeFilter, setTypeFilter] = React.useState("beast");
   const [manualAc, setManualAc] = React.useState("");
   const [manualHp, setManualHp] = React.useState("");
-  const [selectedBeast, setSelectedBeast] = React.useState<{ id: string; name: string } | null>(null);
+  const [selectedBeast, setSelectedBeast] = React.useState<CompendiumMonsterRow | null>(null);
   const [loading, setLoading] = React.useState(false);
 
   React.useEffect(() => {
@@ -79,7 +80,7 @@ export function PolymorphDrawer(props: {
               ? "200"
               : "120",
           sort: "crAsc",
-          fields: "id,name,cr,type,environment",
+          fields: "id,ruleset,name,cr,type,environment",
         });
         if (typeFilter !== "all") params.set("types", typeFilter);
         if (crMax.trim()) params.set("crMax", crMax.trim());
@@ -102,9 +103,9 @@ export function PolymorphDrawer(props: {
   const filteredRows = rows;
 
   const selectBeast = React.useCallback(async (row: CompendiumMonsterRow) => {
-    setSelectedBeast({ id: row.id, name: row.name });
+    setSelectedBeast(row);
     try {
-      const detail = await api<MonsterDetail>(`/api/compendium/monsters/${row.id}`);
+      const detail = await api<MonsterDetail>(monsterRowPath(row));
       const ac = parseLeadingNumberLoose(detail.ac);
       const hp = parseLeadingNumberLoose(detail.hp);
       if (Number.isFinite(ac)) setManualAc(String(Math.round(ac)));
@@ -115,7 +116,7 @@ export function PolymorphDrawer(props: {
   }, []);
 
   const applyPolymorph = React.useCallback(
-    async (overrideName?: string, overrideMonsterId?: string | null, beastAc?: number, beastHp?: number) => {
+    async (chosen: CompendiumMonsterRow | null = selectedBeast, beastAc?: number, beastHp?: number) => {
       if (!combatant) return;
       const ac = beastAc ?? Number(manualAc);
       const hp = beastHp ?? Number(manualHp);
@@ -124,14 +125,15 @@ export function PolymorphDrawer(props: {
         return;
       }
 
-      const name = overrideName ?? selectedBeast?.name ?? `Form (AC ${ac}, HP ${hp})`;
+      const name = chosen?.name ?? `Form (AC ${ac}, HP ${hp})`;
       const baseAc = Number(combatant.ac ?? 0);
       const baseHpMax = Number(combatant.hpMax ?? 0);
       const existingOverrides = combatant.overrides ?? { acBonus: 0, hpMaxBonus: 0, tempHp: 0 };
       const condition: PolymorphCondition = {
         key: "polymorphed",
         polymorphName: name,
-        polymorphMonsterId: overrideMonsterId ?? selectedBeast?.id ?? null,
+        polymorphMonsterId: chosen?.id ?? null,
+        polymorphMonsterRuleset: chosen?.ruleset ?? null,
         ...polymorphOriginalStats(currentPolymorph, combatant.hpCurrent ?? null, existingOverrides),
       };
       const nextConditions = [
@@ -156,7 +158,7 @@ export function PolymorphDrawer(props: {
         setLoading(false);
       }
     },
-    [combatant, currentPolymorph, manualAc, manualHp, props, selectedBeast?.id, selectedBeast?.name, translateMessage],
+    [combatant, currentPolymorph, manualAc, manualHp, props, selectedBeast, translateMessage],
   );
 
   const revertPolymorph = React.useCallback(async () => {
@@ -222,7 +224,7 @@ export function PolymorphDrawer(props: {
 
       <PolymorphCreatureList
         rows={filteredRows}
-        selectedId={selectedBeast?.id ?? null}
+        selectedPath={selectedBeast ? monsterRowPath(selectedBeast) : null}
         typeOptions={typeOptions}
         query={q}
         crMax={crMax}
@@ -232,12 +234,12 @@ export function PolymorphDrawer(props: {
         onTypeFilterChange={setTypeFilter}
         onSelect={selectBeast}
         onTransform={(row) => {
-          api<MonsterDetail>(`/api/compendium/monsters/${row.id}`)
+          api<MonsterDetail>(monsterRowPath(row))
             .then((detail) => {
               const ac = parseLeadingNumberLoose(detail.ac);
               const hp = parseLeadingNumberLoose(detail.hp);
               if (!Number.isFinite(ac) || !Number.isFinite(hp) || ac <= 0 || hp <= 0) return;
-              void applyPolymorph(row.name, row.id, Math.round(ac), Math.round(hp));
+              void applyPolymorph(row, Math.round(ac), Math.round(hp));
             })
             .catch(() => {});
         }}

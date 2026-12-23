@@ -323,3 +323,18 @@ test("an award preserves unreadable character data and the original treasure", a
     });
   } finally { db.close(); }
 });
+
+test("an awarded item with rolled charges arrives with its number already rolled", async () => {
+  const db = seedDb();
+  db.prepare("INSERT INTO compendium_items (id, ruleset, name, data_json) VALUES ('i_stealer', '5.5e', 'Stealer', ?)")
+    .run(JSON.stringify({ id: "i_stealer", ruleset: "5.5e", name: "Stealer", source: "Test", type: "Weapon", rarity: "rare", description: "x", uses: { max: "1d8+1", recover: false } }));
+  await withServer(db, async (call) => {
+    const dm = call(DM);
+    const loot = (await dm("POST", "/api/adventures/adv-1/treasure", { source: "compendium", itemId: "i_stealer", qty: 1 })).body;
+    assert.equal((await dm("POST", `/api/treasure/${loot.id}/award`, { playerId: "p-1", quantity: 1 })).status, 200);
+    const item = inventoryOf(db).find((entry) => entry.itemId === "i_stealer") as { chargesMax?: number; charges?: number } | undefined;
+    assert.ok(item?.chargesMax && item.chargesMax >= 2 && item.chargesMax <= 9);
+    assert.equal(item.charges, item.chargesMax);
+  });
+  db.close();
+});

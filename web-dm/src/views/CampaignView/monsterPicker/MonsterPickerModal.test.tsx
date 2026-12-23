@@ -8,14 +8,15 @@ vi.mock("@beholden/shared/i18n/useUiTranslation", () => ({ useUiTranslation: () 
 vi.mock("@beholden/shared/views/statblock/MonsterStatblock", () => ({ MonsterStatblock: () => <div>Statblock</div> }));
 vi.mock("./hooks/useMonsterPickerState", async () => {
   const { useRef, useState } = await import("react");
+  const PATH = "/api/compendium/monsters/bird?preferRuleset=5e";
   return { useMonsterPickerState: () => {
-    const [selectedMonsterId, setSelectedMonsterId] = useState("bird");
+    const [selectedMonsterPath, setSelectedMonsterPath] = useState(PATH);
     const [quantities, setQuantities] = useState<Record<string, number>>({});
     const [label, setLabel] = useState("Aarakocra");
     return {
-      selectedMonsterId, setSelectedMonsterId, rows: [{ id: "bird", name: "Aarakocra", cr: 0.25, type: "humanoid", ruleset: "5e" }], totalRows: 1, loadingIndex: false, indexError: null,
+      selectedMonsterPath, setSelectedMonsterPath, rows: [{ id: "bird", name: "Aarakocra", cr: 0.25, type: "humanoid", ruleset: "5e" }], totalRows: 1, loadingIndex: false, indexError: null,
       sortMode: "az", setSortMode: vi.fn(), envFilter: "all", setEnvFilter: vi.fn(), envOptions: ["all"], sizeFilter: "all", setSizeFilter: vi.fn(), sizeOptions: ["all"], typeFilter: "all", setTypeFilter: vi.fn(), typeOptions: ["all"], crMin: "", crMax: "", setCrMin: vi.fn(), setCrMax: vi.fn(), clearFilters: vi.fn(), rulesetFilter: "", setRulesetFilter: vi.fn(), showRulesetFilter: true,
-      ensureRange: vi.fn(), lettersInList: [], onJumpToLetter: vi.fn(), qtyById: quantities, setQtyForId: (id: string, qty: number) => setQuantities((current) => ({ ...current, [id]: qty })), labelById: { bird: label }, acById: {}, acDetailById: {}, hpById: {}, hpDetailById: {}, friendlyById: {}, attackOverridesById: {}, handleAddMonster: mocks.add, listScrollToIndexRef: useRef(null),
+      ensureRange: vi.fn(), lettersInList: [], onJumpToLetter: vi.fn(), qtyById: quantities, setQtyForId: (id: string, qty: number) => setQuantities((current) => ({ ...current, [id]: qty })), labelById: { [PATH]: label }, acById: {}, acDetailById: {}, hpById: {}, hpDetailById: {}, friendlyById: {}, attackOverridesById: {}, handleAddMonster: mocks.add, listScrollToIndexRef: useRef(null),
       monster: {}, selectedLabel: label, setLabelForId: (_: string, value: string) => setLabel(value), selectedAc: "12", selectedAcDetail: "", selectedHp: "13", selectedHpDetail: "", selectedFriendly: false, setAcForId: vi.fn(), setHpForId: vi.fn(), setFriendlyForId: vi.fn(), onChangeAttack: vi.fn(),
     };
   } };

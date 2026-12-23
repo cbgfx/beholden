@@ -134,22 +134,22 @@ export function CombatView() {
     });
   }, [combatants, setTargetId]);
 
+  const campaignRuleset = state.campaigns.find((campaign) => campaign.id === state.selectedCampaignId)?.ruleset;
   const {
     monsterCache,
     setMonsterCache,
-    monsterCrById,
     activeMonster,
     targetMonster,
     ensureMonster,
-    resolveMonsterId,
+    resolveMonsterPath,
   } = useMonsterDetailsCache(
     combatants,
     (active as EncounterActor | null) ?? null,
     (target as EncounterActor | null) ?? null,
     inpcsById,
+    campaignRuleset,
   );
 
-  const campaignRuleset = state.campaigns.find((campaign) => campaign.id === state.selectedCampaignId)?.ruleset;
   useEnsureRosterMonsterDetails({ combatants, inpcs: state.inpcs, monsterDetails: monsterCache, dispatch, ruleset: campaignRuleset });
   const { difficulty, totalXp: totalEncounterXp } = useRosterMetrics({
     combatants,
@@ -197,7 +197,7 @@ export function CombatView() {
     setActiveId,
     setTargetId,
     setRound,
-    persistCombatState,
+    reloadCombat: restoreCombat,
     inpcsById,
     delta,
     setDelta,
@@ -205,6 +205,7 @@ export function CombatView() {
     refresh,
     monsterCache,
     setMonsterCache,
+    campaignRuleset,
     dispatch,
   });
 
@@ -305,12 +306,13 @@ export function CombatView() {
     casterIdForTarget: active?.id ?? null,
   });
 
-  const [endCombatError, setEndCombatError] = React.useState<string | null>(null);
+  // Shown above the fight when ending or resetting it did not go through.
+  const [fightError, setFightError] = React.useState<string | null>(null);
 
   return (
     <div style={{ padding: "var(--space-page)" }}>
       {(actionError || undoState.error) && <div role="alert">{actionError || undoState.error}</div>}
-      {endCombatError && <div role="alert">{endCombatError}</div>}
+      {fightError && <div role="alert">{fightError}</div>}
       {combatStateError && (
         <div role="alert">
           {combatStateError}{" "}
@@ -380,13 +382,16 @@ export function CombatView() {
         initiativeFeedback={initiativeFeedback}
         initiativeError={initiativeError}
         onRollOrReset={rollInitiativeForMonsters}
-        onResetFight={resetFight}
+        onResetFight={() => {
+          setFightError(null);
+          void resetFight().catch((cause) => setFightError(cause instanceof Error ? cause.message : "Unable to reset the fight. Please try again."));
+        }}
         onOpenRewards={encounterId ? () => setRewardsOpen(true) : undefined}
         onOpenSpellBook={openSpellBook}
         onOpenAdventureNotes={openAdventureNotes}
         onEndCombat={() => {
-          setEndCombatError(null);
-          void endCombat().catch((cause) => setEndCombatError(cause instanceof Error ? cause.message : "Unable to end combat. Please try again."));
+          setFightError(null);
+          void endCombat().catch((cause) => setFightError(cause instanceof Error ? cause.message : "Unable to end combat. Please try again."));
         }}
         difficulty={difficulty}
       />
@@ -478,7 +483,6 @@ export function CombatView() {
                 onAddMonsters={encounterId ? () => setMonsterPickerOpen(true) : undefined}
                 combatants={orderedCombatants}
                 playersById={playersById}
-                monsterCrById={monsterCrById}
                 activeId={activeId}
                 targetId={target?.id ?? null}
                 onSelectTarget={handleSelectTarget}
@@ -526,7 +530,7 @@ export function CombatView() {
           playerCount={playerCombatantCount}
           orderedCombatants={orderedCombatants}
           monsterCache={monsterCache}
-          resolveMonsterId={resolveMonsterId}
+          resolveMonsterPath={resolveMonsterPath}
           ensureMonster={ensureMonster}
           players={state.players}
           onClose={() => setRewardsOpen(false)}

@@ -10,6 +10,7 @@ import {
   syncCombatantToPlayer,
   updateEncounterActor,
 } from "../../services/combat.js";
+import { atomic, commitAware } from "../../server/atomicRoute.js";
 
 export function fulfillInitiativePrompt(
   ctx: ServerContext,
@@ -71,7 +72,8 @@ function requireOwnsPlayerCombatant(
   return true;
 }
 
-export function registerCombatInitiativeRoutes(app: Express, ctx: ServerContext) {
+export function registerCombatInitiativeRoutes(app: Express, context: ServerContext) {
+  const ctx = commitAware(context);
   const { db } = ctx;
   const { now } = ctx.helpers;
 
@@ -317,7 +319,7 @@ export function registerCombatInitiativeRoutes(app: Express, ctx: ServerContext)
   app.post(
     "/api/encounters/:encounterId/combatants/:combatantId/initiative",
     memberOrAdmin(db),
-    (req, res) => {
+    atomic(db, (req, res) => {
       const encounterId = requireParam(req, res, "encounterId");
       if (!encounterId) return;
       const combatantId = requireParam(req, res, "combatantId");
@@ -358,7 +360,7 @@ export function registerCombatInitiativeRoutes(app: Express, ctx: ServerContext)
       fulfillInitiativePrompt(ctx, next, synced?.campaignId ?? null);
 
       res.json({ ok: true });
-    },
+    }),
   );
 
   app.post(

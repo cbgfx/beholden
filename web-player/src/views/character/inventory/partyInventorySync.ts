@@ -13,6 +13,7 @@ export function createPartyInventorySync(io: {
   remove: (id: string) => void;
   setCurrency: (value: PartyCurrencyMap) => void;
   scheduleRefresh: () => void;
+  scheduleCurrencyRefresh: () => void;
 }) {
   let active = true;
   let revision = 0;
@@ -24,21 +25,18 @@ export function createPartyInventorySync(io: {
     if (!active) return;
     const request = ++listRequest;
     const started = revision;
-    try {
-      const result = await io.inventory();
-      if (!active || request !== listRequest) return;
-      if (started !== revision) { io.scheduleRefresh(); return; }
-      itemRequests.clear();
-      io.snapshot(result);
-    } catch { /* Keep the last usable inventory on transient read failure. */ }
+    // A failure leaves the last inventory in place and reaches the caller, which retries it.
+    const result = await io.inventory();
+    if (!active || request !== listRequest) return;
+    if (started !== revision) { io.scheduleRefresh(); return; }
+    itemRequests.clear();
+    io.snapshot(result);
   }
   async function refreshCurrency() {
     if (!active || currencySaving) return;
     const request = ++currencyRequest;
-    try {
-      const result = await io.currency();
-      if (active && request === currencyRequest) io.setCurrency(result);
-    } catch { /* Keep the last usable balance on transient read failure. */ }
+    const result = await io.currency();
+    if (active && request === currencyRequest) io.setCurrency(result);
   }
   async function saveCurrency(patch: Partial<PartyCurrencyMap>) {
     if (!active || currencySaving) return false;
@@ -55,7 +53,7 @@ export function createPartyInventorySync(io: {
     } finally {
       currencySaving = false;
       // Reconcile websocket events received during the write, including on failure.
-      void refreshCurrency();
+      if (active) io.scheduleCurrencyRefresh();
     }
   }
   async function delta(action?: string, id?: string) {

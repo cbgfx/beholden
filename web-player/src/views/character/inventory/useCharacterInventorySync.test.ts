@@ -95,3 +95,17 @@ it("batches large valid inventories within the catalog API's 250-item limit", as
   expect(bodies.every(body => body.ids.length <= 250 && body.names.length <= 250)).toBe(true);
   expect(new Set(bodies.flatMap(body => body.ids)).size).toBe(501);
 });
+
+it("keeps a rolled charge maximum across loads, while a fixed one follows the catalog", async () => {
+  h.api.mockResolvedValue({ rows: [
+    { id: "wand", name: "Wand", uses: { max: "1d8+1", recover: false } },
+    { id: "staff", name: "Staff", uses: { max: 10 } },
+  ] });
+  const inventory = [
+    // More than 1d8+1 can roll, so any new roll at all would change it.
+    { id: "w", itemId: "wand", source: "compendium", name: "Wand", quantity: 1, equipped: false, charges: 12, chargesMax: 12 },
+    { id: "s", itemId: "staff", source: "compendium", name: "Staff", quantity: 1, equipped: false, charges: 4, chargesMax: 7 },
+  ] as InventoryItem[];
+  const hook = await renderHook(useCharacterInventorySync, { inventory, inventoryContainers: [] });
+  expect(hook.result.items.map((item) => [item.charges, item.chargesMax])).toEqual([[12, 12], [4, 10]]);
+});

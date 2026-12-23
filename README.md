@@ -40,7 +40,7 @@ Everything runs on a single Node.js server with a local SQLite database. No clou
 - Real-time updates from the DM
 
 **Auth & Multi-user**
-- JWT-based login with per-user accounts
+- Per-user accounts with server-side cookie sessions
 - Role-based access: Admin, DM, Player
 - Admins manage users and campaign memberships
 - Players are redirected to the player app automatically; DMs access the full DM interface
@@ -73,7 +73,7 @@ files are grouped in `combat/`, `creatures/`, `inventory/`, `layout/`, `notes/`,
 `spells/`, and `state/`. Unit tests stay beside the code they cover. Tests spanning
 multiple features belong in the app's `src/tests/integration/` folder.
 
-Reference documents: [AI content guide](docs/guides/ai-content.md). Working
+Reference documents: [Architecture](docs/Architecture.md), [AI content guide](docs/guides/ai-content.md). Working
 technical plans live in `docs/plans/`, which is kept local (not tracked) and
 cleared once a plan is finished.
 
@@ -321,7 +321,7 @@ Adventure version 2 files can embed native compendium batches. Their entries are
 
 ## Tech Stack
 
-- **Backend:** Node.js, Express, better-sqlite3, WebSocket (ws), JWT auth, sharp
+- **Backend:** Node.js, Express, better-sqlite3, WebSocket (ws), cookie sessions, sharp
 - **DM Frontend:** React, TypeScript, Vite, React Router
 - **Player Frontend:** React, TypeScript, Vite, React Router
 - **Database:** SQLite (single file, no external server)

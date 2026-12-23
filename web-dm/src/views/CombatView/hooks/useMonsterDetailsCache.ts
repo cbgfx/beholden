@@ -1,14 +1,21 @@
 import * as React from "react";
 import { api } from "@/services/api";
 import { useStore } from "@/store";
+import { monsterPath } from "@beholden/shared/domain/compendium/monsterPath";
+import { getPolymorphCondition } from "@beholden/shared/domain";
 import type { EncounterActor, INpc } from "@/domain/types/domain";
 import type { MonsterDetail } from "@/domain/types/compendium";
 
+/**
+ * Full statblocks for the monsters in a fight. They are cached by request path, which names both the
+ * monster and its edition (see monsterPath).
+ */
 export function useMonsterDetailsCache(
   combatants: EncounterActor[],
   active: EncounterActor | null,
   target: EncounterActor | null,
-  inpcsById?: Record<string, INpc | undefined>
+  inpcsById: Record<string, INpc | undefined> | undefined,
+  campaignRuleset: "5e" | "5.5e" | undefined,
 ) {
   const { state, dispatch } = useStore();
   const monsterCache = state.monsterDetails;
@@ -20,49 +27,40 @@ export function useMonsterDetailsCache(
     [dispatch]
   );
 
-  const resolveMonsterId = React.useCallback(
+  const resolveMonsterPath = React.useCallback(
     (c: EncounterActor | null): string | null => {
       if (!c) return null;
       // If polymorphed into a compendium creature, show that creature's stats
-      const polymorphCond = c.conditions?.find((x) => x.key === "polymorphed") as
-        | (Record<string, unknown> & { key: string })
-        | undefined;
-      const polymorphMonsterId =
-        typeof polymorphCond?.polymorphMonsterId === "string" && polymorphCond.polymorphMonsterId
-          ? polymorphCond.polymorphMonsterId
-          : null;
+      const polymorph = getPolymorphCondition(c.conditions);
       // Polymorphed: use the form's monster if set, or null to hide original stats.
-      if (polymorphCond) return polymorphMonsterId;
-      if (c.baseType === "monster" && typeof c.baseId === "string") return c.baseId;
+      if (polymorph) {
+        return polymorph.polymorphMonsterId
+          ? monsterPath(polymorph.polymorphMonsterId, polymorph.polymorphMonsterRuleset ?? campaignRuleset)
+          : null;
+      }
+      if (c.baseType === "monster" && c.baseId) return monsterPath(c.baseId, c.baseRuleset ?? campaignRuleset);
       if (c.baseType === "inpc") {
         const mid = inpcsById?.[String(c.baseId)]?.monsterId ?? null;
-        return typeof mid === "string" && mid.trim() ? mid : null;
+        return mid?.trim() ? monsterPath(mid, campaignRuleset) : null;
       }
       return null;
     },
-    [inpcsById]
+    [campaignRuleset, inpcsById]
   );
 
-  const activeMonsterId = resolveMonsterId(active);
-  const targetMonsterId = resolveMonsterId(target);
+  const activePath = resolveMonsterPath(active);
+  const targetPath = resolveMonsterPath(target);
 
-  const activeMonster = activeMonsterId ? monsterCache[activeMonsterId] ?? null : null;
-  const targetMonster = targetMonsterId ? monsterCache[targetMonsterId] ?? null : null;
-
-  const monsterCrById = React.useMemo(() => {
-    const m: Record<string, number | null | undefined> = {};
-    for (const [id, d] of Object.entries(monsterCache)) m[id] = d?.cr ?? null;
-    return m;
-  }, [monsterCache]);
+  const activeMonster = activePath ? monsterCache[activePath] ?? null : null;
+  const targetMonster = targetPath ? monsterCache[targetPath] ?? null : null;
 
   const ensureMonster = React.useCallback(
-    async (baseId: string) => {
-      if (!baseId) return;
-      const cached = monsterCache[baseId] as (MonsterDetail & { _summaryOnly?: boolean }) | undefined;
+    async (path: string) => {
+      const cached = monsterCache[path] as (MonsterDetail & { _summaryOnly?: boolean }) | undefined;
       if (cached && !cached._summaryOnly) return;
       try {
-        const d = await api<MonsterDetail>(`/api/compendium/monsters/${baseId}`);
-        dispatch({ type: "mergeMonsterDetails", patch: { [baseId]: d } });
+        const d = await api<MonsterDetail>(path);
+        dispatch({ type: "mergeMonsterDetails", patch: { [path]: d } });
       } catch {
         // ignore — panel will show without compendium data
       }
@@ -72,15 +70,13 @@ export function useMonsterDetailsCache(
 
   // Ensure active combatant's monster data.
   React.useEffect(() => {
-    const mid = resolveMonsterId(active);
-    if (mid) void ensureMonster(mid);
-  }, [active, ensureMonster, resolveMonsterId]);
+    if (activePath) void ensureMonster(activePath);
+  }, [activePath, ensureMonster]);
 
   // Ensure target combatant's monster data.
   React.useEffect(() => {
-    const mid = resolveMonsterId(target);
-    if (mid) void ensureMonster(mid);
-  }, [target, ensureMonster, resolveMonsterId]);
+    if (targetPath) void ensureMonster(targetPath);
+  }, [targetPath, ensureMonster]);
 
   // Preload CR data for all roster monsters in parallel so initiative order
   // rows don't flash with missing XP/CR. Was a serial await-in-loop before.
@@ -90,22 +86,22 @@ export function useMonsterDetailsCache(
     const missing = Array.from(
       new Set(
         combatants
-          .map((c) => resolveMonsterId(c))
-          .filter((id): id is string => typeof id === "string" && Boolean(id))
+          .map((c) => resolveMonsterPath(c))
+          .filter((path): path is string => Boolean(path))
       )
-    ).filter((id) => !monsterCache[id]);
+    ).filter((path) => !monsterCache[path]);
 
     if (!missing.length) return;
 
     Promise.allSettled(
-      missing.map((id) =>
-        api<MonsterDetail>(`/api/compendium/monsters/${id}?view=metrics`).then((d) => ({ id, d }))
+      missing.map((path) =>
+        api<MonsterDetail>(`${path}&view=metrics`).then((d) => ({ path, d }))
       )
     ).then((results) => {
       if (!alive) return;
       const patch: Record<string, MonsterDetail> = {};
       for (const r of results) {
-        if (r.status === "fulfilled") patch[r.value.id] = r.value.d;
+        if (r.status === "fulfilled") patch[r.value.path] = r.value.d;
       }
       if (Object.keys(patch).length) {
         dispatch({ type: "mergeMonsterDetails", patch });
@@ -113,17 +109,14 @@ export function useMonsterDetailsCache(
     });
 
     return () => { alive = false; };
-  }, [combatants, monsterCache, dispatch, resolveMonsterId]);
+  }, [combatants, monsterCache, dispatch, resolveMonsterPath]);
 
   return {
     monsterCache,
     setMonsterCache,
-    monsterCrById,
     activeMonster,
     targetMonster,
-    activeMonsterKey: activeMonsterId,
-    targetMonsterKey: targetMonsterId,
     ensureMonster,
-    resolveMonsterId,
+    resolveMonsterPath,
   };
 }

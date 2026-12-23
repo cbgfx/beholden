@@ -10,8 +10,10 @@ import { addMonsterCombatants } from "../../services/combat.addMonster.js";
 import { DEFAULT_OVERRIDES } from "../../lib/defaults.js";
 import { toEncounterActorDto } from "../../lib/apiActors.js";
 import { AddInpcBody, AddMonsterBody, AddPlayerBody, AddWorldActionBody } from "./helpers.js";
+import { atomic, commitAware } from "../../server/atomicRoute.js";
 
-export function registerCombatAddCombatantRoutes(app: Express, ctx: ServerContext) {
+export function registerCombatAddCombatantRoutes(app: Express, context: ServerContext) {
+  const ctx = commitAware(context);
   const { db } = ctx;
   const { now, uid } = ctx.helpers;
 
@@ -48,7 +50,7 @@ export function registerCombatAddCombatantRoutes(app: Express, ctx: ServerContex
     });
 
   // MARK: - POST /api/encounters/:encounterId/combatants/addPlayers
-  app.post("/api/encounters/:encounterId/combatants/addPlayers", dmOrAdmin(db), (req, res) => {
+  app.post("/api/encounters/:encounterId/combatants/addPlayers", dmOrAdmin(db), atomic(db, (req, res) => {
     const enc = resolveEncounterForAdd(req, res);
     if (!enc) return;
     const { encounterId } = enc;
@@ -78,12 +80,12 @@ export function registerCombatAddCombatantRoutes(app: Express, ctx: ServerContex
 
     ctx.broadcast("encounter:combatantsDelta", { encounterId, action: "refresh" });
     res.json({ ok: true, added });
-  });
+  }));
 
   // ── Add single player ─────────────────────────────────────────────────────
 
   // MARK: - POST /api/encounters/:encounterId/combatants/addPlayer
-  app.post("/api/encounters/:encounterId/combatants/addPlayer", dmOrAdmin(db), (req, res) => {
+  app.post("/api/encounters/:encounterId/combatants/addPlayer", dmOrAdmin(db), atomic(db, (req, res) => {
     const enc = resolveEncounterForAdd(req, res);
     if (!enc) return;
     const { encounterId } = enc;
@@ -112,12 +114,12 @@ export function registerCombatAddCombatantRoutes(app: Express, ctx: ServerContex
     insertCombatant(db, created);
     broadcastCombatantUpsert(encounterId, created);
     res.json({ ok: true, added: 1 });
-  });
+  }));
 
   // ── Add monster ───────────────────────────────────────────────────────────
 
   // MARK: - POST /api/encounters/:encounterId/combatants/addMonster
-  app.post("/api/encounters/:encounterId/combatants/addMonster", dmOrAdmin(db), (req, res) => {
+  app.post("/api/encounters/:encounterId/combatants/addMonster", dmOrAdmin(db), atomic(db, (req, res) => {
     const enc = resolveEncounterForAdd(req, res);
     if (!enc) return;
     const { encounterId } = enc;
@@ -164,13 +166,13 @@ export function registerCombatAddCombatantRoutes(app: Express, ctx: ServerContex
 
     for (const combatant of created) broadcastCombatantUpsert(encounterId, combatant);
     res.json({ ok: true, created });
-  });
+  }));
 
   // World actions are turn-order entries for hazards, lairs, weather, and other
   // encounter events. They deliberately have no creature statistics.
 
   // MARK: - POST /api/encounters/:encounterId/combatants/addWorldAction
-  app.post("/api/encounters/:encounterId/combatants/addWorldAction", dmOrAdmin(db), (req, res) => {
+  app.post("/api/encounters/:encounterId/combatants/addWorldAction", dmOrAdmin(db), atomic(db, (req, res) => {
     const enc = resolveEncounterForAdd(req, res);
     if (!enc) return;
     const { encounterId } = enc;
@@ -203,12 +205,12 @@ export function registerCombatAddCombatantRoutes(app: Express, ctx: ServerContex
     insertCombatant(db, created);
     broadcastCombatantUpsert(encounterId, created);
     res.json({ ok: true, created: toEncounterActorDto(created) });
-  });
+  }));
 
   // ── Add iNPC ──────────────────────────────────────────────────────────────
 
   // MARK: - POST /api/encounters/:encounterId/combatants/addInpc
-  app.post("/api/encounters/:encounterId/combatants/addInpc", dmOrAdmin(db), (req, res) => {
+  app.post("/api/encounters/:encounterId/combatants/addInpc", dmOrAdmin(db), atomic(db, (req, res) => {
     const enc = resolveEncounterForAdd(req, res);
     if (!enc) return;
     const { encounterId, campaignId } = enc;
@@ -257,5 +259,5 @@ export function registerCombatAddCombatantRoutes(app: Express, ctx: ServerContex
 
     broadcastCombatantUpsert(encounterId, c);
     res.json({ ok: true, created: c });
-  });
+  }));
 }

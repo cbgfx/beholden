@@ -17,32 +17,32 @@ export function MonsterCarriedLoot(props: {
   encounterId: string;
   orderedCombatants: EncounterActor[];
   monsterCache: Record<string, MonsterDetail>;
-  resolveMonsterId: (c: EncounterActor | null) => string | null;
-  ensureMonster: (id: string) => Promise<void>;
+  resolveMonsterPath: (c: EncounterActor | null) => string | null;
+  ensureMonster: (path: string) => Promise<void>;
   players: CampaignCharacter[];
 }) {
   const translateUi = useUiTranslation("dmUi");
-  const { encounterId, orderedCombatants, monsterCache, resolveMonsterId, ensureMonster, players } = props;
+  const { encounterId, orderedCombatants, monsterCache, resolveMonsterPath, ensureMonster, players } = props;
 
-  const monsterIds = React.useMemo(() => {
+  const monsterPaths = React.useMemo(() => {
     const ids = new Set<string>();
     for (const c of orderedCombatants) {
       if (!LOOT_MONSTER_TYPES.has(c.baseType)) continue;
-      const id = resolveMonsterId(c);
+      const id = resolveMonsterPath(c);
       if (id) ids.add(id);
     }
     return Array.from(ids);
-  }, [orderedCombatants, resolveMonsterId]);
+  }, [orderedCombatants, resolveMonsterPath]);
 
   React.useEffect(() => {
-    for (const id of monsterIds) void ensureMonster(id);
-  }, [monsterIds, ensureMonster]);
+    for (const id of monsterPaths) void ensureMonster(id);
+  }, [monsterPaths, ensureMonster]);
 
   const lootHints = React.useMemo(() => {
     const counts = new Map<string, number>();
     for (const c of orderedCombatants) {
       if (!LOOT_MONSTER_TYPES.has(c.baseType)) continue;
-      const id = resolveMonsterId(c);
+      const id = resolveMonsterPath(c);
       if (!id) continue;
       counts.set(id, (counts.get(id) ?? 0) + 1);
     }
@@ -51,7 +51,7 @@ export function MonsterCarriedLoot(props: {
       .filter((entry): entry is { id: string; count: number; monster: MonsterDetail } =>
         Boolean(entry.monster?.treasure))
       .sort((a, b) => a.monster.name.localeCompare(b.monster.name));
-  }, [orderedCombatants, resolveMonsterId, monsterCache]);
+  }, [orderedCombatants, resolveMonsterPath, monsterCache]);
 
   const {
     treasure, addItem, remove, updateQty, award, error, refreshTreasure,

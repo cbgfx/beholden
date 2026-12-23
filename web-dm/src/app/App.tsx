@@ -137,10 +137,12 @@ function AppInner() {
     refreshEncounter,
   });
 
+  // The server only sends combatant and turn updates for this encounter. An encounter can be opened
+  // while a different one is still selected on the campaign page, so the open one takes priority.
   useWsScope({
     campaignId: state.selectedCampaignId,
     adventureId: state.selectedAdventureId,
-    encounterId: state.selectedEncounterId,
+    encounterId: viewedEncounterId ?? state.selectedEncounterId,
   });
 
   const {
@@ -183,11 +185,11 @@ function AppInner() {
       <DrawerHost refreshAll={refreshAll} refreshCampaign={refreshCampaign} refreshAdventure={refreshAdventure} refreshEncounter={refreshEncounter} />
       <BinderNameModal
         isOpen={binderModal !== null}
-        title={binderModal?.mode === translateUi("rename") ? translateUi("Edit Binder") : translateUi("Create Binder")}
+        title={binderModal?.mode === "rename" ? translateUi("Edit Binder") : translateUi("Create Binder")}
         initialName={binderModal?.mode === "rename" ? binderModal.binder.name : ""}
         initialColor={binderModal?.mode === "rename" ? binderModal.binder.color : "#38b6ff"}
         initialCurrentDate={binderModal?.mode === "rename" ? binderModal.binder.currentDate.sort : null}
-        submitLabel={binderModal?.mode === "rename" ? "Save Changes" : "Create Binder"}
+        submitLabel={binderModal?.mode === "rename" ? translateUi("Save Changes") : translateUi("Create Binder")}
         onClose={() => setBinderModal(null)}
         onSubmit={(name, color, currentDate) => binderModal?.mode === "rename"
           ? handleEditBinder(binderModal.binder.id, name, color, currentDate)

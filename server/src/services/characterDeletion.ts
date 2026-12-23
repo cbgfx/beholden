@@ -2,6 +2,7 @@
 // Taking a player out of a campaign, and deleting a character sheet along with its players.
 
 import type { ServerContext } from "../server/context.js";
+import { afterCommit } from "../server/atomicRoute.js";
 import { deleteImageFiles, removeCharacterImageFiles } from "../lib/imageHelpers.js";
 import { getAssignedPlayers } from "./characters.js";
 import { removePlayerCombatants } from "./combat.removal.js";
@@ -22,7 +23,8 @@ export function removePlayerFromCampaign(
   removePlayerCombatants(ctx.db, ctx.broadcast, player.id);
   ctx.db.prepare("DELETE FROM players WHERE id = ?").run(player.id);
   ctx.broadcast("players:delta", { campaignId: player.campaignId, action: "delete", playerId: player.id, characterId: player.characterId });
-  deleteImageFiles(ctx, ctx.path.join(ctx.paths.dataDir, "player-images"), player.id);
+  // A deleted file cannot be undone, so it waits until the rows are really gone.
+  afterCommit(() => deleteImageFiles(ctx, ctx.path.join(ctx.paths.dataDir, "player-images"), player.id));
 }
 
 /**
@@ -51,5 +53,5 @@ export function deleteCharacterWithPlayers(ctx: TeardownContext, characterId: st
     removePlayerFromCampaign(ctx, { id: player_id, campaignId: campaign_id, characterId });
   }
   ctx.db.prepare("DELETE FROM user_characters WHERE id = ?").run(characterId);
-  removeCharacterImageFiles(ctx, characterId, []);
+  afterCommit(() => removeCharacterImageFiles(ctx, characterId, []));
 }

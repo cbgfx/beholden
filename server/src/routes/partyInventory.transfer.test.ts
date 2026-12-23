@@ -230,6 +230,25 @@ describe("party-stash transfer: atomic character <-> stash moves", () => {
     assert.ok(broadcasts.some((e) => e.type === "partyInventory:delta" && e.payload.action === "delete"));
   });
 
+  it("withdraw: an item with rolled charges gets its number as it reaches the sheet", async () => {
+    db.prepare("INSERT OR REPLACE INTO compendium_items (id, ruleset, name, data_json) VALUES ('i_stealer', '5.5e', 'Stealer', ?)")
+      .run(JSON.stringify({ uses: { max: "1d8+1", recover: false } }));
+    db.prepare(`INSERT INTO party_inventory (id, campaign_id, name, quantity, notes, item_id, sort, created_at, updated_at)
+      VALUES ('s-stealer', ?, 'Stealer', 1, '', 'i_stealer', 0, ?, ?)`).run(campaignId, Date.now(), Date.now());
+
+    const { status } = await transfer({
+      characterId,
+      inventory: [{ id: "i-1", name: "Stealer", quantity: 1, itemId: "i_stealer" }],
+      inventoryContainers: [],
+      stash: { action: "delete", itemId: "s-stealer" },
+    });
+
+    assert.equal(status, 200);
+    const [item] = readInventory() as Array<{ chargesMax?: number; charges?: number }>;
+    assert.ok(item?.chargesMax && item.chargesMax >= 2 && item.chargesMax <= 9);
+    assert.equal(item.charges, item.chargesMax);
+  });
+
   it("deposit (setQuantity): merges into an existing stack", async () => {
     db.prepare(`INSERT INTO party_inventory (id, campaign_id, name, quantity, weight, notes, sort, created_at, updated_at)
       VALUES ('s-arrows', ?, 'Arrows', 20, 0.05, '', 0, ?, ?)`).run(campaignId, Date.now(), Date.now());

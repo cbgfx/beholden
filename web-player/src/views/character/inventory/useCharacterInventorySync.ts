@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { currentItemUsesMaximum } from "@beholden/shared/domain/longRest";
 import { api } from "@/services/api";
 import { usePartyInventorySync } from "./usePartyInventorySync";
 import {
@@ -119,7 +120,7 @@ export function useCharacterInventorySync({
         const summary = matchInventorySummary(item, itemIndex);
         if (!summary) return item;
         const resolvedUses = summary.uses ?? null;
-        const chargesMax = initializeItemUsesMaximum(resolvedUses) ?? item.chargesMax ?? null;
+        const chargesMax = currentItemUsesMaximum(resolvedUses, item.chargesMax);
         const patched = mergeCatalogItem(item, { ...summary, uses: resolvedUses }, chargesMax);
         if (JSON.stringify(patched) !== JSON.stringify(item)) {
           changed = true;

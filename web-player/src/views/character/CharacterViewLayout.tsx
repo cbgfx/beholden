@@ -309,6 +309,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
     // matter of whether the active view's layout places it, same as every
     // other panel, not a sheetView-specific runtime gate.
     creaturesProps: {
+      ruleset: char.ruleset,
       ownerStats: {
         companions: derived.appliedFeatures.flatMap((feature) => feature.companionScaling ? [{
           rules: feature.companionScaling,

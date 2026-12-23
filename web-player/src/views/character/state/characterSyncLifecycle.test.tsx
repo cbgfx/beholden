@@ -14,9 +14,9 @@ let host: HTMLDivElement;
 let snapshot: ReturnType<typeof useCharacterSnapshot>;
 const char = (name: string) => ({ id: "hero", name, campaigns: [] } as unknown as Character);
 function Snapshot() { snapshot = useCharacterSnapshot("hero"); return <div>{snapshot.char?.name}</div>; }
-const setChar = vi.fn(); const fetchChar = vi.fn();
+const setChar = vi.fn(); const refreshChar = vi.fn();
 function Stats({ hp }: { hp: number }) {
-  useCharacterSyncEffects({ char: char("Hero"), setChar, fetchChar, syncedAcValue: 12, syncedHpMaxValue: hp }); return null;
+  useCharacterSyncEffects({ char: char("Hero"), setChar, refreshChar, syncedAcValue: 12, syncedHpMaxValue: hp }); return null;
 }
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

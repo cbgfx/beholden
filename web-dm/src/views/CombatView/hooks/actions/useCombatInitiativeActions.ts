@@ -3,6 +3,7 @@ import { api } from "@/services/api";
 import type { EncounterActor } from "@/domain/types/domain";
 import type { MonsterDetail } from "@/domain/types/compendium";
 import { dexModFromMonster } from "@/views/CombatView/utils/combat";
+import { monsterPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { putEncounterCombatant } from "@/services/encounterApi";
 
 type Args = {
@@ -11,6 +12,7 @@ type Args = {
   inpcsById: Record<string, { monsterId?: string | null } | undefined>;
   monsterCache: Record<string, MonsterDetail>;
   setMonsterCache: (next: Record<string, MonsterDetail>) => void;
+  campaignRuleset: "5e" | "5.5e" | undefined;
   refresh: () => Promise<void>;
 };
 
@@ -20,6 +22,7 @@ export function useCombatInitiativeActions({
   inpcsById,
   monsterCache,
   setMonsterCache,
+  campaignRuleset,
   refresh,
 }: Args) {
   const [initiativeBusy, setInitiativeBusy] = React.useState(false);
@@ -50,11 +53,12 @@ export function useCombatInitiativeActions({
           if (c.baseType !== "world") {
             const monsterId = c.baseType === "inpc" ? inpcsById[c.baseId]?.monsterId : c.baseId;
             if (monsterId) {
+              const path = monsterPath(monsterId, c.baseRuleset ?? campaignRuleset);
               // The roster preload caches a metrics-only summary (CR/XP, no ability scores);
               // it cannot supply a DEX modifier, so fetch the full statblock instead.
-              const cached = localCache[monsterId] as (MonsterDetail & { _summaryOnly?: boolean }) | undefined;
-              const detail = cached && !cached._summaryOnly ? cached : await api<MonsterDetail>(`/api/compendium/monsters/${monsterId}`);
-              localCache[monsterId] = detail;
+              const cached = localCache[path] as (MonsterDetail & { _summaryOnly?: boolean }) | undefined;
+              const detail = cached && !cached._summaryOnly ? cached : await api<MonsterDetail>(path);
+              localCache[path] = detail;
               mod = dexModFromMonster(detail);
             }
           }
@@ -83,7 +87,7 @@ export function useCombatInitiativeActions({
       rolling.current = false;
       setInitiativeBusy(false);
     }
-  }, [encounterId, orderedCombatants, monsterCache, setMonsterCache, inpcsById, refresh]);
+  }, [encounterId, orderedCombatants, monsterCache, setMonsterCache, campaignRuleset, inpcsById, refresh]);
 
   return { rollInitiativeForMonsters, initiativeBusy, initiativeFeedback, initiativeError };
 }

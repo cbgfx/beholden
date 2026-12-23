@@ -108,6 +108,8 @@ export interface CharacterCreature {
   statMode?: "owner" | "manual";
   id: string;
   monsterId: string;
+  /** Edition the creature was picked from. Absent on creatures added before it was recorded. */
+  monsterRuleset?: "5e" | "5.5e";
   name: string;
   label?: string | null;
   friendly?: boolean;

@@ -2,6 +2,7 @@ import { SAVE_FEEDBACK_EVENT, type SaveFeedback } from "@beholden/shared/api/bro
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, jsonInit } from "@/services/api";
 import { useWs } from "@/services/ws";
+import { useDebouncedSingleflight } from "@beholden/shared/ui/useDebouncedSingleflight";
 type UndoState = { canUndo: boolean; version?: string; label?: string };
 export function useCombatUndo(encounterId: string | undefined, onRestore: () => Promise<void>) {
   const [entry, setEntry] = useState<UndoState>({ canUndo: false });
@@ -13,18 +14,19 @@ export function useCombatUndo(encounterId: string | undefined, onRestore: () => 
     const next = await api<UndoState>(`/api/encounters/${encounterId}/undo`);
     if (scope.current === encounterId) setEntry(next);
   }, [encounterId]);
-  useEffect(() => { setEntry({ canUndo: false }); setError(null); void refresh().catch(() => {}); }, [refresh]);
+  const enqueueRefresh = useDebouncedSingleflight(refresh);
+  useEffect(() => { setEntry({ canUndo: false }); setError(null); enqueueRefresh(0); }, [refresh, enqueueRefresh]);
   useEffect(() => {
     const onSave = (event: Event) => {
       const detail = (event as CustomEvent<SaveFeedback>).detail;
-      if (detail.phase === "saved" && detail.path.startsWith(`/api/encounters/${encounterId}/`)) void refresh().catch(() => {});
+      if (detail.phase === "saved" && detail.path.startsWith(`/api/encounters/${encounterId}/`)) enqueueRefresh(0);
     };
     window.addEventListener(SAVE_FEEDBACK_EVENT, onSave);
     return () => window.removeEventListener(SAVE_FEEDBACK_EVENT, onSave);
-  }, [encounterId, refresh]);
+  }, [encounterId, enqueueRefresh]);
   useWs((message) => {
     if ((message.type === "encounter:combatantsDelta" || message.type === "encounter:combatStateChanged")
-      && (message.payload as { encounterId?: string })?.encounterId === encounterId) void refresh().catch(() => {});
+      && (message.payload as { encounterId?: string })?.encounterId === encounterId) enqueueRefresh(0);
   });
   const undo = useCallback(async () => {
     if (!encounterId || !entry.version || busy) return;
