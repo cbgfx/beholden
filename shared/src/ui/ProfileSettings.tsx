@@ -1,5 +1,5 @@
 import React from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "../i18n/react";
 import { useTextScalePreview } from "./useTextScalePreview";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";

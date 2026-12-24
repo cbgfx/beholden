@@ -1,4 +1,4 @@
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "../i18n/react";
 import { FormField } from "./FormField";
 import { Input } from "./Input";
 import { WysiwygNoteEditor } from "./WysiwygNoteEditor";

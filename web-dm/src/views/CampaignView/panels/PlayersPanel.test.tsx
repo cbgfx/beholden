@@ -5,7 +5,6 @@ import { expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ api: vi.fn(), dispatch: vi.fn() }));
 vi.mock("@/services/api", async original => ({ ...await original<object>(), api: h.api }));
 vi.mock("@beholden/shared/i18n/useUiTranslation", () => ({ useUiTranslation: () => (s: string) => s }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (s: string) => s }) }));
 vi.mock("@/store", () => ({ useStore: () => ({ dispatch: h.dispatch }) }));
 import { PlayersPanel } from "./PlayersPanel";
 it("expands a player's background on demand without opening the stats editor", async () => {

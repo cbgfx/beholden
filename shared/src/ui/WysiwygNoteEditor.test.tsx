@@ -4,9 +4,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { WysiwygNoteEditor } from "./WysiwygNoteEditor";
 import { ModalFrame } from "./ModalFrame";
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}));
 vi.mock("../i18n/useUiTranslation", () => ({
   useUiTranslation: () => (key: string) => key,
 }));

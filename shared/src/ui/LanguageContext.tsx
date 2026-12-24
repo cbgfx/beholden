@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
-import { I18nextProvider } from "react-i18next";
-import type { i18n as I18nInstance } from "i18next";
-import { LANGUAGE_STORAGE_KEY, applyLanguage, type Language, type LoadLanguage } from "../i18n/config";
+import { I18nProvider } from "../i18n/react";
+import { LANGUAGE_STORAGE_KEY, applyLanguage, type I18nInstance, type Language, type LoadLanguage } from "../i18n/config";
 
 interface LanguageContextValue {
   language: Language;
@@ -50,11 +49,11 @@ export function LanguageProvider({ i18n, loadLanguage, children }: {
   }), [language, i18n, setLanguage, error]);
 
   return (
-    <I18nextProvider i18n={i18n}>
+    <I18nProvider i18n={i18n}>
       <LanguageContext.Provider value={value}>
         {children}
       </LanguageContext.Provider>
-    </I18nextProvider>
+    </I18nProvider>
   );
 }
 

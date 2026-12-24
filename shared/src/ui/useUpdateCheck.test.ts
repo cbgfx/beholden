@@ -2,7 +2,6 @@
 import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { renderHook, deferred } from "../tests/renderHook";
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 import { useUpdateCheck } from "./useUpdateCheck";
 afterEach(() => vi.restoreAllMocks());
 it("prevents a second update before React rerenders and permits retry after failure", async () => {

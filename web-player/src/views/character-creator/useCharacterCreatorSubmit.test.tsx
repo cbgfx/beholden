@@ -8,7 +8,6 @@ import { initForm, type FormState } from "./utils/CharacterCreatorFormUtils";
 import type { ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), fetch: vi.fn(), build: vi.fn(), api: vi.fn(), identity: vi.fn() }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("@/services/actorApi", () => ({ createMyCharacter: mocks.create, fetchMyCharacter: mocks.fetch }));
 vi.mock("@/services/api", () => ({ api: (path: string, ...args: unknown[]) => path.endsWith("/binder-identity") ? mocks.identity(path, ...args) : mocks.api(path, ...args), jsonInit: (method: string, body: unknown) => ({ method, body }) }));
 vi.mock("./creatorSubmission", () => ({ buildCreatorSubmissionBody: mocks.build }));

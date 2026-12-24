@@ -1,85 +1,90 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 import { stripCharacterBuildViews } from "./characterBuild";
 
 export const CHARACTER_EXPORT_FORMAT = "beholden.character" as const;
 export const CHARACTER_EXPORT_VERSION = 2 as const;
 
-export const CharacterExportPortraitSchema = z.object({
+export const CharacterExportPortraitSchema = z.strictObject({
   mimeType: z.enum(["image/png", "image/jpeg", "image/webp", "image/gif"]),
-  base64: z.string().min(4).max(14_000_000).regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
-}).strict();
+  base64: z.string().check(
+    z.minLength(4),
+    z.maxLength(14_000_000),
+    z.regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/),
+  ),
+});
 export type CharacterExportPortrait = z.infer<typeof CharacterExportPortraitSchema>;
 
 const AbilityKeySchema = z.enum(["str", "dex", "con", "int", "wis", "cha"]);
-const AbilityScoreSchema = z.number().int().min(1).max(30).nullable();
+const AbilityScoreSchema = z.nullable(z.int().check(z.minimum(1), z.maximum(30)));
+const AbilityBonusSchema = z.optional(z.int().check(z.minimum(-30), z.maximum(30)));
 
-const CharacterExportConditionSchema = z.object({
-  key: z.string().trim().min(1).max(64),
-  casterId: z.string().trim().min(1).max(160).nullable().optional(),
-  hexAbility: AbilityKeySchema.optional(),
-  concentrationId: z.string().trim().min(1).max(160).nullable().optional(),
-  expiresAtRound: z.number().int().min(1).max(100_000).nullable().optional(),
-}).passthrough();
+const CharacterExportConditionSchema = z.looseObject({
+  key: z.string().check(z.trim(), z.minLength(1), z.maxLength(64)),
+  casterId: z.optional(z.nullable(z.string().check(z.trim(), z.minLength(1), z.maxLength(160)))),
+  hexAbility: z.optional(AbilityKeySchema),
+  concentrationId: z.optional(z.nullable(z.string().check(z.trim(), z.minLength(1), z.maxLength(160)))),
+  expiresAtRound: z.optional(z.nullable(z.int().check(z.minimum(1), z.maximum(100_000)))),
+});
 
-const CharacterExportOverridesSchema = z.object({
-  tempHp: z.number().int(),
-  acBonus: z.number().int(),
-  hpMaxBonus: z.number().int(),
-  inspiration: z.boolean().optional(),
-  abilityScores: z.object({
-    str: z.number().int().min(-30).max(30).optional(),
-    dex: z.number().int().min(-30).max(30).optional(),
-    con: z.number().int().min(-30).max(30).optional(),
-    int: z.number().int().min(-30).max(30).optional(),
-    wis: z.number().int().min(-30).max(30).optional(),
-    cha: z.number().int().min(-30).max(30).optional(),
-  }).strict().optional(),
-  permanent: z.object({
-    acBonus: z.boolean().optional(),
-    hpMaxBonus: z.boolean().optional(),
-    abilityScores: z.boolean().optional(),
-  }).strict().optional(),
-}).strict();
+const CharacterExportOverridesSchema = z.strictObject({
+  tempHp: z.int(),
+  acBonus: z.int(),
+  hpMaxBonus: z.int(),
+  inspiration: z.optional(z.boolean()),
+  abilityScores: z.optional(z.strictObject({
+    str: AbilityBonusSchema,
+    dex: AbilityBonusSchema,
+    con: AbilityBonusSchema,
+    int: AbilityBonusSchema,
+    wis: AbilityBonusSchema,
+    cha: AbilityBonusSchema,
+  })),
+  permanent: z.optional(z.strictObject({
+    acBonus: z.optional(z.boolean()),
+    hpMaxBonus: z.optional(z.boolean()),
+    abilityScores: z.optional(z.boolean()),
+  })),
+});
 
 /** Portable character state. Account, campaign, revision, timestamp, and image URLs are excluded. Portrait bytes are optional export metadata. */
 const CharacterExportV2CharacterSchema = z.object({
-  name: z.string().trim().min(1),
-  playerName: z.string().optional(),
+  name: z.string().check(z.trim(), z.minLength(1)),
+  playerName: z.optional(z.string()),
   ruleset: z.enum(["5e", "5.5e"]),
   className: z.string(),
   species: z.string(),
-  level: z.number().int().min(1).max(20),
-  hpMax: z.number().int().nonnegative(),
-  hpCurrent: z.number().int().nonnegative(),
-  ac: z.number().int(),
-  speed: z.number().int().nonnegative(),
+  level: z.int().check(z.minimum(1), z.maximum(20)),
+  hpMax: z.int().check(z.nonnegative()),
+  hpCurrent: z.int().check(z.nonnegative()),
+  ac: z.int(),
+  speed: z.int().check(z.nonnegative()),
   strScore: AbilityScoreSchema,
   dexScore: AbilityScoreSchema,
   conScore: AbilityScoreSchema,
   intScore: AbilityScoreSchema,
   wisScore: AbilityScoreSchema,
   chaScore: AbilityScoreSchema,
-  color: z.string().nullable(),
-  derivedHpMax: z.number().int().positive().nullable().optional(),
-  derivedSpeed: z.number().int().nonnegative().nullable().optional(),
-  characterData: z.record(z.string(), z.unknown()).nullable(),
-  isActive: z.boolean().default(true),
-  conditions: z.array(CharacterExportConditionSchema).max(100).optional(),
-  overrides: CharacterExportOverridesSchema.optional(),
-  deathSaves: z.object({
-    success: z.number().int().min(0).max(3),
-    fail: z.number().int().min(0).max(3),
-  }).strict().optional(),
-  sharedNotes: z.string().max(200_000).optional(),
+  color: z.nullable(z.string()),
+  derivedHpMax: z.optional(z.nullable(z.int().check(z.positive()))),
+  derivedSpeed: z.optional(z.nullable(z.int().check(z.nonnegative()))),
+  characterData: z.nullable(z.record(z.string(), z.unknown())),
+  isActive: z._default(z.boolean(), true),
+  conditions: z.optional(z.array(CharacterExportConditionSchema).check(z.maxLength(100))),
+  overrides: z.optional(CharacterExportOverridesSchema),
+  deathSaves: z.optional(z.strictObject({
+    success: z.int().check(z.minimum(0), z.maximum(3)),
+    fail: z.int().check(z.minimum(0), z.maximum(3)),
+  })),
+  sharedNotes: z.optional(z.string().check(z.maxLength(200_000))),
 });
 
-export const CharacterExportV2Schema = z.object({
+export const CharacterExportV2Schema = z.strictObject({
   format: z.literal(CHARACTER_EXPORT_FORMAT),
   version: z.literal(CHARACTER_EXPORT_VERSION),
   exportedAt: z.iso.datetime(),
   character: CharacterExportV2CharacterSchema,
-  portrait: CharacterExportPortraitSchema.optional(),
-}).strict();
+  portrait: z.optional(CharacterExportPortraitSchema),
+});
 
 export type CharacterExportV2 = z.infer<typeof CharacterExportV2Schema>;
 

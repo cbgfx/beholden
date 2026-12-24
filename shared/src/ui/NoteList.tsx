@@ -1,4 +1,4 @@
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "../i18n/react";
 import { NoteRow } from "./NoteRow";
 import { usePointerDragReorder } from "./usePointerDragReorder";
 import { DragHandleGrip } from "./DragHandleGrip";

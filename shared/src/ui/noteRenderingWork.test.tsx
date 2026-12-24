@@ -3,7 +3,6 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { NoteRow } from "./NoteRow";
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (s: string) => s }) }));
 it("skips collapsed note parsing and reuses expanded content across unrelated updates", async () => {
   const text = "# Campaign history\n" + "A very long campaign paragraph.\n".repeat(1000);
   const original = String.prototype.replace;

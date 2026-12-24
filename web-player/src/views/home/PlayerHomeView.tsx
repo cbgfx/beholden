@@ -1,4 +1,3 @@
-import { validateCharacterExportPortrait } from "./characterPortraitTransfer";
 import { imageUploadForm } from "@beholden/shared/api/imageUpload";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,12 +8,11 @@ import { C, withAlpha } from "@/lib/theme";
 import { IconCampaign, IconImport, IconPlayers } from "@/icons";
 import { Button } from "@/ui/Button";
 import {
-  buildCharacterCreatePayload,
   readLastOpened,
   touchLastOpened,
   type Campaign,
   type UserCharacter,
-} from "./PlayerHomeUtils";
+} from "./playerHomeState";
 import { CharacterRow } from "./PlayerHomeCharacterRow";
 import { CampaignCard } from "./PlayerHomeCampaignCard";
 
@@ -82,16 +80,21 @@ export function PlayerHomeView() {
     setImportMsg("");
     setError(null);
     try {
-      const text = (await file.text()).replace(/^﻿/, "");
-      const parsed = JSON.parse(text) as unknown;
+      const [text, { buildCharacterCreatePayload }, { validateCharacterExportPortrait }] = await Promise.all([
+        file.text(),
+        import("./PlayerHomeUtils"),
+        import("./characterPortraitTransfer"),
+      ]);
+      const cleanText = text.replace(/^﻿/, "");
+      const parsed = JSON.parse(cleanText) as unknown;
       const payload = buildCharacterCreatePayload(parsed);
       const portrait = await validateCharacterExportPortrait(parsed);
-      attempt = pendingImports.current.get(text) ?? { token: globalThis.crypto?.randomUUID?.() ?? `import-${Date.now()}-${Math.random().toString(36).slice(2)}` };
-      pendingImports.current.set(text, attempt);
+      attempt = pendingImports.current.get(cleanText) ?? { token: globalThis.crypto?.randomUUID?.() ?? `import-${Date.now()}-${Math.random().toString(36).slice(2)}` };
+      pendingImports.current.set(cleanText, attempt);
       if (!attempt.id) attempt.id = (await createMyCharacter({ ...payload, creationToken: attempt.token })).id;
       if (portrait) await api(`/api/me/characters/${attempt.id}/image`, { method: "POST", body: await imageUploadForm(portrait) });
       await reload();
-      pendingImports.current.delete(text);
+      pendingImports.current.delete(cleanText);
       setImportFile(null);
       setImportMsg("Character imported.");
     } catch (err) {

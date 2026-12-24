@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { I18nextProvider } from "react-i18next";
+import { I18nProvider as I18nextProvider } from "@beholden/shared/i18n";
 import { i18n, loadLanguage } from "@/i18n";
 import { applyLanguage } from "@beholden/shared/i18n/config";
 import { createRoot, type Root } from "react-dom/client";

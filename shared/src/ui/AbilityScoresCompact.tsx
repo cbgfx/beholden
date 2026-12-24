@@ -1,6 +1,6 @@
 import { useUiTranslation } from "../i18n/useUiTranslation";
 import React from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "../i18n/react";
 
 export type AbilityKey = "str" | "dex" | "con" | "int" | "wis" | "cha";
 export type AbilityScoreCellContext = {

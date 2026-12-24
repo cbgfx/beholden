@@ -3,7 +3,7 @@ import fixture from "@/domain/character/__fixtures__/battleSmith2024.json";
 import type { CompanionScaling } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { I18nextProvider } from "react-i18next";
+import { I18nProvider as I18nextProvider } from "@beholden/shared/i18n";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import { CharacterCreaturesPanel } from "./CharacterCreaturesPanel";

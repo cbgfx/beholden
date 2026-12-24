@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom";
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "../i18n/react";
 
 type OptionLike = { value: string; label: React.ReactNode; disabled?: boolean };
 

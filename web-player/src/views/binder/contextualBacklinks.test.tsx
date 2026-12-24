@@ -13,9 +13,6 @@ import { PlayerBinderBacklinks } from "./PlayerBinderBacklinks";
 vi.mock("@beholden/shared/i18n/useUiTranslation", () => ({
   useUiTranslation: () => (source: string) => source,
 }));
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (source: string) => source }),
-}));
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {

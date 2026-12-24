@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "../i18n/react";
 import { ExpandableNoteItem } from "./ExpandableNoteItem";
 import { withAlpha } from "./colors";
 import { safeLinkHref } from "./markdownHtml";

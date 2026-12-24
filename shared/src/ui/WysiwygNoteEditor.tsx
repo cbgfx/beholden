@@ -3,7 +3,7 @@ import { PALETTE, withAlpha } from "./colors";
 import { createPortal } from "react-dom";
 import React from "react";
 import { editToggleParagraph } from "./toggleEditing";
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "../i18n/react";
 import { markdownToHtml, htmlToMarkdown } from "./markdownHtml";
 import {
   selectionRangeInEditor,

@@ -1,7 +1,7 @@
 ﻿// @vitest-environment jsdom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { I18nextProvider } from "react-i18next";
+import { I18nProvider as I18nextProvider } from "@beholden/shared/i18n";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import type { TreasureEntry } from "@/domain/types/domain";

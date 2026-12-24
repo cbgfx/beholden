@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "../i18n/react";
 
 export function ImageLightbox(props: { src: string | null; alt: string; onClose: () => void }) {
   const { t } = useTranslation("shared");

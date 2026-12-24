@@ -1,5 +1,4 @@
 import { downloadBlob } from "@beholden/shared/ui/downloadBlob";
-import { encodeCharacterPortrait } from "./characterPortraitTransfer";
 import { CharacterRequirementsBadge } from "@/ui/CharacterRequirementsBadge";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React, { useRef, useState } from "react";
@@ -10,15 +9,10 @@ import { fetchMyCharacter } from "@/services/actorApi";
 import { C } from "@/lib/theme";
 import { IconDownload, IconPlayer } from "@/icons";
 import type { FlatCharacterSheetDto } from "@beholden/shared/api";
-import { buildCharacterExportV2 } from "@beholden/shared/domain/characterExport";
 import { HealthBar } from "@beholden/shared/ui";
 import { Button } from "@/ui/Button";
 import { IconButton } from "@/ui/IconButton";
-import {
-  buildExportFilename,
-  normalizeCharacterTransfer,
-  type UserCharacter,
-} from "./PlayerHomeUtils";
+import type { UserCharacter } from "./playerHomeState";
 
 export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
   ch: UserCharacter;
@@ -90,7 +84,12 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
   async function handleExport() {
     setExporting(true);
     try {
-      const character = await fetchMyCharacter(ch.id);
+      const [character, { buildCharacterExportV2 }, { encodeCharacterPortrait }, { buildExportFilename, normalizeCharacterTransfer }] = await Promise.all([
+        fetchMyCharacter(ch.id),
+        import("@beholden/shared/domain/characterExport"),
+        import("./characterPortraitTransfer"),
+        import("./PlayerHomeUtils"),
+      ]);
       const normalizedCharacter = normalizeCharacterTransfer(character as unknown as Record<string, unknown>) as unknown as FlatCharacterSheetDto;
       const payload = buildCharacterExportV2(normalizedCharacter);
       if (character.imageUrl) payload.portrait = await encodeCharacterPortrait(await apiBlob(resolveAssetUrl(character.imageUrl) ?? character.imageUrl));
