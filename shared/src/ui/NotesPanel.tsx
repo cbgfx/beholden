@@ -17,9 +17,8 @@ export function NotesPanel(props: {
     <Panel
       storageKey={props.storageKey}
       defaultOpen={props.defaultOpen ?? true}
-      borderColor={props.borderColor ?? "rgba(255,255,255,0.09)"}
-      background="rgba(255,255,255,0.035)"
-      radius={12}
+      borderColor={props.borderColor}
+      background="var(--dm-panel-background, var(--panel-bg))"
       padding="14px 16px"
       style={props.style}
       bodyStyle={props.bodyStyle}

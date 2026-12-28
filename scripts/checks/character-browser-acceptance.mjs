@@ -188,7 +188,8 @@ try {
  });
  await run('B7: refreshing a DM campaign URL waits for campaign loading',async()=>{
   const campaign=await test.api('/api/campaigns',{name:'Chrome campaign refresh',ruleset:'5.5e'});
-  await test.navigate(`/campaign/${campaign.id}`);await test.waitFor("document.body.innerText.includes('TREASURE (CAMPAIGN)')");
+  await test.navigate(`/campaign/${campaign.id}`);
+  await test.waitFor("['ADVENTURES (0)', 'ENCOUNTERS (0)', 'ADVENTURE NOTES (0)'].every(heading => document.body.innerText.includes(heading))");
   assert.equal(await test.evaluate('location.pathname'),`/campaign/${campaign.id}`);
  });
  await run('B10: Places overview and all four lists fit and align headers/rows at 1300px',async()=>{

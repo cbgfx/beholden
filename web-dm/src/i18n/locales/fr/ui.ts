@@ -1,5 +1,8 @@
 // Interface copy only; saved content and canonical rule values remain unchanged.
 export default {
+  "Copy ID": "Copier l'identifiant",
+  "ID copied": "Identifiant copié",
+  "Could not copy ID": "Impossible de copier l'identifiant",
   "Common monster types": "Types de monstres courants",
   "Common types": "Types courants",
   "Dead Players": "Personnages morts",

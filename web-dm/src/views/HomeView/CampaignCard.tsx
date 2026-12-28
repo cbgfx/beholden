@@ -5,6 +5,8 @@ import { Button } from "@/ui/Button";
 import { IconPencil, IconTrash, IconDownload, IconCamera, IconPlayers } from "@/icons";
 import { api, resolveAssetUrl } from "@/services/api";
 import { imageUploadForm } from "@beholden/shared/api/imageUpload";
+import { copyText } from "@beholden/shared/ui/copyText";
+import { RowMenu } from "@/ui/RowMenu";
 import { RulesetTag } from "@/ui/RulesetTag";
 
 export type CampaignSummary = {
@@ -29,7 +31,6 @@ const card: React.CSSProperties = {
   background: theme.colors.panelBg,
   border: `1px solid ${theme.colors.panelBorder}`,
   borderRadius: theme.radius.panel,
-  overflow: "hidden",
   display: "grid",
   gridTemplateRows: "112px 1fr auto",
   boxShadow: "0 4px 28px rgba(0,0,0,0.4)",
@@ -49,30 +50,10 @@ const cardFooter: React.CSSProperties = {
   alignItems: "center",
 };
 
-const iconBtn: React.CSSProperties = {
-  width: 38,
-  height: 38,
-  flexShrink: 0,
-  borderRadius: 9,
-  border: `1px solid ${theme.colors.panelBorder}`,
-  background: "rgba(255,255,255,0.07)",
-  color: theme.colors.text,
-  display: "inline-grid",
-  placeItems: "center",
-  cursor: "pointer",
-  transition: "background 0.12s, border-color 0.12s",
-};
-
-const iconBtnDanger: React.CSSProperties = {
-  ...iconBtn,
-  color: theme.colors.red,
-  background: "rgba(255,93,93,0.1)",
-  borderColor: "rgba(255,93,93,0.35)",
-};
-
 export function CampaignCard({ campaign: c, onOpen, onEdit, onDelete, onRefresh }: Props) {
   const translateUi = useUiTranslation("dmUi");
   const [hovered, setHovered] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   const initials = c.name
@@ -134,6 +115,7 @@ export function CampaignCard({ campaign: c, onOpen, onEdit, onDelete, onRefresh 
         style={{
           position: "relative",
           height: 112,
+          borderRadius: `${theme.radius.panel}px ${theme.radius.panel}px 0 0`,
           overflow: "hidden",
           borderBottom: `1px solid ${theme.colors.panelBorder}`,
           cursor: "pointer",
@@ -242,9 +224,7 @@ export function CampaignCard({ campaign: c, onOpen, onEdit, onDelete, onRefresh 
             </div>
           )}
         </div>
-        <div style={{ fontSize: "var(--fs-small)", color: "rgba(160,180,220,0.45)", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {c.id}
-        </div>
+        {copyStatus && <small role="status" style={{ color: theme.colors.muted }}>{copyStatus}</small>}
       </div>
 
       {/* ── Footer ── */}
@@ -252,15 +232,12 @@ export function CampaignCard({ campaign: c, onOpen, onEdit, onDelete, onRefresh 
         <Button onClick={onOpen} title={translateUi("Open campaign")} style={{ flex: 1, minWidth: 0 }}>
           {translateUi("Open")}
         </Button>
-        <button onClick={exportCampaign} style={iconBtn} title={translateUi("Export campaign JSON")} aria-label={translateUi("Export campaign")}>
-          <IconDownload size={17} />
-        </button>
-        <button onClick={onEdit} style={iconBtn} title={translateUi("Rename campaign")} aria-label={translateUi("Edit campaign")}>
-          <IconPencil size={16} />
-        </button>
-        <button onClick={onDelete} style={iconBtnDanger} title={translateUi("Delete campaign")} aria-label={translateUi("Delete campaign")}>
-          <IconTrash size={16} />
-        </button>
+        <RowMenu items={[
+          { label: translateUi("Copy ID"), onClick: () => void copyText(c.id).then(copied => setCopyStatus(translateUi(copied ? "ID copied" : "Could not copy ID"))) },
+          { label: translateUi("Export campaign"), icon: <IconDownload size={17} />, onClick: () => void exportCampaign() },
+          { label: translateUi("Rename campaign"), icon: <IconPencil size={16} />, onClick: onEdit },
+          { label: translateUi("Delete campaign"), icon: <IconTrash size={16} />, danger: true, onClick: onDelete },
+        ]} />
       </div>
     </div>
   );

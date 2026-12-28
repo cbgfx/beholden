@@ -71,10 +71,9 @@ export function TopBar() {
             justifyContent: "center",
             width: isPhone ? 40 : 40,
             height: isPhone ? 40 : 40,
-            borderRadius: 10,
-            border: "1px solid rgba(251,191,36,0.42)",
-            background: "linear-gradient(180deg, rgba(251,191,36,0.14), rgba(255,255,255,0.02))",
-            boxShadow: "0 10px 22px rgba(251,191,36,0.16)",
+            borderRadius: "var(--radius-ctrl)",
+            border: `1px solid ${theme.colors.panelBorder}`,
+            background: withAlpha(theme.colors.colorGold, 0.1),
             flexShrink: 0,
           }}
         >
@@ -88,7 +87,7 @@ export function TopBar() {
               fontWeight: 900,
               color: theme.colors.text,
               textDecoration: "none",
-              textShadow: "0 2px 16px rgba(56,182,255,0.15)",
+
             }}
             title={translateUi("Home")}
           >

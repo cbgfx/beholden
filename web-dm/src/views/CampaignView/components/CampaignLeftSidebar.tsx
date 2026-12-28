@@ -59,6 +59,7 @@ export function buildCampaignLeftPanels(props: {
         <EncountersPanel
           encounters={props.encounters}
           selectedAdventureId={props.selectedAdventureId}
+          adventureName={props.adventures.find(adventure => adventure.id === props.selectedAdventureId)?.name}
           selectedEncounterId={props.selectedEncounterId}
           selectedEncounterCounts={props.selectedEncounterCounts}
           onSelectEncounter={props.onSelectEncounter}
@@ -75,7 +76,7 @@ export function buildCampaignLeftPanels(props: {
     {
       id: "treasure",
       title: "Treasure",
-      column: 0,
+      column: 2,
       content: <TreasurePanel />,
     },
   ] satisfies WorkspacePanel[];

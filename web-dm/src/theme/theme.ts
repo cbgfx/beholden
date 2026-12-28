@@ -27,8 +27,8 @@ export const theme = {
     // ── Overlay / chrome ───────────────────────────────────────────
     scrim:       "rgba(0,0,0,0.72)",
     shadowColor: "rgba(0,0,0,0.80)",
-    drawerBg:    "rgba(13,21,37,0.97)",   // deep navy, nearly opaque
-    modalBg:     "rgba(13,21,37,0.97)",
+    drawerBg:    PALETTE.chrome,
+    modalBg:     PALETTE.chrome,
 
     // ── Semantic ───────────────────────────────────────────────────
     red:    PALETTE.red,
@@ -45,7 +45,7 @@ export const theme = {
     colorPinkRed: PALETTE.colorPinkRed,  // damage taken, disadvantage, wounds
   },
 
-  radius:  { panel: 14, control: 10 },
+  radius:  { panel: 10, control: 7 },
   spacing: { pagePad: 10, gap: 6 },
 };
 

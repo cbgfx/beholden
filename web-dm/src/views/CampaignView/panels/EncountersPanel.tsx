@@ -17,6 +17,7 @@ function getStatusStyle(meta?: string) {
 export function EncountersPanel(props: {
   encounters: { id: string; name: string; status?: string | null }[];
   selectedAdventureId: string | null;
+  adventureName?: string;
   selectedEncounterId: string | null;
   selectedEncounterCounts: { players: number; friendlies: number; hostiles: number } | null;
   onSelectEncounter: (id: string) => void;
@@ -45,6 +46,11 @@ export function EncountersPanel(props: {
         </IconButton>
       }
     >
+      {props.adventureName && (
+        <strong style={{ display: "block", marginBottom: 8, color: theme.colors.text, overflowWrap: "anywhere" }}>
+          {props.adventureName}
+        </strong>
+      )}
       {selectedAdventureId ? (
         encounters.length ? (
           <DraggableList

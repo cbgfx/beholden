@@ -5,9 +5,10 @@ import { C, withAlpha } from "@/lib/theme";
 import { useAuth } from "@/contexts/AuthContext";
 import { IconDice } from "@/icons";
 import { api } from "@/services/api";
+import { readLastCharacter } from "@/views/home/playerHomeState";
 import { fetchMyCharacters } from "@/services/actorApi";
 import { useWsStatus } from "@/services/ws";
-import { StatusDot, FooterGrid, HeaderActionButton, HeaderActionLink, TopBarFrame, navLinkStyle } from "@beholden/shared/ui";
+import { StatusDot, AppFooter, HeaderActionButton, HeaderActionLink, TopBarFrame, navLinkStyle } from "@beholden/shared/ui";
 import { useUiTranslation } from "@beholden/shared/i18n";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { MobileHeaderMenu, mobileMenuItemStyle } from "@beholden/shared/ui/MobileHeaderMenu";
@@ -15,16 +16,6 @@ import { MobileHeaderMenu, mobileMenuItemStyle } from "@beholden/shared/ui/Mobil
 const DiceCalculatorModal = React.lazy(() =>
   import("@/tools/DiceCalculatorModal").then((module) => ({ default: module.DiceCalculatorModal })),
 );
-
-function readLastCharacter(): { id: string; name: string } | null {
-  try {
-    const raw = localStorage.getItem("beholden:lastCharacter");
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.id === "string" && typeof parsed.name === "string") return parsed;
-  } catch {}
-  return null;
-}
 
 function useLastCharacter() {
   const [last, setLast] = React.useState(readLastCharacter);
@@ -147,10 +138,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   justifyContent: "center",
                   width: 40,
                   height: 40,
-                  borderRadius: 10,
-                  border: "1px solid rgba(251,191,36,0.42)",
-                  background: "linear-gradient(180deg, rgba(251,191,36,0.14), rgba(255,255,255,0.02))",
-                  boxShadow: "0 10px 22px rgba(251,191,36,0.16)",
+                  borderRadius: "var(--radius-ctrl)",
+                  border: `1px solid ${C.panelBorder}`,
+                  background: withAlpha(C.colorGold, 0.1),
                 }}
               >
                 <img src={`${import.meta.env.BASE_URL}beholden_logo.png`} alt="" style={{ width: 28, height: 28, objectFit: "contain" }} />
@@ -254,63 +244,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {!(isPhone && onCharacterSheet) && <FooterGrid
-        mobileSummary={`© ${new Date().getFullYear()} Beholden`}
-        mobileVersion={`v${update.currentVersion}`}
-        borderColor={C.panelBorder}
-        background={withAlpha(C.panelBg, 0.12)}
-        color={C.muted}
-        left={
-          <>
-            <div>{t("© {{year}} Beholden. All rights reserved.", { year: new Date().getFullYear() })}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-              <span>{t("Icons made by")}</span>
-              <a target="_blank" rel="noreferrer" href="https://game-icons.net" style={{ color: C.muted }}>
-                https://game-icons.net
-              </a>
-            </div>
-          </>
-        }
-        centerLeft={
-          <>
-            <Link to="/about" style={{ color: C.accent, textDecoration: "none" }}>{t("About")}</Link>
-            <Link to="/faq" style={{ color: C.accent, textDecoration: "none" }}>{t("FAQ")}</Link>
-            <Link to="/updates" style={{ color: C.accent, textDecoration: "none" }}>{t("Future Updates")}</Link>
-          </>
-        }
-        centerRight={showSupport ? (
-          <a
-            href="https://www.buymeacoffee.com/beholden"
-            target="_blank"
-            rel="noreferrer"
-            title={t("Support Beholden")}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              padding: "7px 12px",
-              borderRadius: 8,
-              border: `1px solid ${withAlpha(C.colorGold, 0.45)}`,
-              background: withAlpha(C.colorGold, 0.12),
-              color: C.colorGold,
-              textDecoration: "none",
-              fontWeight: 800,
-            }}
-          >
-            {t("Donate ❤️")}
-          </a>
-        ) : null}
-        right={
-          <>
-            {update.updateAvailable && (user?.isAdmin ? (
-              <button type="button" onClick={update.startUpdate} disabled={update.updating} style={{ border: 0, padding: 0, background: "none", cursor: "pointer", color: C.accent, fontWeight: 600 }}>
-                {update.updating ? t("Starting update…") : t("Update Available")}
-              </button>
-            ) : <span style={{ color: C.accent, fontWeight: 600 }}>{t("Update Available")}</span>)}
-            {update.message && <div>{update.message}</div>}
-            <div>{t("v{{version}}", { version: update.currentVersion })}</div>
-          </>
-        }
-      />}
+      {!(isPhone && onCharacterSheet) && <AppFooter translate={t} showSupport={showSupport} isAdmin={!!user?.isAdmin} update={update} />}
     </div>
   );
 }

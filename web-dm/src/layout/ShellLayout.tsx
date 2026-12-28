@@ -1,12 +1,11 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { useUpdateCheck } from "@beholden/shared/ui/useUpdateCheck";
-import { Link } from "react-router-dom";
-import { theme, withAlpha } from "@/theme/theme";
+import { theme } from "@/theme/theme";
 import { useStore } from "@/store";
 import { TopBar } from "@/layout/TopBar";
 import { api } from "@/services/api";
-import { FooterGrid } from "@beholden/shared/ui/FooterGrid";
+import { AppFooter } from "@beholden/shared/ui/FooterGrid";
 import { TopBarFrame } from "@beholden/shared/ui/TopBarFrame";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
@@ -36,10 +35,6 @@ export function ShellLayout(props: { children: React.ReactNode }) {
   const showSupport = (supportFromVite ?? supportFromMeta ?? false) === true;
 
   const update = useUpdateCheck(api, __APP_VERSION__);
-  const ips = state.meta?.ips ?? [];
-  const lanIps = ips.filter((ip) => ip.startsWith("192.168."));
-  const primaryIp = lanIps[0] ?? ips[0] ?? null;
-  const otherIps = ips.filter((ip) => ip !== primaryIp);
 
   return (
     <WorkspaceNavigationContext.Provider value={navigationSlot}><div
@@ -67,82 +62,7 @@ export function ShellLayout(props: { children: React.ReactNode }) {
       </div>
 
       <div ref={setNavigationTarget} style={{ flexShrink: 0 }} />
-      {!hasWorkspaceNavigation && <FooterGrid
-        mobileSummary={`© ${new Date().getFullYear()} Beholden`}
-        mobileVersion={`v${update.currentVersion}`}
-        borderColor={theme.colors.panelBorder}
-        background={withAlpha(theme.colors.panelBg, 0.12)}
-        color={theme.colors.muted}
-        left={
-          <>
-            <div>© {new Date().getFullYear()} {translateUi("Beholden. All rights reserved.")}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-              <span>{translateUi("Icons made by")}</span>
-              <a target="_blank" rel="noreferrer" href="https://game-icons.net" style={{ color: theme.colors.muted }}>
-                https://game-icons.net
-              </a>
-            </div>
-          </>
-        }
-        centerLeft={
-          <>
-            <Link to="/about" style={{ color: theme.colors.accentPrimary, textDecoration: "none" }}>{translateUi("About")}</Link>
-            <Link to="/faq" style={{ color: theme.colors.accentPrimary, textDecoration: "none" }}>{translateUi("FAQ")}</Link>
-            <Link to="/updates" style={{ color: theme.colors.accentPrimary, textDecoration: "none" }}>{translateUi("Future Updates")}</Link>
-          </>
-        }
-        centerRight={showSupport ? (
-          <a
-            href="https://www.buymeacoffee.com/beholden"
-            target="_blank"
-            rel="noreferrer"
-            title={translateUi("Support Beholden")}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              padding: "7px 12px",
-              borderRadius: 8,
-              border: `1px solid ${withAlpha(theme.colors.colorGold, 0.45)}`,
-              background: withAlpha(theme.colors.colorGold, 0.12),
-              color: theme.colors.colorGold,
-              textDecoration: "none",
-              fontWeight: 800,
-            }}
-          >
-            {translateUi("Donate ❤️")}
-          </a>
-        ) : null}
-        right={
-          <>
-            {update.updateAvailable && (user?.isAdmin ? (
-              <button type="button" onClick={update.startUpdate} disabled={update.updating} style={{ border: 0, padding: 0, background: "none", cursor: "pointer", color: theme.colors.accentPrimary, fontWeight: 600 }}>
-                {update.updating ? translateUi("Starting update…") : translateUi("Update Available")}
-              </button>
-            ) : <span style={{ color: theme.colors.accentPrimary, fontWeight: 600 }}>{translateUi("Update Available")}</span>)}
-            {update.message && <div>{update.message}</div>}
-            {primaryIp && (
-              <div style={{ display: "grid", gap: 6, justifyItems: "end" }}>
-                <a href={`http://${primaryIp}:${state.meta?.port}`} style={{ color: "inherit" }}><code>DM: http://{primaryIp}:{state.meta?.port}</code></a>
-                <a href={`http://${primaryIp}:${state.meta?.port}/player/`} style={{ color: "inherit" }}><code>Player: http://{primaryIp}:{state.meta?.port}/player/</code></a>
-                <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "flex-end" }}>
-                  {otherIps.length > 0 && (
-                    <details>
-                      <summary style={{ cursor: "pointer", userSelect: "none" }}>{translateUi("more")}</summary>
-                      <div style={{ marginTop: 6, display: "grid", gap: 4, justifyItems: "end" }}>
-                        {otherIps.map((ip) => (
-                          <code key={ip}>http://{ip}:{state.meta?.port}</code>
-                        ))}
-                      </div>
-                    </details>
-                  )}
-                  <span>v{update.currentVersion}</span>
-                </div>
-              </div>
-            )}
-            {!primaryIp && <div>v{update.currentVersion}</div>}
-          </>
-        }
-      />}
+      {!hasWorkspaceNavigation && <AppFooter translate={translateUi} showSupport={showSupport} isAdmin={!!user?.isAdmin} update={update} />}
     </div></WorkspaceNavigationContext.Provider>
   );
 }

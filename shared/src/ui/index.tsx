@@ -32,7 +32,7 @@ export { HeaderActionLink } from "./HeaderActionLink";
 export { HeaderActionButton } from "./HeaderActionButton";
 export { TopBarFrame } from "./TopBarFrame";
 export { accentButtonStyle, ghostButtonStyle, navLinkStyle } from "./buttonStyles";
-export { FooterGrid } from "./FooterGrid";
+export { AppFooter, FooterGrid } from "./FooterGrid";
 export { togglePillStyle } from "./browserStyles";
 export { AbilityScoresCompact } from "./AbilityScoresCompact";
 export { ImageLightbox } from "./ImageLightbox";

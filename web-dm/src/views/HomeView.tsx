@@ -31,12 +31,12 @@ type Props = {
 function SectionHeading({
   icon,
   title,
-  count,
+  count = 0,
   subtitle,
 }: {
   icon: React.ReactNode;
   title: string;
-  count: number;
+  count?: number;
   subtitle: string;
 }) {
   return (
@@ -170,7 +170,6 @@ export function HomeView({
         <SectionHeading
           icon={<IconCampaign size={34} />}
           title={translateUi("Campaigns")}
-          count={campaigns.length}
           subtitle={translateMessage("Jump back into an existing campaign, or start a new one.")}
         />
         <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: "var(--fs-small)" }}>

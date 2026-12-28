@@ -234,6 +234,7 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
         </div>
       ) : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>
+          <Button variant="primary" style={actionStyle} onClick={() => onOpen(ch.id)}>{translateUi("Open sheet")}</Button>
           <IconButton
             title={translateUi("Export character")}
             onClick={() => void handleExport()}

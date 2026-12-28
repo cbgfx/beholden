@@ -1,5 +1,7 @@
 // Interface copy only; saved content and canonical rule values remain unchanged.
 export default {
+  "Open sheet": "Ouvrir la fiche",
+  "No active characters.": "Aucun personnage actif.",
   "Use owner stats for HP and AC": "Calculer les PV et la CA selon les statistiques du propri\u00e9taire",
   "Level-up progress": "Progression de niveau",
   "Choices": "Choix",
@@ -61,6 +63,7 @@ export default {
   "{{weight}} {{unit}}": "{{weight}} {{unit}}",
   "{{weight}} / {{capacity}} {{unit}}": "{{weight}} / {{capacity}} {{unit}}",
   "© {{year}} Beholden. All rights reserved.": "© {{year}} Beholden. Tous droits réservés.",
+  "Beholden. All rights reserved.": "Beholden. Tous droits réservés.",
   "← Back": "← Retour",
   "+ Add View": "+ Ajouter une vue",
   "+2 to one ability score, +1 to two different scores, or take a feat.": "+2 à une caractéristique, +1 à deux caractéristiques différentes, ou un don.",

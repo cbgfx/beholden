@@ -5,26 +5,27 @@
   */
 
   /* ── Base ──────────────────────────────────────────────────────── */
-  --bg:            #0d1525;
-  --text:          #e8edf5;
-  --muted:         rgba(160, 180, 220, 0.72);
-  --accent-600:    #f0a500;
+  --bg:            #131820;
+  --chrome:        #1a222d;
+  --text:          #f0ede6;
+  --muted:         #acb8c7;
+  --accent-600:    #ffc04d;
   --danger:        #ff5d5d;
   --bloody:        #ff8c42;
   --health:        #5ecb6b;
 
   /* ── Surfaces ───────────────────────────────────────────────────── */
-  --bg-panel:   rgba(255, 255, 255, 0.055);
+  --bg-panel:   #1b2430;
   --bg-raised:  rgba(0, 0, 0, 0.30);
-  --border:     rgba(255, 255, 255, 0.13);
+  --border:     #3b4757;
 
   /* Backward-compatible aliases used by inline-styled views */
   --accent:       var(--accent-600);
   --red:          var(--danger);
   --panel-bg:     var(--bg-panel);
   --panel-border: var(--border);
-  --radius-panel: 14px;
-  --radius-ctrl:  10px;
+  --radius-panel: 10px;
+  --radius-ctrl:  7px;
 
   /* ── Typography ─────────────────────────────────────────────────── */
   /*

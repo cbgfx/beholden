@@ -8,6 +8,7 @@ import { C, withAlpha } from "@/lib/theme";
 import { IconCampaign, IconImport, IconPlayers } from "@/icons";
 import { Button } from "@/ui/Button";
 import {
+  readLastCharacter,
   readLastOpened,
   touchLastOpened,
   type Campaign,
@@ -62,11 +63,14 @@ export function PlayerHomeView() {
     navigate(`/campaigns/${id}`);
   }
 
+  const lastCharacterId = readLastCharacter()?.id;
   const sortedCharacters = useMemo(() =>
     characters
       .filter((character) => character.isActive === (characterTab === "active"))
-      .sort((a, b) => (lastOpened[b.id] ?? 0) - (lastOpened[a.id] ?? 0)),
-  [characters, characterTab, lastOpened]);
+      .sort((a, b) => (characterTab === "active" ? Number(b.id === lastCharacterId) - Number(a.id === lastCharacterId) : 0)
+        || (lastOpened[b.id] ?? 0) - (lastOpened[a.id] ?? 0)),
+  [characters, characterTab, lastOpened, lastCharacterId]);
+  const showEmptyCreate = !loading && !error && characterTab === "active" && sortedCharacters.length === 0;
 
   const sortedCampaigns = useMemo(() =>
     [...campaigns].sort((a, b) => (lastOpened[b.id] ?? 0) - (lastOpened[a.id] ?? 0)),
@@ -120,7 +124,7 @@ export function PlayerHomeView() {
         />
 
         {/* ── My Characters ── */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
           <h2 style={{ margin: 0, fontSize: "var(--fs-hero)", fontWeight: 800, display: "flex", alignItems: "center", gap: 12 }}>
             <IconPlayers size={38} />
             {translateUi("My Characters")}
@@ -159,15 +163,9 @@ export function PlayerHomeView() {
                 {importing ? translateUi("Importing...") : translateUi("Import")}
               </span>
             </Button>
-            <Button
-              variant="primary"
-              title={translateUi("Create character")}
-              aria-label={translateUi("Create character")}
-              style={{ minWidth: 42 }}
-              onClick={() => navigate("/characters/new")}
-            >
-              +
-            </Button>
+            {!showEmptyCreate && <Button variant="primary" onClick={() => navigate("/characters/new")}>
+              {translateUi("Create character")}
+            </Button>}
           </div>
         </div>
         <div style={{ display: "flex", gap: 12, margin: "-6px 0 14px", fontSize: "var(--fs-small)" }}>
@@ -194,10 +192,14 @@ export function PlayerHomeView() {
         {error && <p style={{ color: C.red }}>{error}</p>}
         {!error && importMsg && <p style={{ color: C.muted }}>{importMsg}</p>}
 
-        {!loading && !error && sortedCharacters.length === 0 && (
-          <p style={{ color: C.muted, fontSize: "var(--fs-medium)" }}>
-            {characterTab === "active" ? translateUi("No active characters. Create one to get started.") : translateUi("No archived characters.")}
-          </p>
+        {showEmptyCreate && (
+          <div style={{ padding: 20, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", background: C.panelBg }}>
+            <p style={{ margin: "0 0 12px", color: C.muted }}>{translateUi("No active characters.")}</p>
+            <Button variant="primary" onClick={() => navigate("/characters/new")}>{translateUi("Create character")}</Button>
+          </div>
+        )}
+        {!loading && !error && characterTab === "archived" && sortedCharacters.length === 0 && (
+          <p style={{ color: C.muted }}>{translateUi("No archived characters.")}</p>
         )}
 
         {!loading && sortedCharacters.length > 0 && (

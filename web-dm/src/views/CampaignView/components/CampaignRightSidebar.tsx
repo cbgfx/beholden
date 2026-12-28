@@ -44,7 +44,7 @@ export function buildCampaignRightPanels(props: {
     {
       id: "adventure-notes",
       title: "Adventure Notes",
-      column: 2,
+      column: 0,
       content: (
         <AdventureNotesPanel
           selectedAdventureId={props.selectedAdventureId}

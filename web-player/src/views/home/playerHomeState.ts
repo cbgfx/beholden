@@ -45,3 +45,13 @@ export interface UserCharacter {
   isActive: boolean;
   campaigns: CharacterCampaign[];
 }
+
+export function readLastCharacter(): { id: string; name: string } | null {
+  try {
+    const raw = localStorage.getItem("beholden:lastCharacter");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.id === "string" && typeof parsed.name === "string") return parsed;
+  } catch {}
+  return null;
+}

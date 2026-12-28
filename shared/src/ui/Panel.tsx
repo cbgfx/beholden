@@ -1,4 +1,5 @@
 import React from "react";
+import { PALETTE } from "./colors";
 
 export function Panel(props: {
   title?: React.ReactNode;
@@ -24,10 +25,10 @@ export function Panel(props: {
     bodyStyle,
     storageKey,
     defaultOpen = true,
-    titleColor = "#e8edf5",
-    borderColor = "rgba(255,255,255,0.13)",
-    background = "rgba(255,255,255,0.055)",
-    radius = 14,
+    titleColor = PALETTE.text,
+    borderColor = PALETTE.panelBorder,
+    background = PALETTE.panelBg,
+    radius = "var(--radius-panel)",
     padding = "8px 10px",
     titleFontSize = "var(--fs-body)",
     titleFontWeight = 900,
