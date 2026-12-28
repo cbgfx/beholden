@@ -21,9 +21,10 @@ function useInfoViewComponents(props: InfoViewProps) {
 }
 
 function Question(props: { question: string; children: React.ReactNode }) {
+  const translateUi = useUiTranslation("sharedUi");
   return (
     <div className={styles.question}>
-      <div className={styles.questionTitle}>{props.question}</div>
+      <div className={styles.questionTitle}>{translateUi(props.question)}</div>
       <div className={styles.questionBody}>{props.children}</div>
     </div>
   );
@@ -40,7 +41,7 @@ export function FaqView(props: InfoViewProps) {
         </Question>
 
         <Question question="Is this a VTT or a rules engine?">
-          {translateUi("Neither... Beholden is a campaign tracker + combat helper. It does not try to enforce (all) rules or replace your table. Talk to your friends.")}
+          {translateUi("Neither... Beholden is a campaign tracker + combat helper. It does not try to enforce (all) rules or replace your table. Talk to your friends. As for Beholden World Builder, the interactive rendering engine, dynamic lighting, weather simulation and interconnected adventures... we've agreed not to discuss those in this particular FAQ.")}
         </Question>
 
         <Question question="Can I import monsters?">
@@ -60,7 +61,7 @@ export function FaqView(props: InfoViewProps) {
         </Question>
 
         <Question question="Why should I support you?">
-          {translateUi("Honestly? You don't have to. The code is open—if my support button offends you, set SUPPORT=false in your .env file, restart the server, and make it disappear. I’ll keep building this because I use it for my own games regardless. But if you do send a tip, you get to feel generous and I get warm fuzzy validation. Win-win.")}
+          {translateUi("Honestly? You don't have to. The code is open: if my support button offends you, set SUPPORT=false in your .env file, restart the server, and make it disappear. I’ll keep building this because I use it for my own games regardless. But if you do send a tip, you get to feel generous and I get warm fuzzy validation. Win-win.")}
         </Question>
 
         <Question question="I have a great idea!">
@@ -68,7 +69,11 @@ export function FaqView(props: InfoViewProps) {
         </Question>
 
         <Question question="I noticed AI features... I hate AI.">
-        {translateUi("It's literally just a system prompt. The app isn't running rogue neural nets in the background—it just gives you Markdown to hand to an LLM so it spits out clean, valid JSON for Beholden to read. It’s an optional tool to save you from hand-coding stat blocks. If you don't want to use it, don't copy the text. Problem solved.")}
+        {translateUi("It's literally just a system prompt. The app isn't running rogue neural nets in the background. It just gives you Markdown to hand to an LLM so it spits out clean, valid JSON for Beholden to read. It’s an optional tool to save you from hand-coding stat blocks. If you don't want to use it, don't copy the text. Problem solved.")}
+        </Question>
+
+        <Question question="So was this vibe coded?">
+        {translateUi("If a year's worth of work is a vibe, then yes. Beholden was built with the assistance of three AI Stallions — Codex, Claude and Gemini, each more magnificent than the last — with me acting as project lead and systems architect. I oversee the architecture, audit implementations, conduct my own tests and use Beholden extensively at my own D&D table. Every major feature is developed around actual gameplay requirements. I've been a systems architect for close to a decade. AI-assisted development doesn't mean abandoning engineering principles, accountability or quality assurance. It means changing how the work gets done. If that's what you call vibe coding, then I've been vibing it. Oh, I asked AI to add the em-dashes on purpose.")}
         </Question>
 
         <Question question="I don't like <insert thing> about this app.">
@@ -117,7 +122,7 @@ export function AboutView(props: InfoViewProps) {
       <PanelComponent title={translateUi("Who made this?")}>
         <div style={{ lineHeight: 1.6 }}>
           {translateUi(
-            "Beholden is made by an indie DM who wanted a tool that isn't bloated and actually serves his table. I just wanted something that works. I got fed up of half-baked apps that don't do what I want. This may not be your cup of tea, but it is mine. I have solid foundations here, and I will continue to build on them. If you like it, support me. If you think you can do better, fork it. If you have ideas, submit a PR. If you have complaints, scream it into the void, it's free, you don't get to complain about a year's work.",
+            "Beholden is made by an indie dev DM who wanted a tool that isn't bloated and actually serves his table. I just wanted something that works. I got fed up of half-baked apps that don't do what I want. This may not be your cup of tea, but it is mine. I have solid foundations here, and I will continue to build on them. If you like it, support me. If you think you can do better, fork it. If you have ideas, submit a PR. If you have complaints, scream it into the void, it's free, you don't get to complain about a year's work.",
           )}
         </div>
       </PanelComponent>
@@ -152,11 +157,11 @@ export function UpdatesView(props: InfoViewProps) {
     <InfoPageLayout title={translateUi("Future Updates")}>
       <PanelComponent title={translateUi("Roadmap")} style={{ marginBottom: 12 }}>
         <ul className={styles.updateList}>
-          <li><b>{translateUi("Ongoing: ")}</b> {translateUi("Bug fixes")}</li>
-          <li><b>{translateUi("Binder: ")}</b>{translateUi("Timeline and Relationships")}</li>
-          <li><b>{translateUi("Mobile: ")}</b>{translateUi("Making the app Mobile Friendly")}</li>
-          <li><b>{translateUi("Beholden World Builder: ")}</b>{translateUi("An AI Skill to create maps and world.")}</li>
-          <li><b>{translateUi("Plumbing: ")}</b>{translateUi("Always fixing the plumbing")}</li>
+          <li><b>{translateUi("Ongoing:")}</b> {translateUi("Bug fixes")}</li>
+          <li><b>{translateUi("Binder:")}</b> {translateUi("Timeline and Relationships")}</li>
+          <li><b>{translateUi("Mobile:")}</b> {translateUi("Making the app Mobile Friendly")}</li>
+          <li><b>{translateUi("Beholden World Builder:")}</b> {translateUi("An AI Skill to create maps and world.")}</li>
+          <li><b>{translateUi("Plumbing:")}</b> {translateUi("Always fixing the plumbing")}</li>
         </ul>
       </PanelComponent>
     </InfoPageLayout>
