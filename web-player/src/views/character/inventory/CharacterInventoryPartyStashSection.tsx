@@ -10,8 +10,8 @@ import { useUiTranslation } from "@beholden/shared/i18n";
 
 const emptyContainerStyle = {
   padding: "8px 10px",
-  border: "1px dashed rgba(255,255,255,0.08)",
-  borderRadius: 10,
+  border: `1px dashed ${C.panelBorder}`,
+  borderRadius: "var(--radius-ctrl)",
   color: C.muted,
   fontSize: "var(--fs-small)",
   background: "rgba(255,255,255,0.02)",
@@ -99,8 +99,8 @@ function PartyCurrencyBar({ currency, onCurrencyChange, stashWeight, partyCapaci
           {popupCode === code && (
             <div style={{
               position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 20,
-              background: "#1e2030", border: "1px solid rgba(255,255,255,0.15)",
-              borderRadius: 10, padding: "12px 14px", minWidth: 210,
+              background: C.chrome, border: `1px solid ${C.panelBorder}`,
+              borderRadius: "var(--radius-ctrl)", padding: "12px 14px", minWidth: 210,
               boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
               display: "flex", flexDirection: "column", gap: 8,
             }}>
@@ -120,7 +120,7 @@ function PartyCurrencyBar({ currency, onCurrencyChange, stashWeight, partyCapaci
                   style={{
                     flex: 1, padding: "6px 8px", borderRadius: 6,
                     fontSize: "var(--fs-subtitle)", fontWeight: 700,
-                    border: "1px solid rgba(255,255,255,0.15)",
+                    border: `1px solid ${C.panelBorder}`,
                     background: "rgba(255,255,255,0.07)", color: C.text,
                     outline: "none", textAlign: "center",
                   }}

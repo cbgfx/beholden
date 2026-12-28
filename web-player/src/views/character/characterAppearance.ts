@@ -1,9 +1,14 @@
 import type { CSSProperties } from "react";
+import { PALETTE } from "@beholden/shared/ui/colors";
 import type { CharacterAppearance, CharacterBackgroundPattern } from "./CharacterSheetTypes";
 
-const DEFAULT_BACKGROUND_COLOR = "#0d1525";
-export const DEFAULT_PANEL_BACKGROUND_COLOR = "#1a2231";
-export const DEFAULT_TEXT_COLOR = "#e8edf5";
+const DEFAULT_BACKGROUND_COLOR = PALETTE.bg;
+export const DEFAULT_PANEL_BACKGROUND_COLOR = PALETTE.panelBg;
+export const DEFAULT_TEXT_COLOR = PALETTE.text;
+
+// Saving any part of a sheet's theme stores all of it, so sheets saved before the palette changed
+// carry these old defaults. Nobody picked them: they are read as "not chosen" and follow the palette.
+const FORMER_DEFAULTS = { backgroundColor: "#0d1525", panelBackgroundColor: "#1a2231", textColor: "#e8edf5" };
 
 const BACKGROUND_PATTERN_OPTIONS: Array<{ id: CharacterBackgroundPattern; label: string }> = [
   { id: "none", label: "None" }, { id: "runes", label: "Runes" },
@@ -14,11 +19,16 @@ function isHexColor(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
 }
 
+function chosenColor(value: CharacterAppearance | null | undefined, key: keyof typeof FORMER_DEFAULTS, fallback: string): string {
+  const color = value?.[key];
+  return isHexColor(color) && color.toLowerCase() !== FORMER_DEFAULTS[key] ? color : fallback;
+}
+
 export function normalizeAppearance(value: CharacterAppearance | null | undefined): Required<CharacterAppearance> {
   return {
-    backgroundColor: isHexColor(value?.backgroundColor) ? value!.backgroundColor! : DEFAULT_BACKGROUND_COLOR,
-    panelBackgroundColor: isHexColor(value?.panelBackgroundColor) ? value!.panelBackgroundColor! : DEFAULT_PANEL_BACKGROUND_COLOR,
-    textColor: isHexColor(value?.textColor) ? value!.textColor! : DEFAULT_TEXT_COLOR,
+    backgroundColor: chosenColor(value, "backgroundColor", DEFAULT_BACKGROUND_COLOR),
+    panelBackgroundColor: chosenColor(value, "panelBackgroundColor", DEFAULT_PANEL_BACKGROUND_COLOR),
+    textColor: chosenColor(value, "textColor", DEFAULT_TEXT_COLOR),
     backgroundPattern: BACKGROUND_PATTERN_OPTIONS.some((option) => option.id === value?.backgroundPattern) ? value!.backgroundPattern! : "none",
     backgroundIntensity: Math.max(0, Math.min(100, Math.round(Number(value?.backgroundIntensity) || 0))),
   };
@@ -28,8 +38,8 @@ export function appearanceCssVariables(appearance: CharacterAppearance | null | 
   const normalized = normalizeAppearance(appearance);
   return {
     "--character-panel-bg": normalized.panelBackgroundColor,
-    "--character-panel-border": "rgba(255,255,255,0.09)",
-    "--character-panel-radius": "12px",
+    "--character-panel-border": PALETTE.panelBorder,
+    "--character-panel-radius": "var(--radius-panel)",
     "--character-panel-shadow": "none",
     "--character-text-color": normalized.textColor,
   } as CSSProperties;

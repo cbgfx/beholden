@@ -51,7 +51,7 @@ export function CharacterPolymorphDrawer(props: {
               background: C.bg,
               color: C.text,
               border: `1px solid ${C.panelBorder}`,
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               padding: "8px 10px",
               fontSize: "var(--fs-subtitle)",
               outline: "none",
@@ -79,7 +79,7 @@ export function CharacterPolymorphDrawer(props: {
               background: C.bg,
               color: C.text,
               border: `1px solid ${C.panelBorder}`,
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               padding: "8px 10px",
               fontSize: "var(--fs-subtitle)",
               outline: "none",
@@ -91,7 +91,7 @@ export function CharacterPolymorphDrawer(props: {
         <div style={{ color: C.muted, fontSize: "var(--fs-small)" }}>
           {props.polymorphRowsBusy ? translateUi("Loading creatures...") : translateUi("{{value1}} creature{{value2}}", { value1: props.filteredPolymorphRows.length, value2: props.filteredPolymorphRows.length === 1 ? "" : "s" })}
         </div>
-        <div style={{ maxHeight: 420, overflowY: "auto", border: `1px solid ${C.panelBorder}`, borderRadius: 12 }}>
+        <div style={{ maxHeight: 420, overflowY: "auto", border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)" }}>
           {props.polymorphRowsError ? (
             <div style={{ padding: 12, color: C.red, fontSize: "var(--fs-small)" }}>{props.polymorphRowsError}</div>
           ) : null}

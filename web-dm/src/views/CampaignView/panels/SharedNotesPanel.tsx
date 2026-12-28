@@ -3,9 +3,10 @@ import React from "react";
 import { theme } from "@/theme/theme";
 import { IconPlus } from "@/icons";
 import { IconButton } from "@/ui/IconButton";
+import { Panel } from "@/ui/Panel";
 import type { CampaignCharacter } from "@/domain/types/domain";
 import { api, jsonInit } from "@/services/api";
-import { NoteEditorFields, NoteList, NotesPanel } from "@beholden/shared/ui";
+import { NoteEditorFields, NoteList } from "@beholden/shared/ui";
 import { uid } from "@beholden/shared/domain/localId";
 
 interface SharedNote {
@@ -168,11 +169,9 @@ export function SharedNotesPanel(props: {
 
   return (
     <>
-      <NotesPanel
+      <Panel
         storageKey="campaign-shared-notes"
         title={translateUi("Shared Notes ({{value1}})", { value1: totalCount })}
-        color={accent}
-        borderColor="transparent"
         actions={
           <IconButton onClick={openCreate} title={translateUi("Add shared note")} variant="accent">
             <IconPlus />
@@ -239,7 +238,7 @@ export function SharedNotesPanel(props: {
             ) : null}
           </div>
         )}
-      </NotesPanel>
+      </Panel>
 
       {/* Edit drawer */}
       {editTarget && (

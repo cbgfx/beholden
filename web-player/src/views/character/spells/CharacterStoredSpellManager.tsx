@@ -66,13 +66,13 @@ export function CharacterStoredSpellManager({ item, ruleset, onSave }: {
   }
 
   return (
-    <section style={{ display: "grid", gap: 8, padding: 12, border: `1px solid ${C.panelBorder}`, borderRadius: 12, background: "rgba(255,255,255,0.025)" }}>
+    <section style={{ display: "grid", gap: 8, padding: 12, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", background: "rgba(255,255,255,0.025)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
         <span style={labelStyle}>{translateUi("Stored Spells")}</span>
         <span style={{ color: used > template.capacity ? C.red : C.muted, fontSize: "var(--fs-small)", fontWeight: 800 }}>{used} / {template.capacity} {translateUi("spell levels")}</span>
       </div>
       {spells.length ? spells.map((spell) => (
-        <div key={spell.instanceId} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 8, background: "rgba(255,255,255,0.04)" }}>
+        <div key={spell.instanceId} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: "var(--radius-ctrl)", background: "rgba(255,255,255,0.04)" }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ color: C.text, fontWeight: 800 }}>{spell.name}</div>
             <div style={{ color: C.muted, fontSize: "var(--fs-tiny)" }}>{translateUi("Stored at level")} {spell.slotLevel}</div>
@@ -89,7 +89,7 @@ export function CharacterStoredSpellManager({ item, ruleset, onSave }: {
             const allowed = validStoredSlotLevels(template, spell.level ?? 0, used);
             if (!allowed.length) return null;
             const selected = slotLevels[spell.id] ?? allowed[0];
-            return <div key={spell.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 8px", borderRadius: 8, border: `1px solid ${C.panelBorder}` }}>
+            return <div key={spell.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 8px", borderRadius: "var(--radius-ctrl)", border: `1px solid ${C.panelBorder}` }}>
               <span style={{ flex: 1, color: C.text }}>{spell.name} <span style={{ color: C.muted }}>{translateUi("(level")} {spell.level})</span></span>
               <Select aria-label={translateUi("Slot level for {{value1}}", { value1: spell.name })} value={selected} onChange={(event) => setSlotLevels((current) => ({ ...current, [spell.id]: Number(event.target.value) }))}>
                 {allowed.map((level) => <option key={level} value={level}>{translateUi("Level")} {level}</option>)}

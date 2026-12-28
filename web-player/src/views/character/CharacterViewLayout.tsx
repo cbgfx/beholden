@@ -482,7 +482,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
           style={{
             marginBottom: 10,
             padding: "10px 14px",
-            borderRadius: 10,
+            borderRadius: "var(--radius-ctrl)",
             background: "rgba(240, 165, 0, 0.15)",
             border: `1px solid ${C.accent}`,
             display: "flex",
@@ -588,8 +588,8 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
                   ...(layoutEditMode
                     ? {
                         padding: 8,
-                        borderRadius: 12,
-                        border: "1px dashed rgba(255,255,255,0.16)",
+                        borderRadius: "var(--radius-panel)",
+                        border: `1px dashed ${C.panelBorder}`,
                       }
                     : null),
                 }}
@@ -671,8 +671,8 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
               flexDirection: "column",
               gap: 8,
               padding: 12,
-              borderRadius: 12,
-              border: "1px solid rgba(255,255,255,0.09)",
+              borderRadius: "var(--radius-panel)",
+              border: `1px solid ${C.panelBorder}`,
               background: "rgba(255,255,255,0.02)",
               minHeight: 120,
             }}

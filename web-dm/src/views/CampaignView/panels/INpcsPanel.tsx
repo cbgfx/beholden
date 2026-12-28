@@ -1,3 +1,4 @@
+import { PALETTE } from "@beholden/shared/ui/colors";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { useNavigate } from "react-router-dom";
@@ -135,7 +136,7 @@ export function INpcsPanel(props: Props) {
                 padding: 6,
                 border: `1px solid ${theme.colors.panelBorder}`,
                 borderRadius: theme.radius.control,
-                background: "#0d1525",
+                background: PALETTE.chrome,
                 boxShadow: "0 14px 32px rgba(0,0,0,.7)",
               }}
             >

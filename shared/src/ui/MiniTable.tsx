@@ -1,3 +1,4 @@
+import { PALETTE } from "./colors";
 export function MiniTable(props: {
   cols: string[];
   rows: Array<Array<string | number>>;
@@ -9,9 +10,9 @@ export function MiniTable(props: {
   const {
     cols,
     rows,
-    borderColor = "rgba(255,255,255,0.13)",
+    borderColor = PALETTE.panelBorder,
     headerBg = "rgba(255,255,255,0.055)",
-    mutedColor = "rgba(160,180,220,0.75)",
+    mutedColor = PALETTE.muted,
     textColor = "#e8edf5",
   } = props;
 

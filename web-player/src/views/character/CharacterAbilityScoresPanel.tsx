@@ -101,7 +101,7 @@ export function AbilityScoresPanel({
           const { score, isProfSave } = abilityMeta[k];
           return (
             <Tooltip text={scoreExplanations?.[k] ?? t("{{ability}}: {{score}}.", { ability: ABILITY_FULL[k], score: score ?? t("not set") })} multiline>
-              <div style={{ padding: "6px 2px", borderRadius: 7, background: "rgba(255,255,255,0.06)", border: `1px solid ${isProfSave ? accentColor + "55" : "rgba(255,255,255,0.10)"}`, textAlign: "center", fontSize: "var(--fs-subtitle)", fontWeight: 900, color: isProfSave ? accentColor : C.text, cursor: "help", width: "100%" }}>
+              <div style={{ padding: "6px 2px", borderRadius: 7, background: "rgba(255,255,255,0.06)", border: `1px solid ${isProfSave ? accentColor + "55" : C.panelBorder}`, textAlign: "center", fontSize: "var(--fs-subtitle)", fontWeight: 900, color: isProfSave ? accentColor : C.text, cursor: "help", width: "100%" }}>
                 {score ?? "-"}
               </div>
             </Tooltip>

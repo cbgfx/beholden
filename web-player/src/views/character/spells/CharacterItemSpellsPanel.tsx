@@ -176,7 +176,7 @@ export function ItemSpellsPanel({
                       onClick={() => { void saveCharges(item.id, i < charges ? i : i + 1); }}
                       style={{
                         width: 16, height: 16, borderRadius: "50%", padding: 0, cursor: "pointer",
-                        border: `2px solid ${filled ? "#ef4444" : "rgba(255,255,255,0.2)"}`,
+                        border: `2px solid ${filled ? "#ef4444" : C.panelBorder}`,
                         background: filled ? "#ef4444" : "transparent",
                       }}
                     />
@@ -193,7 +193,7 @@ export function ItemSpellsPanel({
             ) : null}
             {spellcastingBlocked && spells.length > 0 && (
               <div style={{
-                marginBottom: 10, padding: "8px 10px", borderRadius: 8,
+                marginBottom: 10, padding: "8px 10px", borderRadius: "var(--radius-ctrl)",
                 border: "1px solid rgba(248,113,113,0.35)", background: "rgba(248,113,113,0.10)",
                 color: "#fca5a5", fontSize: "var(--fs-small)", fontWeight: 700,
               }}>

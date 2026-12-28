@@ -1,3 +1,4 @@
+import { PALETTE } from "@beholden/shared/ui/colors";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 // web-dm/src/components/SearchableSelect.tsx
 //
@@ -87,7 +88,7 @@ export function SearchableSelect(props: {
             overflowY: "auto",
             border: `1px solid ${theme.colors.panelBorder}`,
             borderRadius: theme.radius.control,
-            background: "#0d1525",
+            background: PALETTE.chrome,
             boxShadow: "0 12px 28px rgba(0,0,0,.65)",
           }}
         >

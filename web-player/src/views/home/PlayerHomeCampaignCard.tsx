@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { C } from "@/lib/theme";
+import { C, withAlpha } from "@/lib/theme";
 import { api, jsonInit, resolveAssetUrl } from "@/services/api";
 import { IconPlayers } from "@/icons";
 import { Select } from "@/ui/Select";
@@ -56,24 +56,20 @@ export function CampaignCard({ campaign: c, characters, onOpen, onAssigned }: {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       style={{
-      background: `linear-gradient(155deg, color-mix(in srgb, ${accent} 5%, transparent) 0%, rgba(255,255,255,0.045) 45%, rgba(255,255,255,0.025) 100%)`,
-      border: `1px solid ${isHovered ? `color-mix(in srgb, ${accent} 40%, transparent)` : "rgba(255,255,255,0.1)"}`,
-      borderRadius: 12,
+      background: C.panelBg,
+      border: `1px solid ${isHovered ? `color-mix(in srgb, ${accent} 40%, transparent)` : C.panelBorder}`,
+      borderRadius: "var(--radius-panel)",
       overflow: "hidden",
       display: "grid",
       gridTemplateRows: "160px 1fr auto",
-      transform: isHovered ? "translateY(-4px)" : "translateY(0)",
-      boxShadow: isHovered
-        ? `inset 0 1px 0 rgba(255,255,255,0.08), 0 22px 52px rgba(0,0,0,0.46), 0 0 28px color-mix(in srgb, ${accent} 11%, transparent)`
-        : "inset 0 1px 0 rgba(255,255,255,0.05), 0 12px 32px rgba(0,0,0,0.32), 0 3px 10px rgba(0,0,0,0.22)",
-      transition: "transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease",
+      transition: "border-color 180ms ease",
     }}>
       {/* Banner */}
       <div
         style={{
           position: "relative", height: 160, overflow: "hidden",
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
-          background: c.imageUrl ? "#000" : "linear-gradient(135deg,rgba(56,182,255,0.18) 0%,rgba(56,182,255,0.04) 100%)",
+          borderBottom: `1px solid ${C.panelBorder}`,
+          background: c.imageUrl ? "#000" : withAlpha(accent, 0.1),
           cursor: "default",
         }}
       >
@@ -82,14 +78,13 @@ export function CampaignCard({ campaign: c, characters, onOpen, onAssigned }: {
               position: "absolute", top: 0, left: 0,
               width: "100%", height: "100%", objectFit: "cover", display: "block",
               opacity: isHovered ? 0.9 : 1,
-              transform: isHovered ? "scale(1.025)" : "scale(1)",
-              transition: "opacity 200ms ease, transform 260ms ease",
+              transition: "opacity 200ms ease",
             }} />
           : <span style={{
               position: "absolute", inset: 0,
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: 52, fontWeight: 900,
-              color: "rgba(56,182,255,0.18)", letterSpacing: 4, userSelect: "none",
+              color: withAlpha(accent, 0.35), letterSpacing: 4, userSelect: "none",
             }}>{initials}</span>
         }
       </div>

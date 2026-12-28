@@ -114,7 +114,7 @@ export function RecoveryPanel(props: {
               justifyContent: "space-between",
               gap: 10,
               padding: "8px 10px",
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               background: `${accentColor}12`,
               border: `1px solid ${accentColor}44`,
             }}
@@ -140,7 +140,7 @@ export function RecoveryPanel(props: {
           </div>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 0, borderRadius: 9, overflow: "hidden", background: "rgba(255,255,255,0.035)", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 0, borderRadius: "var(--radius-ctrl)", overflow: "hidden", background: "rgba(255,255,255,0.035)", border: `1px solid ${C.panelBorder}` }}>
           <div style={{ display: "grid", gridTemplateColumns: "minmax(76px, auto) minmax(0, 1fr) auto", alignItems: "center", gap: 10, padding: "4px 8px" }}>
             <div style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em" }}>
               {translateUi("Inspiration")}
@@ -292,9 +292,9 @@ export function RecoveryPanel(props: {
                     gap: 6,
                     alignItems: "center",
                     padding: "4px 8px",
-                    borderRadius: 8,
+                    borderRadius: "var(--radius-ctrl)",
                     background: "rgba(255,255,255,0.03)",
-                    border: "1px solid rgba(255,255,255,0.06)",
+                    border: `1px solid ${C.panelBorder}`,
                   }}
                 >
                   <div style={{ minWidth: 0 }}>

@@ -13,8 +13,8 @@ const ABILITIES: Array<[AbilKey, string]> = [
 ];
 
 const inputStyle: React.CSSProperties = {
-  width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: 10,
-  border: "1px solid rgba(255,255,255,0.12)", background: "rgba(255,255,255,0.05)",
+  width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: "var(--radius-ctrl)",
+  border: `1px solid ${C.panelBorder}`, background: "rgba(255,255,255,0.05)",
   color: C.text, fontSize: "var(--fs-body)", fontWeight: 700, outline: "none",
 };
 

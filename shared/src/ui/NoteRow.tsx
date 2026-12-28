@@ -1,3 +1,4 @@
+import { PALETTE } from "./colors";
 import React from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "../i18n/react";
@@ -17,7 +18,7 @@ const mentionLinkStyle: React.CSSProperties = {
 };
 
 const deletedMentionStyle: React.CSSProperties = {
-  color: "rgba(160,180,220,0.7)",
+  color: PALETTE.muted,
   background: "rgba(255,255,255,0.06)",
   padding: "1px 6px",
   borderRadius: 5,

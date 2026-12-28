@@ -25,8 +25,8 @@ export function LevelUpFeaturesSection(props: {
             <div
               key={key}
               style={{
-                borderRadius: 8,
-                border: "1px solid rgba(255,255,255,0.08)",
+                borderRadius: "var(--radius-ctrl)",
+                border: `1px solid ${C.panelBorder}`,
                 background: "rgba(255,255,255,0.03)",
                 overflow: "hidden",
               }}
@@ -89,8 +89,8 @@ export function LevelUpSpellSlotsSection(props: {
               key={i}
               style={{
                 padding: "6px 12px",
-                borderRadius: 8,
-                border: "1px solid rgba(255,255,255,0.1)",
+                borderRadius: "var(--radius-ctrl)",
+                border: `1px solid ${C.panelBorder}`,
                 background: "rgba(255,255,255,0.04)",
                 textAlign: "center",
               }}

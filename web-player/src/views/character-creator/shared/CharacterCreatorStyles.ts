@@ -10,16 +10,16 @@ export const headingStyle: React.CSSProperties = {
 export const detailBoxStyle: React.CSSProperties = {
   marginTop: 14,
   padding: "14px 16px",
-  borderRadius: 10,
-  background: "rgba(56,182,255,0.06)",
-  border: "1px solid rgba(56,182,255,0.20)",
+  borderRadius: "var(--radius-ctrl)",
+  background: C.panelBg,
+  border: `1px solid ${C.panelBorder}`,
 };
 
 export const inputStyle: React.CSSProperties = {
   background: "rgba(0,0,0,0.35)",
   color: C.text,
-  border: "1px solid rgba(255,255,255,0.18)",
-  borderRadius: 8,
+  border: `1px solid ${C.panelBorder}`,
+  borderRadius: "var(--radius-ctrl)",
   padding: "8px 11px",
   outline: "none",
   fontSize: "var(--fs-medium)",
@@ -35,7 +35,7 @@ export const labelStyle: React.CSSProperties = {
 
 
 export const statLabelStyle: React.CSSProperties = {
-  color: "rgba(160,180,220,0.5)",
+  color: C.muted,
   fontSize: "var(--fs-tiny)",
   fontWeight: 700,
   textTransform: "uppercase",
@@ -53,7 +53,7 @@ export const profChipStyle: React.CSSProperties = {
   fontSize: "var(--fs-small)",
   fontWeight: 600,
   background: "rgba(255,255,255,0.07)",
-  border: "1px solid rgba(255,255,255,0.16)",
+  border: `1px solid ${C.panelBorder}`,
   borderRadius: 4,
   padding: "2px 8px",
   color: C.text,

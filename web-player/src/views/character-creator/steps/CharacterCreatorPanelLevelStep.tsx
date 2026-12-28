@@ -108,7 +108,7 @@ function renderLevelStep({
           }}
           style={{ ...inputStyle, width: 80 }}
         />
-        {onReduceClassLevel && <button type="button" onClick={onReduceClassLevel} style={{ padding: "9px 12px", borderRadius: 9, border: `1px solid ${C.panelBorder}`, background: C.panelBg, color: C.muted, cursor: "pointer", fontWeight: 700 }}>
+        {onReduceClassLevel && <button type="button" onClick={onReduceClassLevel} style={{ padding: "9px 12px", borderRadius: "var(--radius-ctrl)", border: `1px solid ${C.panelBorder}`, background: C.panelBg, color: C.muted, cursor: "pointer", fontWeight: 700 }}>
           Reduce a class level…
         </button>}
       </div>
@@ -143,7 +143,7 @@ function renderLevelStep({
                     style={{
                       textAlign: "left",
                       padding: "11px 14px",
-                      borderRadius: 8,
+                      borderRadius: "var(--radius-ctrl)",
                       cursor: "pointer",
                       border: `2px solid ${chosen ? C.accentHl : C.panelBorder}`,
                       background: chosen ? withAlpha(C.accentHl, 0.15) : C.panelBg,
@@ -152,7 +152,7 @@ function renderLevelStep({
                   >
                     <div style={{ fontWeight: 700, fontSize: "var(--fs-medium)", color: chosen ? C.accentHl : C.text }}>{f.name}</div>
                     {f.text && (
-                      <div style={{ color: "rgba(160,180,220,0.65)", fontSize: "var(--fs-small)", marginTop: 3, lineHeight: 1.45 }}>
+                      <div style={{ color: C.muted, fontSize: "var(--fs-small)", marginTop: 3, lineHeight: 1.45 }}>
                         {f.text.replace(/Source:.*$/m, "").trim().slice(0, 140)}
                         {f.text.length > 140 ? "…" : ""}
                       </div>
@@ -184,9 +184,9 @@ function renderLevelStep({
                     onClick={() => toggleLevelUpChoiceMode(choice.level, "asi")}
                     style={{
                       padding: "7px 14px",
-                      borderRadius: 8,
+                      borderRadius: "var(--radius-ctrl)",
                       cursor: "pointer",
-                      border: `1px solid ${choice.mode === "asi" ? C.accentHl : withAlpha(C.panelBorder, 0.14)}`,
+                      border: `1px solid ${choice.mode === "asi" ? C.accentHl : C.panelBorder}`,
                       background: choice.mode === "asi" ? withAlpha(C.accentHl, 0.15) : C.panelBg,
                       color: choice.mode === "asi" ? C.accentHl : withAlpha(C.muted, 0.7),
                       fontWeight: choice.mode === "asi" ? 700 : 500,
@@ -200,9 +200,9 @@ function renderLevelStep({
                     onClick={() => toggleLevelUpChoiceMode(choice.level, "feat")}
                     style={{
                       padding: "7px 14px",
-                      borderRadius: 8,
+                      borderRadius: "var(--radius-ctrl)",
                       cursor: "pointer",
-                      border: `1px solid ${choice.mode === "feat" ? C.accentHl : withAlpha(C.panelBorder, 0.14)}`,
+                      border: `1px solid ${choice.mode === "feat" ? C.accentHl : C.panelBorder}`,
                       background: choice.mode === "feat" ? withAlpha(C.accentHl, 0.15) : C.panelBg,
                       color: choice.mode === "feat" ? C.accentHl : withAlpha(C.muted, 0.7),
                       fontWeight: choice.mode === "feat" ? 700 : 500,
@@ -239,7 +239,7 @@ function renderLevelStep({
                           onClick={() => toggleLevelUpAsiPoint(choice.level, ability)}
                           style={{
                             padding: "10px 8px",
-                            borderRadius: 8,
+                            borderRadius: "var(--radius-ctrl)",
                             textAlign: "center",
                             cursor: blocked ? "default" : "pointer",
                             border: `1px solid ${bonus > 0 ? C.accentHl : C.panelBorder}`,
@@ -289,8 +289,8 @@ function renderLevelStep({
                       cursor: "pointer",
                       fontSize: "var(--fs-small)",
                       fontWeight: 600,
-                      border: `1px solid ${selected ? C.accentHl : withAlpha(C.panelBorder, 0.15)}`,
-                      background: selected ? withAlpha(C.accentHl, 0.18) : withAlpha(C.panelBorder, 0.04),
+                      border: `1px solid ${selected ? C.accentHl : C.panelBorder}`,
+                      background: selected ? withAlpha(C.accentHl, 0.18) : "transparent",
                       color: selected ? C.accentHl : C.muted,
                     }}
                   >
@@ -305,7 +305,7 @@ function renderLevelStep({
                 <div
                   key={`class-eq-${option.id}`}
                   style={{
-                    borderRadius: 8,
+                    borderRadius: "var(--radius-ctrl)",
                     border: `1px solid ${chosenClassEquipmentOption === option.id ? `${C.accentHl}66` : "rgba(255,255,255,0.12)"}`,
                     background: chosenClassEquipmentOption === option.id ? "rgba(56,182,255,0.10)" : "rgba(255,255,255,0.03)",
                     padding: "8px 10px",
@@ -355,7 +355,7 @@ function renderLevelStep({
       {features.map((f) => (
         <div key={`${f.level}:${f.name}`} style={{ marginBottom: 10 }}>
           <div style={{ fontWeight: 700, fontSize: "var(--fs-small)", color: C.accentHl }}>{<UiText text={"Lv"} namespace="playerUi" />}{f.level} · {f.name}</div>
-          <div style={{ color: "rgba(160,180,220,0.65)", fontSize: "var(--fs-small)", lineHeight: 1.4 }}>
+          <div style={{ color: C.muted, fontSize: "var(--fs-small)", lineHeight: 1.4 }}>
             {f.text.replace(/Source:.*$/m, "").trim()}
           </div>
           {f.preparedSpellProgression?.length ? (

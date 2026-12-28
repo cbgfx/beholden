@@ -152,7 +152,7 @@ export function InventoryItemDrawer(props: {
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {moveError ? <div role="alert" style={{ color: C.red, fontSize: "var(--fs-small)" }}>{moveError}</div> : null}
           {getEquipState(props.item) === "backpack" && props.showContainerControl !== false ? (
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, padding: "10px 12px", border: `1px solid ${C.panelBorder}`, borderRadius: 12, background: "rgba(255,255,255,0.03)" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, padding: "10px 12px", border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", background: "rgba(255,255,255,0.03)" }}>
               <div style={sectionLabel}>{t("Container")}</div>
               <Select
                 value={currentContainerId}
@@ -191,7 +191,7 @@ export function InventoryItemDrawer(props: {
           ) : hasAnyDetails ? (
             <ReadFields draft={draft} item={props.item} source={props.detail?.source} ruleset={props.detail?.ruleset} isWeaponLike={isWeaponLike} isArmorLike={isArmorLike} isMeleeWeaponLike={isMeleeWeaponLike} accentColor={props.accentColor} canAttune={canEnableAttuned} readOnly={props.readOnly} onChargesChange={(charges) => submit({ charges })} onSave={submit} />
           ) : (
-            <div style={{ border: `1px solid ${C.panelBorder}`, borderRadius: 12, padding: 14, color: C.muted, minHeight: 96, display: "flex", alignItems: "center" }}>{t("No details yet. Use Edit to add player-specific notes or item data.")}</div>
+            <div style={{ border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", padding: 14, color: C.muted, minHeight: 96, display: "flex", alignItems: "center" }}>{t("No details yet. Use Edit to add player-specific notes or item data.")}</div>
           )}
         </div>
     </RightDrawer>
@@ -278,7 +278,7 @@ function TogglePill({ active, label, color, disabled, onClick }: { active: boole
       onClick={onClick}
       style={{
         padding: "6px 14px", borderRadius: 20, cursor: disabled ? "not-allowed" : "pointer",
-        border: `1px solid ${active ? color + "88" : "rgba(255,255,255,0.12)"}`,
+        border: `1px solid ${active ? color + "88" : C.panelBorder}`,
         background: active ? `${color}22` : "rgba(255,255,255,0.04)",
         color: active ? color : C.muted,
         fontWeight: 700, fontSize: "var(--fs-small)",
@@ -374,7 +374,7 @@ function ChargeBoxes({ item, accentColor, onChargesChange }: { item: InventoryIt
                 width: 24,
                 height: 24,
                 borderRadius: 4,
-                border: `2px solid ${filled ? accentColor : "rgba(255,255,255,0.2)"}`,
+                border: `2px solid ${filled ? accentColor : C.panelBorder}`,
                 background: filled ? `${accentColor}33` : "transparent",
                 cursor: "pointer",
                 padding: 0,

@@ -9,14 +9,14 @@ function calculatorButtonStyle(variant: "dice" | "digit" | "op" | "danger" | "ro
   const palette = {
     dice: { bg: withAlpha(C.accentHl, 0.12), color: C.accentHl },
     digit: { bg: "rgba(255,255,255,0.07)", color: C.text },
-    op: { bg: "rgba(251,191,36,0.12)", color: C.colorGold },
+    op: { bg: withAlpha(C.colorGold, 0.12), color: C.colorGold },
     danger: { bg: "rgba(255,91,104,0.14)", color: C.red },
     roll: { bg: C.accent, color: C.bg },
   }[variant];
 
   return {
     border: "none",
-    borderRadius: 8,
+    borderRadius: "var(--radius-ctrl)",
     background: palette.bg,
     color: palette.color,
     minHeight: 48,
@@ -94,8 +94,8 @@ export function DiceCalculatorModal(props: { isOpen: boolean; onClose: () => voi
         style={{
           width: "min(360px, 100%)",
           border: `1px solid ${C.panelBorder}`,
-          borderRadius: 12,
-          background: "#111827",
+          borderRadius: "var(--radius-panel)",
+          background: C.chrome,
           boxShadow: "0 24px 90px rgba(0,0,0,0.72)",
           overflow: "hidden",
         }}
@@ -123,7 +123,7 @@ export function DiceCalculatorModal(props: { isOpen: boolean; onClose: () => voi
               boxSizing: "border-box",
               background: C.bg,
               border: `1px solid ${C.panelBorder}`,
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               color: C.text,
               outline: "none",
               padding: "10px 12px",

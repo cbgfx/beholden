@@ -1,3 +1,4 @@
+import { PALETTE } from "./colors";
 import React from "react";
 
 export function EmptyState(props: {
@@ -12,7 +13,7 @@ export function EmptyState(props: {
 }) {
   const {
     children,
-    textColor = "rgba(160,180,220,0.7)",
+    textColor = PALETTE.muted,
     borderColor,
     background,
     minHeight,
@@ -30,7 +31,7 @@ export function EmptyState(props: {
         fontSize: "var(--fs-small)",
         ...(framed
           ? {
-              border: `1px solid ${borderColor ?? "rgba(255,255,255,0.08)"}`,
+              border: `1px solid ${borderColor ?? PALETTE.panelBorder}`,
               borderRadius: radius,
               background: background ?? "rgba(255,255,255,0.02)",
               padding,

@@ -382,8 +382,8 @@ function renderBackgroundStep<TForm extends BackgroundFormLike>(args: {
                           cursor: "pointer",
                           fontSize: "var(--fs-small)",
                           fontWeight: 600,
-                          border: `1px solid ${mode === option ? C.colorMagic : withAlpha(C.panelBorder, 0.15)}`,
-                          background: mode === option ? withAlpha(C.colorMagic, 0.18) : withAlpha(C.panelBorder, 0.04),
+                          border: `1px solid ${mode === option ? C.colorMagic : C.panelBorder}`,
+                          background: mode === option ? withAlpha(C.colorMagic, 0.18) : "transparent",
                           color: mode === option ? C.colorMagic : C.muted,
                         }}
                       >
@@ -474,7 +474,7 @@ function renderBackgroundStep<TForm extends BackgroundFormLike>(args: {
                       <div
                         key={`bg-eq-${option.id}`}
                         style={{
-                          borderRadius: 8,
+                          borderRadius: "var(--radius-ctrl)",
                           border: `1px solid ${selected ? `${C.accentHl}66` : "rgba(255,255,255,0.12)"}`,
                           background: selected ? "rgba(56,182,255,0.10)" : "rgba(255,255,255,0.03)",
                           padding: "8px 10px",
@@ -596,7 +596,7 @@ function renderBackgroundStep<TForm extends BackgroundFormLike>(args: {
                 {equipmentOptions.length > 0 ? (
                   <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 5 }}>
                     {equipmentOptions.map((option) => (
-                      <div key={`bg-side-eq-${option.id}`} style={{ borderRadius: 8, border: "1px solid rgba(255,255,255,0.12)", background: "rgba(255,255,255,0.03)", padding: "6px 8px" }}>
+                      <div key={`bg-side-eq-${option.id}`} style={{ borderRadius: "var(--radius-ctrl)", border: `1px solid ${C.panelBorder}`, background: "rgba(255,255,255,0.03)", padding: "6px 8px" }}>
                         <div style={{ color: C.text, fontSize: "var(--fs-small)", fontWeight: 700, marginBottom: 3 }}>{<UiText text={"Option"} namespace="playerUi" />} {option.id}</div>
                         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                           {option.entries.map((entry, index) => (
@@ -619,7 +619,7 @@ function renderBackgroundStep<TForm extends BackgroundFormLike>(args: {
             {flavorTraits.map((trait) => (
               <div key={trait.name} style={{ marginBottom: 6, fontSize: "var(--fs-small)" }}>
                 <span style={{ fontWeight: 700, color: C.accentHl }}>{trait.name}. </span>
-                <span style={{ color: "rgba(160,180,220,0.65)" }}>{trait.text.replace(/Source:.*$/m, "").trim()}</span>
+                <span style={{ color: C.muted }}>{trait.text.replace(/Source:.*$/m, "").trim()}</span>
                 {trait.preparedSpellProgression?.length ? (
                   <PreparedSpellProgressionBlock tables={trait.preparedSpellProgression} compact accentColor={C.accentHl} />
                 ) : null}

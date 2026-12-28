@@ -33,8 +33,8 @@ export function RightDrawer({
           width,
           height: "100dvh",
           maxHeight: "100dvh",
-          background: C.bg,
-          borderLeft: "1px solid rgba(255,255,255,0.12)",
+          background: C.chrome,
+          borderLeft: `1px solid ${C.panelBorder}`,
           display: "flex", flexDirection: "column",
           minHeight: 0,
           overflow: "hidden",
@@ -44,7 +44,7 @@ export function RightDrawer({
         <div
           style={{
             padding: "18px 20px 14px",
-            borderBottom: "1px solid rgba(255,255,255,0.08)",
+            borderBottom: `1px solid ${C.panelBorder}`,
             display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
             ...(phone ? { flexWrap: "wrap", overflowWrap: "anywhere" } : {}),
             flexShrink: 0,
@@ -60,7 +60,7 @@ export function RightDrawer({
           <div
             style={{
               padding: "12px 20px calc(12px + env(safe-area-inset-bottom, 0px))",
-              borderTop: "1px solid rgba(255,255,255,0.08)",
+              borderTop: `1px solid ${C.panelBorder}`,
               flexShrink: 0,
             }}
           >

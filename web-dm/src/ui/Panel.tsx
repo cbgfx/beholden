@@ -16,7 +16,11 @@ export function Panel(props: {
   return (
     <SharedPanel
       title={
-        <SectionTitle color={titleColor} actions={props.actions} style={{ flex: 1, minWidth: 0, marginBottom: 0 }}>
+        <SectionTitle
+          color={titleColor}
+          actions={props.actions && <div className="dm-panel-actions">{props.actions}</div>}
+          style={{ flex: 1, minWidth: 0, marginBottom: 0 }}
+        >
           {props.title}
         </SectionTitle>
       }
@@ -25,6 +29,8 @@ export function Panel(props: {
       storageKey={props.storageKey}
       titleColor={titleColor}
       {...dmSharedPanelTheme}
+      padding={`var(--workspace-panel-padding, ${dmSharedPanelTheme.padding})`}
+      borderColor={`var(--workspace-panel-border, ${dmSharedPanelTheme.borderColor})`}
     >
       {props.children}
     </SharedPanel>

@@ -27,15 +27,16 @@ export function DraggableList(props: {
         const isDragging = drag.dragId === it.id;
 
         const bg = isActive
-          ? withAlpha(theme.colors.accentHighlight, 0.12)
+          ? `var(--workspace-selected-row-background, ${withAlpha(theme.colors.accentHighlight, 0.12)})`
           : isDragging
             ? withAlpha(theme.colors.accentHighlight, 0.08)
-            : withAlpha(theme.colors.shadowColor, 0.14);
+            : `var(--workspace-list-row-background, ${withAlpha(theme.colors.shadowColor, 0.14)})`;
 
         return (
           <div
             key={it.id}
             className="dm-interactive-row"
+            data-selected={isActive}
             ref={(el) => {
               drag.rowRefs.current[it.id] = el;
             }}
@@ -47,7 +48,6 @@ export function DraggableList(props: {
               cursor: props.onSelect ? "pointer" : "default",
               background: bg,
               border: "1px solid transparent",
-              outline: "none",
               opacity: isDragging ? 0.32 : 1,
               ...props.getItemStyle?.(it),
             }}

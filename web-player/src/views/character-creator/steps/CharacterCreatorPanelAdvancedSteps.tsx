@@ -87,12 +87,12 @@ function renderAbilityScoresStep({
         <span style={{ color: isPrimary ? C.colorGold : C.muted, fontSize: "var(--fs-small)", fontWeight: isPrimary ? 800 : 600 }}>{abilityLabels[k]}</span>
         {isPrimary ? <span style={{ fontSize: "var(--fs-tiny)", color: C.colorGold, opacity: 0.75 }}>{translateUi("★ Primary")}</span> : null}
         {raceBonus != null ? (
-          <span style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, padding: "1px 6px", borderRadius: 10, background: "rgba(74,222,128,0.18)", border: "1px solid rgba(74,222,128,0.4)", color: C.green }}>
+          <span style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, padding: "1px 6px", borderRadius: "var(--radius-ctrl)", background: "rgba(74,222,128,0.18)", border: "1px solid rgba(74,222,128,0.4)", color: C.green }}>
             +{raceBonus} {raceName ?? "species"}
           </span>
         ) : null}
         {bonus != null ? (
-          <span style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, padding: "1px 6px", borderRadius: 10, background: "rgba(167,139,250,0.18)", border: "1px solid rgba(167,139,250,0.4)", color: C.colorMagic }}>
+          <span style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, padding: "1px 6px", borderRadius: "var(--radius-ctrl)", background: "rgba(167,139,250,0.18)", border: "1px solid rgba(167,139,250,0.4)", color: C.colorMagic }}>
             +{bonus} {backgroundName ?? "bg"}
           </span>
         ) : null}
@@ -125,9 +125,9 @@ function renderAbilityScoresStep({
             onClick={() => setAbilityMethod(m)}
             style={{
               padding: "7px 16px",
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               cursor: "pointer",
-              border: `1px solid ${form.abilityMethod === m ? C.accentHl : withAlpha(C.panelBorder, 0.14)}`,
+              border: `1px solid ${form.abilityMethod === m ? C.accentHl : C.panelBorder}`,
               background: form.abilityMethod === m ? withAlpha(C.accentHl, 0.15) : C.panelBg,
               color: form.abilityMethod === m ? C.accentHl : withAlpha(C.muted, 0.7),
               fontWeight: form.abilityMethod === m ? 700 : 500,
@@ -148,7 +148,7 @@ function renderAbilityScoresStep({
               const baseVal = assigned >= 0 ? standardArray[assigned] : undefined;
               const totalVal = baseVal != null ? baseVal + (bgBonuses[k] ?? 0) + (raceBonuses[k] ?? 0) : undefined;
               return (
-                <div key={k} style={{ padding: "8px", borderRadius: 8, border: `1px solid ${primaryKeys.includes(k) ? "rgba(251,191,36,0.3)" : "transparent"}`, background: primaryKeys.includes(k) ? "rgba(251,191,36,0.05)" : "transparent" }}>
+                <div key={k} style={{ padding: "8px", borderRadius: "var(--radius-ctrl)", border: `1px solid ${primaryKeys.includes(k) ? withAlpha(C.colorGold, 0.3) : "transparent"}`, background: primaryKeys.includes(k) ? withAlpha(C.colorGold, 0.05) : "transparent" }}>
                   <AbilityLabel k={k} />
                   <Select value={assigned >= 0 ? String(assigned) : ""} onChange={(e) => setStandardAssign(k, e.target.value === "" ? -1 : Number(e.target.value))} style={{ width: "100%" }}>
                     <option value="">—</option>
@@ -175,7 +175,7 @@ function renderAbilityScoresStep({
               const score = form.pbScores[k] ?? 8;
               const total = score + (bgBonuses[k] ?? 0) + (raceBonuses[k] ?? 0);
               return (
-                <div key={k} style={{ textAlign: "center", padding: "8px", borderRadius: 8, border: `1px solid ${primaryKeys.includes(k) ? "rgba(251,191,36,0.3)" : "transparent"}`, background: primaryKeys.includes(k) ? "rgba(251,191,36,0.05)" : "transparent" }}>
+                <div key={k} style={{ textAlign: "center", padding: "8px", borderRadius: "var(--radius-ctrl)", border: `1px solid ${primaryKeys.includes(k) ? withAlpha(C.colorGold, 0.3) : "transparent"}`, background: primaryKeys.includes(k) ? withAlpha(C.colorGold, 0.05) : "transparent" }}>
                   <AbilityLabel k={k} />
                   <div style={{ display: "flex", alignItems: "center", gap: 6, justifyContent: "center" }}>
                     <IconButton size="sm" disabled={score <= 8} onClick={() => setPointBuyScore(k, score - 1)}>−</IconButton>
@@ -200,7 +200,7 @@ function renderAbilityScoresStep({
               const score = form.rolledScores[k] ?? 8;
               const total = score + (bgBonuses[k] ?? 0) + (raceBonuses[k] ?? 0);
               return (
-                <label key={k} style={{ textAlign: "center", padding: 8, borderRadius: 8, border: `1px solid ${primaryKeys.includes(k) ? "rgba(251,191,36,0.3)" : "transparent"}`, background: primaryKeys.includes(k) ? "rgba(251,191,36,0.05)" : "transparent" }}>
+                <label key={k} style={{ textAlign: "center", padding: 8, borderRadius: "var(--radius-ctrl)", border: `1px solid ${primaryKeys.includes(k) ? withAlpha(C.colorGold, 0.3) : "transparent"}`, background: primaryKeys.includes(k) ? withAlpha(C.colorGold, 0.05) : "transparent" }}>
                   <AbilityLabel k={k} />
                   <input
                     type="number"
@@ -315,7 +315,7 @@ function renderDerivedStatsStep({
       {!isEditing ? <div style={{ marginBottom: 18 }}>
         <div style={{ ...labelStyle, marginBottom: 8 }}>Hit Points</div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {(["average", "physical", "manual"] as const).map((method) => <button key={method} type="button" onClick={() => setCreationHpMethod(method)} style={{ padding: "7px 14px", borderRadius: 8, cursor: "pointer", border: `1px solid ${creationHpMethod === method ? C.accentHl : C.panelBorder}`, background: creationHpMethod === method ? withAlpha(C.accentHl, 0.15) : C.panelBg, color: creationHpMethod === method ? C.accentHl : C.muted, fontWeight: 700 }}>
+          {(["average", "physical", "manual"] as const).map((method) => <button key={method} type="button" onClick={() => setCreationHpMethod(method)} style={{ padding: "7px 14px", borderRadius: "var(--radius-ctrl)", cursor: "pointer", border: `1px solid ${creationHpMethod === method ? C.accentHl : C.panelBorder}`, background: creationHpMethod === method ? withAlpha(C.accentHl, 0.15) : C.panelBg, color: creationHpMethod === method ? C.accentHl : C.muted, fontWeight: 700 }}>
             {method === "average" ? "Average" : method === "physical" ? "Physical rolls" : "Manual total"}
           </button>)}
         </div>

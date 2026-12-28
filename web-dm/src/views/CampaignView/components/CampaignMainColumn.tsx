@@ -33,7 +33,7 @@ export function buildCampaignMainPanels(props: {
   return [
     {
       id: "players",
-      title: "Players",
+      title: "Characters",
       column: 1,
       content: (
         <PlayersPanel

@@ -1,10 +1,30 @@
 import { useEffect, useState } from "react";
-import { MarkdownRichText } from "@beholden/shared/ui";
+import { ExpandableNoteItem, MarkdownRichText } from "@beholden/shared/ui";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { api } from "@/services/api";
 import { theme } from "@/theme/theme";
 
-export function PlayerBackground({ campaignId, playerId }: { campaignId: string; playerId: string }) {
+type BackgroundProps = { campaignId: string; playerId: string };
+
+export function PlayerBackgroundNote(props: BackgroundProps) {
+  const t = useUiTranslation("dmUi");
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <ExpandableNoteItem
+      title={t("Background")}
+      expanded={expanded}
+      onToggle={() => setExpanded(value => !value)}
+      accentColor={theme.colors.accentPrimary}
+      textColor={theme.colors.text}
+      mutedColor={theme.colors.muted}
+    >
+      <PlayerBackground {...props} />
+    </ExpandableNoteItem>
+  );
+}
+
+function PlayerBackground({ campaignId, playerId }: BackgroundProps) {
   const t = useUiTranslation("dmUi");
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState(false);
@@ -17,7 +37,7 @@ export function PlayerBackground({ campaignId, playerId }: { campaignId: string;
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => controller.abort();
   }, [campaignId, playerId, attempt]);
-  return <div style={{ padding: "12px 16px", color: theme.colors.text, border: `1px solid ${theme.colors.panelBorder}`, borderRadius: 10 }}>
+  return <div>
     {error ? <div role="alert">{t("Could not load background.")} <button type="button" onClick={() => setAttempt((value) => value + 1)}>{t("Retry")}</button></div>
       : text === null ? t("Loading?") : text.trim() ? <MarkdownRichText text={text} /> : <span style={{ color: theme.colors.muted }}>{t("No background provided yet.")}</span>}
   </div>;

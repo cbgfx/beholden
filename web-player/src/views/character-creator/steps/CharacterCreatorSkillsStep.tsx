@@ -72,7 +72,7 @@ function choiceButtonStyle(selected: boolean, locked: boolean, duplicate: boolea
     fontSize: "var(--fs-subtitle)",
     cursor: locked || duplicate ? "default" : "pointer",
     border: `1px solid ${selected ? C.accentHl : duplicate ? withAlpha(C.muted, 0.12) : C.panelBorder}`,
-    background: selected ? withAlpha(C.accentHl, 0.18) : duplicate ? withAlpha(C.panelBorder, 0.03) : C.panelBg,
+    background: selected ? withAlpha(C.accentHl, 0.18) : duplicate ? "transparent" : C.panelBg,
     color: selected ? C.accentHl : (locked || duplicate) ? withAlpha(C.muted, 0.35) : C.text,
     fontWeight: selected ? 700 : 400,
   };
@@ -219,7 +219,7 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
       <h2 style={headingStyle}>{<UiText text={"Skills & Proficiencies"} namespace="playerUi" />}</h2>
 
       {skillOverlaps.length > 0 && (
-        <div role="alert" style={{ marginBottom: 20, padding: "10px 12px", borderRadius: 8, border: `1px solid ${C.colorGold}`, color: C.text }}>
+        <div role="alert" style={{ marginBottom: 20, padding: "10px 12px", borderRadius: "var(--radius-ctrl)", border: `1px solid ${C.colorGold}`, color: C.text }}>
           {skillOverlaps.map((overlap) => <div key={`${overlap.pickId}:${overlap.skill}`}>{skillOverlapMessage(overlap)}</div>)}
         </div>
       )}
@@ -448,7 +448,7 @@ function renderSkillsStep<TForm extends CreatorFormLike>(args: {
         <div key={choice.featureName} style={detailBoxStyle}>
           <div style={{ fontWeight: 700, fontSize: "var(--fs-subtitle)", color: C.accentHl, marginBottom: 10 }}>{getClassFeatChoiceLabel(choice.featGroup)}</div>
           <div style={{ fontWeight: 700, fontSize: "var(--fs-medium)", marginBottom: 8 }}>{getClassFeatOptionLabel(detail.name, choice.featGroup)}</div>
-          <div style={{ color: "rgba(160,180,220,0.75)", fontSize: "var(--fs-small)", lineHeight: 1.5 }}>{(detail.text ?? "").replace(/Source:.*$/m, "").trim()}</div>
+          <div style={{ color: C.muted, fontSize: "var(--fs-small)", lineHeight: 1.5 }}>{(detail.text ?? "").replace(/Source:.*$/m, "").trim()}</div>
         </div>
       ))}
       {sideSummary}

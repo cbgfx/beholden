@@ -11,8 +11,8 @@ import { useUiTranslation } from "@beholden/shared/i18n";
 
 const emptyContainerStyle = {
   padding: "8px 10px",
-  border: "1px dashed rgba(255,255,255,0.08)",
-  borderRadius: 10,
+  border: `1px dashed ${C.panelBorder}`,
+  borderRadius: "var(--radius-ctrl)",
   color: C.muted,
   fontSize: "var(--fs-small)",
   background: "rgba(255,255,255,0.02)",
@@ -113,7 +113,7 @@ export function InventoryContainerSection({
             style={{
               background: "transparent",
               border: "none",
-              borderBottom: "1px dashed rgba(255,255,255,0.12)",
+              borderBottom: `1px dashed ${C.panelBorder}`,
               color: C.muted,
               fontSize: "var(--fs-tiny)",
               fontWeight: 700,

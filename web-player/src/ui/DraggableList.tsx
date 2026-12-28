@@ -36,7 +36,7 @@ export function DraggableList(props: {
             }}
             onClick={() => props.onSelect?.(it.id)}
             style={{
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               marginBottom: 3,
               userSelect: "none",
               cursor: props.onSelect ? "pointer" : "default",

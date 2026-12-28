@@ -1,3 +1,4 @@
+import { PALETTE } from "./colors";
 import React from "react";
 
 export function RulesSectionBox(props: {
@@ -10,7 +11,7 @@ export function RulesSectionBox(props: {
   const {
     title,
     children,
-    borderColor = "rgba(255,255,255,0.13)",
+    borderColor = PALETTE.panelBorder,
     headerBg = "rgba(255,255,255,0.055)",
     textColor = "#e8edf5",
   } = props;

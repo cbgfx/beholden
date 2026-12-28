@@ -43,8 +43,8 @@ export function SpellDrawer({
         position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 201,
         width: "min(420px, 92vw)",
         ...(phone ? { maxHeight: "100dvh", overflowWrap: "anywhere", paddingBottom: "env(safe-area-inset-bottom, 0px)" } : {}),
-        background: "#111827",
-        borderLeft: "1px solid rgba(255,255,255,0.1)",
+        background: C.chrome,
+        borderLeft: `1px solid ${C.panelBorder}`,
         boxShadow: "-12px 0 40px rgba(0,0,0,0.5)",
         display: "flex", flexDirection: "column",
         overflowY: "auto",
@@ -53,7 +53,7 @@ export function SpellDrawer({
           padding: "20px 20px 16px",
           borderBottom: "1px solid rgba(255,255,255,0.08)",
           position: "sticky", top: 0,
-          background: "#111827", zIndex: 1,
+          background: C.chrome, zIndex: 1,
         }}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -80,7 +80,7 @@ export function SpellDrawer({
             { label: translateUi("Range"), value: (spell.range ?? "-").replace(/ feet?/i, " ft.") },
             { label: translateUi("Duration"), value: spell.duration ?? "-" },
           ].map(({ label, value }) => (
-            <div key={label} style={{ padding: "10px 12px", background: "#111827", textAlign: "center" }}>
+            <div key={label} style={{ padding: "10px 12px", background: C.chrome, textAlign: "center" }}>
               <div style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 3 }}>{label}</div>
               <div style={{ fontSize: "var(--fs-small)", fontWeight: 700, color: C.text }}>{value}</div>
             </div>
@@ -128,7 +128,7 @@ export function SpellDrawer({
               type="button"
               variant="danger"
               onClick={onRemove}
-              style={{ marginTop: 10, alignSelf: "flex-start", padding: "8px 12px", borderRadius: 8, fontSize: "var(--fs-small)" }}
+              style={{ marginTop: 10, alignSelf: "flex-start", padding: "8px 12px", borderRadius: "var(--radius-ctrl)", fontSize: "var(--fs-small)" }}
             >
               {translateUi("Remove from spell list")}
             </Button>

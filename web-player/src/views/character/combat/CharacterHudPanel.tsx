@@ -179,7 +179,7 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
           fillColor={displayHpPct > 0.5 ? C.green : displayHpPct > 0.25 ? "#f59e0b" : C.red}
           tempColor="#f59e0b"
           transition="width 0.3s ease, background 0.3s ease"
-          style={{ border: "1px solid rgba(255,255,255,0.12)", marginBottom: 8 }}
+          style={{ border: `1px solid ${C.panelBorder}`, marginBottom: 8 }}
           label={
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-body)", fontWeight: 800, color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,0.6)", gap: 4 }}>
               <IconHeart size={11} style={{ opacity: 0.8 }} />
@@ -191,19 +191,14 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
         />
 
         <style>{`
-          @keyframes playerHexPulse {
-            0%   { filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
-            50%  { filter: drop-shadow(0 0 10px rgba(255,255,255,0.10)); }
-            100% { filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
-          }
           @keyframes playerRollFlash {
-            0%   { color: #fbbf24; transform: scale(1.1); }
-            60%  { color: #fbbf24; transform: scale(1.1); }
+            0%   { color: ${C.colorGold}; transform: scale(1.1); }
+            60%  { color: ${C.colorGold}; transform: scale(1.1); }
             100% { color: inherit; transform: scale(1); }
           }
         `}</style>
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, padding: "10px 8px", borderRadius: 14, border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.03)" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, padding: "10px 8px", borderRadius: "var(--radius-panel)", border: `1px solid ${C.panelBorder}`, background: "rgba(255,255,255,0.03)" }}>
             <HexBtn variant="damage" title={translateUi("Apply damage (Enter)")} disabled={hpSaving} onClick={() => handleApplyHp("damage")}>
               <IconAttack size={22} />
             </HexBtn>
@@ -233,8 +228,8 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
                   width: "100%",
                   textAlign: "center",
                   padding: "10px 12px",
-                  borderRadius: 12,
-                  border: `1px solid ${hpError ? C.red + "88" : "rgba(255,255,255,0.1)"}`,
+                  borderRadius: "var(--radius-panel)",
+                  border: `1px solid ${hpError ? C.red + "88" : C.panelBorder}`,
                   background: "rgba(255,255,255,0.05)",
                   color: C.text,
                   fontWeight: 900,

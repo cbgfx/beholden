@@ -6,6 +6,7 @@ export { withAlpha } from "@beholden/shared/ui/colors";
 export const C = {
   // ── Base surfaces ────────────────────────────────────────────────
   bg:          PALETTE.bg,
+  chrome:      PALETTE.chrome,      // header, footer, drawers and pop-ups
   panelBg:     PALETTE.panelBg,
   panelBorder: PALETTE.panelBorder,
 

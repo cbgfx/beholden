@@ -31,8 +31,14 @@
 
 @media (hover: hover) {
   .character-panel__actions {
-    opacity: 0.38;
+    opacity: 0.62;
   }
+}
+
+/* Panel header buttons carry no box of their own: only hover and focus give them a fill. */
+.character-panel__action:hover,
+.character-panel__action:focus-visible {
+  background: color-mix(in srgb, currentColor 14%, transparent) !important;
 }
 
 .character-row-action,
@@ -48,7 +54,7 @@
 .character-counter-row,
 .noteInteractiveRow {
   border-radius: 7px;
-  transition: background-color 120ms ease, filter 120ms ease, box-shadow 120ms ease;
+  transition: background-color 120ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -57,8 +63,6 @@
   .character-counter-row:hover,
   .noteInteractiveRow:hover {
     background-color: rgba(255, 255, 255, 0.045) !important;
-    box-shadow: inset 2px 0 0 rgba(167, 139, 250, 0.42);
-    filter: brightness(1.06);
   }
 }
 

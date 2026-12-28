@@ -23,7 +23,7 @@ export function CharacterCreatorCatalogPicker<T extends { id: string; name: stri
       {filteredEntries.map((entry) => {
         const selected = selectedId === entry.id;
         return <button type="button" key={entry.id} onClick={() => select(entry.id)} style={{
-          padding: "10px 13px", borderRadius: 10, textAlign: "left",
+          padding: "10px 13px", borderRadius: "var(--radius-ctrl)", textAlign: "left",
           border: `2px solid ${selected ? C.accentHl : C.panelBorder}`,
           background: selected ? withAlpha(C.accentHl, 0.15) : C.panelBg,
           color: selected ? C.accentHl : C.text, cursor: "pointer", fontWeight: selected ? 700 : 500,

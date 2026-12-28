@@ -3,7 +3,7 @@ import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import type React from "react";
 import { useState } from "react";
-import { C } from "@/lib/theme";
+import { C, withAlpha } from "@/lib/theme";
 import { titleCase } from "@beholden/shared/domain/text/titleCase";
 import type { ParsedFeatureEffects } from "@/domain/character/featureEffects";
 import { Button } from "@/ui/Button";
@@ -57,7 +57,7 @@ export function PartyStashItemRow({ item, onOpen, onTake, onDelete, onQuantity }
       <CollectionRow stacked={phone}
         padding="4px 2px"
         main={(
-          <button type="button" onClick={onOpen} style={{ width: "100%", minWidth: 0, background: "transparent", border: "1px solid transparent", borderRadius: 8, padding: "3px 8px", textAlign: "left", cursor: "pointer" }}>
+          <button type="button" onClick={onOpen} style={{ width: "100%", minWidth: 0, background: "transparent", border: "1px solid transparent", borderRadius: "var(--radius-ctrl)", padding: "3px 8px", textAlign: "left", cursor: "pointer" }}>
             <div style={{ fontSize: "var(--fs-medium)", fontWeight: 400, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "flex", alignItems: "center", gap: 6 }}>
               {item.rarity ? <RarityDot color={inventoryRarityColor(item.rarity)} size={8} title={titleCase(item.rarity)} /> : null}
               <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{item.name}</span>
@@ -144,7 +144,7 @@ export function ItemRow({ item, accentColor, proficiencies, parsedFeatureEffects
     <div className="character-inventory-row">
       <CollectionRow stacked={phone}
       main={(
-        <button type="button" onClick={() => onToggleExpanded(item.id)} style={{ width: "100%", minWidth: 0, background: expanded ? "rgba(255,255,255,0.05)" : "transparent", border: expanded ? `1px solid ${accentColor}33` : "1px solid transparent", borderRadius: 8, padding: "3px 8px", textAlign: "left", cursor: "pointer" }}>
+        <button type="button" onClick={() => onToggleExpanded(item.id)} style={{ width: "100%", minWidth: 0, background: expanded ? "rgba(255,255,255,0.05)" : "transparent", border: expanded ? `1px solid ${accentColor}33` : "1px solid transparent", borderRadius: "var(--radius-ctrl)", padding: "3px 8px", textAlign: "left", cursor: "pointer" }}>
           <div style={{ fontSize: "var(--fs-medium)", color: C.text, fontWeight: equipped ? 600 : 400, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             {item.rarity ? <RarityDot color={inventoryRarityColor(item.rarity)} size={8} title={titleCase(item.rarity)} /> : null}
             {item.name}
@@ -152,7 +152,7 @@ export function ItemRow({ item, accentColor, proficiencies, parsedFeatureEffects
             {item.attuned ? <StatusBadge title={t("Currently attuned")} border="rgba(167,139,250,0.55)" bg="rgba(139,92,246,0.14)" color="#a78bfa">A</StatusBadge> : null}
             {item.pactWeapon ? <StatusBadge title={t("Pact Weapon: uses Charisma for attacks and damage")} border="rgba(244,114,182,0.55)" bg="rgba(244,114,182,0.14)" color={C.colorPinkRed}>{translateUi("Pact")}</StatusBadge> : null}
             {linkedAmmo ? <StatusBadge title={t("Loaded ammunition: {{name}}", { name: linkedAmmo.name })} border="rgba(52,211,153,0.45)" bg="rgba(52,211,153,0.14)" color="#34d399">{linkedAmmo.name}</StatusBadge> : null}
-            {masteryName ? <StatusBadge title={t("Weapon Mastery: {{name}}", { name: masteryName })} border="rgba(251,191,36,0.45)" bg="rgba(251,191,36,0.14)" color={C.colorGold}>{masteryName}</StatusBadge> : null}
+            {masteryName ? <StatusBadge title={t("Weapon Mastery: {{name}}", { name: masteryName })} border={withAlpha(C.colorGold, 0.45)} bg={withAlpha(C.colorGold, 0.14)} color={C.colorGold}>{masteryName}</StatusBadge> : null}
             {hasStealthDisadvantage(item) ? <StatusBadge title={t("Disadvantage on Stealth checks")} border="rgba(248,113,113,0.55)" bg="rgba(248,113,113,0.14)" color={C.colorPinkRed}>D</StatusBadge> : null}
             {lacksArmorProficiency ? <StatusBadge title={t("Disadvantage from wearing armor or a shield without proficiency")} border="rgba(248,113,113,0.55)" bg="rgba(248,113,113,0.14)" color={C.colorPinkRed}>D</StatusBadge> : null}
           </div>

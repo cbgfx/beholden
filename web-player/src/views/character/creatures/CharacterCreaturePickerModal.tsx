@@ -142,7 +142,7 @@ export function CharacterCreaturePickerModal(props: {
       onMouseDown={(e) => { if (e.target === e.currentTarget) props.onClose(); }}
       style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(4, 8, 18, 0.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
     >
-      <div style={{ width: "min(1100px, 100%)", height: "min(720px, calc(100vh - 40px))", background: C.bg, border: `1px solid ${C.panelBorder}`, borderRadius: 16, boxShadow: "0 30px 80px rgba(0,0,0,0.45)", display: "grid", gridTemplateColumns: "minmax(320px, 380px) minmax(0, 1fr)", gap: 12, padding: 12, overflow: "hidden" }}>
+      <div style={{ width: "min(1100px, 100%)", height: "min(720px, calc(100vh - 40px))", background: C.chrome, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", boxShadow: "0 30px 80px rgba(0,0,0,0.45)", display: "grid", gridTemplateColumns: "minmax(320px, 380px) minmax(0, 1fr)", gap: 12, padding: 12, overflow: "hidden" }}>
         <div style={inventoryPickerColumnStyle}>
           <div style={{ fontSize: "var(--fs-small)", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: C.colorGold }}>
             {translateUi("Add Creature")}

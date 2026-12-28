@@ -36,9 +36,9 @@ export function PinnedVitalsBox(props: {
     <div style={{
       display: "flex", flexDirection: "column",
       overflow: "hidden",
-      border: "1px solid var(--character-panel-border, rgba(255,255,255,0.09))",
-      borderRadius: "var(--character-panel-radius, 12px)",
-      background: "var(--character-panel-bg, rgba(255,255,255,0.035))",
+      border: "1px solid var(--character-panel-border, var(--panel-border))",
+      borderRadius: "var(--character-panel-radius, var(--radius-panel))",
+      background: "var(--character-panel-bg, var(--panel-bg))",
       boxShadow: "var(--character-panel-shadow, none)",
     }}>
       <CharacterCombatPanels {...props.combatProps} showActions={false} embeddedStats />
@@ -60,20 +60,20 @@ export function PolymorphedFormPanel(props: {
   }
   if (polymorphMonsterState.busy) {
     return (
-      <div style={{ padding: "14px 16px", borderRadius: 12, border: `1px solid ${C.panelBorder}`, background: C.panelBg, color: C.muted }}>
+      <div style={{ padding: "14px 16px", borderRadius: "var(--radius-panel)", border: `1px solid ${C.panelBorder}`, background: C.panelBg, color: C.muted }}>
         {translateUi("Loading transformed form...")}
       </div>
     );
   }
   if (polymorphMonsterState.error) {
     return (
-      <div style={{ padding: "14px 16px", borderRadius: 12, border: `1px solid ${C.panelBorder}`, background: C.panelBg, color: C.red }}>
+      <div style={{ padding: "14px 16px", borderRadius: "var(--radius-panel)", border: `1px solid ${C.panelBorder}`, background: C.panelBg, color: C.red }}>
         {polymorphMonsterState.error}
       </div>
     );
   }
   return (
-    <div style={{ padding: "14px 16px", borderRadius: 12, border: `1px solid ${C.panelBorder}`, background: C.panelBg, color: C.muted }}>
+    <div style={{ padding: "14px 16px", borderRadius: "var(--radius-panel)", border: `1px solid ${C.panelBorder}`, background: C.panelBg, color: C.muted }}>
       {translateUi("Transformed form details are unavailable right now.")}
     </div>
   );

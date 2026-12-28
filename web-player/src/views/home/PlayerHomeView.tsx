@@ -130,10 +130,11 @@ export function PlayerHomeView() {
             {translateUi("My Characters")}
           </h2>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <label
+            {importFile && <button
+              type="button"
               style={{
                 padding: "7px 14px",
-                borderRadius: 10,
+                borderRadius: "var(--radius-ctrl)",
                 border: `1px solid ${withAlpha(C.colorGold, 0.35)}`,
                 background: "rgba(255,255,255,0.02)",
                 color: importFile ? C.text : C.muted,
@@ -145,18 +146,17 @@ export function PlayerHomeView() {
                 textOverflow: "ellipsis",
                 display: "inline-block",
               }}
-              title={importFile ? importFile.name : translateUi("Choose a character JSON file")}
+              title={importFile.name}
               onClick={() => importFileRef.current?.click()}
             >
-              {importFile ? importFile.name : translateUi("Choose file...")}
-            </label>
+              {importFile.name}
+            </button>}
             <Button
               variant="ghost"
-              title={translateUi("Import selected character file")}
-              aria-label={translateUi("Import selected character file")}
-              disabled={!importFile || importing}
-              style={{ minWidth: 100 }}
-              onClick={() => void handleImportSelected(importFile)}
+              title={translateUi(importFile ? "Import selected character file" : "Choose a character JSON file")}
+              aria-label={translateUi(importFile ? "Import selected character file" : "Choose a character JSON file")}
+              disabled={importing}
+              onClick={() => importFile ? void handleImportSelected(importFile) : importFileRef.current?.click()}
             >
               <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
                 <IconImport size={14} />

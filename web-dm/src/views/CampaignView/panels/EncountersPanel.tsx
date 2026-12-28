@@ -17,7 +17,6 @@ function getStatusStyle(meta?: string) {
 export function EncountersPanel(props: {
   encounters: { id: string; name: string; status?: string | null }[];
   selectedAdventureId: string | null;
-  adventureName?: string;
   selectedEncounterId: string | null;
   selectedEncounterCounts: { players: number; friendlies: number; hostiles: number } | null;
   onSelectEncounter: (id: string) => void;
@@ -46,11 +45,6 @@ export function EncountersPanel(props: {
         </IconButton>
       }
     >
-      {props.adventureName && (
-        <strong style={{ display: "block", marginBottom: 8, color: theme.colors.text, overflowWrap: "anywhere" }}>
-          {props.adventureName}
-        </strong>
-      )}
       {selectedAdventureId ? (
         encounters.length ? (
           <DraggableList
@@ -60,14 +54,8 @@ export function EncountersPanel(props: {
             onReorder={props.onReorder}
             getItemStyle={(it) => {
               const status = getStatusStyle(it.meta);
-              if (it.id === selectedEncounterId) {
-                return {
-                  background: `linear-gradient(90deg, ${withAlpha(theme.colors.accentHighlight, 0.12)}, ${withAlpha(theme.colors.accentHighlight, 0.025)} 30%, transparent 62%), ${withAlpha(theme.colors.shadowColor, 0.14)}`,
-                  boxShadow: `inset 3px 0 0 ${withAlpha(theme.colors.accentHighlight, 0.78)}`,
-                  opacity: status.opacity,
-                };
-              }
-              if (status.label === "In Progress") {
+              if (it.id === selectedEncounterId) return {};
+              if (status.rank === 0) {
                 return {
                   background: `linear-gradient(90deg, ${withAlpha(status.color, 0.11)}, ${withAlpha(status.color, 0.025)} 28%, transparent 58%), ${withAlpha(theme.colors.shadowColor, 0.14)}`,
                   boxShadow: `inset 3px 0 0 ${withAlpha(status.color, 0.78)}`,
@@ -90,7 +78,7 @@ export function EncountersPanel(props: {
               return (
               <div className="campaignInteractiveRow" style={{ padding: "4px 6px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-                  <div style={{ fontWeight: 900, color: theme.colors.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 750, color: theme.colors.text, overflowWrap: "anywhere" }}>
                     {it.title ?? it.id}
                   </div>
                   {it.meta ? (

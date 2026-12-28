@@ -142,7 +142,7 @@ try {
   const downloads=path.join(test.directory,'portrait-export');await mkdir(downloads);await test.call('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await test.navigate('/player/');await test.waitFor("document.body.innerText.includes('Chrome Warlock baseline')");
   const previous=await test.api('/api/me/characters'),ids=new Set(previous.map(c=>c.id));
-  await test.evaluate("(()=>{const button=[...document.querySelectorAll('button[title=\"Export character\"]')].find(b=>b.parentElement.parentElement.innerText.includes('Chrome Warlock baseline'));if(!button)throw Error('Export control not found');button.click();})()");
+  await test.evaluate("(()=>{const menu=[...document.querySelectorAll('details')].find(e=>e.querySelector('summary[title=\"Character actions\"]')&&e.parentElement.parentElement.innerText.includes('Chrome Warlock baseline'));if(!menu)throw Error('Character actions not found');menu.querySelector('summary').click();menu.querySelector('button[title=\"Export character\"]').click();})()");
   let filename;for(let i=0;i<60&&!filename;i++){filename=(await readdir(downloads)).find(f=>f.endsWith('.json'));if(!filename)await new Promise(resolve=>setTimeout(resolve,100));}
   assert.ok(filename,'The browser did not download the export');
   // The .json name can appear while Chrome is still finishing the download. Wait until no partial
@@ -189,7 +189,8 @@ try {
  await run('B7: refreshing a DM campaign URL waits for campaign loading',async()=>{
   const campaign=await test.api('/api/campaigns',{name:'Chrome campaign refresh',ruleset:'5.5e'});
   await test.navigate(`/campaign/${campaign.id}`);
-  await test.waitFor("['ADVENTURES (0)', 'ENCOUNTERS (0)', 'ADVENTURE NOTES (0)'].every(heading => document.body.innerText.includes(heading))");
+  await test.waitFor("document.body.innerText.includes('ADVENTURES (0)')");
+  assert.equal(await test.evaluate("/ENCOUNTERS \\(0\\)|ADVENTURE NOTES \\(0\\)/.test(document.body.innerText)"), false);
   assert.equal(await test.evaluate('location.pathname'),`/campaign/${campaign.id}`);
  });
  await run('B10: Places overview and all four lists fit and align headers/rows at 1300px',async()=>{

@@ -115,10 +115,10 @@ export function LevelUpSpellChoiceList({
                     }}
                     style={{
                       padding: "6px 8px",
-                      borderRadius: 8,
+                      borderRadius: "var(--radius-ctrl)",
                       cursor: blocked ? "not-allowed" : "pointer",
-                      border: `2px solid ${active || focused ? C.accentHl : withAlpha(C.panelBorder, 0.1)}`,
-                      background: active ? withAlpha(C.accentHl, 0.14) : focused ? withAlpha(C.accentHl, 0.08) : withAlpha(C.panelBorder, 0.03),
+                      border: `1px solid ${active || focused ? C.accentHl : C.panelBorder}`,
+                      background: active ? withAlpha(C.accentHl, 0.14) : focused ? withAlpha(C.accentHl, 0.08) : "transparent",
                       color: blocked ? C.muted : C.text,
                       textAlign: "left",
                       opacity: blocked ? 0.6 : 1,
@@ -141,7 +141,7 @@ export function LevelUpSpellChoiceList({
                         <span style={{ color: allowed ? C.colorGold : C.colorPinkRed, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5 }}>
                           {translateUi("Prerequisite")}
                         </span>
-                        <span style={{ color: allowed ? "rgba(251,191,36,0.92)" : "#fca5a5" }}> {prerequisite}</span>
+                        <span style={{ color: allowed ? withAlpha(C.colorGold, 0.92) : "#fca5a5" }}> {prerequisite}</span>
                       </div>
                     )}
                     {!allowed && prerequisite && (
@@ -163,7 +163,7 @@ export function LevelUpSpellChoiceList({
           style={{
             marginTop: 10,
             padding: "12px 14px",
-            borderRadius: 10,
+            borderRadius: "var(--radius-ctrl)",
             border: `1px solid ${C.panelBorder}`,
             background: C.panelBg,
           }}
@@ -171,7 +171,7 @@ export function LevelUpSpellChoiceList({
           <div style={{ fontWeight: 800, fontSize: "var(--fs-subtitle)", color: C.accentHl }}>
             {normalizeOptionName(activeSpell.name)}
             {optionLevelLabel(activeSpell.level) ? (
-              <span style={{ color: "rgba(160,180,220,0.65)", marginLeft: 6, fontSize: "var(--fs-small)" }}>
+              <span style={{ color: C.muted, marginLeft: 6, fontSize: "var(--fs-small)" }}>
                 {optionLevelLabel(activeSpell.level)}
               </span>
             ) : null}
@@ -181,7 +181,7 @@ export function LevelUpSpellChoiceList({
               <span style={{ color: C.colorGold, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5 }}>
                 {translateUi("Prerequisite")}
               </span>
-              <span style={{ color: "rgba(251,191,36,0.92)" }}> {classTalentPrerequisiteLabel(activeSpell.prerequisite, (id) => talentNameById.get(id))}</span>
+              <span style={{ color: withAlpha(C.colorGold, 0.92) }}> {classTalentPrerequisiteLabel(activeSpell.prerequisite, (id) => talentNameById.get(id))}</span>
             </div>
           )}
           {cleanedDescription(activeSpell.text) && (

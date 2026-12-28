@@ -27,7 +27,7 @@ export function PlayerBinderPublicRecordDetail({ record: selectedPublicRecord, s
         {"← "}
         {section === "deities" ? t("All Deities") : t("All Places")}
       </button>
-      <article style={{ border: `1px solid ${accent}55`, borderRadius: 15, background: "rgba(255,255,255,.035)", overflow: "hidden" }}>
+      <article style={{ border: `1px solid ${accent}55`, borderRadius: "var(--radius-panel)", background: C.panelBg, overflow: "hidden" }}>
         <div style={{ height: 4, background: accent }} />
         <div style={{ padding: 24, display: "grid", gap: 26, maxWidth: 1240 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18, ...(compact ? { flexWrap: "wrap" } : {}) }}>
@@ -37,7 +37,7 @@ export function PlayerBinderPublicRecordDetail({ record: selectedPublicRecord, s
                   width: 84,
                   height: 84,
                   border: `1px dashed ${accent}55`,
-                  borderRadius: 10,
+                  borderRadius: "var(--radius-ctrl)",
                   overflow: "hidden",
                   background: `${accent}12`,
                   flex: "0 0 auto",
@@ -68,8 +68,8 @@ export function PlayerBinderPublicRecordDetail({ record: selectedPublicRecord, s
                   marginTop: 9,
                   width: "min(280px,100%)",
                   padding: "10px 12px",
-                  border: "1px solid rgba(255,255,255,.12)",
-                  borderRadius: 9,
+                  border: `1px solid ${C.panelBorder}`,
+                  borderRadius: "var(--radius-ctrl)",
                   background: "rgba(0,0,0,.18)",
                   color:
                     selectedPublicRecord.rank === "Greater God"
@@ -181,15 +181,15 @@ export function PlayerBinderPublicRecordList({ section, data, accent, compact, q
             width: compact ? "100%" : 360,
             maxWidth: compact ? "100%" : "45%",
             padding: "9px 12px",
-            borderRadius: 9,
-            border: "1px solid rgba(255,255,255,.12)",
+            borderRadius: "var(--radius-ctrl)",
+            border: `1px solid ${C.panelBorder}`,
             background: "rgba(0,0,0,.18)",
             color: C.text,
             font: "inherit",
           }}
         />
       </div>
-      <div style={{ border: "1px solid rgba(255,255,255,.09)", borderRadius: 13, overflow: "hidden" }}>
+      <div style={{ border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", overflow: "hidden" }}>
         {!compact && <div
           style={{
             display: "grid",

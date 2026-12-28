@@ -1,4 +1,5 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
+import { CharacterSheetPanel } from "@beholden/shared/views/statblock/StatSheet";
 import { Input } from "@/ui/Input";
 import { theme } from "@/theme/theme";
 import { IconCamera } from "@/icons";
@@ -50,6 +51,7 @@ export function PlayerForm(props: {
   handlers: PlayerFormHandlers;
   imageUrl?: string | null;
   playerNameLocked?: boolean;
+  sheetLinked?: boolean;
   onImageClick?: () => void;
   onImageRemove?: () => void;
 }) {
@@ -76,99 +78,130 @@ export function PlayerForm(props: {
             ? <img src={imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             : <IconCamera size={22} style={{ opacity: 0.35 }} />}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <button
-            type="button" onClick={props.onImageClick}
-            style={{ background: "none", border: "none", cursor: "pointer", color: theme.colors.text, fontSize: "var(--fs-medium)", textAlign: "left", padding: 0 }}
-          >
-            {imageUrl ? translateUi("Change photo") : translateUi("Add photo")}
-          </button>
-          {imageUrl && (
-            <button
-              type="button" onClick={props.onImageRemove}
-              style={{ background: "none", border: "none", cursor: "pointer", color: theme.colors.muted, fontSize: "var(--fs-medium)", textAlign: "left", padding: 0 }}
-            >
-              {translateUi("Remove")}
-            </button>
+        <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
+          {props.sheetLinked && (
+            <div>
+              <strong style={{ fontSize: "var(--fs-large)", overflowWrap: "anywhere" }}>{s.characterName}</strong>
+              <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)" }}>
+                {[s.species, s.clazz, `${translateUi("Level")} ${s.lvl}`].filter(Boolean).join(" · ")}
+                {s.playerName && ` · ${s.playerName}`}
+              </div>
+            </div>
           )}
-        </div>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <div>
-          <div style={{ color: theme.colors.muted, marginBottom: 6 }}>
-            {translateUi("Player name")}{props.playerNameLocked ? translateUi(" (account owner)") : ""}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px" }}>
+            <button
+              type="button" onClick={props.onImageClick}
+              style={{ background: "none", border: "none", cursor: "pointer", color: theme.colors.text, fontSize: "var(--fs-medium)", textAlign: "left", padding: 0 }}
+            >
+              {imageUrl ? translateUi("Change photo") : translateUi("Add photo")}
+            </button>
+            {imageUrl && (
+              <button
+                type="button" onClick={props.onImageRemove}
+                style={{ background: "none", border: "none", cursor: "pointer", color: theme.colors.muted, fontSize: "var(--fs-medium)", textAlign: "left", padding: 0 }}
+              >
+                {translateUi("Remove")}
+              </button>
+            )}
           </div>
-          <Input
-            value={s.playerName}
-            onChange={(e) => h.setPlayerName(e.target.value)}
-            readOnly={props.playerNameLocked}
-            title={props.playerNameLocked ? translateUi("This name comes from the linked player account.") : undefined}
-          />
-        </div>
-        <div>
-          <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Character name")}</div>
-          <Input value={s.characterName} onChange={(e) => h.setCharacterName(e.target.value)} />
         </div>
       </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <div>
-          <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Class")}</div>
-          <Input value={s.clazz} onChange={(e) => h.setClazz(e.target.value)} />
-        </div>
-        <div>
-          <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Species")}</div>
-          <Input value={s.species} onChange={(e) => h.setSpecies(e.target.value)} />
-        </div>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <div>
-          <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Level")}</div>
-          <Input value={s.lvl} onChange={(e) => h.setLvl(digitsOnly(e.target.value))} inputMode="numeric" />
-        </div>
-        <div>
-          <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("AC")}</div>
-          <Input value={s.ac} onChange={(e) => h.setAc(digitsOnly(e.target.value))} inputMode="numeric" />
-        </div>
-      </div>
-
-      <div>
-        <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Speed")}</div>
-        <Input value={s.speed} onChange={(e) => h.setSpeed(digitsOnly(e.target.value))} placeholder="30" inputMode="numeric" />
-      </div>
-
-      <div>
-        <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Ability scores")}</div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-          <Score label={translateUi("STR")} value={s.pStr} onChange={h.setPStr} />
-          <Score label={translateUi("DEX")} value={s.pDex} onChange={h.setPDex} />
-          <Score label={translateUi("CON")} value={s.pCon} onChange={h.setPCon} />
-          <Score label={translateUi("INT")} value={s.pInt} onChange={h.setPInt} />
-          <Score label={translateUi("WIS")} value={s.pWis} onChange={h.setPWis} />
-          <Score label={translateUi("CHA")} value={s.pCha} onChange={h.setPCha} />
-        </div>
-      </div>
-
-      <div>
-        <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("HP")}</div>
-        <Input
-          value={s.hpMax}
-          onChange={(e) => {
-            const v = digitsOnly(e.target.value);
-            h.setHpMax(v);
-            if (props.mode === "create") h.setHpCur(v);
+      {props.sheetLinked ? (
+        <CharacterSheetPanel
+          compact
+          condensed
+          stats={{
+            ac: Number(s.ac),
+            hpCur: s.hpCur === "" ? NaN : Number(s.hpCur),
+            hpMax: Number(s.hpMax),
+            speed: Number(s.speed),
+            abilities: {
+              str: Number(s.pStr),
+              dex: Number(s.pDex),
+              con: Number(s.pCon),
+              int: Number(s.pInt),
+              wis: Number(s.pWis),
+              cha: Number(s.pCha),
+            },
           }}
-          inputMode="numeric"
         />
-
-        {props.mode === "edit" ? (
-          <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "1fr", gap: 6 }}>
-            <div style={{ color: theme.colors.muted }}>{translateUi("Current HP")}</div>
-            <Input value={s.hpCur} onChange={(e) => h.setHpCur(digitsOnly(e.target.value))} inputMode="numeric" />
+      ) : (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div>
+              <div style={{ color: theme.colors.muted, marginBottom: 6 }}>
+                {translateUi("Player name")}{props.playerNameLocked ? translateUi(" (account owner)") : ""}
+              </div>
+              {props.playerNameLocked
+                ? <div>{s.playerName}</div>
+                : <Input value={s.playerName} onChange={(e) => h.setPlayerName(e.target.value)} />}
+            </div>
+            <div>
+              <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Character name")}</div>
+              <Input value={s.characterName} onChange={(e) => h.setCharacterName(e.target.value)} />
+            </div>
           </div>
-        ) : null}
-      </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div>
+              <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Class")}</div>
+              <Input value={s.clazz} onChange={(e) => h.setClazz(e.target.value)} />
+            </div>
+            <div>
+              <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Species")}</div>
+              <Input value={s.species} onChange={(e) => h.setSpecies(e.target.value)} />
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div>
+              <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Level")}</div>
+              <Input value={s.lvl} onChange={(e) => h.setLvl(digitsOnly(e.target.value))} inputMode="numeric" />
+            </div>
+            <div>
+              <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("AC")}</div>
+              <Input value={s.ac} onChange={(e) => h.setAc(digitsOnly(e.target.value))} inputMode="numeric" />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Speed")}</div>
+            <Input value={s.speed} onChange={(e) => h.setSpeed(digitsOnly(e.target.value))} placeholder="30" inputMode="numeric" />
+          </div>
+
+          <div>
+            <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("Ability scores")}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+              <Score label={translateUi("STR")} value={s.pStr} onChange={h.setPStr} />
+              <Score label={translateUi("DEX")} value={s.pDex} onChange={h.setPDex} />
+              <Score label={translateUi("CON")} value={s.pCon} onChange={h.setPCon} />
+              <Score label={translateUi("INT")} value={s.pInt} onChange={h.setPInt} />
+              <Score label={translateUi("WIS")} value={s.pWis} onChange={h.setPWis} />
+              <Score label={translateUi("CHA")} value={s.pCha} onChange={h.setPCha} />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ color: theme.colors.muted, marginBottom: 6 }}>{translateUi("HP")}</div>
+            <Input
+              value={s.hpMax}
+              onChange={(e) => {
+                const v = digitsOnly(e.target.value);
+                h.setHpMax(v);
+                if (props.mode === "create") h.setHpCur(v);
+              }}
+              inputMode="numeric"
+            />
+
+          </div>
+        </>
+      )}
+      {props.mode === "edit" && (
+        <label style={{ display: "grid", gap: 6, color: theme.colors.muted }}>
+          {translateUi("Current HP")}
+          <Input value={s.hpCur} onChange={(e) => h.setHpCur(digitsOnly(e.target.value))} inputMode="numeric" />
+        </label>
+      )}
     </div>
   );
 }

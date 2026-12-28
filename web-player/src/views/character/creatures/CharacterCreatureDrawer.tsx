@@ -12,7 +12,7 @@ const numberInputStyle: React.CSSProperties = {
   background: C.bg,
   color: C.text,
   border: `1px solid ${C.panelBorder}`,
-  borderRadius: 8,
+  borderRadius: "var(--radius-ctrl)",
   padding: "10px 12px",
   fontSize: "var(--fs-subtitle)",
   outline: "none",
@@ -32,7 +32,7 @@ const textInputStyle: React.CSSProperties = {
   background: C.bg,
   color: C.text,
   border: `1px solid ${C.panelBorder}`,
-  borderRadius: 8,
+  borderRadius: "var(--radius-ctrl)",
   padding: "10px 12px",
   fontSize: "var(--fs-subtitle)",
   outline: "none",
@@ -83,7 +83,7 @@ export function CharacterCreatureDrawer(props: {
               borderColor: "rgba(239,68,68,0.28)",
               padding: "8px 14px",
               fontSize: "var(--fs-subtitle)",
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
             })}
           >
             {translateUi("Remove Creature")}
@@ -97,7 +97,7 @@ export function CharacterCreatureDrawer(props: {
                 borderColor: "rgba(255,255,255,0.14)",
                 padding: "8px 14px",
                 fontSize: "var(--fs-subtitle)",
-                borderRadius: 8,
+                borderRadius: "var(--radius-ctrl)",
               })}
             >
               {translateUi("Cancel")}
@@ -117,7 +117,7 @@ export function CharacterCreatureDrawer(props: {
                 textColor: "#081018",
                 padding: "8px 14px",
                 fontSize: "var(--fs-subtitle)",
-                borderRadius: 8,
+                borderRadius: "var(--radius-ctrl)",
               })}
             >
               {translateUi("Save")}

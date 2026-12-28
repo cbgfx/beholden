@@ -108,7 +108,7 @@ export function CharacterCreaturesPanel(props: {
                     textAlign: "left",
                     border: `1px solid ${C.panelBorder}`,
                     background: C.panelBg,
-                    borderRadius: 12,
+                    borderRadius: "var(--radius-panel)",
                     padding: "12px 14px",
                     display: "grid",
                     gap: 8,

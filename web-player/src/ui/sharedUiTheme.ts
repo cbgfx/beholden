@@ -1,7 +1,7 @@
 import { C, withAlpha } from "@/lib/theme";
 
 export const playerSharedButtonTheme = {
-  radius: 10,
+  radius: "var(--radius-ctrl)",
   text: C.text,
   textDark: C.textDark,
   panelBorder: C.panelBorder,
@@ -12,7 +12,7 @@ export const playerSharedButtonTheme = {
 };
 
 export const playerSharedSelectTheme = {
-  radius: 10,
+  radius: "var(--radius-ctrl)",
   panelBorder: C.panelBorder,
   inputBg: "rgba(0,0,0,0.30)",
   bg: C.bg,
@@ -26,8 +26,8 @@ export const playerSharedPanelTheme = {
   titleColor: C.text,
   borderColor: C.panelBorder,
   background: C.panelBg,
-  radius: 14,
-  padding: "8px 10px",
-  titleFontSize: "var(--fs-body)",
-  titleFontWeight: 900,
+  radius: "var(--radius-panel)",
+  padding: "12px 14px",
+  titleFontSize: "var(--fs-tiny)",
+  titleFontWeight: 700,
 } as const;

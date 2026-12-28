@@ -85,9 +85,9 @@ function MemberCard({ m, campaignId }: { m: PartyMember; campaignId: string }) {
     <div
       onClick={() => navigate(`/campaigns/${campaignId}/members/${m.id}`)}
       style={{
-        background: "rgba(255,255,255,0.04)",
+        background: C.panelBg,
         border: `1px solid ${color}33`,
-        borderRadius: 14,
+        borderRadius: "var(--radius-panel)",
         padding: 16,
         cursor: "pointer",
         display: "flex",
@@ -96,11 +96,11 @@ function MemberCard({ m, campaignId }: { m: PartyMember; campaignId: string }) {
         transition: "border-color 0.15s, background 0.15s",
       }}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLDivElement).style.background = "rgba(255,255,255,0.07)";
+        (e.currentTarget as HTMLDivElement).style.background = C.chrome;
         (e.currentTarget as HTMLDivElement).style.borderColor = `${color}66`;
       }}
       onMouseLeave={(e) => {
-        (e.currentTarget as HTMLDivElement).style.background = "rgba(255,255,255,0.04)";
+        (e.currentTarget as HTMLDivElement).style.background = C.panelBg;
         (e.currentTarget as HTMLDivElement).style.borderColor = `${color}33`;
       }}
     >
@@ -109,7 +109,7 @@ function MemberCard({ m, campaignId }: { m: PartyMember; campaignId: string }) {
           style={{
             width: 54,
             height: 54,
-            borderRadius: 10,
+            borderRadius: "var(--radius-ctrl)",
             flexShrink: 0,
             background: `${color}22`,
             border: `2px solid ${color}55`,
@@ -134,7 +134,7 @@ function MemberCard({ m, campaignId }: { m: PartyMember; campaignId: string }) {
           </div>
           <div style={{ fontSize: "var(--fs-small)", color, fontWeight: 700, marginTop: 1 }}>{t("Level {{level}}", { level: m.level })}</div>
           {m.playerName ? (
-            <div style={{ fontSize: "var(--fs-small)", color: "rgba(160,180,220,0.4)", marginTop: 1 }}>{m.playerName}</div>
+            <div style={{ fontSize: "var(--fs-small)", color: C.muted, marginTop: 1 }}>{m.playerName}</div>
           ) : null}
         </div>
         <div
@@ -144,7 +144,7 @@ function MemberCard({ m, campaignId }: { m: PartyMember; campaignId: string }) {
             alignItems: "center",
             gap: 2,
             background: "rgba(255,255,255,0.06)",
-            borderRadius: 8,
+            borderRadius: "var(--radius-ctrl)",
             padding: "4px 8px",
             flexShrink: 0,
           }}
@@ -159,7 +159,7 @@ function MemberCard({ m, campaignId }: { m: PartyMember; campaignId: string }) {
           <span style={{ fontSize: "var(--fs-small)", color: hpC, fontWeight: 700 }}>{hpLabel(m.hpPercent, t)}</span>
           <span style={{ fontSize: "var(--fs-small)", color: C.muted }}>{m.hpPercent}%</span>
         </div>
-        <div style={{ height: 6, borderRadius: 3, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+        <div style={{ height: 3, borderRadius: 3, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
           <div
             style={{
               height: "100%",
@@ -372,9 +372,9 @@ export function CampaignPartyView() {
                   onClick={() => navigate(`/campaigns/${campaignId}/bastions/${bastion.id}`)}
                   style={{
                     textAlign: "left",
-                    background: "rgba(255,255,255,0.04)",
-                    border: "1px solid rgba(255,255,255,0.12)",
-                    borderRadius: 12,
+                    background: C.panelBg,
+                    border: `1px solid ${C.panelBorder}`,
+                    borderRadius: "var(--radius-panel)",
                     padding: 12,
                     color: C.text,
                     cursor: "pointer",

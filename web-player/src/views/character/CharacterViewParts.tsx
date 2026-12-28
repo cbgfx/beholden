@@ -22,10 +22,10 @@ export function Tooltip({ text, children, multiline }: { text: string; children:
         <span style={{
           position: "absolute", bottom: "calc(100% + 5px)", left: "50%",
           transform: "translateX(-50%)",
-          background: "rgba(10,15,28,0.97)",
-          border: "1px solid rgba(255,255,255,0.14)",
+          background: C.chrome,
+          border: `1px solid ${C.panelBorder}`,
           borderRadius: 6, padding: "6px 10px",
-          fontSize: "var(--fs-small)", color: "rgba(160,180,220,0.85)",
+          fontSize: "var(--fs-small)", color: C.muted,
           whiteSpace: multiline ? "normal" : "nowrap",
           maxWidth: multiline ? 280 : undefined,
           zIndex: 200, pointerEvents: "none",
@@ -46,13 +46,10 @@ export function Wrap({ children, wide, minWidth, inCombat = false, style, backgr
       boxSizing: "border-box",
       overflowY: "auto",
       overflowX: wide ? "auto" : "hidden",
-      background: inCombat
-        ? `linear-gradient(180deg, ${withAlpha(C.red, 0.14)} 0, ${withAlpha(C.red, 0.035)} 120px, ${backgroundColor} 260px)`
-        : backgroundColor,
+      background: backgroundColor,
       color: textColor,
       border: inCombat ? `2px solid ${withAlpha(C.red, 0.72)}` : "2px solid transparent",
-      boxShadow: inCombat ? `inset 0 0 34px ${withAlpha(C.red, 0.1)}` : "none",
-      transition: "border-color 180ms ease, box-shadow 180ms ease, background 180ms ease",
+      transition: "border-color 180ms ease, background 180ms ease",
       backgroundImage,
       backgroundSize: backgroundSize ?? (backgroundImage ? "120px 120px" : undefined),
       backgroundAttachment: backgroundImage ? "local" : undefined,
@@ -66,18 +63,18 @@ export function Wrap({ children, wide, minWidth, inCombat = false, style, backgr
 }
 
 const PANEL_STYLE: React.CSSProperties = {
-  background: "var(--character-panel-bg, rgba(255,255,255,0.035))",
-  border: "1px solid var(--character-panel-border, rgba(255,255,255,0.09))",
-  borderRadius: "var(--character-panel-radius, 12px)", padding: "14px 16px",
+  background: "var(--character-panel-bg, var(--panel-bg))",
+  border: "1px solid var(--character-panel-border, var(--panel-border))",
+  borderRadius: "var(--character-panel-radius, var(--radius-panel))", padding: "14px 16px",
   boxShadow: "var(--character-panel-shadow, none)",
 };
 
 export function Panel({ children, embedded = false }: { children: React.ReactNode; embedded?: boolean }) {
   return (
     <SharedPanel
-      borderColor={embedded ? "transparent" : "var(--character-panel-border, rgba(255,255,255,0.09))"}
-      background={embedded ? "transparent" : "var(--character-panel-bg, rgba(255,255,255,0.035))"}
-      radius={embedded ? 0 : "var(--character-panel-radius, 12px)"}
+      borderColor={embedded ? "transparent" : "var(--character-panel-border, var(--panel-border))"}
+      background={embedded ? "transparent" : "var(--character-panel-bg, var(--panel-bg))"}
+      radius={embedded ? 0 : "var(--character-panel-radius, var(--radius-panel))"}
       padding="14px 16px"
     >
       {children}
@@ -162,7 +159,7 @@ export function ProfDot({ filled, color }: { filled: boolean; color: string }) {
     <div style={{
       width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
       background: filled ? color : "transparent",
-      border: `1.5px solid ${filled ? color : "rgba(255,255,255,0.2)"}`,
+      border: `1.5px solid ${filled ? color : C.panelBorder}`,
     }} />
   );
 }
@@ -180,7 +177,6 @@ export function HexBtn({ variant, active, title, disabled, onClick, children }: 
     : variant === "inspiration" ? (active ? "#a855f7" : "#4b2d6b")
     : variant === "reaction" ? (active ? "#f59e0b" : "#4b3d1f")
     : "#f59e0b";
-  const glowColor = variant === "reaction" ? "rgba(245,158,11,0.6)" : "rgba(168,85,247,0.6)";
   const dimWhenInactive = variant === "inspiration" || variant === "reaction";
   return (
     <button
@@ -192,11 +188,9 @@ export function HexBtn({ variant, active, title, disabled, onClick, children }: 
         width: 56, height: 52,
         display: "grid", placeItems: "center",
         cursor: disabled ? "not-allowed" : "pointer",
-        border: "2px solid rgba(255,255,255,0.1)",
+        border: "none",
         background: bg, color: "#fff",
         clipPath: "polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%)",
-        boxShadow: disabled ? "none" : active ? `0 0 12px 4px ${glowColor}, 0 2px 0 0 rgba(0,0,0,0.3)` : "0 2px 0 0 rgba(0,0,0,0.3)",
-        animation: disabled ? "none" : "playerHexPulse 2.2s ease-in-out infinite",
         opacity: disabled ? 0.4 : dimWhenInactive && !active ? 0.55 : 1,
         transition: "transform 80ms ease, opacity 150ms ease",
         userSelect: "none",
@@ -230,9 +224,10 @@ function panelHeaderAddBtn(color: string): React.CSSProperties {
     minWidth: 32,
     height: 32,
     padding: "0 9px",
-    borderRadius: 10,
-    border: `1px solid ${withAlpha(color, 0.38)}`,
-    background: withAlpha(color, 0.18),
+    borderRadius: "var(--radius-ctrl)",
+    // Quiet until hovered or focused; the hover fill lives in index.css.
+    border: "1px solid transparent",
+    background: "transparent",
     color,
     cursor: "pointer",
     fontSize: "var(--fs-title)",
@@ -241,7 +236,6 @@ function panelHeaderAddBtn(color: string): React.CSSProperties {
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: `0 6px 18px ${withAlpha(color, 0.12)}`,
   };
 }
 
@@ -257,6 +251,7 @@ export function PanelHeaderActionButton(props: {
     <button
       type="button"
       onClick={props.onClick}
+      className="character-panel__action"
       style={panelHeaderAddBtn(props.color)}
       title={props.title}
       aria-label={props.ariaLabel ?? props.title}
@@ -274,7 +269,7 @@ export function PanelHeaderAddButton(props: { color: string; title: string; onCl
 export const cancelBtnStyle: React.CSSProperties = {
   ...ghostButtonStyle({
     textColor: C.muted,
-    borderColor: "rgba(255,255,255,0.14)",
+    borderColor: C.panelBorder,
     padding: "6px 14px",
     fontSize: "var(--fs-subtitle)",
     borderRadius: 7,
@@ -286,8 +281,8 @@ export const inventoryPickerColumnStyle: React.CSSProperties = {
   display: "flex",
   flexDirection: "column",
   border: `1px solid ${C.panelBorder}`,
-  borderRadius: 12,
-  background: "rgba(255,255,255,0.03)",
+  borderRadius: "var(--radius-panel)",
+  background: C.panelBg,
   padding: 12,
   gap: 10,
 };
@@ -297,7 +292,7 @@ export const inventoryPickerListStyle: React.CSSProperties = {
   minHeight: 220,
   overflowY: "auto",
   border: `1px solid ${C.panelBorder}`,
-  borderRadius: 10,
+  borderRadius: "var(--radius-ctrl)",
 };
 
 export const inventoryPickerDetailStyle: React.CSSProperties = {
@@ -305,7 +300,7 @@ export const inventoryPickerDetailStyle: React.CSSProperties = {
   minHeight: 260,
   overflowY: "auto",
   border: `1px solid ${C.panelBorder}`,
-  borderRadius: 10,
+  borderRadius: "var(--radius-ctrl)",
   padding: 12,
   whiteSpace: "pre-wrap",
   lineHeight: 1.5,
@@ -324,7 +319,7 @@ export function miniPillBtn(enabled: boolean): React.CSSProperties {
     width: 28,
     height: 28,
     borderRadius: 999,
-    border: `1px solid ${enabled ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.08)"}`,
+    border: `1px solid ${enabled ? C.panelBorder : withAlpha(C.panelBorder, 0.5)}`,
     background: enabled ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.03)",
     color: enabled ? C.text : C.muted,
     cursor: enabled ? "pointer" : "default",
@@ -340,7 +335,7 @@ export function miniPillBtn(enabled: boolean): React.CSSProperties {
 export function restBtnStyle(color: string): React.CSSProperties {
   return {
     padding: "10px 14px",
-    borderRadius: 10,
+    borderRadius: "var(--radius-ctrl)",
     border: `1px solid ${withAlpha(color, 0.45)}`,
     background: withAlpha(color, 0.12),
     color,

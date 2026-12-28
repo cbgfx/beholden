@@ -57,7 +57,7 @@ export function FacilityRows(props: {
             key={facility.id}
             style={{
               border: `1px solid ${selected ? `${C.accentHl}66` : C.panelBorder}`,
-              borderRadius: 10,
+              borderRadius: "var(--radius-ctrl)",
               padding: "10px 12px",
               background: selected ? "rgba(56,182,255,0.08)" : "rgba(255,255,255,0.02)",
               cursor: props.onSelectFacility ? "pointer" : "default",

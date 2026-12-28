@@ -494,7 +494,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
         <h1 style={{ fontWeight: 900, fontSize: "var(--fs-hero)", margin: "0 0 8px", letterSpacing: -0.5 }}>
           {isEditing ? translateUi("Edit Character") : translateUi("Create Character")}
         </h1>
-        <p style={{ margin: "0 0 24px", color: "rgba(160,180,220,0.55)", fontSize: "var(--fs-subtitle)" }}>
+        <p style={{ margin: "0 0 24px", color: C.muted, fontSize: "var(--fs-subtitle)" }}>
           {isEditing ? translateUi("Update your character details below.") : translateUi("Build your character step by step.")}
         </p>
 

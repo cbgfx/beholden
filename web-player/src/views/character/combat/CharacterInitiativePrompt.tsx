@@ -7,7 +7,6 @@ import { Button } from "@/ui/Button";
 
 const RED = "#dc2626";
 const RED_DIM = "rgba(220,38,38,0.18)";
-const RED_GLOW = "rgba(220,38,38,0.35)";
 
 function IconSwordsPower({ size = 64 }: { size?: number }) {
   return (
@@ -71,25 +70,25 @@ export function CharacterInitiativePrompt(props: {
         aria-modal="true"
         aria-labelledby="initiative-prompt-title"
         style={{
-          background: "#080e18",
+          background: C.chrome,
           border: `2px solid ${RED}`,
-          borderRadius: 16,
+          borderRadius: "var(--radius-panel)",
           width: "min(360px, 92vw)",
           display: "flex", flexDirection: "column",
-          boxShadow: `0 0 0 1px ${RED_GLOW}, 0 0 40px ${RED_DIM}, 0 24px 60px rgba(0,0,0,0.85)`,
+          boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
           overflow: "hidden",
         }}
       >
         {/* Icon banner */}
         <div
           style={{
-            background: `linear-gradient(160deg, ${RED_DIM} 0%, transparent 70%)`,
+            background: RED_DIM,
             borderBottom: `1px solid rgba(220,38,38,0.22)`,
             display: "flex", flexDirection: "column", alignItems: "center",
             paddingTop: 28, paddingBottom: 16, gap: 10,
           }}
         >
-          <div style={{ color: RED, filter: `drop-shadow(0 0 14px ${RED_GLOW})` }}>
+          <div style={{ color: RED }}>
             <IconSwordsPower size={58} />
           </div>
           <span id="initiative-prompt-title" style={{ fontWeight: 900, fontSize: "var(--fs-title)", color: "#fff", letterSpacing: "0.04em", textTransform: "uppercase" }}>
@@ -125,8 +124,8 @@ export function CharacterInitiativePrompt(props: {
               }}
               placeholder="—"
               style={{
-                padding: "12px 14px", borderRadius: 8, textAlign: "center",
-                border: `1px solid ${total !== null ? RED + "88" : "rgba(255,255,255,0.12)"}`,
+                padding: "12px 14px", borderRadius: "var(--radius-ctrl)", textAlign: "center",
+                border: `1px solid ${total !== null ? RED + "88" : C.panelBorder}`,
                 background: total !== null ? RED_DIM : "rgba(255,255,255,0.05)",
                 color: "#fff", fontSize: "var(--fs-title)", fontWeight: 900,
                 outline: "none", width: "100%", boxSizing: "border-box",

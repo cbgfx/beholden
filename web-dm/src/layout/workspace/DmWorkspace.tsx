@@ -31,6 +31,7 @@ export type WorkspacePanel = {
   title: string;
   column: number;
   content: React.ReactNode;
+  hidden?: boolean;
 };
 type Props = {
   workspace: string;
@@ -319,6 +320,7 @@ function WorkspaceEditor({
           node?.closest<HTMLDivElement>(".shellLayout") ?? node;
       }}
       className={`dm-workspace${compact ? " is-compact" : ""}`}
+      data-workspace={workspace}
       style={{
         ...appearanceStyle(view.appearance),
         boxShadow: `${scrollEdges.left ? "inset 10px 0 10px -8px rgba(56, 182, 255, 0.3)" : "inset 0 0 transparent"}, ${scrollEdges.right ? "inset -10px 0 10px -8px rgba(56, 182, 255, 0.3)" : "inset 0 0 transparent"}`,
@@ -501,7 +503,7 @@ function WorkspaceEditor({
             ) : null}
             {column.map((id, index) => {
               const panel = panels.find((p) => p.id === id);
-              if (!panel) return null;
+              if (!panel || (panel.hidden && !editing)) return null;
               return (
                 <section
                   key={id}
@@ -565,7 +567,7 @@ function WorkspaceEditor({
                       }
                     />
                   ) : (
-                    panel.content
+                    panel.hidden ? null : panel.content
                   )}
                 </section>
               );

@@ -61,9 +61,9 @@ function renderIdentityStep({
             style={{
               width: 110,
               height: 110,
-              borderRadius: 12,
+              borderRadius: "var(--radius-panel)",
               cursor: "pointer",
-              border: `2px dashed ${portraitPreview ? C.accentHl : "rgba(255,255,255,0.25)"}`,
+              border: `2px dashed ${portraitPreview ? C.accentHl : C.panelBorder}`,
               background: portraitPreview ? "#000" : "rgba(255,255,255,0.04)",
               overflow: "hidden",
               position: "relative",

@@ -32,7 +32,7 @@ function CounterTitle(props: { value: string; onSave: (value: string) => void })
       }}
       style={{
         minWidth: 0, width: "100%", boxSizing: "border-box", padding: "7px 9px",
-        borderRadius: 7, border: "1px solid rgba(255,255,255,0.12)",
+        borderRadius: 7, border: `1px solid ${C.panelBorder}`,
         background: "rgba(255,255,255,0.045)", color: C.text,
         font: "inherit", fontSize: "var(--fs-medium)", fontWeight: 700, outline: "none",
       }}
@@ -81,8 +81,8 @@ export function CharacterCountersPanel(props: {
                 alignItems: "center",
                 gap: 7,
                 padding: "7px 8px",
-                borderRadius: 9,
-                border: "1px solid rgba(255,255,255,0.08)",
+                borderRadius: "var(--radius-ctrl)",
+                border: `1px solid ${C.panelBorder}`,
                 background: "rgba(255,255,255,0.025)",
               }}
             >

@@ -17,7 +17,7 @@ export function CharacterHudDeathSaves(props: {
   if (hpCurrent !== 0) return null;
 
   return (
-    <div style={{ margin: "4px 0 10px", padding: "10px 14px", borderRadius: 10, background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.35)" }}>
+    <div style={{ margin: "4px 0 10px", padding: "10px 14px", borderRadius: "var(--radius-ctrl)", background: "rgba(220,38,38,0.08)", border: "1px solid rgba(220,38,38,0.35)" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
         <span style={{ fontSize: "var(--fs-tiny)", fontWeight: 900, color: C.red, textTransform: "uppercase", letterSpacing: "0.1em" }}>{translateUi("Death Saving Throws")}</span>
         {dsSaving && <span style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{translateUi("saving...")}</span>}

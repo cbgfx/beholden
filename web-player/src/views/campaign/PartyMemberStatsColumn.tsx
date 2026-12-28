@@ -41,12 +41,12 @@ export function PartyMemberStatsColumn({
                   flexDirection: "column",
                   alignItems: "center",
                   background: "rgba(255,255,255,0.04)",
-                  borderRadius: 8,
+                  borderRadius: "var(--radius-ctrl)",
                   padding: "8px 4px",
                   border: saveProf ? `1px solid ${color}33` : "1px solid transparent",
                 }}
               >
-                <span style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: "rgba(160,180,220,0.45)", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                <span style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>
                   {ABILITY_LABELS[ability]}
                 </span>
                 <span style={{ fontSize: "var(--fs-title)", fontWeight: 900, color: C.text, lineHeight: 1.1, margin: "2px 0" }}>
@@ -97,14 +97,14 @@ export function PartyMemberStatsColumn({
                       borderRadius: "50%",
                       flexShrink: 0,
                       background: isProficient ? (isExpertise ? color : C.green) : "transparent",
-                      border: `1.5px solid ${isProficient ? (isExpertise ? color : C.green) : "rgba(255,255,255,0.2)"}`,
+                      border: `1.5px solid ${isProficient ? (isExpertise ? color : C.green) : C.panelBorder}`,
                     }}
                   />
                   <span
                     style={{
                       fontSize: "var(--fs-tiny)",
                       fontWeight: 700,
-                      color: "rgba(160,180,220,0.45)",
+                      color: C.muted,
                       letterSpacing: "0.04em",
                       width: 24,
                       textAlign: "center",

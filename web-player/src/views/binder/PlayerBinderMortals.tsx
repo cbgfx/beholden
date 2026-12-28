@@ -33,7 +33,7 @@ export function PlayerBinderMortalDetail({ mortal: selected, characterId, data, 
         {"← "}
         {t("All Mortals")}
       </button>
-      <article style={{ border: `1px solid ${accent}55`, borderRadius: 15, background: "rgba(255,255,255,.035)", overflow: "hidden" }}>
+      <article style={{ border: `1px solid ${accent}55`, borderRadius: "var(--radius-panel)", background: C.panelBg, overflow: "hidden" }}>
         <div style={{ height: 4, background: accent }} />
         <div style={{ padding: 20, display: "grid", gap: 16, maxWidth: 1240 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16, ...(compact ? { flexWrap: "wrap" } : {}) }}>
@@ -47,7 +47,7 @@ export function PlayerBinderMortalDetail({ mortal: selected, characterId, data, 
                 height: 84,
                 padding: 0,
                 border: `1px solid ${accent}4d`,
-                borderRadius: 10,
+                borderRadius: "var(--radius-ctrl)",
                 overflow: "hidden",
                 background: `${accent}1a`,
                 display: "grid",
@@ -182,8 +182,8 @@ export function PlayerBinderMortalList({ list, data, accent, compact, onOpen }: 
             width: compact ? "100%" : 300,
             maxWidth: compact ? "100%" : "45%",
             padding: "9px 12px",
-            borderRadius: 9,
-            border: "1px solid rgba(255,255,255,.12)",
+            borderRadius: "var(--radius-ctrl)",
+            border: `1px solid ${C.panelBorder}`,
             background: "rgba(0,0,0,.18)",
             color: C.text,
             font: "inherit",
@@ -200,7 +200,7 @@ export function PlayerBinderMortalList({ list, data, accent, compact, onOpen }: 
             selected={filters[key]}
             options={filterOptions[key].map((value) => ({ value, label: value[0]!.toUpperCase() + value.slice(1) }))}
             onAdd={(value) => setFilters((current) => ({ ...current, [key]: [...current[key], value] }))}
-            theme={{ radius: 9, panelBorder: "rgba(255,255,255,.12)", inputBg: "#0d1525", text: C.text, muted: C.muted }}
+            theme={{ radius: 7, panelBorder: C.panelBorder, inputBg: C.bg, text: C.text, muted: C.muted }}
           />
         ))}
         {Object.values(filters).some((values) => values.length) ? (
@@ -218,12 +218,12 @@ label={(key) => fieldLabel(key)}
 style={{ marginBottom: 14 }}
 removeLabel={(label, value) => t("Remove {{value1}} {{value2}} filter", { value1: label, value2: value })}
 onRemove={(key, value) => setFilters((current) => ({ ...current, [key]: current[key].filter((item) => item !== value) }))} />
-      <div style={{ border: "1px solid rgba(255,255,255,.09)", borderRadius: 13, overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
+      <div style={{ border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
         <div style={{ minWidth: compact ? 0 : 1160 }}>
           {!compact && <BinderDataTableHeader
             gridTemplateColumns={MORTAL_COLUMNS}
             accent={accent}
-            theme={{ text: C.text, muted: C.muted, border: "rgba(255,255,255,.09)" }}
+            theme={{ text: C.text, muted: C.muted, border: C.panelBorder }}
             sortKey={sortKey}
             sortDir={sortDir}
             onSort={(key) => toggleSort(key as MortalSortKey)}
@@ -258,7 +258,7 @@ onRemove={(key, value) => setFilters((current) => ({ ...current, [key]: current[
                 key={mortal.id}
                 onClick={() => onOpen(mortal.id)}
                 gridTemplateColumns={MORTAL_COLUMNS}
-                theme={{ text: C.text, muted: C.muted, border: "rgba(255,255,255,.08)" }}
+                theme={{ text: C.text, muted: C.muted, border: C.panelBorder }}
               >
                 <span style={{ ...cell, color: C.text, display: "flex", alignItems: "center", gap: 9, fontWeight: 750 }}>
                   <BinderDataTableThumbnail imageUrl={mortal.imageUrl} resolveUrl={(url) => resolveAssetUrl(url) ?? url} imageUpdatedAt={mortal.imageUpdatedAt} accent={accent} />

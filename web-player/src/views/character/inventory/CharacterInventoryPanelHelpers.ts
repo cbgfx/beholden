@@ -1,3 +1,4 @@
+import { C } from "@/lib/theme";
 import type React from "react";
 import type { InventoryContainer, InventoryItem, ItemSummaryRow } from "@/views/character/inventory/CharacterInventory";
 import { isArmorItem, isWearableItem, isWeaponItem, normalizeInventoryItemLookupName, singularizeInventoryLookupName } from "@/views/character/inventory/CharacterInventory";
@@ -72,7 +73,7 @@ export const subLabelStyle: React.CSSProperties = {
 export const inputStyle: React.CSSProperties = {
   flex: 1,
   background: "rgba(255,255,255,0.07)",
-  border: "1px solid rgba(255,255,255,0.16)",
+  border: `1px solid ${C.panelBorder}`,
   borderRadius: 7,
   padding: "6px 10px",
   color: "var(--c-text)",

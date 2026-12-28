@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { PALETTE } from "@beholden/shared/ui/colors";
 import { appearanceCssVariables, backgroundPatternImage, normalizeAppearance } from "./characterAppearance";
 
 describe("character appearance", () => {
   it("normalizes missing and out-of-range stored values", () => {
     expect(normalizeAppearance(undefined)).toMatchObject({
-      backgroundColor: "#0d1525",
-      panelBackgroundColor: "#1a2231",
-      textColor: "#e8edf5",
+      backgroundColor: PALETTE.bg,
+      panelBackgroundColor: PALETTE.panelBg,
+      textColor: PALETTE.text,
       backgroundPattern: "none",
       backgroundIntensity: 0,
     });
@@ -19,8 +20,16 @@ describe("character appearance", () => {
 
   it("falls back on malformed color values instead of storing invalid CSS", () => {
     expect(normalizeAppearance({ backgroundColor: "not-a-color", textColor: "red" })).toMatchObject({
-      backgroundColor: "#0d1525",
-      textColor: "#e8edf5",
+      backgroundColor: PALETTE.bg,
+      textColor: PALETTE.text,
+    });
+  });
+
+  it("reads the defaults of the former palette as not chosen, and keeps chosen colours", () => {
+    expect(normalizeAppearance({ backgroundColor: "#0D1525", panelBackgroundColor: "#1a2231", textColor: "#ffeeaa" })).toMatchObject({
+      backgroundColor: PALETTE.bg,
+      panelBackgroundColor: PALETTE.panelBg,
+      textColor: "#ffeeaa",
     });
   });
 

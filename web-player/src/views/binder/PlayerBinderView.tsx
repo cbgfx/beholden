@@ -80,10 +80,10 @@ export function PlayerBinderView() {
       </header>
       {phone ? <Button variant="ghost" aria-expanded={navOpen} style={{ minHeight: 44, flexShrink: 0 }} onClick={() => setNavOpen((open) => !open)}>{t("Binder sections")}</Button> : null}
       <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr)" : "260px minmax(0,1fr)", gridTemplateRows: phone && navOpen ? "minmax(0, 40%) minmax(0, 1fr)" : undefined, overflow: "hidden" }}>
-        <aside hidden={phone && !navOpen} style={{ display: phone && !navOpen ? "none" : undefined, minHeight: 0, overflowY: "auto", padding: 14, borderRight: "1px solid rgba(255,255,255,.08)" }}>
+        <aside hidden={phone && !navOpen} style={{ display: phone && !navOpen ? "none" : undefined, minHeight: 0, overflowY: "auto", padding: 14, borderRight: `1px solid ${C.panelBorder}` }}>
           <nav
             aria-label={t("Binder sections")}
-            style={{ display: "grid", gap: 14, padding: 14, border: "1px solid rgba(255,255,255,.08)", borderRadius: 14, background: "rgba(255,255,255,.018)" }}
+            style={{ display: "grid", gap: 14, padding: 14, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", background: "rgba(255,255,255,.018)" }}
           >
             {navGroups.map((group, groupIndex) => (
               <div key={group.label ?? "campaigns"} style={{ display: "grid", gap: 4 }}>
@@ -111,7 +111,7 @@ export function PlayerBinderView() {
                       style={{
                         width: "100%",
                         padding: "9px 10px",
-                        borderRadius: 9,
+                        borderRadius: "var(--radius-ctrl)",
                         border: "1px solid transparent",
                         boxShadow: active ? `inset 3px 0 ${accent}` : "none",
                         background: active ? `${accent}18` : "transparent",

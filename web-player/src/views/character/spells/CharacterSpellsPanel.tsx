@@ -386,9 +386,9 @@ export function RichSpellsPanel({
                   gap: 12,
                   alignItems: "center",
                   padding: "7px 10px",
-                  borderRadius: 8,
+                  borderRadius: "var(--radius-ctrl)",
                   background: "rgba(255,255,255,0.04)",
-                  border: "1px solid rgba(255,255,255,0.08)",
+                  border: `1px solid ${C.panelBorder}`,
                 }}
               >
                 <span style={{ minWidth: 0, color: accentColor, fontWeight: 800 }}>
@@ -428,10 +428,10 @@ export function RichSpellsPanel({
                   flexDirection: "column",
                   alignItems: "center",
                   padding: "4px 10px",
-                  borderRadius: 8,
+                  borderRadius: "var(--radius-ctrl)",
                   flex: 1,
                   background: "rgba(255,255,255,0.04)",
-                  border: `1px solid rgba(255,255,255,0.08)`,
+                  border: `1px solid ${C.panelBorder}`,
                 }}
               >
                 <span
@@ -458,7 +458,7 @@ export function RichSpellsPanel({
             style={{
               marginBottom: 10,
               padding: "8px 10px",
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               border: "1px solid rgba(248,113,113,0.35)",
               background: "rgba(248,113,113,0.10)",
               color: "#fca5a5",
@@ -498,7 +498,7 @@ export function RichSpellsPanel({
                     borderRadius: "50%",
                     padding: 0,
                     cursor: "pointer",
-                    border: `2px solid ${index < remaining ? accentColor : "rgba(255,255,255,0.2)"}`,
+                    border: `2px solid ${index < remaining ? accentColor : C.panelBorder}`,
                     background: index < remaining ? accentColor : "transparent",
                   }}
                 />
@@ -593,7 +593,7 @@ export function RichSpellsPanel({
                                   borderRadius: "50%",
                                   padding: 0,
                                   cursor: "pointer",
-                                  border: `2px solid ${filled ? accentColor : "rgba(255,255,255,0.2)"}`,
+                                  border: `2px solid ${filled ? accentColor : C.panelBorder}`,
                                   background: filled ? accentColor : "transparent",
                                 }}
                               />

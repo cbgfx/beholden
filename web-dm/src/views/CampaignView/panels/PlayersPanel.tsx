@@ -7,8 +7,7 @@ import { Button } from "@/ui/Button";
 import { Panel } from "@/ui/Panel";
 import { IconButton } from "@/ui/IconButton";
 import { theme } from "@/theme/theme";
-import { IconPlayer, IconPlus, IconSkull, IconRest, IconTrash, IconNotes } from "@/icons";
-import { PlayerBackground } from "@/views/CampaignView/components/PlayerBackground";
+import { IconPlayer, IconPlus, IconSkull, IconRest, IconTrash } from "@/icons";
 import { PlayerRow } from "@/views/CampaignView/components/PlayerRow";
 import type { EncounterActor, CampaignCharacter } from "@/domain/types/domain";
 
@@ -39,7 +38,6 @@ export function PlayersPanel(props: {
     } catch (cause) { setLifeError(cause instanceof Error ? cause.message : translateUi("Unable to update life status.")); }
     finally { pendingRef.current = false; setPending(null); }
   }
-  const [expandedBackgrounds, setExpandedBackgrounds] = React.useState<string[]>([]);
   const players = React.useMemo(() => {
     return [...props.players].sort((a, b) => a.characterName.localeCompare(b.characterName)).map((p) => {
       const acBonus = Number(p.overrides?.acBonus ?? 0) || 0;
@@ -75,7 +73,7 @@ export function PlayersPanel(props: {
   return (
     <Panel
       storageKey="campaign-players"
-      title={<>{translateUi("Players ({{value1}})", { value1: activePlayers.length })}{deadCount ? <> <button type="button" aria-label={translateUi("Dead Players")} aria-expanded={showDead} onClick={(event) => { event.stopPropagation(); setShowDead(value => !value); }} style={{ border: 0, background: "none", color: theme.colors.muted, cursor: "pointer", font: "inherit" }}>({deadCount})</button></> : null}</>}
+      title={<>{translateUi("Characters ({{value1}})", { value1: activePlayers.length })}{deadCount ? <> <button type="button" aria-label={translateUi("Dead Characters")} aria-expanded={showDead} onClick={(event) => { event.stopPropagation(); setShowDead(value => !value); }} style={{ border: 0, background: "none", color: theme.colors.muted, cursor: "pointer", font: "inherit" }}>({deadCount})</button></> : null}</>}
       actions={
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
           <IconButton title={translateUi("Full Rest")} onClick={props.onFullRest} variant="accent">
@@ -94,7 +92,7 @@ export function PlayersPanel(props: {
             const alreadyIn = props.selectedEncounterId ? playerIdsInEncounter.has(p.id) : false;
             return (
               <div key={p.id} style={{ display: "grid", gap: 5 }}>
-                {p.isDead && (index === 0 || !visiblePlayers[index - 1]?.isDead) ? <h3 style={{ color: theme.colors.muted }}>{translateUi("Dead Players")}</h3> : null}
+                {p.isDead && (index === 0 || !visiblePlayers[index - 1]?.isDead) ? <h3 style={{ color: theme.colors.muted }}>{translateUi("Dead Characters")}</h3> : null}
                 <PlayerRow
                   p={p}
                   icon={p.hpCurrent > 0 ? <IconPlayer /> : <IconSkull />}
@@ -102,7 +100,8 @@ export function PlayersPanel(props: {
                   deathSaveAction={!p.isDead && (p.deathSaves?.fail ?? 0) >= 3 ? (
                     <Button variant="danger" type="button" disabled={pending !== null} onClick={(event) => { event.stopPropagation(); void changeLife(p.id, "markDead"); }} style={{ padding: "4px 10px", whiteSpace: "nowrap" }}>{translateUi("Mark as Dead")}</Button>
                   ) : null}
-                  primaryAction={p.isDead ? <Button variant="health" type="button" disabled={pending !== null} onClick={(event) => { event.stopPropagation(); void changeLife(p.id, "revive"); }} style={{ padding: "4px 10px" }}>{translateUi("Revive")}</Button> : (p.deathSaves?.fail ?? 0) >= 3 ? null : props.selectedEncounterId ? (
+                  primaryAction={<>
+                  {p.isDead ? <Button variant="health" type="button" disabled={pending !== null} onClick={(event) => { event.stopPropagation(); void changeLife(p.id, "revive"); }} style={{ padding: "4px 10px" }}>{translateUi("Revive")}</Button> : (p.deathSaves?.fail ?? 0) >= 3 ? null : props.selectedEncounterId ? (
                     <IconButton
                       title={alreadyIn ? translateUi("Already in encounter") : translateUi("Add to encounter")}
                       onClick={(e) => (e.stopPropagation(), alreadyIn || p.isDead || (p.deathSaves?.fail ?? 0) >= 3 ? null : props.onAddPlayerToEncounter(p.id))}
@@ -113,18 +112,19 @@ export function PlayersPanel(props: {
                       <IconPlus />
                     </IconButton>
                   ) : null}
-                  menuItems={[{
-                    label: translateUi("Background"),
-                    icon: <IconNotes size={14} />,
-                    onClick: () => setExpandedBackgrounds((ids) => ids.includes(p.id) ? ids.filter((id) => id !== p.id) : [...ids, p.id]),
-                  }, ...(!props.selectedEncounterId ? [{
-                    label: p.userId ? "Remove from Campaign" : "Delete Character",
-                    icon: <IconTrash size={14} />,
-                    danger: true,
-                    onClick: () => props.onDeletePlayer(p.id),
-                  }] : [])]}
+                  {!props.selectedEncounterId && (
+                    <IconButton
+                      title={translateUi(p.userId ? "Remove from Campaign" : "Delete Character")}
+                      onClick={() => props.onDeletePlayer(p.id)}
+                      variant="ghost"
+                      size="sm"
+                      className="campaign-character-delete"
+                    >
+                      <IconTrash size={14} style={{ color: `var(--character-delete-color, ${theme.colors.muted})` }} />
+                    </IconButton>
+                  )}
+                  </>}
                 />
-                {expandedBackgrounds.includes(p.id) ? <div id={`player-background-${p.id}`}><PlayerBackground campaignId={p.campaignId} playerId={p.id} /></div> : null}
               </div>
             );
           })}

@@ -21,7 +21,7 @@ export function PreparedSpellProgressionBlock(props: {
         <div
           key={`${table.label ?? "default"}:${table.levelLabel}:${table.spellLabel}:${tableIndex}`}
           style={{
-            borderRadius: 8,
+            borderRadius: "var(--radius-ctrl)",
             border: `1px solid ${withAlpha(accentColor, 0.22)}`,
             background: withAlpha(accentColor, 0.06),
             overflow: "hidden",

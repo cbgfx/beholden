@@ -96,7 +96,7 @@ export function SpellPicker<T extends { id: string; name: string; level: number 
           <div style={{ maxHeight: 240, overflowY: "auto", padding: "2px 0", display: "flex", flexDirection: "column", gap: 8 }}>
             {groupedFiltered.map((group) => (
               <div key={group.label}>
-                <div style={{ fontSize: "var(--fs-tiny)", color: "rgba(160,180,220,0.68)", fontWeight: 800, letterSpacing: 0.4, textTransform: "uppercase", margin: "2px 2px 6px" }}>
+                <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, fontWeight: 800, letterSpacing: 0.4, textTransform: "uppercase", margin: "2px 2px 6px" }}>
                   {group.label}
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -139,7 +139,7 @@ export function SpellPicker<T extends { id: string; name: string; level: number 
                           {spell.name}
                           {selectedCount > 1 ? <span style={{ marginLeft: 5 }}>×{selectedCount}</span> : null}
                           {spell.level != null && spell.level > 0 ? (
-                            <span style={{ color: "rgba(160,180,220,0.5)", marginLeft: 4 }}>(L{spell.level})</span>
+                            <span style={{ color: C.muted, marginLeft: 4 }}>(L{spell.level})</span>
                           ) : null}
                         </div>
                         {prerequisite && (
@@ -147,7 +147,7 @@ export function SpellPicker<T extends { id: string; name: string; level: number 
                             <span style={{ color: allowed ? C.colorGold : C.colorPinkRed, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5 }}>
                               {translateUi("Prerequisite")}
                             </span>
-                            <span style={{ color: allowed ? "rgba(251,191,36,0.92)" : "#fca5a5" }}> {prerequisite}</span>
+                            <span style={{ color: allowed ? withAlpha(C.colorGold, 0.92) : "#fca5a5" }}> {prerequisite}</span>
                           </div>
                         )}
                         {!allowed && prerequisite && (
@@ -179,7 +179,7 @@ export function SpellPicker<T extends { id: string; name: string; level: number 
               style={{
                 marginTop: 10,
                 padding: "12px 14px",
-                borderRadius: 10,
+                borderRadius: "var(--radius-ctrl)",
                 border: `1px solid ${C.panelBorder}`,
                 background: C.panelBg,
               }}
@@ -187,7 +187,7 @@ export function SpellPicker<T extends { id: string; name: string; level: number 
               <div style={{ fontWeight: 800, fontSize: "var(--fs-subtitle)", color: C.accentHl }}>
                 {activeSpell.name}
                 {activeSpell.level != null && activeSpell.level > 0 ? (
-                  <span style={{ color: "rgba(160,180,220,0.65)", marginLeft: 6, fontSize: "var(--fs-small)" }}>
+                  <span style={{ color: C.muted, marginLeft: 6, fontSize: "var(--fs-small)" }}>
                     {translateUi("Level")} {activeSpell.level}
                   </span>
                 ) : null}
@@ -197,7 +197,7 @@ export function SpellPicker<T extends { id: string; name: string; level: number 
                   <span style={{ color: C.colorGold, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5 }}>
                     {translateUi("Prerequisite")}
                   </span>
-                  <span style={{ color: "rgba(251,191,36,0.92)" }}> {prerequisiteFor(activeSpell)}</span>
+                  <span style={{ color: withAlpha(C.colorGold, 0.92) }}> {prerequisiteFor(activeSpell)}</span>
                 </div>
               )}
               {String(activeSpell.text ?? "").replace(/Source:.*$/ms, "").trim() && (

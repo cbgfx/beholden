@@ -1,5 +1,5 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import { C, withAlpha } from "@/lib/theme";
+import { C } from "@/lib/theme";
 import { FormattedText } from "@beholden/shared/ui";
 import { ChoiceBtn } from "./LevelUpParts";
 import type { LevelUpFeatDetail } from "./LevelUpTypes";
@@ -41,8 +41,8 @@ export function FeatSelectionSection(props: {
           style={{
             flex: "1 1 220px",
             padding: "10px 12px",
-            borderRadius: 10,
-            border: "1px solid rgba(255,255,255,0.10)",
+            borderRadius: "var(--radius-ctrl)",
+            border: `1px solid ${C.panelBorder}`,
             background: "rgba(255,255,255,0.04)",
             color: C.text,
             fontSize: "var(--fs-medium)",
@@ -65,10 +65,10 @@ export function FeatSelectionSection(props: {
               onClick={() => onChooseFeat(feat.id)}
               style={{
                 padding: "10px 12px",
-                borderRadius: 8,
+                borderRadius: "var(--radius-ctrl)",
                 cursor: "pointer",
-                border: `2px solid ${active ? accentColor : withAlpha(C.panelBorder, 0.1)}`,
-                background: active ? `${accentColor}18` : withAlpha(C.panelBorder, 0.03),
+                border: `1px solid ${active ? accentColor : C.panelBorder}`,
+                background: active ? `${accentColor}18` : "transparent",
                 color: C.text,
                 textAlign: "left",
                 fontSize: "var(--fs-subtitle)",
@@ -85,8 +85,8 @@ export function FeatSelectionSection(props: {
       {chosenFeatDetail && (
         <div style={{
           padding: "12px 14px",
-          borderRadius: 10,
-          border: "1px solid rgba(255,255,255,0.08)",
+          borderRadius: "var(--radius-ctrl)",
+          border: `1px solid ${C.panelBorder}`,
           background: "rgba(255,255,255,0.03)",
         }}>
           <div style={{ fontSize: "var(--fs-large)", fontWeight: 900, color: "#fff", marginBottom: 8 }}>{chosenFeatDetail.name}</div>

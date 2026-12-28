@@ -9,6 +9,7 @@ import type { DrawerContent } from "@/drawers/types";
 import { changedFields, useFillOnce } from "@/drawers/useFillOnce";
 import { PlayerForm, type PlayerFormHandlers, type PlayerFormState } from "@/drawers/drawers/player/PlayerForm";
 import { useConfirm } from "@/confirm/ConfirmContext";
+import { PlayerBackgroundNote } from "@/views/CampaignView/components/PlayerBackground";
 
 type PlayerDrawerState = Exclude<Extract<DrawerState, { type: "createPlayer"; campaignId: string } | { type: "editPlayer"; playerId: string }>, null>;
 
@@ -47,7 +48,9 @@ export function PlayerDrawer(props: {
       return null;
     });
 
-    setForm(DEFAULT_PLAYER_FORM);
+    // Edit forms are initialized by useFillOnce. Resetting them here can overwrite
+    // the loaded values when React replays mount effects in development.
+    if (props.drawer.type === "createPlayer") setForm(DEFAULT_PLAYER_FORM);
   }, [props.drawer]);
 
   const drawer = props.drawer;
@@ -244,10 +247,16 @@ export function PlayerDrawer(props: {
           state={form}
           handlers={handlers}
           playerNameLocked={Boolean(editPlayer?.userId)}
+          sheetLinked={Boolean(editPlayer?.characterId)}
           imageUrl={displayImageUrl}
           onImageClick={() => imageInputRef.current?.click()}
           onImageRemove={handleImageRemove}
         />
+        {editPlayer && (
+          <div style={{ marginTop: 12 }}>
+            <PlayerBackgroundNote key={editPlayer.id} campaignId={editPlayer.campaignId} playerId={editPlayer.id} />
+          </div>
+        )}
       </>
     ),
     footer: (

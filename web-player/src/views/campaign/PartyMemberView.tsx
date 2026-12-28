@@ -311,7 +311,7 @@ function SpellGroup({ label, items, color, lookup, levelLookup }: { label: strin
   const t = useUiTranslation("playerUi");
   return (
     <div style={{ marginBottom: 12 }}>
-      <div style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, color: "rgba(160,180,220,0.4)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>
+      <div style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>
         {label}
       </div>
       <div style={{ display: "flex", flexDirection: "column" }}>

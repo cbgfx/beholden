@@ -1,3 +1,4 @@
+import { PALETTE } from "./colors";
 import type React from "react";
 
 export function navLinkStyle(
@@ -8,7 +9,7 @@ export function navLinkStyle(
 ): React.CSSProperties {
   return {
     padding: "5px 12px",
-    borderRadius: opts?.borderRadius ?? 8,
+    borderRadius: opts?.borderRadius ?? "var(--radius-ctrl)",
     textDecoration: "none",
     fontSize: "var(--fs-medium)",
     fontWeight: isActive ? 700 : 500,
@@ -25,13 +26,13 @@ export function accentButtonStyle(
     borderColor?: string;
     padding?: string;
     fontSize?: string;
-    borderRadius?: number;
+    borderRadius?: number | string;
   }
 ): React.CSSProperties {
   return {
     background: `${accentColor}22`,
     border: `1px solid ${opts?.borderColor ?? `${accentColor}55`}`,
-    borderRadius: opts?.borderRadius ?? 8,
+    borderRadius: opts?.borderRadius ?? "var(--radius-ctrl)",
     color: opts?.textColor ?? accentColor,
     cursor: "pointer",
     padding: opts?.padding ?? "8px 16px",
@@ -46,15 +47,15 @@ export function ghostButtonStyle(
     borderColor?: string;
     padding?: string;
     fontSize?: string;
-    borderRadius?: number;
+    borderRadius?: number | string;
     background?: string;
   }
 ): React.CSSProperties {
   return {
     background: opts?.background ?? "transparent",
-    border: `1px solid ${opts?.borderColor ?? "rgba(255,255,255,0.14)"}`,
-    borderRadius: opts?.borderRadius ?? 8,
-    color: opts?.textColor ?? "rgba(160,180,220,0.75)",
+    border: `1px solid ${opts?.borderColor ?? PALETTE.panelBorder}`,
+    borderRadius: opts?.borderRadius ?? "var(--radius-ctrl)",
+    color: opts?.textColor ?? PALETTE.muted,
     cursor: "pointer",
     padding: opts?.padding ?? "8px 16px",
     fontSize: opts?.fontSize ?? "var(--fs-subtitle)",

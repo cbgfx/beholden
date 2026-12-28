@@ -19,7 +19,6 @@ export { DragHandleGrip } from "./DragHandleGrip";
 export { DragGhostCard } from "./DragGhostCard";
 export { NoteEditorFields } from "./NoteEditorFields";
 export { WysiwygNoteEditor } from "./WysiwygNoteEditor";
-export { NotesPanel } from "./NotesPanel";
 export { FormattedText } from "./FormattedText";
 export { ExpandableNoteItem } from "./ExpandableNoteItem";
 export { CollectionRow } from "./CollectionRow";

@@ -1,3 +1,4 @@
+import { PALETTE } from "./colors";
 import React from "react";
 
 export function SubsectionLabel(props: {
@@ -5,7 +6,7 @@ export function SubsectionLabel(props: {
   color?: string;
   style?: React.CSSProperties;
 }) {
-  const { children, color = "rgba(160,180,220,0.45)", style } = props;
+  const { children, color = PALETTE.muted, style } = props;
   return (
     <div
       style={{

@@ -2,7 +2,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { Panel } from "@/ui/Panel";
 import { IconButton } from "@/ui/IconButton";
 import { DraggableList } from "@/components/drag/DraggableList";
-import { theme, withAlpha } from "@/theme/theme";
+import { theme } from "@/theme/theme";
 import { IconPencil, IconPlus, IconTrash, IconDownload, IconImport } from "@/icons";
 import { RowMenu } from "@/ui/RowMenu";
 
@@ -41,13 +41,9 @@ export function AdventuresPanel(props: {
           activeId={selectedAdventureId}
           onSelect={(id) => props.onSelectAdventure(id)}
           onReorder={props.onReorder}
-          getItemStyle={(it) => it.id === selectedAdventureId ? {
-            background: `linear-gradient(90deg, ${withAlpha(theme.colors.accentHighlight, 0.12)}, ${withAlpha(theme.colors.accentHighlight, 0.025)} 30%, transparent 62%), ${withAlpha(theme.colors.shadowColor, 0.14)}`,
-            boxShadow: `inset 3px 0 0 ${withAlpha(theme.colors.accentHighlight, 0.78)}`,
-          } : {}}
           renderItem={(it) => (
             <div className="campaignInteractiveRow" style={{ padding: "4px 6px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <div style={{ fontWeight: 900, color: theme.colors.text }}>{it.title ?? it.id}</div>
+              <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 750, color: theme.colors.text, overflowWrap: "anywhere" }}>{it.title ?? it.id}</div>
               <div className="campaignRowActions">
                 <RowMenu
                   items={[

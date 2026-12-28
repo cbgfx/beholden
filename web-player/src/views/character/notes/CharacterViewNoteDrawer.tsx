@@ -50,7 +50,7 @@ export function NoteEditDrawer(props: {
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
           <div>
             {props.note && props.onDelete && (
-              <button disabled={saving} onClick={props.onDelete} style={{ background: "rgba(255,93,93,0.12)", border: "1px solid rgba(255,93,93,0.3)", borderRadius: 8, color: C.red, cursor: "pointer", padding: "8px 16px", fontSize: "var(--fs-subtitle)", fontWeight: 700 }}>
+              <button disabled={saving} onClick={props.onDelete} style={{ background: "rgba(255,93,93,0.12)", border: "1px solid rgba(255,93,93,0.3)", borderRadius: "var(--radius-ctrl)", color: C.red, cursor: "pointer", padding: "8px 16px", fontSize: "var(--fs-subtitle)", fontWeight: 700 }}>
                 {translateUi("Delete")}
               </button>
             )}

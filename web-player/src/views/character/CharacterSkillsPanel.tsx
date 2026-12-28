@@ -88,7 +88,7 @@ export function SkillsPanel({
                 style={{
                   fontSize: "var(--fs-tiny)",
                   fontWeight: 700,
-                  color: "rgba(160,180,220,0.45)",
+                  color: C.muted,
                   letterSpacing: "0.04em",
                   width: 24,
                   textAlign: "center",

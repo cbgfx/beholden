@@ -35,7 +35,7 @@ export function PartyMemberProficienciesColumn({
             { label: t("Languages"), items: prof?.languages },
           ].map(({ label, items }) => (items && items.length > 0 ? (
             <div key={label} style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, color: "rgba(160,180,220,0.4)", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>
+              <div style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 5 }}>
                 {label}
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>

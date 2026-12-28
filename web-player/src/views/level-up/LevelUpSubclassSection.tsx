@@ -34,8 +34,8 @@ export function LevelUpSubclassSection(props: {
         <div
           style={{
             padding: "12px 14px",
-            borderRadius: 10,
-            border: "1px solid rgba(255,255,255,0.08)",
+            borderRadius: "var(--radius-ctrl)",
+            border: `1px solid ${C.panelBorder}`,
             background: "rgba(255,255,255,0.03)",
             minHeight: 120,
           }}

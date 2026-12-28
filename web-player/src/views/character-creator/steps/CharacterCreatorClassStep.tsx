@@ -110,7 +110,7 @@ function renderClassStep({
                   onClick={() => onSelectClass(c.id)}
                   style={{
                     padding: "10px 13px",
-                    borderRadius: 10,
+                    borderRadius: "var(--radius-ctrl)",
                     textAlign: "left",
                     border: `2px solid ${sel ? C.accentHl : C.panelBorder}`,
                     background: sel ? withAlpha(C.accentHl, 0.15) : C.panelBg,
@@ -125,7 +125,7 @@ function renderClassStep({
                   }}
                 >
                   {c.name}
-                  {c.hd && <span style={{ color: "rgba(160,180,220,0.5)", fontSize: "var(--fs-small)", marginLeft: 6 }}>d{c.hd}</span>}
+                  {c.hd && <span style={{ color: C.muted, fontSize: "var(--fs-small)", marginLeft: 6 }}>d{c.hd}</span>}
                 </button>
               );
             })}
@@ -184,7 +184,7 @@ function renderClassStep({
         </div>
       )}
       {classDetail.description && (
-        <div style={{ color: "rgba(160,180,220,0.65)", fontSize: "var(--fs-small)", lineHeight: 1.6, marginTop: 8, borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 8 }}>
+        <div style={{ color: C.muted, fontSize: "var(--fs-small)", lineHeight: 1.6, marginTop: 8, borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 8 }}>
           {classDetail.description.slice(0, 500)}
           {classDetail.description.length > 500 ? "…" : ""}
         </div>

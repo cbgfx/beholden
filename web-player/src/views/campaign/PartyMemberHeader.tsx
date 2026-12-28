@@ -47,7 +47,7 @@ export function PartyMemberHeader({
           style={{
             width: 80,
             height: 80,
-            borderRadius: 14,
+            borderRadius: "var(--radius-panel)",
             flexShrink: 0,
             background: `${color}18`,
             border: `2px solid ${color}44`,
@@ -73,7 +73,7 @@ export function PartyMemberHeader({
             {[m.className, subclass, m.species].filter(Boolean).join(" - ")}
           </div>
           {m.playerName ? (
-            <div style={{ fontSize: "var(--fs-small)", color: "rgba(160,180,220,0.35)", marginTop: 2 }}>{m.playerName}</div>
+            <div style={{ fontSize: "var(--fs-small)", color: C.muted, marginTop: 2 }}>{m.playerName}</div>
           ) : null}
         </div>
 
@@ -91,7 +91,7 @@ export function PartyMemberHeader({
           </span>
           <span style={{ fontSize: "var(--fs-small)", color: C.muted, fontWeight: 600 }}>{m.hpPercent}%</span>
         </div>
-        <div style={{ height: 8, borderRadius: 4, background: "rgba(255,255,255,0.07)", overflow: "hidden" }}>
+        <div style={{ height: 3, borderRadius: 3, background: "rgba(255,255,255,0.07)", overflow: "hidden" }}>
           <div style={{ height: "100%", borderRadius: 4, width: `${m.hpPercent}%`, background: hpC, transition: "width 0.5s ease" }} />
         </div>
       </div>

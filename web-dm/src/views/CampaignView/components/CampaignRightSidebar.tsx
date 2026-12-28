@@ -44,6 +44,7 @@ export function buildCampaignRightPanels(props: {
     {
       id: "adventure-notes",
       title: "Adventure Notes",
+      hidden: !props.selectedAdventureId,
       column: 0,
       content: (
         <AdventureNotesPanel

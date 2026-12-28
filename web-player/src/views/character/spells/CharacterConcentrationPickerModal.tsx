@@ -44,13 +44,13 @@ export function CharacterConcentrationPickerModal(props: {
         aria-modal="true"
         aria-labelledby="concentration-picker-title"
         style={{
-          background: "#080e18",
+          background: C.chrome,
           border: `2px solid ${props.accentColor}`,
-          borderRadius: 16,
+          borderRadius: "var(--radius-panel)",
           width: "min(340px, 92vw)",
           display: "flex",
           flexDirection: "column",
-          boxShadow: `0 0 40px ${props.accentColor}33, 0 24px 60px rgba(0,0,0,0.85)`,
+          boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
           overflow: "hidden",
           maxHeight: "80vh",
         }}
@@ -83,7 +83,7 @@ export function CharacterConcentrationPickerModal(props: {
               width: "100%",
               boxSizing: "border-box",
               padding: "9px 12px",
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               border: `1px solid ${props.accentColor}44`,
               background: "rgba(255,255,255,0.05)",
               color: "#fff",

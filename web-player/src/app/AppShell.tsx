@@ -65,7 +65,7 @@ function topbarToolButtonStyle(active = false, accent = C.accentHl, muted = C.mu
   return {
     width: 36,
     height: 36,
-    borderRadius: 9,
+    borderRadius: "var(--radius-ctrl)",
     border: `1px solid ${active ? withAlpha(accent, 0.55) : C.panelBorder}`,
     background: active ? withAlpha(accent, 0.14) : "rgba(255,255,255,0.04)",
     color: active ? accent : muted,
@@ -152,7 +152,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span
               style={{
                 padding: "3px 10px",
-                borderRadius: 8,
+                borderRadius: "var(--radius-ctrl)",
                 border: `1px solid ${withAlpha(C.accentHl, 0.4)}`,
                 background: withAlpha(C.accentHl, 0.1),
                 color: C.accentHl,

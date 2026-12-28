@@ -233,8 +233,8 @@ function renderSpeciesStep({
                         cursor: "pointer",
                         fontSize: "var(--fs-small)",
                         fontWeight: 600,
-                        border: `1px solid ${mode === option ? C.accentHl : withAlpha(C.panelBorder, 0.15)}`,
-                        background: mode === option ? withAlpha(C.accentHl, 0.18) : withAlpha(C.panelBorder, 0.04),
+                        border: `1px solid ${mode === option ? C.accentHl : C.panelBorder}`,
+                        background: mode === option ? withAlpha(C.accentHl, 0.18) : "transparent",
                         color: mode === option ? C.accentHl : C.muted,
                       }}
                     >
@@ -505,7 +505,7 @@ function renderSpeciesStep({
                       onClick={() => selectRaceFeat(feat.id, sel)}
                       style={{
                         padding: "8px 12px",
-                        borderRadius: 10,
+                        borderRadius: "var(--radius-ctrl)",
                         textAlign: "left",
                         cursor: "pointer",
                         border: `2px solid ${sel ? C.accentHl : C.panelBorder}`,
@@ -552,7 +552,7 @@ function renderSpeciesStep({
       {raceDetail.traits.filter((trait) => !trait.hidden).map((t) => (
         <div key={t.name} style={{ marginBottom: 8 }}>
           <span style={{ fontWeight: 700, fontSize: "var(--fs-small)", color: C.accentHl }}>{t.name}. </span>
-          <span style={{ color: "rgba(160,180,220,0.65)", fontSize: "var(--fs-small)", lineHeight: 1.5 }}>
+          <span style={{ color: C.muted, fontSize: "var(--fs-small)", lineHeight: 1.5 }}>
             {t.text.replace(/Source:.*$/m, "").trim()}
           </span>
           {t.preparedSpellProgression?.length ? (
@@ -564,7 +564,7 @@ function renderSpeciesStep({
         <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.08)" }}>
           <div style={{ fontWeight: 700, color: C.accentHl, fontSize: "var(--fs-subtitle)", marginBottom: 8 }}>{raceFeatDetail.name}</div>
           {raceFeatDetail.text && (
-            <div style={{ fontSize: "var(--fs-small)", color: "rgba(160,180,220,0.75)", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+            <div style={{ fontSize: "var(--fs-small)", color: C.muted, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
               {raceFeatDetail.text.replace(/Source:.*$/m, "").trim()}
             </div>
           )}

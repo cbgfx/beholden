@@ -1,6 +1,6 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
-import { C, withAlpha } from "@/lib/theme";
+import { C } from "@/lib/theme";
 import { abilityMod, formatModifier } from "@/views/character/CharacterSheetUtils";
 import { normalizeChoiceKey } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import { ABILITY_KEYS, ABILITY_LABELS } from "@/views/character-creator/constants/CharacterCreatorConstants";
@@ -73,8 +73,8 @@ export function BackBtn({ onClick }: { onClick: () => void }) {
 export function Section({ title, accent, children }: { title: string; accent: string; children: React.ReactNode }) {
   return (
     <div style={{
-      marginBottom: 20, padding: "16px", borderRadius: 12,
-      border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.02)",
+      marginBottom: 20, padding: "16px", borderRadius: "var(--radius-panel)",
+      border: `1px solid ${C.panelBorder}`, background: C.panelBg,
     }}>
       <div style={{ fontSize: "var(--fs-small)", fontWeight: 800, color: accent, textTransform: "uppercase", letterSpacing: 1, marginBottom: 12 }}>
         {title}
@@ -95,9 +95,9 @@ export function ChoiceBtn({ active, onClick, accent, children }: {
     <button
       onClick={onClick}
       style={{
-        flex: "0 1 auto", padding: "10px 14px", borderRadius: 8, cursor: "pointer",
-        border: `2px solid ${active ? color : withAlpha(C.panelBorder, 0.1)}`,
-        background: active ? `${color}18` : withAlpha(C.panelBorder, 0.03),
+        flex: "0 1 auto", padding: "10px 14px", borderRadius: "var(--radius-ctrl)", cursor: "pointer",
+        border: `1px solid ${active ? color : C.panelBorder}`,
+        background: active ? `${color}18` : "transparent",
         color: active ? C.text : C.muted,
         fontSize: "var(--fs-subtitle)", fontWeight: active ? 700 : 500,
         transition: "border-color 0.15s, background 0.15s",
@@ -158,8 +158,8 @@ export function LevelUpHpSection(props: {
             onChange={(e) => onManualChange(e.target.value)}
             placeholder={translateUi("Enter total gained (e.g. {{value1}}-{{value2}})", { value1: Math.max(1, 1 + conMod), value2: Math.max(1, hd + conMod) })}
             style={{
-              flex: "0 1 280px", padding: "10px 12px", borderRadius: 10,
-              border: "1px solid rgba(255,255,255,0.10)", background: "rgba(255,255,255,0.04)",
+              flex: "0 1 280px", padding: "10px 12px", borderRadius: "var(--radius-ctrl)",
+              border: `1px solid ${C.panelBorder}`, background: "rgba(255,255,255,0.04)",
               color: C.text, fontSize: "var(--fs-medium)", fontWeight: 700, outline: "none",
             }}
           />
@@ -172,7 +172,7 @@ export function LevelUpHpSection(props: {
             onChange={(event) => onPhysicalDieChange(event.target.value)}
             placeholder={`Optional physical d${hd} result`}
             aria-label={`Physical d${hd} result`}
-            style={{ flex: "0 1 230px", padding: "10px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.10)", background: "rgba(255,255,255,0.04)", color: C.text, fontSize: "var(--fs-medium)", fontWeight: 700, outline: "none" }}
+            style={{ flex: "0 1 230px", padding: "10px 12px", borderRadius: "var(--radius-ctrl)", border: `1px solid ${C.panelBorder}`, background: "rgba(255,255,255,0.04)", color: C.text, fontSize: "var(--fs-medium)", fontWeight: 700, outline: "none" }}
           />
           <div style={{ fontSize: "var(--fs-small)", color: C.muted }}>
             {physicalDieResult == null
@@ -212,9 +212,9 @@ export function AsiAbilityGrid(props: {
             key={k}
             onClick={() => !maxed && onToggle(k)}
             style={{
-              padding: "10px 6px", borderRadius: 8, cursor: maxed ? "default" : "pointer",
-              border: `2px solid ${selected ? accentColor : withAlpha(C.panelBorder, 0.1)}`,
-              background: selected ? `${accentColor}18` : withAlpha(C.panelBorder, 0.03),
+              padding: "10px 6px", borderRadius: "var(--radius-ctrl)", cursor: maxed ? "default" : "pointer",
+              border: `1px solid ${selected ? accentColor : C.panelBorder}`,
+              background: selected ? `${accentColor}18` : "transparent",
               color: maxed ? C.muted : C.text, textAlign: "center",
             }}
           >

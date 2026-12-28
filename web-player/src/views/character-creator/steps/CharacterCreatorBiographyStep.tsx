@@ -9,7 +9,7 @@ export function renderBiographyFromContext(ctx: CharacterCreatorStepRenderContex
     main: <div>
       <h2 style={headingStyle}><UiText text="Biography" namespace="playerUi" /></h2>
       <WysiwygNoteEditor value={ctx.form.biography} onChange={(value) => ctx.setField("biography", value)} minHeight={420}
-        theme={{ radius: 10, panelBorder: C.panelBorder, inputBg: C.bg, text: C.text }} />
+        theme={{ radius: 7, panelBorder: C.panelBorder, inputBg: C.bg, text: C.text }} />
       <NavButtons />
     </div>, side: ctx.sideSummary,
   };

@@ -4,7 +4,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { rollDiceExpr } from "@beholden/shared/domain/dice";
 import type { ClassFeatureEntry } from "@/views/character/CharacterSheetTypes";
-import { C } from "@/lib/theme";
+import { C, withAlpha } from "@/lib/theme";
 import type { ParsedFeatureEffects } from "@/domain/character/featureEffects";
 import {
   averageDice,
@@ -260,7 +260,7 @@ export function CharacterCombatPanels({
         summary={`AC ${effectiveAc} · Init ${formatModifier(initiativeBonus)} · ${displaySpeed} ft${exhaustion > 0 ? " (exhausted)" : ""} · PP ${passivePerc}`}
         embedded={embeddedStats}
       >
-        <div style={{ display: compact ? "grid" : "flex", gridTemplateColumns: compact ? "repeat(2, minmax(0, 1fr))" : undefined, borderRadius: 10, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.09)", overflow: "hidden" }}>
+        <div style={{ display: compact ? "grid" : "flex", gridTemplateColumns: compact ? "repeat(2, minmax(0, 1fr))" : undefined, borderRadius: "var(--radius-ctrl)", background: "rgba(255,255,255,0.04)", border: `1px solid ${C.panelBorder}`, overflow: "hidden" }}>
           {([
             { label: translateUi("Armor Class"), value: String(effectiveAc), icon: <IconShield size={13} />, accent: accentColor },
             { label: translateUi("Speed"),       value: `${displaySpeed} ft`,          icon: <IconSpeed size={13} />, accent: speedAccent },
@@ -390,7 +390,7 @@ export function CharacterCombatPanels({
           <div style={{
             marginBottom: 10,
             padding: "8px 10px",
-            borderRadius: 8,
+            borderRadius: "var(--radius-ctrl)",
             border: "1px solid rgba(248,113,113,0.35)",
             background: "rgba(248,113,113,0.10)",
             color: "#fca5a5",
@@ -469,7 +469,7 @@ export function CharacterCombatPanels({
                   <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                     <span style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.name}</span>
                     {modeLabel && <span style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: accentColor, border: `1px solid ${accentColor}44`, background: `${accentColor}18`, borderRadius: 999, padding: "1px 5px" }}>{modeLabel}</span>}
-                    {masteryName && <Tooltip text={`Weapon Mastery: ${masteryName}`} multiline><span style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: C.colorGold, border: "1px solid rgba(251,191,36,0.35)", background: "rgba(251,191,36,0.12)", borderRadius: 999, padding: "1px 5px", cursor: "help" }}>{masteryName}</span></Tooltip>}
+                    {masteryName && <Tooltip text={`Weapon Mastery: ${masteryName}`} multiline><span style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: C.colorGold, border: `1px solid ${withAlpha(C.colorGold, 0.35)}`, background: withAlpha(C.colorGold, 0.12), borderRadius: 999, padding: "1px 5px", cursor: "help" }}>{masteryName}</span></Tooltip>}
                     {linkedAmmo && <span title={translateUi("Loaded ammunition: {{value1}}", { value1: linkedAmmo.name })} style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: "#34d399", border: "1px solid rgba(52,211,153,0.4)", background: "rgba(52,211,153,0.12)", borderRadius: 999, padding: "1px 5px" }}>{linkedAmmo.name}</span>}
                     {!proficient && <span style={{ fontSize: "var(--fs-tiny)", color: C.red, fontWeight: 700 }}>{translateUi("No proficiency")}</span>}
                     {attackDisadvantage && <span style={{ fontSize: "var(--fs-tiny)", color: C.colorPinkRed, fontWeight: 700 }}>D</span>}
@@ -484,8 +484,8 @@ export function CharacterCombatPanels({
                     color: attackDisadvantage ? C.colorPinkRed : C.text,
                     textAlign: "center",
                     minWidth: 36,
-                    border: `1px solid ${proficient ? accentColor + "55" : "rgba(255,255,255,0.15)"}`,
-                    borderRadius: 8,
+                    border: `1px solid ${proficient ? accentColor + "55" : C.panelBorder}`,
+                    borderRadius: "var(--radius-ctrl)",
                     padding: "3px 6px",
                     background: "rgba(255,255,255,0.04)",
                   }}
@@ -535,7 +535,7 @@ export function CharacterCombatPanels({
               <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{translateUi("Melee Attack")}</div>
             </div>
             <div style={{ fontSize: "var(--fs-small)", color: C.muted, textAlign: "center", whiteSpace: "nowrap" }}>{translateUi("5 ft.")}</div>
-            <div style={{ fontSize: "var(--fs-title)", fontWeight: 900, color: attackDisadvantage ? C.colorPinkRed : C.text, textAlign: "center", minWidth: 36, border: "1px solid rgba(255,255,255,0.15)", borderRadius: 8, padding: "3px 6px", background: "rgba(255,255,255,0.04)" }}>
+            <div style={{ fontSize: "var(--fs-title)", fontWeight: 900, color: attackDisadvantage ? C.colorPinkRed : C.text, textAlign: "center", minWidth: 36, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-ctrl)", padding: "3px 6px", background: "rgba(255,255,255,0.04)" }}>
               {formatModifier(unarmedToHit)}{attackDisadvantage ? " D" : ""}
             </div>
             <div>

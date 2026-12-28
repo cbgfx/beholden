@@ -1,3 +1,4 @@
+import { PALETTE } from "./colors";
 import { useUiTranslation } from "../i18n/useUiTranslation";
 import React from "react";
 import { useTranslation } from "../i18n/react";
@@ -45,10 +46,10 @@ export function AbilityScoresCompact({
   order = DEFAULT_ORDER,
   labels = DEFAULT_LABELS,
   accentColor = "#d978ff",
-  mutedColor = "rgba(160,180,220,0.75)",
+  mutedColor = PALETTE.muted,
   textColor = "#e8edf5",
   pillBackground = "rgba(0,0,0,0.28)",
-  pillBorderColor = "rgba(255,255,255,0.14)",
+  pillBorderColor = PALETTE.panelBorder,
   getModifier = defaultModifier,
   formatModifier = defaultFormatModifier,
   minColumnWidth = 180,

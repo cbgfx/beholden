@@ -19,6 +19,7 @@ export function ExpandableNoteItem(props: {
       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         <button
           type="button"
+          aria-expanded={props.expanded}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
@@ -39,7 +40,19 @@ export function ExpandableNoteItem(props: {
             lineHeight: 1.4,
           }}
         >
-          {props.title}
+          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{props.title}</span>
+          <span
+            aria-hidden="true"
+            style={{
+              flexShrink: 0,
+              width: 5,
+              height: 5,
+              marginInlineEnd: 4,
+              borderRight: `1px solid ${props.mutedColor}`,
+              borderBottom: `1px solid ${props.mutedColor}`,
+              transform: `rotate(${props.expanded ? 45 : -45}deg)`,
+            }}
+          />
         </button>
         {props.trailing}
       </div>

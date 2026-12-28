@@ -104,9 +104,9 @@ export function CharacterSheetHeader(props: {
 
   const binder = character.binderIdentity;
 
-  if (compact) return <nav aria-label={t("Character sheet sections")} style={{ position: "sticky", top: 0, zIndex: 30, display: "grid", gap: 10, minWidth: 0, padding: 10, marginBottom: 12, border: "1px solid rgba(255,255,255,.12)", borderRadius: 12, background: "rgba(10,18,33,.97)" }}>
+  if (compact) return <nav aria-label={t("Character sheet sections")} style={{ position: "sticky", top: 0, zIndex: 30, display: "grid", gap: 10, minWidth: 0, padding: 10, marginBottom: 12, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", background: C.chrome }}>
     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-      <button type="button" onClick={onSelectPortrait} title={t("Change portrait")} style={{ width: 52, height: 56, padding: 0, flexShrink: 0, overflow: "hidden", borderRadius: 10, border: `2px solid ${accentColor}80`, background: `${accentColor}18`, color: C.text }}>
+      <button type="button" onClick={onSelectPortrait} title={t("Change portrait")} style={{ width: 52, height: 56, padding: 0, flexShrink: 0, overflow: "hidden", borderRadius: "var(--radius-ctrl)", border: `2px solid ${accentColor}80`, background: `${accentColor}18`, color: C.text }}>
         {character.imageUrl ? <img src={resolveAssetUrl(character.imageUrl) ?? undefined} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <IconPlayer size={28} />}
         {portraitUploading ? <span>{t("Saving...")}</span> : null}
       </button>
@@ -121,8 +121,8 @@ export function CharacterSheetHeader(props: {
       <IconButton onClick={onOpenInfo} title={t("Character information")}><IconCharacterInfo size={19} /></IconButton>
       {showEngagedEnemies ? <IconButton onClick={onOpenEngagedEnemies} title={t("Open combat view")}><IconEngagedEnemies size={20} /></IconButton> : null}
       <details style={{ marginLeft: "auto" }}>
-        <summary style={{ minHeight: 44, display: "flex", alignItems: "center", padding: "0 10px", borderRadius: 8, color: C.text, border: "1px solid rgba(255,255,255,.15)", cursor: "pointer", listStyle: "none" }}>{t("Character actions")} ▾</summary>
-        <div style={{ position: "absolute", left: 0, right: 0, top: "100%", boxSizing: "border-box", display: "grid", gap: 8, padding: 12, maxHeight: "50dvh", overflowY: "auto", overscrollBehavior: "contain", borderRadius: 10, background: "#111827", border: "1px solid rgba(255,255,255,.15)", boxShadow: "0 10px 30px #0008" }}>
+        <summary style={{ minHeight: 44, display: "flex", alignItems: "center", padding: "0 10px", borderRadius: "var(--radius-ctrl)", color: C.text, border: `1px solid ${C.panelBorder}`, cursor: "pointer", listStyle: "none" }}>{t("Character actions")} ▾</summary>
+        <div style={{ position: "absolute", left: 0, right: 0, top: "100%", boxSizing: "border-box", display: "grid", gap: 8, padding: 12, maxHeight: "50dvh", overflowY: "auto", overscrollBehavior: "contain", borderRadius: "var(--radius-ctrl)", background: C.chrome, border: `1px solid ${C.panelBorder}`, boxShadow: "0 10px 30px #0008" }}>
           <Button variant="ghost" onClick={() => navigate(`/characters/${character.id}/edit`)}>{t("Edit")}<CharacterRequirementsBadge characterId={character.id} /></Button>
           {inCombat ? <span style={{ color: isMyTurn ? C.green : C.red }}>{isMyTurn ? t("Your Turn") : t("In Combat")}</span> : null}
           {campaigns.map((campaign) => <Button key={campaign.campaignId} variant="ghost" onClick={() => navigate(`/campaigns/${campaign.campaignId}`)}>{campaign.campaignName}</Button>)}
@@ -147,11 +147,9 @@ export function CharacterSheetHeader(props: {
         gap: 10,
         marginBottom: 14,
         padding: "5px 8px",
-        border: "1px solid rgba(255,255,255,0.09)",
-        borderRadius: 12,
-        background: "rgba(10,18,33,0.92)",
-        backdropFilter: "blur(14px)",
-        boxShadow: "0 8px 28px rgba(0,0,0,0.22)",
+        border: `1px solid ${C.panelBorder}`,
+        borderRadius: "var(--radius-panel)",
+        background: C.chrome,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
@@ -162,12 +160,11 @@ export function CharacterSheetHeader(props: {
           style={{
             width: 58,
             height: 58,
-            borderRadius: 14,
+            borderRadius: "var(--radius-panel)",
             flexShrink: 0,
             padding: 0,
             background: `${accentColor}18`,
             border: `2px solid ${accentColor}80`,
-            boxShadow: `0 0 20px ${accentColor}38, 0 4px 16px rgba(0,0,0,0.4)`,
             overflow: "hidden",
             cursor: "pointer",
             position: "relative",
@@ -205,7 +202,6 @@ export function CharacterSheetHeader(props: {
                 fontWeight: 900,
                 fontSize: "var(--fs-title)",
                 color: C.text,
-                textShadow: `0 0 24px ${accentColor}55`,
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -238,7 +234,7 @@ export function CharacterSheetHeader(props: {
               width: 40,
               height: 32,
               padding: 0,
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               cursor: "pointer",
               background: withAlpha(C.red, 0.1),
               border: `1px solid ${withAlpha(C.red, 0.35)}`,
@@ -266,7 +262,7 @@ export function CharacterSheetHeader(props: {
             style={{
               height: 32,
               padding: "0 11px",
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               border: `1px solid ${withAlpha(C.red, 0.58)}`,
               background: withAlpha(C.red, 0.14),
               color: C.red,
@@ -276,7 +272,6 @@ export function CharacterSheetHeader(props: {
               fontWeight: 900,
               letterSpacing: "0.09em",
               whiteSpace: "nowrap",
-              boxShadow: `0 0 18px ${withAlpha(C.red, 0.12)}`,
               flexShrink: 0,
             }}
           >
@@ -289,7 +284,7 @@ export function CharacterSheetHeader(props: {
             style={{
               height: 32,
               padding: "0 11px",
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               border: `1px solid ${withAlpha(C.green, 0.58)}`,
               background: withAlpha(C.green, 0.14),
               color: C.green,
@@ -299,7 +294,6 @@ export function CharacterSheetHeader(props: {
               fontWeight: 900,
               letterSpacing: "0.09em",
               whiteSpace: "nowrap",
-              boxShadow: `0 0 18px ${withAlpha(C.green, 0.2)}`,
               flexShrink: 0,
             }}
           >
@@ -355,7 +349,7 @@ export function CharacterSheetHeader(props: {
             height: 32,
             maxWidth: 220,
             padding: "0 11px",
-            borderRadius: 8,
+            borderRadius: "var(--radius-ctrl)",
             color: C.text,
             background: `${accentColor}12`,
             border: `1px solid ${accentColor}42`,
@@ -417,7 +411,7 @@ export function CharacterSheetHeader(props: {
               boxSizing: "border-box",
               height: 32,
               padding: "0 11px",
-              borderRadius: 8,
+              borderRadius: "var(--radius-ctrl)",
               border: `1px solid ${accentColor}55`,
               background: `${accentColor}16`,
               color: accentColor,

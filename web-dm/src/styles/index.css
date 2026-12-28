@@ -36,10 +36,50 @@
   align-content: start;
 }
 
+.dm-workspace[data-workspace="campaign"] {
+  --workspace-panel-padding: 9px 12px;
+  --workspace-panel-border: transparent;
+  --workspace-list-row-background: transparent;
+  --workspace-selected-row-background: color-mix(in srgb, var(--campaign-accent, #a78bfa) 18%, transparent);
+}
+
+.dm-panel-actions {
+  display: contents;
+}
+
+.dm-workspace[data-workspace="campaign"] .dm-panel-actions button:not(:hover, :focus-visible) {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.dm-workspace[data-workspace="campaign"] .dm-interactive-row {
+  box-shadow: inset 0 -1px color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.dm-workspace[data-workspace="campaign"] .dm-interactive-row[data-selected="true"] {
+  outline: 1px solid color-mix(in srgb, var(--campaign-accent, #a78bfa) 72%, transparent);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+.dm-workspace[data-workspace="campaign"] .campaignInteractiveRow {
+  gap: 4px;
+}
+
+@media (hover: hover) {
+  .dm-workspace[data-workspace="campaign"] .dm-interactive-row:not(:hover, :focus-within) > div > [role="button"] {
+    opacity: 0.55;
+  }
+}
+
 .campaignRowActions,
 .noteRowActions {
   opacity: 0.18;
   transition: opacity 140ms ease;
+}
+
+.campaign-character-delete:is(:hover, :focus-visible) {
+  --character-delete-color: var(--color-red, #f87171);
 }
 
 .noteInteractiveRow--expanded .noteRowActions {

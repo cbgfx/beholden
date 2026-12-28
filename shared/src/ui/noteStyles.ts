@@ -3,12 +3,12 @@ import type React from "react";
 /** Shared visual treatment for expandable note-like rows in both applications. */
 export function noteSurfaceStyle(expanded: boolean, accentColor: string): React.CSSProperties {
   return {
-    padding: expanded ? "7px 8px 9px" : "5px 6px",
-    borderRadius: 8,
+    padding: expanded ? "7px 8px 9px" : "3px 6px",
+    borderRadius: 6,
     background: expanded
-      ? `linear-gradient(90deg, color-mix(in srgb, ${accentColor} 10%, transparent), color-mix(in srgb, ${accentColor} 2%, transparent) 32%, transparent 66%), rgba(0,0,0,0.08)`
+      ? `color-mix(in srgb, ${accentColor} 6%, transparent)`
       : "transparent",
-    border: "1px solid transparent",
+    border: `1px solid ${expanded ? `color-mix(in srgb, ${accentColor} 30%, transparent)` : "transparent"}`,
     boxShadow: "none",
   };
 }

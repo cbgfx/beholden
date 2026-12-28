@@ -68,7 +68,7 @@ export function BastionFacilityDetailPanel({
                 style={{
                   marginTop: 4,
                   border: `1px solid ${C.panelBorder}`,
-                  borderRadius: 8,
+                  borderRadius: "var(--radius-ctrl)",
                   padding: "10px 12px",
                   background: "rgba(255,255,255,0.02)",
                   fontSize: "var(--fs-small)",

@@ -27,11 +27,11 @@ export function StepHeader({ current, onStepClick, isEditing, action, incomplete
             style={{
               padding: "5px 13px",
               borderRadius: 20,
-              background: active ? C.accentHl : done ? withAlpha(C.accentHl, 0.18) : withAlpha(C.panelBorder, 0.06),
+              background: active ? C.accentHl : done ? withAlpha(C.accentHl, 0.18) : "transparent",
               color: active ? C.textDark : done ? C.accentHl : withAlpha(C.muted, 0.50),
               fontWeight: active ? 700 : done ? 600 : 500,
               fontSize: "var(--fs-small)",
-              border: `1px solid ${active ? C.accentHl : done ? withAlpha(C.accentHl, 0.35) : withAlpha(C.panelBorder, 0.10)}`,
+              border: `1px solid ${active ? C.accentHl : done ? withAlpha(C.accentHl, 0.35) : C.panelBorder}`,
               cursor: active ? "default" : "pointer",
               transition: "opacity 0.12s, background 0.12s",
             }}

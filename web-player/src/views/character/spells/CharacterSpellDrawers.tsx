@@ -171,8 +171,8 @@ export function AddSpellDrawer({
               width: "100%",
               boxSizing: "border-box",
               padding: "10px 12px",
-              borderRadius: 10,
-              border: "1px solid rgba(255,255,255,0.10)",
+              borderRadius: "var(--radius-ctrl)",
+              border: `1px solid ${C.panelBorder}`,
               background: "rgba(255,255,255,0.05)",
               color: C.text,
               fontSize: "var(--fs-medium)",
@@ -219,8 +219,8 @@ export function AddSpellDrawer({
                           }}
                           style={{
                             padding: "9px 10px",
-                            borderRadius: 10,
-                            border: `1px solid ${disabled ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.10)"}`,
+                            borderRadius: "var(--radius-ctrl)",
+                            border: `1px solid ${disabled ? "rgba(255,255,255,0.08)" : C.panelBorder}`,
                             background: disabled ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.025)",
                             color: disabled ? C.muted : C.text,
                             cursor: disabled ? "default" : "pointer",
@@ -253,7 +253,7 @@ export function AddSpellDrawer({
                               <div
                                 style={{
                                   padding: "6px 9px",
-                                  borderRadius: 8,
+                                  borderRadius: "var(--radius-ctrl)",
                                   border: `1px solid ${accentColor}55`,
                                   background: `${accentColor}18`,
                                   color: accentColor,

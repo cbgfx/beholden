@@ -41,7 +41,7 @@ function renderRulesetStep({
                 flex: "1 1 220px",
                 minWidth: 220,
                 padding: "16px 18px",
-                borderRadius: 10,
+                borderRadius: "var(--radius-ctrl)",
                 textAlign: "left",
                 border: `2px solid ${selected ? C.accentHl : C.panelBorder}`,
                 background: selected ? withAlpha(C.accentHl, 0.15) : C.panelBg,

@@ -55,10 +55,10 @@ export function LevelUpItemChoiceList({
               }}
               style={{
                 padding: "10px 12px",
-                borderRadius: 8,
+                borderRadius: "var(--radius-ctrl)",
                 cursor: blocked ? "not-allowed" : "pointer",
-                border: `2px solid ${focused ? C.accentHl : withAlpha(C.panelBorder, 0.1)}`,
-                background: focused ? withAlpha(C.accentHl, 0.08) : withAlpha(C.panelBorder, 0.03),
+                border: `1px solid ${focused ? C.accentHl : C.panelBorder}`,
+                background: focused ? withAlpha(C.accentHl, 0.08) : "transparent",
                 color: blocked ? C.muted : C.text,
                 textAlign: "left",
                 opacity: blocked ? 0.6 : 1,

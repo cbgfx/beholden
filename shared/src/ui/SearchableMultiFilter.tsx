@@ -1,3 +1,4 @@
+import { PALETTE } from "./colors";
 import { useEffect, useState } from "react";
 import { useTranslation } from "../i18n/react";
 import { Input } from "./Input";
@@ -68,7 +69,7 @@ export function SearchableMultiFilter(props: {
             padding: 4,
             border: `1px solid ${props.theme.panelBorder}`,
             borderRadius: props.theme.radius,
-            background: props.theme.menuBg ?? "#0d1525",
+            background: props.theme.menuBg ?? PALETTE.chrome,
             boxShadow: "0 12px 28px rgba(0,0,0,.65)",
           }}
         >

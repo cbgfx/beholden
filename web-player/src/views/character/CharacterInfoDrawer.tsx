@@ -12,7 +12,7 @@ import { Select } from "@/ui/Select";
 import { useUiTranslation } from "@beholden/shared/i18n";
 
 const identityInputStyle = {
-  padding: "10px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.12)",
+  padding: "10px 12px", borderRadius: "var(--radius-ctrl)", border: `1px solid ${C.panelBorder}`,
   background: "rgba(255,255,255,0.05)", color: C.text, font: "inherit", resize: "vertical" as const,
 };
 
@@ -86,8 +86,8 @@ export function CharacterInfoDrawer(props: {
           bottom: 0,
           height: "100dvh",
           maxHeight: "100dvh",
-          background: "#11182a",
-          borderLeft: "1px solid rgba(255,255,255,0.08)",
+          background: C.chrome,
+          borderLeft: `1px solid ${C.panelBorder}`,
           boxShadow: "-16px 0 40px rgba(0,0,0,0.45)",
           zIndex: 71,
           display: "flex",
@@ -154,7 +154,7 @@ export function CharacterInfoDrawer(props: {
                 {displayedIdentityFields.map(([label, value]) => (
                   <div
                     key={label}
-                    style={{ padding: "10px 12px", borderRadius: 12, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+                    style={{ padding: "10px 12px", borderRadius: "var(--radius-panel)", background: "rgba(255,255,255,0.04)", border: `1px solid ${C.panelBorder}` }}
                   >
                     <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.08em" }}>
                       {label}
@@ -167,9 +167,9 @@ export function CharacterInfoDrawer(props: {
               <div
                 style={{
                   padding: "14px 16px",
-                  borderRadius: 14,
+                  borderRadius: "var(--radius-panel)",
                   background: "rgba(255,255,255,0.04)",
-                  border: "1px solid rgba(255,255,255,0.08)",
+                  border: `1px solid ${C.panelBorder}`,
                   color: C.muted,
                 }}
               >
@@ -186,9 +186,9 @@ export function CharacterInfoDrawer(props: {
                   display: "grid",
                   gap: 10,
                   padding: 14,
-                  borderRadius: 14,
+                  borderRadius: "var(--radius-panel)",
                   background: "rgba(255,255,255,0.03)",
-                  border: "1px solid rgba(255,255,255,0.08)",
+                  border: `1px solid ${C.panelBorder}`,
                 }}
               >
                 <strong style={{ color: C.text }}>{t("Linked Binder identity · {{name}}", { name: linked.name })}</strong>
@@ -286,8 +286,8 @@ export function CharacterInfoDrawer(props: {
                     }}
                     style={{
                       padding: "12px 14px",
-                      borderRadius: 12,
-                      border: "1px solid rgba(255,255,255,0.12)",
+                      borderRadius: "var(--radius-panel)",
+                      border: `1px solid ${C.panelBorder}`,
                       background: "rgba(255,255,255,0.05)",
                       color: C.text,
                       fontSize: "var(--fs-body)",
@@ -295,7 +295,7 @@ export function CharacterInfoDrawer(props: {
                       outline: "none",
                     }}
                   />
-                  <span style={{ fontSize: "var(--fs-small)", color: "rgba(160,180,220,0.6)" }}>{field.help}</span>
+                  <span style={{ fontSize: "var(--fs-small)", color: C.muted }}>{field.help}</span>
                 </label>
               ))}
             </div>
@@ -303,9 +303,9 @@ export function CharacterInfoDrawer(props: {
               style={{
                 marginTop: 12,
                 padding: "10px 12px",
-                borderRadius: 12,
+                borderRadius: "var(--radius-panel)",
                 background: "rgba(255,255,255,0.03)",
-                border: "1px solid rgba(255,255,255,0.08)",
+                border: `1px solid ${C.panelBorder}`,
               }}
             >
               <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.08em" }}>
@@ -341,8 +341,8 @@ export function CharacterInfoDrawer(props: {
                       }}
                       style={{
                         padding: "10px 12px",
-                        borderRadius: 10,
-                        border: "1px solid rgba(255,255,255,0.12)",
+                        borderRadius: "var(--radius-ctrl)",
+                        border: `1px solid ${C.panelBorder}`,
                         background: "rgba(255,255,255,0.05)",
                         color: C.text,
                         fontSize: "var(--fs-body)",

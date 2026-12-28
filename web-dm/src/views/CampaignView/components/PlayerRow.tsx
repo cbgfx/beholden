@@ -77,9 +77,24 @@ export function PlayerRow(props: {
 
   const rowStyle = isCombatList
     ? { background: "transparent", border: "none", borderRadius: 0, padding: "8px 10px" }
-    : { background: withAlpha(theme.colors.shadowColor, 0.18), border: `1px solid ${theme.colors.panelBorder}`, borderRadius: 12, padding: "10px 12px" };
+    : variant === "campaign"
+      ? { background: withAlpha(theme.colors.shadowColor, 0.16), border: `1px solid ${withAlpha(theme.colors.panelBorder, 0.8)}`, borderRadius: 8, padding: "7px 9px" }
+      : { background: withAlpha(theme.colors.shadowColor, 0.18), border: `1px solid ${theme.colors.panelBorder}`, borderRadius: 12, padding: "10px 12px" };
 
   const showMenu = Boolean(props.menuItems?.length);
+  const inlineHealth = variant === "campaign" && !showDeathSaves;
+  const healthBar = (
+    <HealthBar
+      current={cur}
+      max={max}
+      temp={tempHp}
+      height={inlineHealth ? 3 : 6}
+      radius={999}
+      trackColor={withAlpha(theme.colors.shadowColor, 0.4)}
+      fillColor={barColor}
+      tempColor={theme.colors.accentHighlight}
+    />
+  );
 
   const metaLine = props.subtitle ?? (
     p.level || p.species || p.class
@@ -162,13 +177,16 @@ export function PlayerRow(props: {
               {acTotal}
             </span>
           </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <IconHeart size={12} style={{ opacity: 0.55, color: theme.colors.muted }} />
-            <span style={{ fontWeight: 900, fontSize: "var(--fs-medium)", color: theme.colors.text, fontVariantNumeric: "tabular-nums" }}>
-              {effectiveCur}/{effectiveMax}
-              {tempHp ? <span title={translateUi("{{value1}}/{{value2}} HP + {{value3}} temporary HP", { value1: cur, value2: max, value3: tempHp })} style={{ color: theme.colors.accentHighlight, marginLeft: 4, fontSize: "var(--fs-tiny)" }}>{translateUi("temp")}</span> : null}
+          <div>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <IconHeart size={12} style={{ opacity: 0.55, color: theme.colors.muted }} />
+              <span style={{ fontWeight: 900, fontSize: "var(--fs-medium)", color: theme.colors.text, fontVariantNumeric: "tabular-nums" }}>
+                {effectiveCur}/{effectiveMax}
+                {tempHp ? <span title={translateUi("{{value1}}/{{value2}} HP + {{value3}} temporary HP", { value1: cur, value2: max, value3: tempHp })} style={{ color: theme.colors.accentHighlight, marginLeft: 4, fontSize: "var(--fs-tiny)" }}>{translateUi("temp")}</span> : null}
+              </span>
             </span>
-          </span>
+            {inlineHealth && <div style={{ width: 68, marginInlineStart: "auto" }}>{healthBar}</div>}
+          </div>
         </div>
 
         {/* Action area */}
@@ -187,7 +205,7 @@ export function PlayerRow(props: {
       </div>
 
       {/* HP bar — full width, indented to align with name */}
-      <div className="player-row-health" style={{ paddingLeft: 46 }}>
+      {!inlineHealth && <div className="player-row-health" style={{ paddingLeft: 46 }}>
         {showDeathSaves ? (
           <PlayerDeathSaves
             playerId={p.playerId}
@@ -198,19 +216,8 @@ export function PlayerRow(props: {
             persisted={p.deathSaves}
             hpCurrent={cur}
           />
-        ) : (
-          <HealthBar
-            current={cur}
-            max={max}
-            temp={tempHp}
-            height={6}
-            radius={999}
-            trackColor={withAlpha(theme.colors.shadowColor, 0.4)}
-            fillColor={barColor}
-            tempColor={theme.colors.accentHighlight}
-          />
-        )}
-      </div>
+        ) : healthBar}
+      </div>}
 
       {/* Conditions */}
       <PlayerConditions

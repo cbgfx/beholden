@@ -151,7 +151,7 @@ export function CharacterFeatPickerModal(props: {
         role="dialog"
         aria-modal="true"
         aria-labelledby="feat-picker-title"
-        style={{ background: "#0f1823", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 16, padding: phone ? 12 : 20, width: "min(860px, 96vw)", height: phone ? "calc(100dvh - 24px)" : undefined, maxHeight: phone ? "calc(100dvh - 24px)" : "86vh", display: "flex", flexDirection: "column", gap: 12 }}
+        style={{ background: C.chrome, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", padding: phone ? 12 : 20, width: "min(860px, 96vw)", height: phone ? "calc(100dvh - 24px)" : undefined, maxHeight: phone ? "calc(100dvh - 24px)" : "86vh", display: "flex", flexDirection: "column", gap: 12 }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <span id="feat-picker-title" style={{ fontWeight: 800, fontSize: "var(--fs-title)", color: C.text }}>{t("Add Feat")}</span>
@@ -183,8 +183,8 @@ export function CharacterFeatPickerModal(props: {
                   onClick={() => { if (!already) { setSelectedId(feat.id); setShowDetails(true); } }}
                   style={{
                     display: "flex", alignItems: "center", justifyContent: "space-between",
-                    padding: "8px 12px", borderRadius: 8, cursor: already ? "default" : "pointer",
-                    border: `1px solid ${isSelected ? props.accentColor + "66" : "rgba(255,255,255,0.07)"}`,
+                    padding: "8px 12px", borderRadius: "var(--radius-ctrl)", cursor: already ? "default" : "pointer",
+                    border: `1px solid ${isSelected ? props.accentColor + "66" : C.panelBorder}`,
                     background: isSelected ? `${props.accentColor}14` : "rgba(255,255,255,0.03)",
                     color: already ? C.muted : C.text, textAlign: "left",
                     fontWeight: isSelected ? 700 : already ? 400 : 500, fontSize: "var(--fs-body)",
@@ -206,7 +206,7 @@ export function CharacterFeatPickerModal(props: {
                 <div style={{ fontWeight: 800, fontSize: "var(--fs-subtitle)", color: props.accentColor }}>{selectedDetail.name}</div>
 
                 {choiceSpec && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 10, borderRadius: 10, background: `${props.accentColor}10`, border: `1px solid ${props.accentColor}33` }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 10, borderRadius: "var(--radius-ctrl)", background: `${props.accentColor}10`, border: `1px solid ${props.accentColor}33` }}>
                     <div style={{ color: C.text, fontSize: "var(--fs-small)", fontWeight: 700 }}>
                       {choiceInstruction(t, choiceSpec)}
                     </div>
@@ -226,8 +226,8 @@ export function CharacterFeatPickerModal(props: {
                               });
                             }}
                             style={{
-                              padding: "6px 10px", borderRadius: 8, cursor: "pointer",
-                              border: `1px solid ${active ? props.accentColor + "88" : "rgba(255,255,255,0.12)"}`,
+                              padding: "6px 10px", borderRadius: "var(--radius-ctrl)", cursor: "pointer",
+                              border: `1px solid ${active ? props.accentColor + "88" : C.panelBorder}`,
                               background: active ? `${props.accentColor}24` : "rgba(255,255,255,0.04)",
                               color: active ? props.accentColor : C.muted,
                               fontWeight: 700, fontSize: "var(--fs-small)",

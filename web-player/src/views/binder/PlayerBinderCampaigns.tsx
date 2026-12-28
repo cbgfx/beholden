@@ -61,8 +61,8 @@ export function PlayerBinderCampaignList({ data, onOpen }: { data: PlayerBinder;
             onClick={() => onOpen(campaign.id)}
             style={{
               padding: "14px 16px",
-              border: "1px solid rgba(255,255,255,.09)",
-              borderRadius: 10,
+              border: `1px solid ${C.panelBorder}`,
+              borderRadius: "var(--radius-ctrl)",
               background: "rgba(255,255,255,.025)",
               color: C.text,
               textAlign: "left",

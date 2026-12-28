@@ -1,3 +1,4 @@
+import { C } from "@/lib/theme";
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
@@ -45,7 +46,7 @@ function RouteLoading() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color: "rgba(160,180,220,0.75)",
+        color: C.muted,
         fontFamily: "system-ui, Segoe UI, Arial",
       }}
     >
@@ -98,7 +99,7 @@ function AuthGate() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "rgba(160,180,220,0.75)",
+          color: C.muted,
           fontFamily: "system-ui, Segoe UI, Arial",
         }}
       >

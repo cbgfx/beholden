@@ -1,9 +1,10 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { IconButton } from "@/ui/IconButton";
+import { Panel } from "@/ui/Panel";
 import { theme } from "@/theme/theme";
 import { IconPlus } from "@/icons";
 import type { Note } from "@/domain/types/domain";
-import { NoteList, NotesPanel } from "@beholden/shared/ui";
+import { NoteList } from "@beholden/shared/ui";
 
 export function AdventureNotesPanel(props: {
   selectedAdventureId: string | null;
@@ -19,11 +20,9 @@ export function AdventureNotesPanel(props: {
   const notes = props.notes;
 
   return (
-    <NotesPanel
+    <Panel
       storageKey="campaign-adventure-notes"
       title={translateUi("Adventure Notes ({{value1}})", { value1: notes.length })}
-      color={`var(--campaign-accent, ${theme.colors.accentPrimary})`}
-      borderColor="transparent"
       actions={
         <IconButton onClick={props.onAdd} disabled={!props.selectedAdventureId} title={translateUi("Add note")} variant="accent">
           <IconPlus />
@@ -47,6 +46,6 @@ export function AdventureNotesPanel(props: {
       ) : (
         <div style={{ color: theme.colors.muted }}>{translateUi("Select an adventure.")}</div>
       )}
-    </NotesPanel>
+    </Panel>
   );
 }

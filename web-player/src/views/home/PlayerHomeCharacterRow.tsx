@@ -7,11 +7,10 @@ import { api, apiBlob, resolveAssetUrl } from "@/services/api";
 import { imageUploadForm } from "@beholden/shared/api/imageUpload";
 import { fetchMyCharacter } from "@/services/actorApi";
 import { C } from "@/lib/theme";
-import { IconDownload, IconPlayer } from "@/icons";
+import { IconPlayer } from "@/icons";
 import type { FlatCharacterSheetDto } from "@beholden/shared/api";
 import { HealthBar } from "@beholden/shared/ui";
 import { Button } from "@/ui/Button";
-import { IconButton } from "@/ui/IconButton";
 import type { UserCharacter } from "./playerHomeState";
 
 export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
@@ -23,6 +22,7 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
   const translateUi = useUiTranslation("playerUi");
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
+  const actionsRef = useRef<HTMLDetailsElement>(null);
   const [uploading, setUploading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -48,6 +48,14 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
     justifyContent: "center",
     whiteSpace: "nowrap",
   };
+  const menuActionStyle: React.CSSProperties = { textAlign: "start", fontSize: "var(--fs-small)" };
+
+  function closeActions() {
+    const actions = actionsRef.current;
+    if (!actions) return;
+    actions.open = false;
+    actions.querySelector("summary")?.focus();
+  }
 
   async function handleImageSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -121,19 +129,15 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       style={{
-      background: `linear-gradient(145deg, color-mix(in srgb, ${color} 5%, transparent) 0%, rgba(255,255,255,0.045) 42%, rgba(255,255,255,0.025) 100%)`,
+      background: C.panelBg,
       border: `1px solid ${confirmDelete ? "rgba(248,113,113,0.35)" : `color-mix(in srgb, ${color} ${isHovered ? 40 : 20}%, transparent)`}`,
-      borderRadius: 14,
+      borderRadius: "var(--radius-ctrl)",
       minWidth: 0,
-      padding: 16,
+      padding: 12,
       display: "flex",
       flexDirection: "column",
       gap: 10,
-      transform: isHovered ? "translateY(-3px)" : "translateY(0)",
-      boxShadow: isHovered
-        ? `inset 0 1px 0 rgba(255,255,255,0.08), 0 18px 42px rgba(0,0,0,0.42), 0 0 24px color-mix(in srgb, ${color} 11%, transparent)`
-        : "inset 0 1px 0 rgba(255,255,255,0.05), 0 10px 28px rgba(0,0,0,0.28), 0 2px 8px rgba(0,0,0,0.2)",
-      transition: "transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease",
+      transition: "border-color 180ms ease",
     }}>
       <input ref={fileRef} type="file" accept="image/*" onChange={handleImageSelected} style={{ display: "none" }} />
 
@@ -144,7 +148,7 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
           onClick={() => fileRef.current?.click()}
           title={translateUi("Click to change portrait")}
           style={{
-            width: 54, height: 54, borderRadius: 10, flexShrink: 0, cursor: "pointer",
+            width: 54, height: 54, borderRadius: "var(--radius-ctrl)", flexShrink: 0, cursor: "pointer",
             overflow: "hidden", position: "relative",
             background: `${color}22`, border: `2px solid ${color}55`,
             display: "flex", alignItems: "center", justifyContent: "center",
@@ -161,8 +165,9 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
         <Link to={`/characters/${ch.id}`} style={{ flex: 1, minWidth: 0, cursor: "pointer", textDecoration: "none", color: "inherit" }} onClick={(event) => {
           if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); onOpen(ch.id); }
         }}>
-          <div style={{ fontSize: "var(--fs-body)", fontWeight: 800, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {ch.name}
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--fs-body)", fontWeight: 800, color: C.text }}>
+            <span style={{ minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{ch.name}</span>
+            <CharacterRequirementsBadge characterId={ch.id} />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
             <span style={{ fontSize: "var(--fs-small)", color: C.muted, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -185,7 +190,7 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
         {/* AC badge */}
         <div style={{
           display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
-          background: "rgba(255,255,255,0.06)", borderRadius: 8, padding: "4px 10px", flexShrink: 0,
+          background: "rgba(255,255,255,0.06)", borderRadius: "var(--radius-ctrl)", padding: "4px 10px", flexShrink: 0,
         }}>
           <span style={{ fontSize: "var(--fs-title)", fontWeight: 900, color: C.text }}>{ch.ac}</span>
           <span style={{ fontSize: "var(--fs-tiny)", color: C.muted, fontWeight: 600 }}>{translateUi("AC")}</span>
@@ -200,8 +205,8 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
         </div>
         <HealthBar
           current={ch.hpCurrent}
-          max={ch.hpMax}
-          height={6}
+          max={displayedHpMax}
+          height={3}
           radius={3}
           trackColor="rgba(255,255,255,0.08)"
           fillColor={hpColor}
@@ -233,35 +238,35 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
           <Button variant="ghost" onClick={() => setConfirmDelete(false)} style={{ flexShrink: 0 }}>{translateUi("Cancel")}</Button>
         </div>
       ) : (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>
+        <div style={{ display: "flex", gap: 6, marginTop: "auto" }}>
           <Button variant="primary" style={actionStyle} onClick={() => onOpen(ch.id)}>{translateUi("Open sheet")}</Button>
-          <IconButton
-            title={translateUi("Export character")}
-            onClick={() => void handleExport()}
-            disabled={exporting}
-            style={{ flexShrink: 0 }}
+          <details
+            ref={actionsRef}
+            style={{ position: "relative", display: "grid" }}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && event.currentTarget.open) {
+                event.stopPropagation();
+                closeActions();
+              }
+            }}
           >
-            <IconDownload size={17} />
-          </IconButton>
-          <Button variant="ghost" style={actionStyle} onClick={() => navigate(`/characters/${ch.id}/edit`)}>
-            {translateUi("Edit")}<CharacterRequirementsBadge characterId={ch.id} />
-          </Button>
-
-          <Button
-            variant="ghost"
-            style={actionStyle}
-            onClick={() => void setActive(!ch.isActive)}
-          >
-            {ch.isActive ? translateUi("Archive") : translateUi("Restore")}
-          </Button>
-
-          <Button
-            variant="danger"
-            style={actionStyle}
-            onClick={() => setConfirmDelete(true)}
-          >
-            {translateUi("Delete")}
-          </Button>
+            <summary
+              aria-label={translateUi("Character actions")}
+              title={translateUi("Character actions")}
+              style={{ listStyle: "none", display: "grid", placeItems: "center", minWidth: 36, minHeight: 36, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-ctrl)", cursor: "pointer" }}
+            >
+              <span aria-hidden="true">⋯</span>
+            </summary>
+            <div style={{ position: "absolute", insetInlineEnd: 0, top: "calc(100% + 4px)", zIndex: 2, minWidth: 150, display: "grid", gap: 4, padding: 5, background: C.panelBg, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-ctrl)", boxShadow: "0 8px 24px rgba(0,0,0,0.35)" }}>
+              <Button variant="ghost" style={menuActionStyle} onClick={() => { closeActions(); navigate(`/characters/${ch.id}/edit`); }}>{translateUi("Edit")}</Button>
+              <Button variant="ghost" style={menuActionStyle} title={translateUi("Export character")} disabled={exporting} onClick={() => { closeActions(); void handleExport(); }}>{translateUi("Export character")}</Button>
+              <Button variant="ghost" style={menuActionStyle} onClick={() => { closeActions(); void setActive(!ch.isActive); }}>{ch.isActive ? translateUi("Archive") : translateUi("Restore")}</Button>
+              <Button variant="ghost" style={{ ...menuActionStyle, color: C.red }} onClick={() => { closeActions(); setConfirmDelete(true); }}>{translateUi("Delete")}</Button>
+            </div>
+          </details>
         </div>
       )}
     </div>
