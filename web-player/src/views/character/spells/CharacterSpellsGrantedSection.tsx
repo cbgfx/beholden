@@ -1,3 +1,4 @@
+import { SectionTitle } from "@/ui/SectionTitle";
 import { compactSpellComponents } from "@beholden/shared/domain";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { C } from "@/lib/theme";
@@ -5,8 +6,6 @@ import { IconButton } from "@/ui/IconButton";
 import type { GrantedSpellCast, ResourceCounter } from "@/views/character/CharacterSheetTypes";
 import {
   type FetchedSpellDetail,
-  spellSectionArrow,
-  spellSectionHeaderBtn,
 } from "@/views/character/spells/CharacterSpellShared";
 
 export type GrantedSpellEntry = Omit<GrantedSpellCast, "spellId"> & {
@@ -35,7 +34,8 @@ export function SpellGrantOptions({ entries, resources, onResourceChange }: Gran
     return (
       <div key={`${entry.grantKey}:${index}`} style={{
         display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between",
-        gap: "4px 12px", marginTop: 4, fontSize: "var(--fs-small)", color: C.muted,
+        gap: "4px 12px", marginTop: 6, fontSize: "var(--fs-tiny)", color: C.muted,
+        padding: "5px 8px", background: C.chrome, borderRadius: "var(--radius-ctrl)",
       }}>
         <div style={{ flex: "1 1 160px", minWidth: 0 }}>
           <div style={{ color: C.text, fontWeight: 700 }}>{entry.sourceName}</div>
@@ -53,7 +53,7 @@ export function SpellGrantOptions({ entries, resources, onResourceChange }: Gran
               -
             </IconButton>
             <div style={{ textAlign: "center" }}>
-              <div style={{ fontWeight: 800, color: C.text }}>{resource.current}/{resource.max}</div>
+              <div style={{ fontWeight: 800, fontSize: "var(--fs-small)", color: C.text }}>{resource.current}/{resource.max}</div>
               <div style={{ fontSize: "var(--fs-tiny)" }}>{t(formatResourceResetLabel(resource.reset))}</div>
             </div>
             <IconButton
@@ -95,18 +95,12 @@ export function CharacterSpellsGrantedSection({
   if (groups.length === 0) return null;
   return (
     <div style={{ marginBottom: 18 }}>
-      <button
-        type="button"
-        onClick={onToggleCollapse}
-        style={spellSectionHeaderBtn(`${accentColor}44`)}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span aria-hidden="true" style={spellSectionArrow(collapsed, accentColor)}>▼</span>
-          <div style={{ fontSize: "var(--fs-small)", fontWeight: 800, color: accentColor, textTransform: "uppercase", letterSpacing: 1 }}>
-            {translateUi("Granted Spells")}
-          </div>
-        </div>
-      </button>
+      <SectionTitle color={accentColor} collapsed={collapsed} onToggle={onToggleCollapse} fontSize="var(--fs-small)">
+        <button type="button" aria-expanded={!collapsed}
+          style={{ color: "inherit", background: "none", border: 0, padding: 0, font: "inherit", textTransform: "inherit", letterSpacing: "inherit", cursor: "pointer" }}>
+          {translateUi("Granted Spells")}
+        </button>
+      </SectionTitle>
       {!collapsed && groups.map((grants) => {
         const [entry] = grants;
         const detail = details[entry.key];

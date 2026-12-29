@@ -1,3 +1,4 @@
+import { SectionTitle } from "@/ui/SectionTitle";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { countOrdinaryPreparations } from "@beholden/shared/domain/progressionRequirements";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
@@ -8,7 +9,7 @@ import { CollapsiblePanel, PanelHeaderAddButton } from "@/views/character/Charac
 import { PANEL_IDS } from "@/views/character/layout/panelRegistry";
 import type { ConditionInstance, GrantedSpellCast, ResourceCounter } from "@/views/character/CharacterSheetTypes";
 import type { ClassRestDetail } from "@/views/character/spells/SpellSlotsPanel";
-import { normalizeAbilityKey, normalizeSpellTrackingKey, normalizeSpellTrackingName } from "@/views/character/CharacterSheetUtils";
+import { formatModifier, normalizeAbilityKey, normalizeSpellTrackingKey, normalizeSpellTrackingName } from "@/views/character/CharacterSheetUtils";
 import { AddSpellDrawer, SpellDrawer } from "@/views/character/spells/CharacterSpellDrawers";
 import {
   type FetchedSpellDetail,
@@ -16,8 +17,7 @@ import {
   LEVEL_LABELS,
   getScaledSpellDamage,
   highestAvailableSlotLevel,
-  spellSectionArrow,
-  spellSectionHeaderBtn,
+  slotButtonStyle,
   SPELL_ROW_GRID,
   SPELL_ROW_GRID_WITH_MARKER,
   spellColumnHeaderStyle,
@@ -128,7 +128,9 @@ export function RichSpellsPanel({
   const [addSpellOpen, setAddSpellOpen] = React.useState(false);
   const [spellSearch, setSpellSearch] = React.useState("");
   const [spellSearchResults, setSpellSearchResults] = React.useState<FetchedSpellDetail[]>([]);
-  const [spellSearchLoading, setSpellSearchLoading] = React.useState(false);
+  const [spellSearchLoading, setSpellSearchLoading] = React.useState(true);
+  const [searchFailed, setSearchFailed] = React.useState(false);
+  const [retrySearch, retrySpellSearch] = React.useReducer((n: number) => n + 1, 0);
   const [spellSaveError, setSpellSaveError] = React.useState<string | null>(null);
 
   const runSpellSave = React.useCallback(
@@ -253,7 +255,9 @@ export function RichSpellsPanel({
     }
     return groups;
   }, [specialGrantedEntries]);
-  const grantedSpellKeys = React.useMemo(() => new Set(spellGrantsByKey.keys()), [spellGrantsByKey]);
+  const listedIds = React.useMemo(() => new Set(
+    [...entries, ...specialGrantedEntries].map(entry => entry.spellId).filter((id): id is string => Boolean(id))
+  ), [entries, specialGrantedEntries]);
   const standaloneGrants = Array.from(spellGrantsByKey)
     .filter(([key]) => !knownSpellKeys.has(key))
     .map(([, grants]) => grants);
@@ -335,7 +339,9 @@ export function RichSpellsPanel({
 
   const isPactMagic = !spellSlotState && classDetail?.slotsReset === "S";
   const usesPreparedSpellSelection = usesFlexiblePreparedList;
-  const spellRowGrid = usesFlexiblePreparedList ? SPELL_ROW_GRID_WITH_MARKER : SPELL_ROW_GRID;
+  const showLimit = usesFlexiblePreparedList && preparedLimit > 0;
+  const statColumns = showLimit ? (phone ? 2 : 4) : 3;
+
 
   // Group by spell level; for Pact Magic, all leveled spells are always cast at the current slot level
   const groups = new Map<number, typeof entries>();
@@ -380,32 +386,37 @@ export function RichSpellsPanel({
   }
 
   React.useEffect(() => {
+    if (!addSpellOpen) return;
+    const controller = new AbortController();
+    const { signal } = controller;
     const query = spellSearch.trim();
-    if (!addSpellOpen || query.length < 2) {
-      setSpellSearchResults([]);
-      setSpellSearchLoading(false);
-      return;
-    }
-    let alive = true;
     setSpellSearchLoading(true);
-    const rulesetParam = ruleset ? `&ruleset=${encodeURIComponent(ruleset)}` : "";
-    api<Array<FetchedSpellDetail & { text?: string | null }>>(
-      `/api/spells/search?q=${encodeURIComponent(query)}&limit=20&lite=1&includeText=1&excludeSpecial=1${rulesetParam}`,
-    )
-      .then((results) => {
-        if (!alive) return;
-        setSpellSearchResults((Array.isArray(results) ? results : []).map((entry) => enrichSpellDetail(entry)));
-      })
-      .catch(() => {
-        if (alive) setSpellSearchResults([]);
-      })
-      .finally(() => {
-        if (alive) setSpellSearchLoading(false);
-      });
-    return () => {
-      alive = false;
+    setSearchFailed(false);
+    const load = async () => {
+      const limit = 250;
+      const params = new URLSearchParams({ limit: String(limit), excludeSpecial: "1" });
+      if (ruleset) params.set("ruleset", ruleset);
+      // Browse the lightweight catalog, fetching descriptions only for a targeted search.
+      if (query) params.set("q", query);
+      if (query.length >= 2) params.set("includeText", "1");
+      else params.set("compact", "1");
+      const results: FetchedSpellDetail[] = [];
+      while (!signal.aborted) {
+        params.set("offset", String(results.length));
+        const page = await api<FetchedSpellDetail[]>("/api/spells/search?" + params, { signal });
+        if (signal.aborted) return;
+        results.push(...page);
+        if (page.length < limit) break;
+      }
+      if (!signal.aborted) setSpellSearchResults(results);
     };
-  }, [addSpellOpen, spellSearch, ruleset]);
+    load().catch(() => {
+      if (!signal.aborted) setSearchFailed(true);
+    }).finally(() => {
+      if (!signal.aborted) setSpellSearchLoading(false);
+    });
+    return () => controller.abort();
+  }, [addSpellOpen, spellSearch, ruleset, retrySearch]);
 
   return (
     <>
@@ -432,8 +443,7 @@ export function RichSpellsPanel({
                   alignItems: "center",
                   padding: "7px 10px",
                   borderRadius: "var(--radius-ctrl)",
-                  background: "rgba(255,255,255,0.04)",
-                  border: `1px solid ${C.panelBorder}`,
+                  background: C.chrome,
                 }}
               >
                 <span style={{ minWidth: 0, color: accentColor, fontWeight: 800 }}>
@@ -451,48 +461,33 @@ export function RichSpellsPanel({
                 </span>
                 {state.preparedLimit > 0 && (
                   <span style={{ gridColumn: "1 / -1", color: C.muted, fontSize: "var(--fs-tiny)" }}>
-                    {translateUi("Prepared:")} {Math.min(state.preparedSpells.length, state.preparedLimit)} / {state.preparedLimit}
+                    {translateUi("Prepared:")} {countOrdinaryPreparations(state.preparedSpells, forcedPreparedKeys)} / {state.preparedLimit}
                   </span>
                 )}
               </div>
             ))}
           </div>
         ) : (
-          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-            {(
-              [
-                { label: translateUi("ABILITY"), value: spellAbilLabel, highlight: true },
-                { label: translateUi("SAVE DC"), value: String(saveDc), highlight: false },
-                { label: translateUi("ATK BONUS"), value: `+${spellAtk}`, highlight: false },
-              ] as const
-            ).map(({ label, value, highlight }) => (
-              <div
-                key={label}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  padding: "4px 10px",
-                  borderRadius: "var(--radius-ctrl)",
-                  flex: 1,
-                  background: "rgba(255,255,255,0.04)",
-                  border: `1px solid ${C.panelBorder}`,
-                }}
-              >
-                <span
-                  style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 2 }}
-                >
-                  {label}
-                </span>
-                <span
-                  style={{
-                    fontSize: "var(--fs-medium)",
-                    fontWeight: 900,
-                    color: spellcastingBlocked && !highlight ? C.colorPinkRed : highlight ? accentColor : C.text,
-                  }}
-                >
-                  {value}
-                  {spellcastingBlocked && !highlight ? " X" : ""}
+          <div style={{
+            display: "grid", gridTemplateColumns: "repeat(" + statColumns + ", minmax(0, 1fr))",
+            marginBottom: 12, background: C.chrome, borderRadius: "var(--radius-ctrl)", overflow: "hidden",
+          }}>
+            {[
+              { label: translateUi("ABILITY"), value: spellAbilLabel, color: accentColor },
+              { label: translateUi("SAVE DC"), value: String(saveDc), color: C.text },
+              { label: translateUi("ATK BONUS"), value: formatModifier(spellAtk), color: C.text },
+              ...(showLimit ? [{
+                label: translateUi("Prepared"), value: preparedListCount + "/" + preparedLimit, color: accentColor,
+                title: translateUi("Always-prepared spells do not count against this limit."),
+              }] : []),
+            ].map((stat, i) => (
+              <div key={stat.label} title={"title" in stat ? stat.title : undefined}
+                style={{ display: "grid", justifyItems: "center", gap: 2, padding: "7px 2px",
+                  borderLeft: i % statColumns ? "1px solid " + C.panelBorder : undefined }}>
+                <span style={{ ...spellColumnHeaderStyle, textAlign: "center" }}>{stat.label}</span>
+                <span style={{ color: spellcastingBlocked && (i === 1 || i === 2) ? C.colorPinkRed : stat.color,
+                  fontSize: "var(--fs-medium)", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>
+                  {stat.value}{spellcastingBlocked && (i === 1 || i === 2) ? " X" : ""}
                 </span>
               </div>
             ))}
@@ -527,36 +522,24 @@ export function RichSpellsPanel({
           return max > 0 ? (
             <div
               key={pool.key}
-              style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 10, color: C.muted, fontSize: "var(--fs-tiny)", fontWeight: 700 }}
+              style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 10, color: C.muted, fontSize: "var(--fs-tiny)", fontWeight: 700 }}
             >
               <span>
                 {pool.className} {translateUi("Pact Magic · level")} {level} · {remaining}/{max}
               </span>
               {Array.from({ length: max }).map((_, index) => (
                 <button
-                  key={index}
+                  key={index} type="button"
+                  aria-label={index < remaining ? translateUi("Expend Pact Magic slot") : translateUi("Regain Pact Magic slot")}
                   title={index < remaining ? translateUi("Expend Pact Magic slot") : translateUi("Regain Pact Magic slot")}
                   onClick={() => togglePactSlot(pool.key, pool.slots, index)}
-                  style={{
-                    width: 18,
-                    height: 18,
-                    borderRadius: "50%",
-                    padding: 0,
-                    cursor: "pointer",
-                    border: `2px solid ${index < remaining ? accentColor : C.panelBorder}`,
-                    background: index < remaining ? accentColor : "transparent",
-                  }}
+                  style={slotButtonStyle(index < remaining, accentColor)}
                 />
               ))}
             </div>
           ) : null;
         })}
-        {usesFlexiblePreparedList && preparedLimit > 0 && (
-          <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, fontWeight: 700, marginBottom: 12 }}>
-            {translateUi("Prepared spell list:")} {Math.min(preparedListCount, preparedLimit)} / {preparedLimit}
-            {translateUi(". Always-prepared spells do not count against this limit.")}
-          </div>
-        )}
+
 
         <div style={{ opacity: spellcastingBlocked ? 0.65 : 1 }}>
           <CharacterSpellsGrantedSection
@@ -592,72 +575,38 @@ export function RichSpellsPanel({
               const isCollapsed = Boolean(collapsedSections[sectionKey]);
               const maxSlots = levelSlots && level > 0 ? (levelSlots[level] ?? 0) : 0;
               const usedCount = usedSpellSlots[String(level)] ?? 0;
-              const remaining = maxSlots - usedCount;
+              const remaining = Math.max(0, maxSlots - usedCount);
+              const showPrep = usesFlexiblePreparedList;
+              const spellRowGrid = showPrep ? SPELL_ROW_GRID_WITH_MARKER : SPELL_ROW_GRID;
 
               return (
                 <div key={level} style={{ marginBottom: 18 }}>
-                  {/* Level header with inline slots */}
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => toggleSection(sectionKey)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") toggleSection(sectionKey);
-                    }}
-                    style={{ ...spellSectionHeaderBtn(`${accentColor}44`, 8), ...(phone ? { minHeight: 44, flexWrap: "wrap" } : {}) }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, ...(phone ? { flexWrap: "wrap", minWidth: 0 } : {}) }}>
-                      <span aria-hidden="true" style={spellSectionArrow(isCollapsed, accentColor)}>
-                        ▼
-                      </span>
-                      <div style={{ fontSize: "var(--fs-small)", fontWeight: 800, color: accentColor, textTransform: "uppercase", letterSpacing: 1 }}>
-                        {level === -1
-                          ? translateUi("Unresolved Spells")
-                          : level === 0
-                            ? translateUi("Cantrips")
-                            : (LEVEL_LABELS[level] ?? translateUi("Level {{value1}}", { value1: level }))}
+                  <SectionTitle color={accentColor} collapsed={isCollapsed} onToggle={() => toggleSection(sectionKey)}
+                    wrap={phone} marginBottom={8} fontSize="var(--fs-small)"
+                    actions={maxSlots > 0 && (
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap", letterSpacing: 0 }}>
+                        <span style={{ fontSize: "var(--fs-tiny)", color: C.muted, textTransform: "none", marginRight: 3 }}>
+                          {translateUi("slots")} {remaining}/{maxSlots}
+                        </span>
+                        {Array.from({ length: maxSlots }, (_, i) => (
+                          <button key={i} type="button" aria-label={i < remaining ? translateUi("Expend slot") : translateUi("Regain slot")}
+                            title={i < remaining ? translateUi("Expend slot") : translateUi("Regain slot")}
+                            onClick={() => toggleSlot(level, i)} style={slotButtonStyle(i < remaining, accentColor)} />
+                        ))}
                       </div>
-                      {maxSlots > 0 && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 5, ...(phone ? { flexWrap: "wrap", maxWidth: "100%" } : {}) }}>
-                          <span style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginRight: 3 }}>
-                            {translateUi("slots")} {remaining}/{maxSlots}
-                          </span>
-                          {Array.from({ length: maxSlots }).map((_, i) => {
-                            const filled = i < remaining;
-                            return (
-                              <button
-                                key={i}
-                                title={filled ? translateUi("Expend slot") : translateUi("Regain slot")}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  toggleSlot(level, i);
-                                }}
-                                style={{
-                                  width: 18,
-                                  height: 18,
-                                  borderRadius: "50%",
-                                  padding: 0,
-                                  cursor: "pointer",
-                                  border: `2px solid ${filled ? accentColor : C.panelBorder}`,
-                                  background: filled ? accentColor : "transparent",
-                                }}
-                              />
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                    )}>
+                    <button type="button" aria-expanded={!isCollapsed}
+                      style={{ color: "inherit", background: "none", border: 0, padding: 0, font: "inherit", textTransform: "inherit", letterSpacing: "inherit", cursor: "pointer" }}>
+                      {level === -1 ? translateUi("Unresolved Spells") : level === 0 ? translateUi("Cantrips")
+                        : (LEVEL_LABELS[level] ?? translateUi("Level {{value1}}", { value1: level }))}
+                    </button>
+                  </SectionTitle>
 
                   {!isCollapsed && (
                     <>
                       {/* Column headers */}
                       <div hidden={phone} style={{ display: phone ? "none" : "grid", gridTemplateColumns: spellRowGrid, gap: "0 8px", alignItems: "end", marginBottom: 4 }}>
-                        {usesFlexiblePreparedList && (
-                          <div style={spellColumnHeaderStyle}>
-                            {usesPreparedSpellSelection ? translateUi("PREP") : usesFlexiblePreparedList ? translateUi("LIST") : translateUi("KNOWN")}
-                          </div>
-                        )}
+                        {showPrep && <div aria-hidden="true" />}
                         <div style={spellColumnHeaderStyle}>{translateUi("NAME")}</div>
                         <div style={{ ...spellColumnHeaderStyle, textAlign: "center" }}>{translateUi("TIME")}</div>
                         <div style={{ ...spellColumnHeaderStyle, textAlign: "center" }}>{translateUi("HIT / DC")}</div>
@@ -728,7 +677,7 @@ export function RichSpellsPanel({
                             isCantrip={isCantrip}
                             accentColor={accentColor}
                             spellRowGrid={spellRowGrid}
-                            usesFlexiblePreparedList={usesFlexiblePreparedList}
+                            usesFlexiblePreparedList={showPrep}
                             usesPreparedSpellSelection={usesPreparedSpellSelection}
                             isPrepared={isPrepared}
                             preparedLocked={preparedLocked}
@@ -778,7 +727,10 @@ export function RichSpellsPanel({
           accentColor={accentColor}
           entries={entries}
           knownSpellKeys={knownSpellKeys}
-          grantedSpellKeys={grantedSpellKeys}
+          grantedSpellKeys={spellGrantsByKey}
+          listedIds={listedIds}
+          searchFailed={searchFailed}
+          retrySearch={retrySpellSearch}
           addSpellSourceLabel={addSpellSourceLabel}
           flexiblePreparedLimit={usesFlexiblePreparedList ? preparedLimit : 0}
           flexiblePreparedCount={usesFlexiblePreparedList ? preparedListCount : 0}

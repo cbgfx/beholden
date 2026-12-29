@@ -156,6 +156,18 @@ A database that records a migration this version does not know is refused before
 Old files are converted to the current format on import, and the rest of the code reads only that
 format.
 
+## Browser and server network boundaries
+
+Both web builds use `shared/vite.mts` for their development proxy, production content security policy
+and development settings. Both apps load the curated SVGs from `shared/src/ui/gameIconPaths.ts`
+on demand. The picker uses the same list. Unrecognized saved icon IDs display a target symbol
+without changing the stored selection.
+
+The browser API client sends session credentials only to the installation API and rejects redirects.
+Production pages allow the configured API and WebSocket origins. Rebuild after changing either origin.
+The optional GitHub version check runs on the server only when `BEHOLDEN_CHECK_UPDATES=true`.
+The administrator's explicit Windows updater remains separate.
+
 ## Live updates
 
 1. A route saves the change and calls `ctx.broadcast(type, payload)`. Event types and payloads are

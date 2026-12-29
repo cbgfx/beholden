@@ -1,3 +1,4 @@
+import { browserPolicy, devProxy } from "../shared/vite.mts";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
@@ -26,7 +27,7 @@ export default defineConfig(({ mode }) => {
     // Windows treats C: and c: as one path; the bundler's module graph does not.
     // Normalize before resolving entries so React and Router are never bundled twice.
     root: APP_ROOT,
-    plugins: [{ name: "canonical-windows-root", config(config) {
+    plugins: [browserPolicy(), { name: "canonical-windows-root", config(config) {
       if (process.platform === "win32") return { root: fs.realpathSync.native(config.root ?? APP_ROOT) };
     } }, react(), licenseNoticePlugin],
     resolve: { alias: { "@": path.resolve(APP_ROOT, "./src") } },
@@ -86,49 +87,7 @@ export default defineConfig(({ mode }) => {
         // read them: "Denied ID .../shared/src/icons/svg/....svg?raw".
         allow: [path.resolve(APP_ROOT, "..")],
       },
-      proxy: {
-        "/api": {
-          target: `http://localhost:${SERVER_PORT}`,
-          configure: (proxy) => {
-            proxy.on("error", () => {});
-          },
-        },
-        "/campaign-images": {
-          target: `http://localhost:${SERVER_PORT}`,
-          configure: (proxy) => {
-            proxy.on("error", () => {});
-          },
-        },
-        "/player-images": {
-          target: `http://localhost:${SERVER_PORT}`,
-          configure: (proxy) => {
-            proxy.on("error", () => {});
-          },
-        },
-        "/character-images": {
-          target: `http://localhost:${SERVER_PORT}`,
-          configure: (proxy) => {
-            proxy.on("error", () => {});
-          },
-        },
-        "/binder-mortal-images": {
-          target: `http://localhost:${SERVER_PORT}`,
-          configure: (proxy) => {
-            proxy.on("error", () => {});
-          },
-        },
-        "/ws": {
-          target: `http://localhost:${SERVER_PORT}`,
-          ws: true,
-          // No changeOrigin: the server checks that Origin matches Host, so the original Host must reach it.
-          configure: (proxy) => {
-            proxy.on("error", () => {});
-            proxy.on("proxyReqWs", (_proxyReq, _req, socket) => {
-              socket.on("error", () => {});
-            });
-          },
-        },
-      },
+      proxy: devProxy(SERVER_PORT),
     },
     preview: {
       host: "0.0.0.0",

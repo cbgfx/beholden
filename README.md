@@ -160,8 +160,9 @@ The server serves both apps and the API from a single port (default `5174`):
 - Player app: `http://localhost:5174/player/`
 - API: `http://localhost:5174/api/`
 
-Both app footers display the running server version. Beholden checks the version on the
-repository's `main` branch once per day. When a newer version is available, an
+Production builds load icons from the installation. The browser policy restricts images to local uploads, embedded data, blobs and the configured API. Upload remote portraits to the installation to display them.
+
+Both app footers display the running server version. Set `BEHOLDEN_CHECK_UPDATES=true` to let the server check the GitHub repository's `main` branch once per day. This is disabled by default. When a newer version is available, an
 administrator can select **Update Available** to launch `update-beholden.bat`, which performs
 a fast-forward-only pull, installs dependencies, and rebuilds the applications. Restart the
 running server after the batch file finishes. Local tracked changes that conflict with an

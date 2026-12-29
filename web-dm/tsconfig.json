@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "target": "ES2022",
     "lib": ["ES2022", "DOM"],
     "module": "ES2022",
@@ -21,5 +22,5 @@
       "@beholden/shared/views/*": ["../shared/src/views/*"]
     }
   },
-  "include": ["src", "../shared/src/types/css-modules.d.ts"]
+  "include": ["src", "vite.config.ts", "../shared/src/types/css-modules.d.ts"]
 }

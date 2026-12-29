@@ -1,3 +1,4 @@
+import { openChromeTarget } from "./chrome-ready.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -17,22 +18,22 @@ export async function verifyPlayerHome(origin, cookie) {
   const profile = await mkdtemp(path.join(tmpdir(), "beholden-browser-"));
   const child = spawn(executable, ["--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
     "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { windowsHide:true, stdio:["ignore","ignore","pipe"] });
-  let logs="", socket, sequence=0;
+  let socket, sequence=0;
   const pending=new Map(), errors=[];
-  child.stderr.on("data",chunk=>{logs+=chunk;});
+  const outsideOrigins = new Set();
   const call=(method,params={})=>new Promise((resolve,reject)=>{
     const id=++sequence, timer=setTimeout(()=>{pending.delete(id);reject(new Error(`Browser timed out: ${method}`));},10000);
     pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));
   });
   try {
-    let endpoint;
-    for(let attempt=0;attempt<200;attempt++) { endpoint=/DevTools listening on (ws:\/\/[^\s]+)/.exec(logs)?.[1];if(endpoint)break;await delay(50); }
-    assert.ok(endpoint,`Chrome did not start: ${logs}`);
-    const debuggerOrigin=new URL(endpoint).origin.replace("ws:","http:");
-    const target=await (await fetch(`${debuggerOrigin}/json/new?about:blank`,{method:"PUT"})).json();
+    const target = await openChromeTarget(child, profile);
     socket=new WebSocket(target.webSocketDebuggerUrl);await once(socket,"open");
     socket.on("message",bytes=>{
       const message=JSON.parse(String(bytes));
+      if (message.method === "Network.requestWillBeSent") {
+        const url = new URL(message.params.request.url);
+        if (["http:", "https:"].includes(url.protocol) && url.origin !== origin) outsideOrigins.add(url.origin);
+      }
       if(message.method==="Runtime.exceptionThrown") errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
       const request=pending.get(message.id);if(!request)return;clearTimeout(request.timer);pending.delete(message.id);
       if(message.error)request.reject(new Error(JSON.stringify(message.error)));else request.resolve(message.result);
@@ -47,6 +48,7 @@ export async function verifyPlayerHome(origin, cookie) {
       if(errors.length || text.includes("My Characters"))break;await delay(100);
     }
     await delay(250);
+    assert.deepEqual([...outsideOrigins], [], "Player home contacted an external origin");
     assert.deepEqual(errors,[],"Built player home raised a JavaScript exception");
     assert.ok(text.includes("My Characters"),`Built player home did not render: ${text}`);
     console.log("Production browser passed: authenticated /player/ home rendered in headless Chrome, no page exceptions.");
@@ -54,7 +56,7 @@ export async function verifyPlayerHome(origin, cookie) {
     for(const request of pending.values()){clearTimeout(request.timer);request.reject(new Error("Browser closed"));}pending.clear();
     if(socket?.readyState===WebSocket.OPEN) await call("Browser.close").catch(()=>{});
     socket?.terminate();
-    if(child.exitCode===null){await Promise.race([once(child,"exit"),delay(2000)]);if(child.exitCode===null)child.kill();}
+    if(child.pid && child.exitCode===null && child.signalCode===null){await Promise.race([once(child,"exit"),delay(2000)]);if(child.exitCode===null)child.kill();}
     await rm(profile,{recursive:true,force:true,maxRetries:20,retryDelay:100});
   }
 }

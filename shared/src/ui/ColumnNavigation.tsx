@@ -12,7 +12,7 @@ import {
   IconAdventure,
 } from "../icons";
 import { useUiTranslation } from "../i18n/useUiTranslation";
-import { Icon as GameIcon } from "@iconify/react";
+import { Icon as GameIcon } from "./LocalIcon";
 import { GameIconPickerDialog } from "./GameIconPickerDialog";
 import { LAYOUT_COLORS as C } from "./layoutTheme";
 import type { ColumnHeader, ColumnIconId } from "../domain/layoutColumns";

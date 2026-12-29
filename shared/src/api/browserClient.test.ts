@@ -126,3 +126,17 @@ it("reports saving until the actual response is decoded and reports failures ins
   await expect(api("/api/notes/note", { method: "PUT", body: "{}" })).rejects.toMatchObject({ status: 502 });
   expect(events.map(event => event.phase)).toEqual(["saving", "saved", "saving", "failed"]);
 });
+
+it("keeps all transports on the configured installation and rejects redirects", async () => {
+  const fetch = vi.fn(async () => new Response("{}", { headers: { "content-type": "application/json" } }));
+  vi.stubGlobal("fetch", fetch);
+  const { api, apiRaw, apiBlob } = await import("./browserClient");
+  for (const send of [api, apiRaw, apiBlob]) {
+    for (const path of ["https://external.example/path", "//external.example/path", "/\\external.example/path"]) {
+      await expect(send(path, { method: "POST" })).rejects.toThrow("outside");
+    }
+  }
+  expect(fetch).not.toHaveBeenCalled();
+  await api("/api/test", { redirect: "follow" });
+  expect(fetch).toHaveBeenCalledWith("/api/test", expect.objectContaining({ redirect: "error" }));
+});

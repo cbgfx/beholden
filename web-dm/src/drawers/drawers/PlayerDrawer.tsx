@@ -11,6 +11,10 @@ import { PlayerForm, type PlayerFormHandlers, type PlayerFormState } from "@/dra
 import { useConfirm } from "@/confirm/ConfirmContext";
 import { PlayerBackgroundNote } from "@/views/CampaignView/components/PlayerBackground";
 
+function number(value: string, fallback: number) {
+  return value.trim() && Number.isFinite(Number(value)) ? Number(value) : fallback;
+}
+
 type PlayerDrawerState = Exclude<Extract<DrawerState, { type: "createPlayer"; campaignId: string } | { type: "editPlayer"; playerId: string }>, null>;
 
 const DEFAULT_PLAYER_FORM: PlayerFormState = {
@@ -146,9 +150,9 @@ export function PlayerDrawer(props: {
           species: form.species.trim(),
           hpMax: hp,
           hpCurrent: hp,
-          ac: Number(form.ac) || 10,
+          ac: number(form.ac, 10),
           level: Number(form.lvl) || 1,
-          speed: Number(form.speed) || 30,
+          speed: number(form.speed, 30),
           str: Number(form.pStr) || 10,
           dex: Number(form.pDex) || 10,
           con: Number(form.pCon) || 10,
@@ -167,7 +171,7 @@ export function PlayerDrawer(props: {
     }
 
     const changed = changedFields(loaded.current, form);
-    const number = (value: string, fallback: number) => Number(value) || fallback;
+
     const patch = {
       ...(changed.playerName !== undefined ? { playerName: changed.playerName.trim() } : {}),
       ...(changed.characterName !== undefined ? { characterName: changed.characterName.trim() } : {}),

@@ -1,3 +1,5 @@
+import { normalizeSpellTrackingKey } from "@/views/character/CharacterSheetUtils";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { EmptyState, ListShell, SubsectionLabel, Tag } from "@beholden/shared/ui";
@@ -41,6 +43,9 @@ export function AddSpellDrawer({
   entries,
   knownSpellKeys,
   grantedSpellKeys,
+  listedIds,
+  searchFailed,
+  retrySearch,
   addSpellSourceLabel,
   flexiblePreparedLimit,
   flexiblePreparedCount,
@@ -56,7 +61,10 @@ export function AddSpellDrawer({
   accentColor: string;
   entries: AddSpellDrawerEntry[];
   knownSpellKeys: Set<string>;
-  grantedSpellKeys: Set<string>;
+  grantedSpellKeys: ReadonlyMap<string, unknown>;
+  listedIds: Set<string>;
+  searchFailed: boolean;
+  retrySearch: () => void;
   addSpellSourceLabel?: string;
   flexiblePreparedLimit?: number;
   flexiblePreparedCount?: number;
@@ -71,7 +79,6 @@ export function AddSpellDrawer({
 }) {
   const translateUi = useUiTranslation("playerUi");
   const phone = useIsNarrow("(max-width: 760px)");
-  const query = spellSearch.trim();
   const removableEntries = React.useMemo(
     () =>
       entries
@@ -97,6 +104,8 @@ export function AddSpellDrawer({
   const groupedResults = React.useMemo(() => {
     const grouped = new Map<number, FetchedSpellDetail[]>();
     for (const spell of spellSearchResults) {
+      const key = normalizeSpellTrackingKey(spell.name);
+      if (listedIds.has(spell.id) || knownSpellKeys.has(key) || grantedSpellKeys.has(key)) continue;
       const level = typeof spell.level === "number" ? spell.level : -1;
       if (!grouped.has(level)) grouped.set(level, []);
       grouped.get(level)!.push(spell);
@@ -107,7 +116,7 @@ export function AddSpellDrawer({
         level,
         spells: (grouped.get(level) ?? []).slice().sort((a, b) => a.name.localeCompare(b.name)),
       }));
-  }, [spellSearchResults]);
+  }, [spellSearchResults, listedIds, knownSpellKeys, grantedSpellKeys]);
 
   return (
     <RightDrawer
@@ -129,6 +138,117 @@ export function AddSpellDrawer({
         )}
 
         {saveError && <p role="alert" style={{ color: C.red }}>{saveError}</p>}
+        <div style={{ display: "grid", gap: 8 }}>
+          <SubsectionLabel>{translateUi("Find Spells")}</SubsectionLabel>
+          <input
+            autoFocus
+            type="search"
+            value={spellSearch}
+            onChange={(e) => onSpellSearchChange(e.target.value)}
+            placeholder={translateUi("Search spells...")}
+            style={{
+              width: "100%",
+              boxSizing: "border-box",
+              padding: "10px 12px",
+              borderRadius: "var(--radius-ctrl)",
+              border: `1px solid ${C.panelBorder}`,
+              background: "rgba(255,255,255,0.05)",
+              color: C.text,
+              fontSize: "var(--fs-medium)",
+              outline: "none",
+            }}
+          />
+        </div>
+
+        <ListShell
+          style={{
+            borderColor: "rgba(255,255,255,0.10)",
+            background: "rgba(255,255,255,0.02)",
+            flex: "0 0 auto",
+            maxHeight: "min(60dvh, 820px)",
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: 10 }}>
+            {spellSearchLoading ? (
+              <EmptyState textColor={C.muted}>{translateUi("Searching...")}</EmptyState>
+            ) : searchFailed ? (
+              <div role="alert">
+                {translateUi("Failed to load")} <button type="button" onClick={retrySearch}>{translateUi("Retry")}</button>
+              </div>
+            ) : groupedResults.length === 0 ? (
+              <EmptyState textColor={C.muted}>{translateUi("No matching spells found.")}</EmptyState>
+            ) : (
+              groupedResults.map(({ level, spells }) => (
+                <div key={level}>
+                  <SectionTitle color={accentColor}>{formatSpellLevelLabel(level)}</SectionTitle>
+                  <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
+                    {spells.map((spell) => {
+                      const preview = (Array.isArray(spell.text) ? spell.text.join(" ") : String(spell.text ?? ""))
+                        .replace(/\s+/g, " ")
+                        .trim();
+
+                      return (
+                        <button
+                          key={spell.id}
+                          aria-label={translateUi("Add") + " " + spell.name}
+                          type="button"
+                          disabled={!onAddSpell}
+                          onClick={() => {
+                            void onAddSpell?.({ name: spell.name, id: spell.id, level: spell.level });
+                          }}
+                          style={{
+                            padding: "9px 10px",
+                            borderRadius: "var(--radius-ctrl)",
+                            border: `1px solid ${C.panelBorder}`,
+                            background: "rgba(255,255,255,0.025)",
+                            color: C.text,
+                            cursor: "pointer",
+                            textAlign: "left",
+                            display: "grid",
+                            gridTemplateColumns: phone ? "minmax(0,1fr)" : "1fr auto",
+                            gap: 10,
+                            alignItems: "center",
+                          }}
+                        >
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text }}>
+                              {spell.name}
+                            </div>
+                            <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginTop: 2 }}>
+                              {spell.level === 0 ? translateUi("Cantrip") : translateUi("Level {{value1}}", { value1: spell.level ?? "-" })}
+                              {spell.school ? ` - ${spell.school}` : ""}
+                            </div>
+                            {preview && (
+                              <div style={{ marginTop: 5, fontSize: "var(--fs-tiny)", color: C.muted, lineHeight: 1.4 }}>
+                                {preview.slice(0, 120)}{preview.length > 120 ? "..." : ""}
+                              </div>
+                            )}
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                              <div
+                                style={{
+                                  padding: "6px 9px",
+                                  borderRadius: "var(--radius-ctrl)",
+                                  border: `1px solid ${accentColor}55`,
+                                  background: `${accentColor}18`,
+                                  color: accentColor,
+                                  fontSize: "var(--fs-small)",
+                                  fontWeight: 800,
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {translateUi("Add")}
+                              </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </ListShell>
         {removableEntries.length > 0 && onRemoveSpell && (
           <div>
             <SubsectionLabel>{translateUi("Learned at:")}</SubsectionLabel>
@@ -158,123 +278,6 @@ export function AddSpellDrawer({
             </div>
           </div>
         )}
-
-        <div style={{ display: "grid", gap: 8 }}>
-          <SubsectionLabel>{translateUi("Find Spells")}</SubsectionLabel>
-          <input
-            autoFocus
-            type="search"
-            value={spellSearch}
-            onChange={(e) => onSpellSearchChange(e.target.value)}
-            placeholder={translateUi("Search spells...")}
-            style={{
-              width: "100%",
-              boxSizing: "border-box",
-              padding: "10px 12px",
-              borderRadius: "var(--radius-ctrl)",
-              border: `1px solid ${C.panelBorder}`,
-              background: "rgba(255,255,255,0.05)",
-              color: C.text,
-              fontSize: "var(--fs-medium)",
-              outline: "none",
-            }}
-          />
-        </div>
-
-        <ListShell
-          style={{
-            borderColor: "rgba(255,255,255,0.10)",
-            background: "rgba(255,255,255,0.02)",
-            maxHeight: "min(72vh, 820px)",
-          }}
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: 10 }}>
-            {query.length < 2 ? (
-              <EmptyState textColor={C.muted}>{translateUi("Type at least 2 characters to search.")}</EmptyState>
-            ) : spellSearchLoading ? (
-              <EmptyState textColor={C.muted}>{translateUi("Searching...")}</EmptyState>
-            ) : spellSearchResults.length === 0 ? (
-              <EmptyState textColor={C.muted}>{translateUi("No matching spells found.")}</EmptyState>
-            ) : (
-              groupedResults.map(({ level, spells }) => (
-                <div key={level}>
-                  <SubsectionLabel>{formatSpellLevelLabel(level)}</SubsectionLabel>
-                  <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
-                    {spells.map((spell) => {
-                      const spellKey = spell.name.toLowerCase().replace(/[^a-z0-9]/g, "");
-                      const alreadyKnown = knownSpellKeys.has(spellKey);
-                      const alreadyGranted = grantedSpellKeys.has(spellKey);
-                      const disabled = alreadyKnown || alreadyGranted;
-                      const preview = (Array.isArray(spell.text) ? spell.text.join(" ") : String(spell.text ?? ""))
-                        .replace(/\s+/g, " ")
-                        .trim();
-
-                      return (
-                        <button
-                          key={spell.id}
-                          type="button"
-                          disabled={disabled}
-                          onClick={() => {
-                            if (!disabled) void onAddSpell?.({ name: spell.name, id: spell.id, level: spell.level });
-                          }}
-                          style={{
-                            padding: "9px 10px",
-                            borderRadius: "var(--radius-ctrl)",
-                            border: `1px solid ${disabled ? "rgba(255,255,255,0.08)" : C.panelBorder}`,
-                            background: disabled ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.025)",
-                            color: disabled ? C.muted : C.text,
-                            cursor: disabled ? "default" : "pointer",
-                            textAlign: "left",
-                            display: "grid",
-                            gridTemplateColumns: phone ? "minmax(0,1fr)" : "1fr auto",
-                            gap: 10,
-                            alignItems: "start",
-                            opacity: disabled ? 0.72 : 1,
-                          }}
-                        >
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: disabled ? C.muted : C.text }}>
-                              {spell.name}
-                            </div>
-                            <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginTop: 2 }}>
-                              {spell.level === 0 ? translateUi("Cantrip") : translateUi("Level {{value1}}", { value1: spell.level ?? "-" })}
-                              {spell.school ? ` - ${spell.school}` : ""}
-                            </div>
-                            {preview && (
-                              <div style={{ marginTop: 5, fontSize: "var(--fs-tiny)", color: C.muted, lineHeight: 1.4 }}>
-                                {preview.slice(0, 120)}{preview.length > 120 ? "..." : ""}
-                              </div>
-                            )}
-                          </div>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-                            {alreadyKnown ? <Tag label={translateUi("Added")} color={C.muted} /> : null}
-                            {alreadyGranted ? <Tag label={translateUi("Granted")} color={accentColor} /> : null}
-                            {!disabled ? (
-                              <div
-                                style={{
-                                  padding: "6px 9px",
-                                  borderRadius: "var(--radius-ctrl)",
-                                  border: `1px solid ${accentColor}55`,
-                                  background: `${accentColor}18`,
-                                  color: accentColor,
-                                  fontSize: "var(--fs-small)",
-                                  fontWeight: 800,
-                                  whiteSpace: "nowrap",
-                                }}
-                              >
-                                {translateUi("Add")}
-                              </div>
-                            ) : null}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </ListShell>
       </div>
     </RightDrawer>
   );

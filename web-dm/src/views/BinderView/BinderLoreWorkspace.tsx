@@ -364,7 +364,7 @@ export function BinderLoreWorkspace(props: {
         ) : null}
       </div>
       {props.type === "events" ? (
-        <div style={{ display: "grid", gap: 0, minWidth: 0, borderLeft: `2px solid ${withAlpha(props.accent, 0.45)}`, marginLeft: compact ? 0 : 72 }}>
+        <div style={{ display: "grid", gap: 0, minWidth: 0, marginLeft: compact ? 0 : 72 }}>
           {timelineEvents.map((event) => (
             <button
               key={event.id}

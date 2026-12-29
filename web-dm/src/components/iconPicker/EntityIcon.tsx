@@ -1,11 +1,10 @@
 // web-dm/src/components/iconPicker/EntityIcon.tsx
 //
-// The only place in the app that should render an Iconify icon directly.
 // Deliberately dumb: it knows nothing about Organizations, Positions, POIs,
 // or defaults — callers resolve `icon` (falling back to
 // entityIconDefaults.getDefaultEntityIcon when null) before passing it in.
 
-import { Icon as IconifyIcon } from "@iconify/react";
+import { Icon as IconifyIcon } from "@beholden/shared/ui/LocalIcon";
 
 export function EntityIcon(props: {
   icon?: string | null;

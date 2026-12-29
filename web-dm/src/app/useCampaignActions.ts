@@ -1,3 +1,4 @@
+import { downloadBlob } from "@beholden/shared/ui/downloadBlob";
 import { showActionError } from "./showActionError";
 import { useUiMessages } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
@@ -143,12 +144,7 @@ export function useCampaignActions(
         .replace(/\s+/g, "-")
         .replace(/[^a-z0-9-]/g, "");
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${slug}.adventure.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(`${slug}.adventure.json`, blob);
     } catch (e) { showActionError(e); }
   }, [state.adventures]);
 

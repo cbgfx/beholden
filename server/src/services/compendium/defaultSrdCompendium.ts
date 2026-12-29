@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import { repoRootDir } from "../../config/installation.js";
@@ -62,6 +63,29 @@ function backfillDefaultSrdModifierScopes(db: Database.Database): void {
   })();
 }
 
+// Upgrade only the original single-roll SRD entries. Keep local text and custom rolls.
+function backfillSrdSlotRolls(db: Database.Database): void {
+  const key = "srd.slotRolls.v1";
+  if (db.prepare("SELECT 1 FROM application_metadata WHERE key = ?").get(key)) return;
+  const { spells } = JSON.parse(fs.readFileSync(DEFAULT_SRD_URL, "utf8"));
+  const read = db.prepare("SELECT data_json FROM compendium_spells WHERE id = ? AND ruleset = ?");
+  const write = db.prepare("UPDATE compendium_spells SET data_json = ?, content_hash = ? WHERE id = ? AND ruleset = ?");
+  db.transaction(() => {
+    for (const spell of spells) {
+      if (!["s_fireball", "s_lightning_bolt"].includes(spell.id)) continue;
+      const row = read.get(spell.id, spell.ruleset) as { data_json: string } | undefined;
+      if (!row) continue;
+      let entry;
+      try { entry = JSON.parse(row.data_json); } catch { continue; }
+      if (entry?.source !== spell.source || entry.level !== spell.level || entry.rolls?.length !== 1 ||
+          !isDeepStrictEqual(entry.rolls[0], spell.rolls[0])) continue;
+      entry.rolls = spell.rolls;
+      write.run(JSON.stringify(entry), computeContentHashSync(entry), spell.id, spell.ruleset);
+    }
+    db.prepare("INSERT INTO application_metadata (key, value) VALUES (?, 'complete')").run(key);
+  })();
+}
+
 /**
  * Adds the distributable SRD baseline once per database without replacing any
  * records already present. The completion marker is written atomically with the
@@ -69,6 +93,7 @@ function backfillDefaultSrdModifierScopes(db: Database.Database): void {
  */
 export function seedDefaultSrdCompendium(db: Database.Database): NativeCompendiumDocumentImportResult {
   const alreadyImported = db.prepare("SELECT 1 FROM application_metadata WHERE key = ?").get(DEFAULT_SRD_IMPORT_KEY);
+  backfillSrdSlotRolls(db);
   if (alreadyImported) {
     backfillDefaultSrdModifierScopes(db);
     return { imported: 0, total: 0, batches: [] };

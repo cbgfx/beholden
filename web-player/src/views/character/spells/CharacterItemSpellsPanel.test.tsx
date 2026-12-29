@@ -45,3 +45,30 @@ it("tracks 50 charges with two controls and respects the charge limits", async (
     await act(async () => root.unmount());
   }
 });
+
+const lookup = vi.hoisted(() => vi.fn());
+vi.mock("@/services/api", () => ({ api: lookup }));
+
+it("retries failed lookups and renders the item level, save and missing spell state", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  lookup.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ rows: [
+    { query: "missing", match: null },
+    { query: "fire", match: { id: "fire", name: "Fireball", level: 3, check: "dex", rolls: [
+      { level: 3, formula: "8d6", effect: "fire" }, { level: 7, formula: "12d6", effect: "fire" },
+    ] } },
+  ] });
+  try {
+    await act(async () => root.render(<ItemSpellsPanel
+      items={[{ id: "staff", name: "Staff", equipped: true, equipState: "mainhand-1h", quantity: 1,
+        spells: { fire: { level: 7, cost: 7 }, missing: 1 } }]}
+      pb={2} intScore={10} wisScore={10} chaScore={10} accentColor="#5ecb6b" onChargeChange={vi.fn()} />));
+    await act(async () => [...host.querySelectorAll("button")].find(b => b.textContent === "Retry")!.click());
+    expect(host.textContent).toContain("12d6");
+    expect(host.textContent).toContain("DEX");
+    expect(host.textContent).toContain("Unknown level");
+    expect(host.textContent).not.toContain("Loading...");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

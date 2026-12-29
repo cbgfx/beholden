@@ -5,11 +5,11 @@ type MetaEnv = ImportMeta & { env?: Record<string, unknown> };
 function configuredApiOrigin() {
   const raw = String((import.meta as MetaEnv).env?.VITE_API_ORIGIN ?? "").trim();
   if (!raw) return "";
-  try {
-    return trimTrailingSlash(new URL(raw).toString());
-  } catch {
-    return trimTrailingSlash(raw);
+  const url = new URL(raw);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new Error("Invalid VITE_API_ORIGIN");
   }
+  return trimTrailingSlash(url.toString());
 }
 
 const API_ORIGIN = configuredApiOrigin();
@@ -17,8 +17,13 @@ export const AUTH_INVALID_EVENT = "beholden:auth-invalid";
 export const CSRF_STORAGE_KEY = "beholden_csrf";
 
 function resolveApiPath(path: string) {
-  if (!API_ORIGIN || !path.startsWith("/")) return path;
-  return `${API_ORIGIN}${path}`;
+  if (path.startsWith("/") && !path.startsWith("//") && !/[\t\n\r\\]/.test(path)) return API_ORIGIN + path;
+  const base = API_ORIGIN || window.location.href;
+  const target = new URL(path, base);
+  if (target.origin !== new URL(base).origin || target.username || target.password) {
+    throw new Error("Request outside the configured installation.");
+  }
+  return target.href;
 }
 
 export function resolveAssetUrl(pathOrUrl: string | null | undefined): string | null {
@@ -100,21 +105,25 @@ async function apiError(res: Response, path: string, init?: RequestInit): Promis
 
 // Every request rides on the HttpOnly session cookie (credentials: "include"). Writes add the CSRF
 // proof the server handed out at sign-in; there is no Authorization header any more.
-function mergeInit(init?: RequestInit): RequestInit {
-  const method = (init?.method ?? "GET").toUpperCase();
-  const csrf = !["GET", "HEAD", "OPTIONS"].includes(method) ? localStorage.getItem(CSRF_STORAGE_KEY) : null;
+function readOnly(init?: RequestInit) {
+  return ["GET", "HEAD", "OPTIONS"].includes((init?.method ?? "GET").toUpperCase());
+}
+
+function mergeInit(init: RequestInit | undefined, sessionProof: string | null): RequestInit {
+  const csrf = readOnly(init) ? null : sessionProof;
   const headers = new Headers(init?.headers);
   if (csrf && !headers.has("X-Beholden-CSRF")) headers.set("X-Beholden-CSRF", csrf);
   return {
     ...init,
     credentials: "include",
+    redirect: "error",
     headers,
   };
 }
 
 /** Raw fetch helper without auth header injection. Used by AuthContext for login/me. */
 export async function apiRaw<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(resolveApiPath(path), { credentials: "include", ...init });
+  const res = await fetch(resolveApiPath(path), { credentials: "include", ...init, redirect: "error" });
   if (!res.ok) {
     const error = await apiError(res, path, init);
     Object.assign(error, { status: res.status });
@@ -133,12 +142,13 @@ export async function apiRaw<T>(path: string, init?: RequestInit): Promise<T> {
 
 async function fetchApi(path: string, init?: RequestInit): Promise<Response> {
   const sessionProof = localStorage.getItem(CSRF_STORAGE_KEY);
-  const merged = mergeInit(init);
+  const url = resolveApiPath(path);
+  const merged = mergeInit(init, sessionProof);
   // Stay on the configured installation. A failed read must not probe another local service.
   let response: Response;
-  try { response = await fetch(resolveApiPath(path), merged); }
+  try { response = await fetch(url, merged); }
   catch (cause) {
-    if (merged.signal?.aborted || ["GET", "HEAD", "OPTIONS"].includes((merged.method ?? "GET").toUpperCase())) throw cause;
+    if (merged.signal?.aborted || readOnly(merged)) throw cause;
     throw Object.assign(new Error("The server's reply was lost. Your change may have saved. Reload and check before trying again.", { cause }), { code: "save-outcome-unknown" });
   }
   if (!response.ok) {
@@ -157,8 +167,7 @@ function sendSaveFeedback(detail: SaveFeedback) {
   if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") window.dispatchEvent(new CustomEvent(SAVE_FEEDBACK_EVENT, { detail }));
 }
 async function trackSave<T>(path: string, init: RequestInit | undefined, read: (response: Response) => Promise<T>): Promise<T> {
-  const method = (init?.method ?? "GET").toUpperCase();
-  const mutation = !["GET", "HEAD", "OPTIONS"].includes(method) && !/\/(?:lookup|search|exists)(?:\?|$)/.test(path);
+  const mutation = !readOnly(init) && !/\/(?:lookup|search|exists)(?:\?|$)/.test(path);
   const id = mutation ? ++saveSequence : null;
   if (id !== null) sendSaveFeedback({ id, path, phase: "saving" });
   try {

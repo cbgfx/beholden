@@ -101,6 +101,8 @@ function resolvePlayerUpdateState(
     ...(rawOverrides.permanent ? { permanent: rawOverrides.permanent } : {}),
   };
 
+  const hpMax = isLinkedProjection ? existing.hpMax : (update.hpMax ?? existing.hpMax);
+  const effectiveMax = Math.max(1, hpMax + overrides.hpMaxBonus);
   return {
     sheet: {
       playerName: isLinkedProjection ? existing.playerName : (update.playerName ?? existing.playerName),
@@ -108,7 +110,7 @@ function resolvePlayerUpdateState(
       level: isLinkedProjection ? existing.level : (update.level ?? existing.level),
       class: isLinkedProjection ? existing.class : (update.class ?? existing.class),
       species: isLinkedProjection ? existing.species : (update.species ?? existing.species),
-      hpMax: isLinkedProjection ? existing.hpMax : (update.hpMax ?? existing.hpMax),
+      hpMax,
       ac: isLinkedProjection ? existing.ac : (update.ac ?? existing.ac),
       ...(() => {
         // The stored speed is the base; conditions are applied when read (rowToCampaignCharacter).
@@ -124,7 +126,7 @@ function resolvePlayerUpdateState(
       ...(existing.color !== undefined ? { color: existing.color } : {}),
     },
     live: {
-      hpCurrent: update.hpCurrent ?? existing.hpCurrent,
+      hpCurrent: Math.min(update.hpCurrent ?? existing.hpCurrent, effectiveMax),
       conditions,
       overrides,
       deathSaves,
@@ -335,7 +337,7 @@ export function registerPlayerRoutes(app: Express, context: ServerContext) {
       color: p.color ?? "green",
     };
     const live = {
-      hpCurrent: p.hpCurrent ?? p.hpMax ?? 10,
+      hpCurrent: Math.min(p.hpCurrent ?? sheet.hpMax, sheet.hpMax),
       overrides: { ...DEFAULT_OVERRIDES },
       conditions: [],
       deathSaves: { ...DEFAULT_DEATH_SAVES },

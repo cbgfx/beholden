@@ -183,7 +183,7 @@ export function ItemRow({ item, accentColor, proficiencies, parsedFeatureEffects
         padding="2px 3px"
       />
       {showAmmoControl && ammoOpen ? (
-        <div style={{ marginLeft: 22, marginTop: 2, marginBottom: 4, display: "flex", flexDirection: "column", gap: 2, borderLeft: `2px solid ${accentColor}33`, paddingLeft: 8 }}>
+        <div style={{ marginLeft: 22, marginTop: 2, marginBottom: 4, display: "flex", flexDirection: "column", gap: 2, paddingLeft: 8 }}>
           {compatibleAmmo.length === 0 ? (
             <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, padding: "3px 0" }}>{t("No ammunition in inventory")}</div>
           ) : compatibleAmmo.map((ammo) => {

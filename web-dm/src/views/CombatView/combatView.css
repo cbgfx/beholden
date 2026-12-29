@@ -70,7 +70,6 @@
   padding: 6px 10px;
   border-radius: var(--radius-panel);
   background: var(--cv-panelBg, var(--bg-panel));
-  box-shadow: inset 2px 0 var(--cv-roleAccent, var(--border));
 }
 
 .cvHudEmpty {

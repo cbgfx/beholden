@@ -270,3 +270,18 @@ test("only a campaign DM may mark a character dead or revive them", async () => 
     }
   }); } finally { db.close(); }
 });
+
+test("manual HP respects the effective maximum when created, reduced and stripped of a bonus", async () => {
+  const db = seedDb();
+  await withServer(db, async call => {
+    const dm = call(DM);
+    const created = await dm("POST", "/api/campaigns/camp-1/players", { hpMax: 20, hpCurrent: 30 });
+    assert.equal(flat(created.body).hpCurrent, 20);
+    const path = "/api/players/" + created.body.id;
+    assert.equal(flat((await dm("PUT", path, { hpMax: 10 })).body).hpCurrent, 10);
+    const overrides = { tempHp: 0, acBonus: 0, hpMaxBonus: 5 };
+    assert.equal(flat((await dm("PUT", path, { overrides, hpCurrent: 15 })).body).hpCurrent, 15);
+    assert.equal(flat((await dm("PUT", path, { overrides: { ...overrides, hpMaxBonus: 0 } })).body).hpCurrent, 10);
+  });
+  db.close();
+});

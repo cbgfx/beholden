@@ -5,7 +5,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { Icon } from "@iconify/react";
+import { Icon } from "./LocalIcon";
 import { useUiTranslation } from "../i18n/useUiTranslation";
 import { ModalFrame } from "./ModalFrame";
 import { LAYOUT_COLORS as C } from "./layoutTheme";
@@ -16,7 +16,6 @@ import {
   useGameIconNames,
 } from "./gameIconsCollection";
 
-const MAX_VISIBLE_RESULTS = 100;
 // Tile width plus gap: used for keyboard up/down navigation after resize.
 const TILE_WIDTH_PX = 88;
 
@@ -38,7 +37,7 @@ export function GameIconPickerDialog(props: {
     [query],
   );
 
-  const filtered = useMemo(() => {
+  const visible = useMemo(() => {
     if (!names) return [];
     if (!searchTokens.length) return names;
     return names.filter((name) => {
@@ -47,10 +46,6 @@ export function GameIconPickerDialog(props: {
     });
   }, [names, searchTokens]);
 
-  const visible = useMemo(
-    () => filtered.slice(0, MAX_VISIBLE_RESULTS),
-    [filtered],
-  );
 
   useEffect(() => {
     setFocusedIndex(0);
@@ -208,20 +203,6 @@ export function GameIconPickerDialog(props: {
                   );
                 })}
               </div>
-              {filtered.length > visible.length ? (
-                <div
-                  style={{
-                    textAlign: "center",
-                    color: C.muted,
-                    fontSize: "var(--fs-small)",
-                    marginTop: 12,
-                  }}
-                >
-                  {translateUi("Showing")} {visible.length} {translateUi("of")}{" "}
-                  {filtered.length}{" "}
-                  {translateUi("matches — refine your search to see more.")}
-                </div>
-              ) : null}
             </>
           )}
         </div>

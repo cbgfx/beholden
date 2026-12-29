@@ -1,3 +1,4 @@
+import { openChromeTarget } from "./chrome-ready.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -26,11 +27,22 @@ export async function startCharacterBrowserSession(repo) {
   const login=await fetch(`${origin}/api/auth/login`,{method:"POST",headers:{"content-type":"application/json",origin},body:JSON.stringify({username:"browser-tester",password:"disposable-browser-test"})});
   assert.equal(login.status,200); const auth=await login.json(),cookie=login.headers.get("set-cookie").split(";")[0];
   const chrome=spawn(executable,["--headless=new","--no-sandbox","--disable-gpu","--no-first-run","--no-default-browser-check","--remote-debugging-port=0",`--user-data-dir=${path.join(directory,"chrome")}`,"about:blank"],{windowsHide:true,stdio:["ignore","ignore","pipe"]});
-  let chromeLogs="";chrome.stderr.on("data",bytes=>{chromeLogs+=bytes});
-  let endpoint; for(let n=0;n<200;n++){endpoint=/DevTools listening on (ws:\/\/[^\s]+)/.exec(chromeLogs)?.[1];if(endpoint)break;await delay(50)}
-  assert.ok(endpoint,chromeLogs);
-  const target=await(await fetch(`${new URL(endpoint).origin.replace("ws:","http:")}/json/new?about:blank`,{method:"PUT"})).json();
-  const socket=new WebSocket(target.webSocketDebuggerUrl);await once(socket,"open");
+  let socket;
+  try {
+    const target = await openChromeTarget(chrome, path.join(directory, "chrome"));
+    socket = new WebSocket(target.webSocketDebuggerUrl);
+    await once(socket, "open");
+  } catch (error) {
+    socket?.terminate();
+    for (const child of [chrome, server]) {
+      if (!child.pid || child.exitCode !== null || child.signalCode !== null) continue;
+      const stopped = once(child, "exit");
+      child.kill();
+      await Promise.race([stopped, delay(2000)]);
+    }
+    await rm(directory, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    throw error;
+  }
   let sequence=0; const pending=new Map(),exceptions=[],requests=[],responses=[];
   function call(method,params={}){return new Promise((resolve,reject)=>{const id=++sequence,timer=setTimeout(()=>{pending.delete(id);reject(new Error(`CDP timeout ${method}`))},15000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}))})}
   socket.on("message",bytes=>{const m=JSON.parse(String(bytes)); if(m.method==="Runtime.exceptionThrown")exceptions.push(m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text);if(m.method==="Network.requestWillBeSent")requests.push(m.params);if(m.method==="Network.responseReceived")responses.push(m.params);if(m.method==="Page.javascriptDialogOpening")void call("Page.handleJavaScriptDialog",{accept:true});const r=pending.get(m.id);if(!r)return;pending.delete(m.id);clearTimeout(r.timer);if(m.error)r.reject(new Error(JSON.stringify(m.error)));else r.resolve(m.result)});

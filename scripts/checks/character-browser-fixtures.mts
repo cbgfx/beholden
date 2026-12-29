@@ -17,7 +17,12 @@ const skillExpert={id:'f_acceptance_skill_expert',ruleset:'5.5e',name:'Skill Exp
 const metamagic=source.classTalents.filter((entry:any)=>['ct_metamagic_careful_spell','ct_metamagic_distant_spell'].includes(entry.id)).map((entry:any)=>({...entry,ruleset:'5e'}));
 const metaClass={id:'c_acceptance_sorcerer',ruleset:'5e',name:'Sorcerer',hitDie:6,descriptions:['Minimal 2014 Metamagic progression acceptance fixture'],proficiencies:source.classes.find((entry:any)=>entry.id==='c_sorcerer').proficiencies,subclasses:{level:1,options:{sc_acceptance_draconic:{name:'Draconic Bloodline'}}},levels:[{level:1,features:[]},{level:3,features:[{id:'metamagic',name:'Metamagic',description:'Choose two Metamagic options.',talent:{kind:'metamagic',known:{3:2,10:3,17:4}}}]},{level:4,abilityScoreImprovement:true,features:[]}]};
 const tough={id:'f_acceptance_tough',ruleset:'5.5e',name:'Tough',source:'Browser acceptance fixture',category:'O',description:'Your hit point maximum increases by twice your character level.',resolution:'automatic',mechanics:{grants:{effects:[{type:'hit_points',mode:'max_bonus',amount:{kind:'character_level',multiplier:2}}]}}};
-const upload=new FormData();upload.append('file',new Blob([JSON.stringify({...source,monsters:[],items:[],spells:[],classes:[metaClass],classTalents:metamagic,species:[],backgrounds:[],feats:[skillExpert,tough]})],{type:'application/json'}),'skill-expert-fixture.json');
+// The 5e Metamagic test inherits the baseline Orc and Soldier references.
+const originFixture = (entries: { id: string }[], id: string) =>
+  entries.filter(entry => entry.id === id).map(entry => ({ ...entry, ruleset: '5e', source: 'Browser acceptance fixture' }));
+const soldier = structuredClone(source.backgrounds.find((entry: { id: string }) => entry.id === "bg_soldier"));
+delete soldier.proficiencies.feat; // The 5e fixture has no origin feat.
+const upload=new FormData();upload.append('file',new Blob([JSON.stringify({...source,monsters:[],items:[],spells:[],classes:[metaClass],classTalents:metamagic,species:originFixture(source.species,'r_orc'),backgrounds:originFixture([soldier],'bg_soldier'),feats:[skillExpert,tough]})],{type:'application/json'}),'skill-expert-fixture.json');
 const importResult=await fetch(origin+'/api/compendium/native/import',{method:'POST',headers:{cookie,origin,'X-Beholden-CSRF':auth.csrfToken},body:upload});assert.equal(importResult.status,200,await importResult.clone().text());
 const results:any={baseline:base.id};
 for(const [key,cid,level] of [["fighter","c_fighter",3],["barbarian","c_barbarian",3],["land","c_druid",5],["warlock5","c_warlock",5],["warlock2","c_warlock",2]] as const){

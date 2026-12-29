@@ -35,7 +35,10 @@ try {
  await run('O2: Land survives Level Up without reselection; lowercase land can change in editor',async()=>{
   await levelup(fixtures.land);await choices();assert.match(await text(),/Ready to review and apply/);
   let saved=await finish(fixtures.land);const key='classfeature:level_3_feature_3:prepared-spell-progression:type-of-land';assert.deepEqual(saved.characterData.chosenFeatureChoices[key],['arid']);
-  await test.navigate(`/player/characters/${fixtures.land}/edit`);await test.waitFor("document.body.innerText.includes('Edit Character') && !document.body.innerText.includes('Loading...')");await test.click('Spells',false);await test.waitFor("[...document.querySelectorAll('button')].some(e=>e.innerText==='Arid')");await test.click('Arid');await test.click('Polar');await test.click('Save Changes');await test.waitFor(`location.pathname === '/player/characters/${fixtures.land}'`);
+  await test.navigate(`/player/characters/${fixtures.land}/edit`);
+  // Wait for the saved subclass to populate the editor before leaving the Class step.
+  await test.waitFor("document.body.innerText.includes('Arid Land')");
+  await test.click('8. Spells');await test.waitFor("[...document.querySelectorAll('button')].some(e=>e.innerText==='Arid')");await test.click('Arid');await test.click('Polar');await test.click('Save Changes');await test.waitFor(`location.pathname === '/player/characters/${fixtures.land}'`);
   saved=await test.api(`/api/me/characters/${fixtures.land}`);assert.deepEqual(saved.characterData.chosenFeatureChoices[key],['polar']);
  });
  for(const [key,initial] of [['fighter',['Battleaxe','Blowgun','Club']],['barbarian',['Battleaxe','Club']]])await run(`O5: ${key} mastery swap + new pick -> editor save -> reduction restores prior choices`,async()=>{

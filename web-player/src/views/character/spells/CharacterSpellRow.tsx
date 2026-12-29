@@ -1,3 +1,4 @@
+import { formatModifier } from "@/views/character/CharacterSheetUtils";
 import { compactSpellComponents } from "@beholden/shared/domain";
 import type { ReactNode } from "react";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
@@ -69,6 +70,7 @@ export function CharacterSpellRow({
   const d = detail;
   const spellMeta = compactSpellComponents(d?.components, d?.costlyMaterial);
   const isAlwaysPrepared = entry.forcedPrepared;
+  const fixed = !usesPreparedSpellSelection || isCantrip || isAlwaysPrepared;
   const conc = d ? Boolean(d.concentration) : false;
   const usesSave = spellUsesSave(d);
   const usesAtk = spellUsesAttack(d);
@@ -79,7 +81,7 @@ export function CharacterSpellRow({
       gridTemplateColumns: phone ? "repeat(2, minmax(0, 1fr))" : spellRowGrid,
       overflowWrap: phone ? "anywhere" : undefined,
       alignItems: "center", gap: phone ? "8px" : "0 8px",
-      margin: "0 -8px", padding: "7px 8px", borderBottom: "1px solid rgba(255,255,255,0.04)",
+      margin: "0 -6px", padding: "6px", borderBottom: "1px solid rgba(255,255,255,0.04)",
       cursor: d ? "pointer" : "default",
     }}
       onClick={(ev) => {
@@ -87,7 +89,7 @@ export function CharacterSpellRow({
         if (d) onSelect();
       }}
     >
-      {/* Prepared radio */}
+      {/* Preparation status */}
       {usesFlexiblePreparedList && (
         <button
           onClick={() => {
@@ -112,6 +114,7 @@ export function CharacterSpellRow({
                     ? translateUi("Prepared limit reached ({{value1}})", { value1: preparedLimit })
                     : translateUi("Mark prepared")
           }
+          type="button" aria-label={entry.searchName} aria-pressed={isPrepared} aria-disabled={fixed || preparedLocked}
           style={{
             width: phone ? 44 : 20, height: phone ? 44 : 20, borderRadius: "50%", padding: 0,
             cursor: !usesPreparedSpellSelection || isCantrip || isAlwaysPrepared || preparedLocked ? "default" : "pointer",
@@ -150,7 +153,7 @@ export function CharacterSpellRow({
             {usesSave ? translateUi("SAVE") : translateUi("ATK")}
           </div>
           <div style={{ fontWeight: 900, fontSize: "var(--fs-body)", color: spellcastingBlocked ? C.colorPinkRed : accentColor, lineHeight: 1.2 }}>
-            {usesSave ? `${(d.check ?? "").toUpperCase()}${spellcastingBlocked ? " X" : ""}` : `+${entrySpellAtk}${spellcastingBlocked ? " X" : ""}`}
+            {usesSave ? `${(d.check ?? "").toUpperCase()}${spellcastingBlocked ? " X" : ""}` : `${formatModifier(entrySpellAtk)}${spellcastingBlocked ? " X" : ""}`}
           </div>
         </div>
       ) : <div />}
@@ -160,7 +163,7 @@ export function CharacterSpellRow({
         <div style={{
           minWidth: 0,
           padding: "4px 7px", borderRadius: 6, border: `1px solid ${dmgColor}55`,
-          background: `${dmgColor}15`, textAlign: "center", whiteSpace: "nowrap",
+          background: `${dmgColor}15`, textAlign: "center", overflowWrap: "anywhere",
         }}>
           <span style={{ fontWeight: 800, fontSize: "var(--fs-subtitle)", color: C.text }}>{scaledDamageText}</span>
           <span style={{ fontSize: "var(--fs-small)", marginLeft: 3 }}>{scaledDamageTypes.map((type) => DMG_EMOJI[type] ?? "◆").join(" ")}</span>
@@ -184,7 +187,7 @@ export function CharacterSpellRow({
           {castToggle.active ? translateUi("End") : translateUi("Cast")}
         </Button>
       ) : <div />}
-      {grantOptions && <div style={{ gridColumn: "1 / -1" }}>{grantOptions}</div>}
+      {grantOptions && <div style={{ gridColumn: usesFlexiblePreparedList && !phone ? "2 / -1" : "1 / -1" }}>{grantOptions}</div>}
     </div>
   );
 }

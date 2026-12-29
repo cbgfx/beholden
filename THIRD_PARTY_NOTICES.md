@@ -32,3 +32,9 @@ Campaigns, notes, portraits, and separately imported compendium content are
 not relicensed by Beholden. Rights in that content remain with the respective
 rights holders; permission to use Beholden does not grant rights to someone
 else's content.
+
+## Game Icons
+
+Both web apps distribute Game Icons by the [Game-icons.net contributors](https://game-icons.net/credits.html)
+via [Iconify](https://icon-sets.iconify.design/game-icons/), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+Only the selected SVG bodies from @iconify-json/game-icons 1.2.4 are bundled, loaded on demand.

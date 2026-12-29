@@ -74710,6 +74710,36 @@
           "formula": "8d6",
           "level": 3,
           "effect": "fire"
+        },
+        {
+          "formula": "9d6",
+          "level": 4,
+          "effect": "fire"
+        },
+        {
+          "formula": "10d6",
+          "level": 5,
+          "effect": "fire"
+        },
+        {
+          "formula": "11d6",
+          "level": 6,
+          "effect": "fire"
+        },
+        {
+          "formula": "12d6",
+          "level": 7,
+          "effect": "fire"
+        },
+        {
+          "formula": "13d6",
+          "level": 8,
+          "effect": "fire"
+        },
+        {
+          "formula": "14d6",
+          "level": 9,
+          "effect": "fire"
         }
       ],
       "description": [
@@ -76754,6 +76784,36 @@
         {
           "formula": "8d6",
           "level": 3,
+          "effect": "lightning"
+        },
+        {
+          "formula": "9d6",
+          "level": 4,
+          "effect": "lightning"
+        },
+        {
+          "formula": "10d6",
+          "level": 5,
+          "effect": "lightning"
+        },
+        {
+          "formula": "11d6",
+          "level": 6,
+          "effect": "lightning"
+        },
+        {
+          "formula": "12d6",
+          "level": 7,
+          "effect": "lightning"
+        },
+        {
+          "formula": "13d6",
+          "level": 8,
+          "effect": "lightning"
+        },
+        {
+          "formula": "14d6",
+          "level": 9,
           "effect": "lightning"
         }
       ],

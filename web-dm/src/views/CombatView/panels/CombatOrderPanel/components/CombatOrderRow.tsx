@@ -146,7 +146,7 @@ export function CombatOrderRow(props: {
         overflow: "hidden",
         boxShadow: bulkMode && props.isBulkSelected
           ? `inset 0 0 0 1px ${theme.colors.accentWarning}`
-          : rowAccent ? `inset 2px 0 ${rowAccent}` : "inset 0 -1px color-mix(in srgb, currentColor 10%, transparent)",
+          : "inset 0 -1px color-mix(in srgb, currentColor 10%, transparent)",
         opacity: dim ? 0.45 : 1, filter: dim ? "grayscale(0.85)" : "none",
         background: bulkMode && props.isBulkSelected ? `${theme.colors.accentWarning}12` : rowBackground,
       }}>

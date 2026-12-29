@@ -95,3 +95,24 @@ test("every bundled 2024 class grants a feat at level 19", () => {
     }
   } finally { db.close(); }
 });
+
+test("SRD slot roll upgrade preserves custom rolls and restores staff damage", () => {
+  const db = openDb(":memory:");
+  try {
+    seedDefaultSrdCompendium(db);
+    const read = (id: string) => JSON.parse(db.prepare("SELECT data_json FROM compendium_spells WHERE id=?").pluck().get(id) as string);
+    for (const id of ["s_fireball", "s_lightning_bolt"]) {
+      const spell = read(id);
+      assert.equal(spell.rolls.find((r: { level: number }) => r.level === 7).formula, "12d6");
+      spell.rolls = spell.rolls.slice(0, 1);
+      if (id === "s_lightning_bolt") spell.rolls[0].formula = "9d6";
+      db.prepare("UPDATE compendium_spells SET data_json=? WHERE id=?").run(JSON.stringify(spell), id);
+    }
+    db.prepare("DELETE FROM application_metadata WHERE key='srd.slotRolls.v1'").run();
+    seedDefaultSrdCompendium(db);
+    assert.equal(read("s_fireball").rolls.length, 7);
+    assert.equal(read("s_lightning_bolt").rolls[0].formula, "9d6");
+  } finally {
+    db.close();
+  }
+});

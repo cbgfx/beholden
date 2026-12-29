@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@beholden/shared": "*",
-    "@iconify/react": "^6.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8"

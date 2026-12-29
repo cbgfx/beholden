@@ -43,7 +43,7 @@ export async function getLatestVersion(options: {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? REQUEST_TIMEOUT_MS);
     try {
-      const res = await (options.fetchImpl ?? fetch)(GITHUB_RAW_URL, { signal: controller.signal });
+      const res = await (options.fetchImpl ?? fetch)(GITHUB_RAW_URL, { signal: controller.signal, redirect: "error" });
       if (!res.ok) throw new Error(`GitHub fetch failed: ${res.status}`);
       const pkg = (await res.json()) as { version?: unknown };
       const latestVersion = typeof pkg.version === "string" ? pkg.version.trim() : "";
@@ -108,6 +108,9 @@ export function registerUpdateCheckRoutes(app: Express, _ctx: ServerContext) {
     res.setHeader("Cache-Control", "no-store");
     try {
       const currentVersion = CURRENT_VERSION;
+      if (process.env.BEHOLDEN_CHECK_UPDATES !== "true") {
+        return res.json({ ok: true, currentVersion, updateAvailable: false });
+      }
       const latestVersion = await getLatestVersion();
       if (!latestVersion) return res.json({ ok: false, currentVersion, updateAvailable: false });
       res.json({

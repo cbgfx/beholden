@@ -119,3 +119,66 @@ it("shows Hex once with both its spell details and its feat's free-cast counter"
     host.remove();
   }
 });
+
+it("keeps slot controls independent of the level heading and preserves always-prepared cantrips", async () => {
+  const spells = [{ id: "light", name: "Light", level: 0 }, { id: "shield", name: "Shield", level: 1 }];
+  mocks.api.mockResolvedValue({ rows: spells.map(match => ({ query: match.id, match })) });
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const spend = vi.fn(async () => {});
+  try {
+    await act(async () => root.render(<RichSpellsPanel
+      spells={spells.map(spell => ({ ...spell, source: "Wizard" }))} pb={2} scores={{ str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 10 }}
+      accentColor="#fff" classDetail={null} charLevel={1} usedSpellSlots={{}}
+      spellSlotState={{ casterLevel: 1, sharedSlots: [0, 2], pactPools: [] }}
+      preparedSpells={["shield"]} preparedLimit={1} usesFlexiblePreparedList
+      onSlotsChange={spend} onPreparedChange={vi.fn()} onAddSpell={vi.fn()} onRemoveSpell={vi.fn()}
+    />));
+    expect(host.querySelector('button[title="Cantrip (always prepared)"]')?.getAttribute("aria-pressed")).toBe("true");
+    const slots = host.querySelectorAll<HTMLButtonElement>('button[title="Expend slot"]');
+    await act(async () => slots[1]!.click());
+    expect(spend).toHaveBeenCalledWith({ "1": 1 });
+    expect(host.textContent).toContain("Shield");
+    const heading = [...host.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")].find(b => b.textContent === "1st Level")!;
+    await act(async () => heading.click());
+    expect(host.textContent).not.toContain("Shield");
+    expect(host.textContent).toContain("Light");
+    expect(spend).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it("browses every page on open and excludes known and granted spells even at the prepared limit", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const shield = { id: "shield", name: "Shield", level: 1 };
+  const hex = { id: "hex", name: "Hex", level: 1 };
+  const aid = { id: "aid", name: "Aid", level: 2 };
+  mocks.api.mockImplementation(async (url: string) => {
+    if (!url.includes("/search")) return { rows: [shield, hex].map(match => ({ query: match.id, match })) };
+    const params = new URL(url, "http://localhost").searchParams;
+    if (params.get("offset") === "250") return [aid];
+    return [shield, hex, ...Array.from({ length: 248 }, (_, i) => ({ id: String(i), name: "Spell " + i, level: 1 }))];
+  });
+  try {
+    await act(async () => root.render(<RichSpellsPanel
+      spells={[{ ...shield, source: "Wizard" }]} grantedSpells={[{
+        key: "feat-hex", spellName: "Hex", spellId: "hex", sourceName: "Feat", mode: "at_will", note: "At will",
+      }]}
+      pb={2} scores={{ str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 10 }}
+      accentColor="#fff" classDetail={null} charLevel={3} usedSpellSlots={{}}
+      preparedSpells={["shield"]} preparedLimit={1} usesFlexiblePreparedList
+      onSlotsChange={vi.fn()} onPreparedChange={vi.fn()} onAddSpell={vi.fn()}
+    />));
+    await act(async () => document.querySelector<HTMLButtonElement>('button[title="Add spell"]')!.click());
+    expect(document.querySelector('[aria-label="Add Aid"]')).toBeTruthy();
+    expect(document.querySelector('[aria-label="Add Spell 0"]')).toBeTruthy();
+    expect(document.querySelector('[aria-label="Add Hex"]')).toBeNull();
+    expect(document.querySelector('[aria-label="Add Shield"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

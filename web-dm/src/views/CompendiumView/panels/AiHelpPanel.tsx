@@ -1,3 +1,4 @@
+import { downloadBlob } from "@beholden/shared/ui/downloadBlob";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { Panel } from "@/ui/Panel";
@@ -8,14 +9,7 @@ import guideContent from "../../../../../docs/guides/ai-content.md?raw";
 
 function downloadMd() {
   const blob = new Blob([guideContent], { type: "text/markdown" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = "BEHOLDEN_AI_CONTENT_GUIDE.md";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
+  downloadBlob("BEHOLDEN_AI_CONTENT_GUIDE.md", blob);
 }
 
 export function AiHelpPanel() {

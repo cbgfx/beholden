@@ -1,3 +1,4 @@
+import { downloadBlob } from "@beholden/shared/ui/downloadBlob";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React, { useRef, useState } from "react";
 import { theme } from "@/theme/theme";
@@ -92,12 +93,7 @@ export function CampaignCard({ campaign: c, onOpen, onEdit, onDelete, onRefresh 
   async function exportCampaign() {
     const data = await api<unknown>(`/api/campaigns/${c.id}/export`);
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${c.name ?? c.id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(`${c.name ?? c.id}.json`, blob);
   }
 
   return (

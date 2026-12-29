@@ -11,7 +11,6 @@ vi.mock("@beholden/shared/i18n/useUiTranslation", () => ({ useUiTranslation: () 
 vi.mock("@/ui/CharacterRequirementsBadge", () => ({ CharacterRequirementsBadge: () => null }));
 // These tests exercise binder navigation and filters, not remote icon loading.
 // Iconify's loader can otherwise dispatch updates after jsdom has torn down window.
-vi.mock("@iconify/react", () => ({ Icon: () => null }));
 const payload = {
   binder: { id: "binder", name: "World", color: "#aabbcc", currentDateSort: 100 }, linkedMortalId: "hero",
   mortals: [{ id: "hero", name: "Hero", mortalType: "player_character", lifeStatus: "alive", age: 20, birthDate: null, species: "Human", gender: "female", imageUrl: null, imageUpdatedAt: null, description: null, backstory: null, position: "Mage", organization: "Guild", location: "City" }],

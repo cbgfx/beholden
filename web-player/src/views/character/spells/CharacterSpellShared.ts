@@ -110,34 +110,11 @@ export function abbrevTime(time: string): string {
 }
 
 
-export function spellSectionHeaderBtn(borderColor: string, marginBottom = 8): React.CSSProperties {
+export function slotButtonStyle(filled: boolean, color: string): React.CSSProperties {
   return {
-    width: "100%",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: "0 0 5px",
-    marginBottom,
-    background: "transparent",
-    border: "none",
-    borderBottom: `1px solid ${borderColor}`,
-    cursor: "pointer",
-    textAlign: "left",
-  };
-}
-
-export function spellSectionArrow(collapsed: boolean, color: string): React.CSSProperties {
-  return {
-    color,
-    fontSize: "var(--fs-tiny)",
-    lineHeight: 1,
-    transform: collapsed ? "rotate(-90deg)" : "rotate(0deg)",
-    transition: "transform 120ms ease",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    width: 10,
-    flexShrink: 0,
+    width: 18, height: 18, padding: 0, cursor: "pointer", borderRadius: "50%",
+    border: "2px solid " + (filled ? color : C.panelBorder),
+    background: filled ? color : "transparent",
   };
 }
 

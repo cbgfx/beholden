@@ -1,3 +1,4 @@
+import { SectionTitle } from "@/ui/SectionTitle";
 import { compactSpellComponents } from "@beholden/shared/domain";
 import { ItemChargeStepper, MAX_CHARGE_PIPS } from "@/views/character/inventory/ItemChargeStepper";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
@@ -56,11 +57,15 @@ export function ItemSpellsPanel({
 }) {
   const translateUi = useUiTranslation("playerUi");
   const phone = useIsNarrow("(max-width: 760px)");
-  const [details, setDetails] = React.useState<Record<string, FetchedSpellDetail>>({});
-  const [selectedSpell, setSelectedSpell] = React.useState<FetchedSpellDetail | null>(null);
+  const [lookup, setLookup] = React.useState<{
+    key: string;
+    details: Record<string, FetchedSpellDetail>;
+    failed: boolean;
+  }>();
+  const [attempt, retry] = React.useReducer((n: number) => n + 1, 0);
+  const [selectedSpell, setSelectedSpell] = React.useState<{ detail: FetchedSpellDetail; level: number } | null>(null);
   const [chargeSavingId, setChargeSavingId] = React.useState<string | null>(null);
   const [chargeError, setChargeError] = React.useState<{ itemId: string; message: string } | null>(null);
-  const failedKeysRef = React.useRef<Set<string>>(new Set());
 
   const saveCharges = async (itemId: string, charges: number, save = onChargeChange) => {
     setChargeSavingId(itemId);
@@ -89,45 +94,31 @@ export function ItemSpellsPanel({
     [items]
   );
 
-  const allKeys = React.useMemo(
-    () =>
-      itemsWithSpells.flatMap(({ spells }) =>
-        spells.map((spell) => spell.id)
-      ),
-    [itemsWithSpells]
-  );
+  const ids = [...new Set(itemsWithSpells.flatMap(({ spells }) => spells.map(spell => spell.id)))].sort();
+  const body = JSON.stringify({ ids, includeText: true, ruleset });
+  const key = attempt + body;
+  const current = lookup?.key === key ? lookup : undefined;
+  const details = current?.details ?? {};
+
   React.useEffect(() => {
-    const missingIds = allKeys.filter((id) => !details[id] && !failedKeysRef.current.has(id));
-    if (missingIds.length === 0) return;
+    if (!ids.length) return;
     let alive = true;
     api<{ rows: SpellLookupRow[] }>("/api/spells/lookup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: missingIds, includeText: true, ruleset }),
-    })
-      .then((payload) => {
-        if (!alive) return;
-        const updates: Record<string, FetchedSpellDetail> = {};
-        for (const row of payload.rows ?? []) {
-          if (!row?.match?.id) continue;
-          const detail = row.match;
-          const enriched: FetchedSpellDetail = {
-            ...detail,
-          };
-          updates[row.query] = enriched;
-        }
-        if (Object.keys(updates).length > 0) {
-          setDetails((prev) => ({ ...prev, ...updates }));
-        }
-      })
-      .catch(() => {
-        if (!alive) return;
-        for (const id of missingIds) failedKeysRef.current.add(id);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [allKeys, details, ruleset]);
+      body,
+    }).then(({ rows }) => {
+      if (!alive) return;
+      const resolved: Record<string, FetchedSpellDetail> = {};
+      for (const row of rows) {
+        if (row.match?.id) resolved[row.query] = row.match;
+      }
+      setLookup({ key, details: resolved, failed: false });
+    }).catch(() => {
+      if (alive) setLookup({ key, details: {}, failed: true });
+    });
+    return () => { alive = false; };
+  }, [body, key, ids.length]);
 
   if (!itemsWithSpells.length) return null;
 
@@ -141,6 +132,7 @@ export function ItemSpellsPanel({
 
   return (
     <>
+      {current?.failed && <Button onClick={retry}>{translateUi("Retry")}</Button>}
       {itemsWithSpells.map(({ item, spells }) => {
         const chargesMax = item.chargesMax ?? 0;
         const charges = item.charges ?? chargesMax;
@@ -209,12 +201,9 @@ export function ItemSpellsPanel({
             <div style={{ opacity: spellcastingBlocked ? 0.65 : 1 }}>
               {[...groups.entries()].sort(([a], [b]) => a - b).map(([level, groupSpells]) => (
                 <div key={level} style={{ marginBottom: 14 }}>
-                  <div style={{
-                    fontSize: "var(--fs-small)", fontWeight: 800, color: accentColor, textTransform: "uppercase",
-                    letterSpacing: 1, paddingBottom: 5, borderBottom: `1px solid ${accentColor}40`, marginBottom: 8,
-                  }}>
-                    {level === -1 ? (groupSpells.every((spell) => failedKeysRef.current.has(spell.id)) ? "Unknown level" : "Loading...") : LEVEL_LABELS[level] ?? translateUi("Level {{value1}}", { value1: level })}
-                  </div>
+                  <SectionTitle color={accentColor} fontSize="var(--fs-small)">
+                    {level === -1 ? (current ? translateUi("Unknown level") : translateUi("Loading...")) : LEVEL_LABELS[level] ?? translateUi("Level {{value1}}", { value1: level })}
+                  </SectionTitle>
 
                   <div hidden={phone} style={{ display: phone ? "none" : "grid", gridTemplateColumns: SPELL_ROW_GRID_WITH_MARKER, gap: "0 8px", alignItems: "end", marginBottom: 4 }}>
                     <div style={spellColumnHeaderStyle}>{translateUi("CST")}</div>
@@ -226,7 +215,7 @@ export function ItemSpellsPanel({
 
                   {groupSpells.map((spell, i) => {
                     const detail = details[spell.id];
-                    const damage = detail ? getScaledSpellDamage(detail, 1, Math.max(1, detail.level ?? 1), spellMod) : null;
+                    const damage = detail ? getScaledSpellDamage(detail, 1, Math.max(1, level), spellMod) : null;
                     const dmgColor = damage ? (DMG_COLORS[damage.type] ?? C.text) : null;
                     const concentration = detail ? Boolean(detail.concentration) : false;
                     const check = detail?.check;
@@ -235,7 +224,7 @@ export function ItemSpellsPanel({
                     const compactComponents = compactSpellComponents(detail?.components, detail?.costlyMaterial);
                     const selfCastConditionKey = detail?.selfCastCondition;
                     const isSelfCastActive = Boolean(selfCastConditionKey) && conditions.some((condition) => condition.key === selfCastConditionKey);
-                    const chargeCost = spell.cost === "level" ? (detail?.level ?? 1) : spell.cost;
+                    const chargeCost = spell.cost === "level" ? Math.max(0, level) : spell.cost;
                     const canAffordCast = charges >= chargeCost;
                     const castToggle = selfCastConditionKey && onCastCondition && !spell.stored
                       ? {
@@ -263,7 +252,7 @@ export function ItemSpellsPanel({
                           margin: "0 -8px", padding: "7px 8px", borderBottom: "1px solid rgba(255,255,255,0.04)",
                           cursor: detail ? "pointer" : "default",
                         }}
-                        onClick={() => { if (detail) setSelectedSpell(detail); }}
+                        onClick={() => { if (detail) setSelectedSpell({ detail, level }); }}
                       >
                         <div title={spell.stored ? translateUi("Stored spell") : translateUi("{{value1}} charge{{value2}}", { value1: spell.cost === "level" ? "Spell level" : spell.cost, value2: spell.cost !== 1 ? "s" : "" })} style={{
                           width: phone ? 44 : 20, height: phone ? 44 : 20, borderRadius: "50%",
@@ -286,7 +275,7 @@ export function ItemSpellsPanel({
 
                         {detail && (usesSave || usesAtk) ? (
                           <div style={{ minWidth: 0, textAlign: "center" }}>
-                            <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, fontWeight: 700 }}>{usesSave ? (detail.save ?? "SAVE") : translateUi("ATK")}</div>
+                            <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, fontWeight: 700 }}>{usesSave ? check?.toUpperCase() : translateUi("ATK")}</div>
                             <div style={{ fontWeight: 900, fontSize: "var(--fs-body)", color: spellcastingBlocked ? C.colorPinkRed : accentColor, lineHeight: 1.2 }}>
                               {usesSave ? `${spell.dc ?? itemSaveDc}${spellcastingBlocked ? " X" : ""}` : `${(spell.attack ?? itemSpellAtk) >= 0 ? "+" : ""}${spell.attack ?? itemSpellAtk}${spellcastingBlocked ? " X" : ""}`}
                             </div>
@@ -331,7 +320,7 @@ export function ItemSpellsPanel({
         );
       })}
       {selectedSpell && (
-        <SpellDrawer spell={selectedSpell} onClose={() => setSelectedSpell(null)} spellMod={spellMod} />
+        <SpellDrawer spell={selectedSpell.detail} maxSlotLevel={selectedSpell.level} onClose={() => setSelectedSpell(null)} spellMod={spellMod} />
       )}
     </>
   );

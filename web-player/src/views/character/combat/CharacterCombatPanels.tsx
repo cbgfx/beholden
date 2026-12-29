@@ -100,7 +100,7 @@ function PassiveDamageRow({
   appliesTo: string;
 }) {
   return (
-    <div className="character-hover-row" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto minmax(0,1fr)", gap: "0 8px", alignItems: "center", margin: "0 -8px", padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+    <div className="character-hover-row attack-row">
       <div>
         <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text }}>{name}</div>
         <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{subtitle}</div>
@@ -132,7 +132,7 @@ function FeatureAttackRow({ attack, toHit, modifier, disadvantage }: {
   }
 
   return (
-    <div className="character-hover-row" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto minmax(0,1fr)", gap: "0 8px", alignItems: "center", margin: "0 -8px", padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+    <div className="character-hover-row attack-row">
       <div>
         <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text }}>
           {attack.name}
@@ -143,19 +143,19 @@ function FeatureAttackRow({ attack, toHit, modifier, disadvantage }: {
       </div>
       <div style={{ fontSize: "var(--fs-small)", color: C.muted, textAlign: "center" }}>{attack.range}</div>
       <div>
-        <button type="button" title={translateUi("Attack roll")} onClick={rollAttack}>
+        <button type="button" className="attack-roll attack-hit" style={{ color: disadvantage ? C.colorPinkRed : "var(--attack-accent)" }} title={translateUi("Attack roll")} onClick={rollAttack}>
           {formatModifier(toHit)}{disadvantage ? " D" : ""}
         </button>
       </div>
       <div>
-        <button type="button" title={translateUi("Damage roll")} onClick={() => setResult({ label: "Damage roll", total: rollDiceExpr(damage) })}>
+        <button type="button" className="attack-roll" title={translateUi("Damage roll")} onClick={() => setResult({ label: "Damage roll", total: rollDiceExpr(damage) })}>
           {damage} {attack.damageType}
         </button>
         <div style={{ fontSize: "var(--fs-small)", color: C.muted }}>
           {attack.properties?.join(", ")}
         </div>
       </div>
-      <div aria-live="polite" style={{ gridColumn: "3 / -1", fontSize: "var(--fs-small)", color: C.text }}>
+      <div aria-live="polite" style={{ gridColumn: "1 / -1", textAlign: "right", fontSize: "var(--fs-small)", color: C.colorGold }}>
         {result && `${translateUi(result.label)} · ${result.total}`}
       </div>
     </div>
@@ -400,14 +400,13 @@ export function CharacterCombatPanels({
             {translateUi("Not proficient with equipped armor: disadvantage on STR/DEX attacks and you can't cast spells.")}
           </div>
         )}
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto minmax(0,1fr)", gap: "0 8px", marginBottom: 6 }}>
-          {(["ATTACK", "RANGE", "HIT / DC", "DAMAGE / NOTES"] as const).map((h) => (
-            <div key={h} style={{ fontSize: "var(--fs-tiny)", fontWeight: 900, letterSpacing: "0.07em", textTransform: "uppercase", color: C.muted, paddingBottom: 4, borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-              {h}
-            </div>
-          ))}
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <div className="attack-list" style={{ "--attack-accent": accentColor } as React.CSSProperties}>
+          <div className="attack-header" style={{ color: C.muted }}>
+            <span>{translateUi("Attack")}</span>
+            <span>{translateUi("Range")}</span>
+            <span>{translateUi("Hit")}</span>
+            <span>{translateUi("Damage")}</span>
+          </div>
           {actionItems.map((it) => {
             const state = getEquipState(it);
             const attackState = state === "mainhand-2h" ? "mainhand-2h" : state === "offhand" ? "offhand" : "mainhand-1h";
@@ -456,45 +455,32 @@ export function CharacterCombatPanels({
             const damageType = formatItemDamageType(it.dmgType);
             const props = formatItemProperties(it.properties);
             const isReach = hasItemProperty(it, "R");
-            const rangeLabel = ranged ? (it.properties?.find((p) => /^\d/.test(p)) ?? "Range") : `${isReach ? "10" : "5"} ft.`;
+            const rangeLabel = ranged ? (it.properties?.find((p) => /^\d/.test(p)) ?? translateUi("Range")) : `${isReach ? "10" : "5"} ft.`;
             const parsedDmg = splitDamageDiceBonus(dmg);
             const totalFlatBonus = damageAbility + rageBonus + featureDamageBonus + damageMagicBonus + (parsedDmg?.bonus ?? 0);
             const flatBonusText = totalFlatBonus === 0 ? "" : `${totalFlatBonus >= 0 ? "+" : ""}${totalFlatBonus}`;
-            const dmgText = parsedDmg ? `${parsedDmg.dice}${flatBonusText}${damageType ? ` ${damageType}` : ""}` : "-";
+            const dmgText = parsedDmg ? parsedDmg.dice + flatBonusText : "-";
             const modeLabel = attackState === "mainhand-2h" ? "2H" : attackState === "offhand" ? "Offhand" : null;
 
             return (
-              <div key={`${it.id}:${attackState}`} className="character-hover-row" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto minmax(0,1fr)", gap: "0 8px", alignItems: "center", margin: "0 -8px", padding: "6px 8px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+              <div key={`${it.id}:${attackState}`} className="character-hover-row attack-row">
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.name}</span>
+                    <span style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text, overflowWrap: "anywhere" }}>{it.name}</span>
                     {modeLabel && <span style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: accentColor, border: `1px solid ${accentColor}44`, background: `${accentColor}18`, borderRadius: 999, padding: "1px 5px" }}>{modeLabel}</span>}
                     {masteryName && <Tooltip text={`Weapon Mastery: ${masteryName}`} multiline><span style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: C.colorGold, border: `1px solid ${withAlpha(C.colorGold, 0.35)}`, background: withAlpha(C.colorGold, 0.12), borderRadius: 999, padding: "1px 5px", cursor: "help" }}>{masteryName}</span></Tooltip>}
                     {linkedAmmo && <span title={translateUi("Loaded ammunition: {{value1}}", { value1: linkedAmmo.name })} style={{ fontSize: "var(--fs-tiny)", fontWeight: 800, color: "#34d399", border: "1px solid rgba(52,211,153,0.4)", background: "rgba(52,211,153,0.12)", borderRadius: 999, padding: "1px 5px" }}>{linkedAmmo.name}</span>}
                     {!proficient && <span style={{ fontSize: "var(--fs-tiny)", color: C.red, fontWeight: 700 }}>{translateUi("No proficiency")}</span>}
-                    {attackDisadvantage && <span style={{ fontSize: "var(--fs-tiny)", color: C.colorPinkRed, fontWeight: 700 }}>D</span>}
                   </div>
-                  <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{isWeaponItem(it) ? (isRangedWeapon(it) ? "Ranged Weapon" : "Melee Weapon") : it.type ?? ""}</div>
+                  <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{isWeaponItem(it) ? (isRangedWeapon(it) ? translateUi("Ranged Weapon") : translateUi("Melee Weapon")) : it.type ?? ""}</div>
                 </div>
-                <div style={{ fontSize: "var(--fs-small)", color: C.muted, textAlign: "center", whiteSpace: "nowrap" }}>{rangeLabel}</div>
-                <div
-                  style={{
-                    fontSize: "var(--fs-title)",
-                    fontWeight: 900,
-                    color: attackDisadvantage ? C.colorPinkRed : C.text,
-                    textAlign: "center",
-                    minWidth: 36,
-                    border: `1px solid ${proficient ? accentColor + "55" : C.panelBorder}`,
-                    borderRadius: "var(--radius-ctrl)",
-                    padding: "3px 6px",
-                    background: "rgba(255,255,255,0.04)",
-                  }}
-                >
+                <div style={{ fontSize: "var(--fs-small)", color: C.muted, textAlign: "center" }}>{rangeLabel}</div>
+                <div className="attack-hit" style={{ color: attackDisadvantage ? C.colorPinkRed : proficient ? accentColor : C.text }}>
                   {formatModifier(toHit)}{attackDisadvantage ? " D" : ""}
                 </div>
                 <div>
-                  <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 700, color: C.text }}>{dmgText}</div>
-                  {props && <div style={{ fontSize: "var(--fs-small)", color: C.muted }}>{props}</div>}
+                  <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 700, color: C.text }}>{dmgText}{parsedDmg && damageType && <span className="attack-type"> {damageType}</span>}</div>
+                  {props && <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{props}</div>}
                 </div>
               </div>
             );
@@ -529,18 +515,17 @@ export function CharacterCombatPanels({
             );
           })}
 
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto minmax(0,1fr)", gap: "0 8px", alignItems: "center", padding: "6px 0" }}>
+          <div className="character-hover-row attack-row">
             <div>
               <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text }}>{translateUi("Unarmed Strike")}</div>
               <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{translateUi("Melee Attack")}</div>
             </div>
             <div style={{ fontSize: "var(--fs-small)", color: C.muted, textAlign: "center", whiteSpace: "nowrap" }}>{translateUi("5 ft.")}</div>
-            <div style={{ fontSize: "var(--fs-title)", fontWeight: 900, color: attackDisadvantage ? C.colorPinkRed : C.text, textAlign: "center", minWidth: 36, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-ctrl)", padding: "3px 6px", background: "rgba(255,255,255,0.04)" }}>
+            <div className="attack-hit" style={{ color: attackDisadvantage ? C.colorPinkRed : accentColor }}>
               {formatModifier(unarmedToHit)}{attackDisadvantage ? " D" : ""}
             </div>
             <div>
-              <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 700, color: C.text }}>{unarmedDmg}</div>
-              <div style={{ fontSize: "var(--fs-small)", color: C.muted }}>{translateUi("Bludgeoning")}</div>
+              <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 700, color: C.text }}>{unarmedDmg}<span className="attack-type"> {translateUi("Bludgeoning")}</span></div>
             </div>
           </div>
         </div>

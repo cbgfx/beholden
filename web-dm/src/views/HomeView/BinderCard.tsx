@@ -1,3 +1,4 @@
+import { downloadBlob } from "@beholden/shared/ui/downloadBlob";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { Button } from "@/ui/Button";
@@ -46,15 +47,7 @@ export function BinderCard({ binder, canEdit, onOpen, onEdit, onDelete }: Props)
     setExportError(null);
     try {
       const blob = await exportBinder(binder.id, includePictures);
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${binder.name || binder.id}-${localDateStamp()}.binder.${includePictures ? "zip" : "json"}`;
-      anchor.style.display = "none";
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+      downloadBlob(`${binder.name || binder.id}-${localDateStamp()}.binder.${includePictures ? "zip" : "json"}`, blob);
       setExportOpen(false);
     } catch (cause) {
       setExportError(cause instanceof Error ? cause.message : "Unable to export Binder.");

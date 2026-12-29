@@ -82,8 +82,5 @@
     }
   ],
   "exceptions": [],
-  "failedReadUrls": {
-    "/api/compendium/canonical/species/r_orc": 4,
-    "/api/compendium/canonical/backgrounds/bg_soldier": 4
-  }
+  "failedReadUrls": {}
 }
