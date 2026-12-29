@@ -1,17 +1,10 @@
 import { useUiTranslation } from "../../i18n/useUiTranslation";
 import { expandSchool } from "../../domain/compendium/expandSchool";
-import { spellLevelLabel, type CompendiumSpellDetail } from "../../domain/compendium/spellDetail";
+import { spellLevelLabel, splitSpellComponents, type CompendiumSpellDetail } from "../../domain/compendium/spellDetail";
 import { useCompendiumHost, type Ruleset } from "./CompendiumHost";
 import { COMPENDIUM_COLORS as C } from "./compendiumStyle";
 import { DetailBody, DetailFacts, DetailFooter, DetailHeader, DetailProse, splitDescription, type DetailFact } from "./DetailLayout";
 import { entryPath, useCompendiumEntry } from "./useCompendiumEntry";
-
-/** "V, S, M (a pinch of salt)" → value "V, S, M" with the material component as a note. */
-function splitComponents(components: string): { value: string; material: string | null } {
-  const open = components.indexOf(" (");
-  if (open < 0 || !components.endsWith(")")) return { value: components, material: null };
-  return { value: components.slice(0, open), material: components.slice(open + 2, -1) };
-}
 
 export function SpellDetail(props: { spellId: string; ruleset?: Ruleset | null }) {
   const translateUi = useUiTranslation("sharedUi");
@@ -22,7 +15,7 @@ export function SpellDetail(props: { spellId: string; ruleset?: Ruleset | null }
   if (spell?.time) facts.push({ label: translateUi("Casting Time"), value: spell.time });
   if (spell?.range) facts.push({ label: translateUi("Range"), value: spell.range });
   if (spell?.components) {
-    const { value, material } = splitComponents(spell.components);
+    const { value, material } = splitSpellComponents(spell.components);
     facts.push({ label: translateUi("Components"), value, note: material });
   }
   if (spell?.duration) facts.push({ label: translateUi("Duration"), value: spell.duration });

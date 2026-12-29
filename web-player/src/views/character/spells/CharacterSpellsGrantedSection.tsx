@@ -1,3 +1,4 @@
+import { compactSpellComponents } from "@beholden/shared/domain";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { C } from "@/lib/theme";
 import { IconButton } from "@/ui/IconButton";
@@ -21,8 +22,58 @@ function formatResourceResetLabel(reset: ResourceCounter["reset"]): string {
   return "Long Rest";
 }
 
+type GrantOptionsProps = {
+  entries: GrantedSpellEntry[];
+  resources: ResourceCounter[];
+  onResourceChange?: (key: string, delta: number) => Promise<void> | void;
+};
+
+export function SpellGrantOptions({ entries, resources, onResourceChange }: GrantOptionsProps) {
+  const t = useUiTranslation("playerUi");
+  return entries.map((entry, index) => {
+    const resource = entry.resourceKey ? resources.find((item) => item.key === entry.resourceKey) : null;
+    return (
+      <div key={`${entry.grantKey}:${index}`} style={{
+        display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between",
+        gap: "4px 12px", marginTop: 4, fontSize: "var(--fs-small)", color: C.muted,
+      }}>
+        <div style={{ flex: "1 1 160px", minWidth: 0 }}>
+          <div style={{ color: C.text, fontWeight: 700 }}>{entry.sourceName}</div>
+          {entry.note && <div>{entry.note}</div>}
+        </div>
+        {entry.mode === "at_will" ? <span>{t("At Will")}</span> : resource && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <IconButton
+              variant="ghost"
+              size="sm"
+              onClick={() => void onResourceChange?.(resource.key, -1)}
+              disabled={!onResourceChange || resource.current <= 0}
+              aria-label={t("Spend a free cast")}
+            >
+              -
+            </IconButton>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontWeight: 800, color: C.text }}>{resource.current}/{resource.max}</div>
+              <div style={{ fontSize: "var(--fs-tiny)" }}>{t(formatResourceResetLabel(resource.reset))}</div>
+            </div>
+            <IconButton
+              variant="ghost"
+              size="sm"
+              onClick={() => void onResourceChange?.(resource.key, 1)}
+              disabled={!onResourceChange || resource.current >= resource.max}
+              aria-label={t("Restore a free cast")}
+            >
+              +
+            </IconButton>
+          </div>
+        )}
+      </div>
+    );
+  });
+}
+
 export function CharacterSpellsGrantedSection({
-  entries,
+  groups,
   details,
   resources,
   accentColor,
@@ -31,7 +82,7 @@ export function CharacterSpellsGrantedSection({
   onSelectSpell,
   onResourceChange,
 }: {
-  entries: GrantedSpellEntry[];
+  groups: GrantedSpellEntry[][];
   details: Record<string, FetchedSpellDetail>;
   resources: ResourceCounter[];
   accentColor: string;
@@ -41,7 +92,7 @@ export function CharacterSpellsGrantedSection({
   onResourceChange?: (key: string, delta: number) => Promise<void> | void;
 }) {
   const translateUi = useUiTranslation("playerUi");
-  if (entries.length === 0) return null;
+  if (groups.length === 0) return null;
   return (
     <div style={{ marginBottom: 18 }}>
       <button
@@ -56,75 +107,28 @@ export function CharacterSpellsGrantedSection({
           </div>
         </div>
       </button>
-      {!collapsed && entries.map((entry, index) => {
+      {!collapsed && groups.map((grants) => {
+        const [entry] = grants;
         const detail = details[entry.key];
-        const resource = entry.resourceKey ? resources.find((item) => item.key === entry.resourceKey) : null;
+        const components = compactSpellComponents(detail?.components, detail?.costlyMaterial);
         return (
           <div
-            key={`${entry.grantKey}:${entry.mode}:${entry.sourceName}:${index}`}
+            key={entry.key}
             className="character-hover-row"
             style={{
-              display: "grid",
-              gridTemplateColumns: "1fr auto",
-              alignItems: "center",
-              gap: 10,
               margin: "0 -8px",
-              padding: "8px 8px",
+              padding: "8px",
               borderBottom: "1px solid rgba(255,255,255,0.04)",
               cursor: detail ? "pointer" : "default",
             }}
-            onClick={(ev) => {
-              if ((ev.target as HTMLElement).closest("button")) return;
+            onClick={(event) => {
+              if ((event.target as HTMLElement).closest("button")) return;
               if (detail) onSelectSpell(detail, entry.sourceName);
             }}
           >
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: "var(--fs-subtitle)", color: C.text }}>{detail?.name ?? entry.searchName}</div>
-              <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginTop: 1 }}>{entry.sourceName}</div>
-              {entry.note ? (
-                <div style={{ fontSize: "var(--fs-small)", color: C.muted, marginTop: 4, lineHeight: 1.45 }}>{entry.note}</div>
-              ) : null}
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              {(entry.mode === "at_will" || entry.mode === "always_prepared" || entry.mode === "known") ? (() => {
-                const [rgb, text] = entry.mode === "at_will" ? ["96,165,250", "At Will"]
-                  : entry.mode === "always_prepared" ? ["196,181,253", "Prepared"]
-                  : ["52,211,153", "Known"];
-                return (
-                  <div style={{
-                    padding: "5px 8px", borderRadius: 999,
-                    border: `1px solid rgba(${rgb},0.35)`,
-                    background: `rgba(${rgb},0.12)`,
-                    color: `rgb(${rgb})`,
-                    fontSize: "var(--fs-tiny)", fontWeight: 800,
-                    textTransform: "uppercase", letterSpacing: "0.07em",
-                  }}>{text}</div>
-                );
-              })() : resource ? (
-                <>
-                  <IconButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void onResourceChange?.(resource.key, -1)}
-                    disabled={resource.current <= 0}
-                  >
-                    -
-                  </IconButton>
-                  <div style={{ textAlign: "center", minWidth: 58 }}>
-                    <div style={{ fontSize: "var(--fs-subtitle)", fontWeight: 800, color: C.text }}>{resource.current}/{resource.max}</div>
-                    <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{formatResourceResetLabel(resource.reset)}</div>
-                  </div>
-                  <IconButton
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void onResourceChange?.(resource.key, 1)}
-                    disabled={resource.current >= resource.max}
-                  >
-                    +
-                  </IconButton>
-                </>
-              ) : null}
-            </div>
+            <div style={{ fontWeight: 700, fontSize: "var(--fs-subtitle)", color: C.text }}>{detail?.name ?? entry.searchName}</div>
+            {components && <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{components}</div>}
+            <SpellGrantOptions entries={grants} resources={resources} onResourceChange={onResourceChange} />
           </div>
         );
       })}

@@ -15,6 +15,7 @@ export interface FetchedSpellDetail {
   concentration?: boolean;
   selfCastCondition?: string | null;
   components?: string | null;
+  costlyMaterial?: boolean;
   text?: string | string[];
   classes?: string | null;
   damage?: { dice: string; type: string } | null;

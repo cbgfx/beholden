@@ -4,6 +4,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { C } from "@/lib/theme";
+import { Button } from "@/ui/Button";
 import {
   PinnedVitalsBox,
   PolymorphedFormPanel,
@@ -18,6 +19,7 @@ import { CharacterColumnHeading, CharacterColumnTabs, useSheetColumnNavigation }
 import { showsColumnHeading } from "@beholden/shared/ui/ColumnNavigation";
 import { DEFAULT_SHEET_VIEWS } from "@/views/character/layout/defaultSheetViews";
 import { CharacterSheetHeader } from "@/views/character/CharacterSheetHeader";
+import { creatureOwnerStats } from "@/views/character/creatures/CharacterCreatureStats";
 import { abilityMod, formatModifier, normalizeSpellTrackingKey } from "@/views/character/CharacterSheetUtils";
 import { isSpellLinkedResource } from "@/views/character/CharacterViewResourceHelpers";
 import { getExhaustionD20Penalty } from "@/views/character/combat/CharacterExhaustion";
@@ -310,14 +312,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
     // other panel, not a sheetView-specific runtime gate.
     creaturesProps: {
       ruleset: char.ruleset,
-      ownerStats: {
-        companions: derived.appliedFeatures.flatMap((feature) => feature.companionScaling ? [{
-          rules: feature.companionScaling,
-          classLevel: feature.progressionLevel ?? 0,
-          abilityModifier: abilityMod(derived.scores[feature.companionScaling.ability]),
-        }] : []),
-        proficiencyBonus: derived.pb,
-      },
+      ownerStats: creatureOwnerStats(derived),
       charData: char.characterData,
       accentColor: derived.accentColor,
       onSave: notes.saveCharacterData,
@@ -470,7 +465,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
       backgroundSize={appearance.backgroundPattern === "grid" ? "44px 44px" : appearance.backgroundPattern === "stars" ? "130px 110px" : undefined}
     >
       {layoutPersistence.error && <div role="alert" style={{ color: C.red }}>
-        {layoutPersistence.error} <button type="button" onClick={layoutPersistence.retry}>{translateUi("Retry")}</button>
+        {layoutPersistence.error} <Button type="button" variant="ghost" onClick={layoutPersistence.retry}>{translateUi("Retry")}</Button>
       </div>}
       {restPreparationOpen && <LongRestSpellPreparation
         selections={data.classSelections} classStates={derived.classSpellcastingStates}

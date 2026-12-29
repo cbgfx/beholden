@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ModalFrame } from "@beholden/shared/ui/ModalFrame";
 import type { ParsedFeatureEffects } from "@/domain/character/featureEffects";
 import { C } from "@/lib/theme";
+import { IconPlus } from "@beholden/shared/icons";
 import { IconKnapsack } from "@/icons";
 import { Button } from "@/ui/Button";
 import { DraggableList } from "@/ui/DraggableList";
@@ -31,11 +32,12 @@ import {
 import { ItemRow, type PartyStashItem } from "@/views/character/inventory/CharacterInventoryPanelRows";
 import { InventoryPartyStashSection } from "@/views/character/inventory/CharacterInventoryPartyStashSection";
 import { InventoryItemPickerModal } from "@/views/character/inventory/CharacterInventoryPickerModal";
-import { CollapsiblePanel } from "@/views/character/CharacterViewParts";
+import { CollapsiblePanel, PanelHeaderActionButton, PanelHeaderAddButton } from "@/views/character/CharacterViewParts";
 import { PANEL_IDS } from "@/views/character/layout/panelRegistry";
 import { useCharacterInventoryContainers } from "@/views/character/inventory/useCharacterInventoryContainers";
 import { useCharacterInventoryItems } from "@/views/character/inventory/useCharacterInventoryItems";
 import { useCharacterInventorySync } from "@/views/character/inventory/useCharacterInventorySync";
+import "./inventory.css";
 import type { ProficiencyMap } from "@/views/character/CharacterSheetTypes";
 
 type InventoryPanelCharacterData = CharacterDataLike & {
@@ -165,6 +167,19 @@ export function InventoryPanel({
         title={<>{t("Inventory")}{sync.saving && <span style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginLeft: 6, fontWeight: 400, textTransform: "none" }}>{t("saving…")}</span>}</>}
         color={accentColor}
         storageKey={PANEL_IDS.inventory}
+        actions={(
+          <>
+            <PanelHeaderActionButton
+              color={accentColor}
+              title={t("Add container")}
+              onClick={() => { void runRow(() => containerActions.addContainer(DEFAULT_CONTAINER_ID))(); }}
+            >
+              <IconPlus size={12} />
+              <IconKnapsack size={16} />
+            </PanelHeaderActionButton>
+            <PanelHeaderAddButton color={accentColor} title={t("Add item")} onClick={() => sync.setPickerOpen(true)} />
+          </>
+        )}
         summary={t(sync.items.length === 1 ? "{{count}} item · {{carried}} / {{capacity}} {{unit}}" : "{{count}} items · {{carried}} / {{capacity}} {{unit}}", { count: sync.items.length, carried: Math.round(derived.carriedWeight * 10) / 10, capacity: derived.carryCapacity, unit: weightUnit })}
       >
         {sync.conflict || rowError ? (
@@ -172,28 +187,6 @@ export function InventoryPanel({
             {sync.conflict ?? rowError}
           </div>
         ) : null}
-        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, paddingBottom: 10, marginBottom: 10, borderBottom: `1px solid ${C.panelBorder}` }}>
-          <Button
-            type="button"
-            variant="primary"
-            onClick={() => { void containerActions.addContainer(DEFAULT_CONTAINER_ID); }}
-            title="+"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 30, padding: "0 10px", fontSize: "var(--fs-small)" }}
-          >
-            <span aria-hidden="true" style={{ fontSize: "var(--fs-title)" }}>+</span><IconKnapsack size={15} />
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            onClick={() => sync.setPickerOpen(true)}
-            title={t("Add item")}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 30, padding: "0 10px", fontSize: "var(--fs-small)" }}
-          >
-            <span aria-hidden="true" style={{ fontSize: "var(--fs-title)" }}>+</span>
-            {t("Item")}
-          </Button>
-        </div>
-
         <InventoryCurrencyBar
           currencyTotals={derived.currencyTotals}
           carriedWeight={derived.carriedWeight}
@@ -204,8 +197,8 @@ export function InventoryPanel({
         />
 
         {derived.equipped.length > 0 && (
-          <div style={{ marginBottom: 10 }}>
-            <div style={subLabelStyle}>{t("Equipped")}</div>
+          <div className="inventory-section">
+            <div className="inventory-section-heading" style={subLabelStyle}>{t("Equipped")}</div>
             <DraggableList
               items={derived.equipped.map((item) => ({ id: item.id }))}
               onReorder={(ids) => rowActions.reorderItemsByIds(ids, (item: InventoryItem) => getEquipState(item) !== "backpack")}
@@ -274,12 +267,6 @@ export function InventoryPanel({
           );
         })}
 
-        <InventoryItemPickerModal
-          isOpen={sync.pickerOpen}
-          accentColor={accentColor}
-          onClose={() => sync.setPickerOpen(false)}
-          onAdd={containerActions.addItem}
-        />
         {derived.selectedItem && (
           <InventoryItemDrawer
             item={derived.selectedItem}
@@ -304,6 +291,13 @@ export function InventoryPanel({
           />
         )}
       </CollapsiblePanel>
+
+      <InventoryItemPickerModal
+        isOpen={sync.pickerOpen}
+        accentColor={accentColor}
+        onClose={() => sync.setPickerOpen(false)}
+        onAdd={containerActions.addItem}
+      />
 
       {campaignId && (
         <CollapsiblePanel

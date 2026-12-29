@@ -173,7 +173,6 @@ export function MonsterPickerListPane(props: {
       <ListShell
         style={{
           border: "none",
-          borderRadius: 0,
           flex: 1,
           minHeight: 0,
           overflow: "auto",

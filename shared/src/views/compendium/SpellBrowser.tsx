@@ -84,7 +84,7 @@ export function SpellBrowser(props: {
   return (
     <Panel
       storageKey="compendium-spells"
-      title={<BrowserTitle icon={<IconSpells size={36} />}>{translateUi("Spells")}</BrowserTitle>}
+      title={<BrowserTitle icon={<IconSpells size={16} />}>{translateUi("Spells")}</BrowserTitle>}
       actions={<BrowserHeaderActions busy={busy} count={totalCount} addTitle={translateUi("New spell")} editing={spellEditing} />}
       style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}
       bodyStyle={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, gap: 8 }}

@@ -95,8 +95,8 @@ export function registerCombatRoutes(app: Express, context: ServerContext) {
     ensureCombat(db, encounterId);
 
     const encRow = db
-      .prepare("SELECT combat_round, combat_active_combatant_id FROM encounters WHERE id = ?")
-      .get(encounterId) as { combat_round: number | null; combat_active_combatant_id: string | null } | undefined;
+      .prepare("SELECT combat_round, combat_active_combatant_id, status FROM encounters WHERE id = ?")
+      .get(encounterId) as { combat_round: number | null; combat_active_combatant_id: string | null; status: string } | undefined;
 
     const roundVal = Number(encRow?.combat_round);
     const state: StoredCombatState = {
@@ -104,7 +104,7 @@ export function registerCombatRoutes(app: Express, context: ServerContext) {
       activeCombatantId: (encRow?.combat_active_combatant_id ?? null) as string | null,
     };
 
-    res.json(state);
+    res.json({ ...state, complete: encRow?.status === "Complete" });
   });
 
   // MARK: - PUT /api/encounters/:encounterId/combatState
@@ -118,7 +118,7 @@ export function registerCombatRoutes(app: Express, context: ServerContext) {
 
     const encounterStatus = db.prepare("SELECT status FROM encounters WHERE id = ?").get(encounterId) as { status: string } | undefined;
     if (encounterStatus?.status === "Complete" && (body.activeCombatantId || (body.round ?? 1) > 1)) {
-      return res.status(409).json({ ok: false, message: "This fight is complete. Reset it before starting again." });
+      return res.status(409).json({ ok: false, code: "combat-complete", message: "This fight is complete. Reset it before starting again." });
     }
 
     // Whose turn it is has to be someone in this fight. Anything else leaves the encounter pointing
@@ -138,10 +138,19 @@ export function registerCombatRoutes(app: Express, context: ServerContext) {
     const previousActiveCombatantId = before?.combat_active_combatant_id ?? null;
 
     db.prepare(
-      "UPDATE encounters SET combat_round=COALESCE(?,combat_round), combat_active_combatant_id=?, updated_at=? WHERE id=?"
-    ).run(body.round ?? null, body.activeCombatantId ?? null, t, encounterId);
+      `UPDATE encounters SET combat_round=COALESCE(?,combat_round), combat_active_combatant_id=?,
+        status=CASE WHEN status='Open' AND ? IS NOT NULL THEN 'In Progress' ELSE status END,
+        updated_at=? WHERE id=?`
+    ).run(body.round ?? null, body.activeCombatantId ?? null, body.activeCombatantId ?? null, t, encounterId);
 
     ctx.broadcast("encounter:combatStateChanged", { encounterId });
+    if (encounterStatus?.status === "Open" && body.activeCombatantId) {
+      const encounter = db.prepare("SELECT campaign_id, adventure_id FROM encounters WHERE id = ?")
+        .get(encounterId) as { campaign_id: string; adventure_id: string };
+      ctx.broadcast("encounters:delta", {
+        campaignId: encounter.campaign_id, adventureId: encounter.adventure_id, action: "upsert", encounterId,
+      });
+    }
 
     const updated = db
       .prepare("SELECT combat_round, combat_active_combatant_id FROM encounters WHERE id = ?")

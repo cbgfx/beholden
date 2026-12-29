@@ -1,3 +1,4 @@
+import { SectionTitle } from "./SectionTitle";
 import { Link } from "react-router-dom";
 import {
   backlinkDestination,
@@ -33,14 +34,12 @@ export function BacklinkList({
     <section
       aria-label={t("Mentioned in")}
       style={{
-        borderTop: `1px solid ${C.panelBorder}`,
-        paddingTop: 16,
         display: "grid",
         gap: 10,
         minWidth: 0,
       }}
     >
-      <strong>{t("Mentioned in")}</strong>
+      <SectionTitle color="var(--campaign-accent, #38b6ff)" marginBottom={0}>{t("Mentioned in")}</SectionTitle>
       {loading ? (
         <span role="status" style={{ color: C.muted }}>
           {t("Loading mentions…")}
@@ -61,9 +60,9 @@ export function BacklinkList({
           <article
             key={`${row.type}:${row.id}`}
             style={{
-              border: `1px solid ${C.panelBorder}`,
-              borderRadius: 10,
-              padding: 10,
+              borderRadius: "var(--radius-ctrl)",
+              background: "rgba(0,0,0,0.18)",
+              padding: "9px 12px",
               minWidth: 0,
             }}
           >

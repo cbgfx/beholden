@@ -4,6 +4,7 @@ import { useTextScalePreview } from "./useTextScalePreview";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 import { useProfileSave } from "./useProfileSave";
+import { SectionTitle } from "./SectionTitle";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { api } from "../api/browserClient";
 
@@ -20,8 +21,9 @@ export function ProfileSettings({ theme, Button, SelectComponent, styles = {} }:
   styles?: { field?: React.CSSProperties; label?: React.CSSProperties; section?: React.CSSProperties; button?: React.CSSProperties; fontFamily?: string };
 }) {
   const { t } = useTranslation("shared");
+  const accent = `var(--campaign-accent, ${theme.colors.accentHighlight})`;
   const fieldStyle: React.CSSProperties = {
-    background: theme.colors.panelBg,
+    background: "rgba(0,0,0,0.30)",
     color: theme.colors.text,
     border: `1px solid ${theme.colors.panelBorder}`,
     borderRadius: theme.radius.control,
@@ -42,9 +44,8 @@ export function ProfileSettings({ theme, Button, SelectComponent, styles = {} }:
 
   const sectionStyle: React.CSSProperties = {
     background: theme.colors.panelBg,
-    border: `1px solid ${theme.colors.panelBorder}`,
     borderRadius: theme.radius.panel,
-    padding: "20px 24px",
+    padding: "12px 14px",
     display: "flex",
     flexDirection: "column",
     gap: 14,
@@ -149,7 +150,7 @@ export function ProfileSettings({ theme, Button, SelectComponent, styles = {} }:
 
   return (
     <div style={{ height: "100%", overflowY: "auto", background: theme.colors.bg, color: theme.colors.text, fontFamily: styles.fontFamily ?? "inherit" }}>
-      <div style={{ maxWidth: 560, margin: "0 auto", padding: "36px 24px", display: "flex", flexDirection: "column", gap: 28 }}>
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "20px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -170,9 +171,7 @@ export function ProfileSettings({ theme, Button, SelectComponent, styles = {} }:
         <h1 style={{ margin: 0, fontSize: "var(--fs-hero)", fontWeight: 800 }}>{t("profileSettings.title")}</h1>
 
         <form onSubmit={handleInfoSave} style={sectionStyle}>
-          <div style={{ fontWeight: 700, fontSize: "var(--fs-medium)", color: theme.colors.accentHighlight, marginBottom: 2 }}>
-            {t("profileSettings.profileSection")}
-          </div>
+          <SectionTitle color={accent} marginBottom={0}>{t("profileSettings.profileSection")}</SectionTitle>
 
           <div>
             <label style={labelStyle}>{t("profileSettings.displayName")}</label>
@@ -220,7 +219,7 @@ export function ProfileSettings({ theme, Button, SelectComponent, styles = {} }:
         </form>
 
         <form onSubmit={handleDisplaySave} style={sectionStyle}>
-          <div style={{ fontWeight: 700, fontSize: "var(--fs-medium)", color: theme.colors.accentHighlight }}>{t("profileSettings.displaySection")}</div>
+          <SectionTitle color={accent} marginBottom={0}>{t("profileSettings.displaySection")}</SectionTitle>
           <label style={labelStyle}>{t("profileSettings.textSize", { percent: Math.round(textScale * 100) })}</label>
           <input
             aria-label={t("profileSettings.textSizeAria")}
@@ -249,9 +248,7 @@ export function ProfileSettings({ theme, Button, SelectComponent, styles = {} }:
         </form>
 
         <form onSubmit={handlePasswordSave} style={sectionStyle}>
-          <div style={{ fontWeight: 700, fontSize: "var(--fs-medium)", color: theme.colors.accentHighlight, marginBottom: 2 }}>
-            {t("profileSettings.changePasswordSection")}
-          </div>
+          <SectionTitle color={accent} marginBottom={0}>{t("profileSettings.changePasswordSection")}</SectionTitle>
 
           <div>
             <label style={labelStyle}>{t("profileSettings.currentPassword")}</label>
@@ -290,7 +287,7 @@ export function ProfileSettings({ theme, Button, SelectComponent, styles = {} }:
         </form>
 
         <section style={sectionStyle}>
-          <div style={{ fontWeight: 700, fontSize: "var(--fs-medium)", color: theme.colors.accentHighlight }}>{t("profileSettings.sessionsSection")}</div>
+          <SectionTitle color={accent} marginBottom={0}>{t("profileSettings.sessionsSection")}</SectionTitle>
           <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)" }}>{t("profileSettings.sessionsHelp")}</div>
           {sessions.map((session) => (
             <div key={session.id} style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}>

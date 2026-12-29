@@ -1,3 +1,4 @@
+import { COMBATANT_COLOR_LABELS } from "@/views/CombatView/utils/combatantColors";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { Button } from "@/ui/Button";
@@ -65,7 +66,7 @@ export function CombatantOverridesDrawer(props: {
     };
     const patch = {
       ...(changed.initiative !== undefined ? { initiative: changed.initiative.trim() === "" ? null : Number(changed.initiative) } : {}),
-      ...(changed.color ? { color: changed.color } : {}),
+      ...(changed.color !== undefined ? { color: changed.color } : {}),
       ...(changed.friendly !== undefined ? { friendly: changed.friendly } : {}),
       // Bonuses are saved together, so the ones not touched here are taken as they are now.
       ...(Object.keys(bonuses).length > 0 ? { overrides: { ...combatant.overrides, ...bonuses } } : {}),
@@ -132,15 +133,10 @@ export function CombatantOverridesDrawer(props: {
   };
 }
 
-const TAG_PALETTE = [
-  "#26c6da", "#7dc56d", "#ff5d5d", "#f4d35e", "#ff9e4a", "#c77dff", "#ffffff",
-];
-
 function ColorChips(props: { value: string; onChange: (v: string) => void }) {
-  const options = TAG_PALETTE;
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-      {options.map((c) => (
+      {COMBATANT_COLOR_LABELS.map((c) => (
         <button
           key={c}
           type="button"

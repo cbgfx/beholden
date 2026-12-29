@@ -145,7 +145,7 @@ function renderLevelStep({
                       padding: "11px 14px",
                       borderRadius: "var(--radius-ctrl)",
                       cursor: "pointer",
-                      border: `2px solid ${chosen ? C.accentHl : C.panelBorder}`,
+                      border: `1px solid ${chosen ? C.accentHl : C.panelBorder}`,
                       background: chosen ? withAlpha(C.accentHl, 0.15) : C.panelBg,
                       transition: "border-color 0.12s, background 0.12s",
                     }}

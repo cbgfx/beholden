@@ -57,8 +57,7 @@ export function EncountersPanel(props: {
               if (it.id === selectedEncounterId) return {};
               if (status.rank === 0) {
                 return {
-                  background: `linear-gradient(90deg, ${withAlpha(status.color, 0.11)}, ${withAlpha(status.color, 0.025)} 28%, transparent 58%), ${withAlpha(theme.colors.shadowColor, 0.14)}`,
-                  boxShadow: `inset 3px 0 0 ${withAlpha(status.color, 0.78)}`,
+                  background: withAlpha(status.color, 0.08),
                   opacity: status.opacity,
                 };
               }

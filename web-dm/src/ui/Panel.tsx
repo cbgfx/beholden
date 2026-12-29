@@ -1,13 +1,12 @@
 import React from "react";
 import { Panel as SharedPanel } from "@beholden/shared/ui/Panel";
 import { dmSharedPanelTheme } from "@/ui/sharedUiTheme";
-import { SectionTitle } from "@/ui/SectionTitle";
 
 export function Panel(props: {
   title: React.ReactNode;
   titleColor?: string;
   actions?: React.ReactNode;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   style?: React.CSSProperties;
   bodyStyle?: React.CSSProperties;
   storageKey?: string;
@@ -15,15 +14,9 @@ export function Panel(props: {
   const titleColor = `var(--dm-panel-accent, ${props.titleColor ?? "var(--campaign-accent, #a78bfa)"})`;
   return (
     <SharedPanel
-      title={
-        <SectionTitle
-          color={titleColor}
-          actions={props.actions && <div className="dm-panel-actions">{props.actions}</div>}
-          style={{ flex: 1, minWidth: 0, marginBottom: 0 }}
-        >
-          {props.title}
-        </SectionTitle>
-      }
+      title={props.title}
+      actions={props.actions}
+      actionsClassName="dm-panel-actions"
       style={props.style}
       bodyStyle={props.bodyStyle}
       storageKey={props.storageKey}

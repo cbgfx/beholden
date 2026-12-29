@@ -119,6 +119,9 @@ export interface CharacterCreature {
   ac: number;
   acDetails?: string | null;
   notes?: string | null;
+  /** Worked out from its owner and saved, so the DM's encounters have them with this sheet closed. */
+  actsAfterOwner?: boolean;
+  attack?: { actionId: string; toHit: number; damage: string; damageType: string };
 }
 
 export interface GrantedSpellCast {

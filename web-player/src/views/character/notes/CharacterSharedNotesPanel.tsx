@@ -48,12 +48,11 @@ export function SharedNotesPanel(props: {
       storageKey={PANEL_IDS.sharedNotes}
       actions={<PanelHeaderAddButton color={accentColor} onClick={onOpenSharedNoteCreate} title={translateUi("Add shared note")} />}
     >
-      <div style={{ display: "grid", gap: 10 }}>
-        {fromDm.length > 0 ? (
-          <div style={{ display: "grid", gap: 4 }}>
-            <div style={{ fontSize: "var(--fs-small)", fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-              {translateUi("From the DM")}
-            </div>
+      {allSharedNotes.length === 0 ? (
+        <div style={{ fontSize: "var(--fs-small)", color: C.muted }}>{translateUi("No notes yet.")}</div>
+      ) : (
+        <div style={{ display: "grid", gap: 4 }}>
+          {fromDm.length > 0 ? (
             <NoteList
               items={fromDm.map(toItem)}
               expandedIds={expandedNoteIds}
@@ -67,36 +66,30 @@ export function SharedNotesPanel(props: {
                 if (note) onOpenSharedNoteEdit(note);
               }}
             />
-          </div>
-        ) : null}
-
-        <div style={{ display: "grid", gap: 4 }}>
-          {fromDm.length > 0 ? (
-            <div style={{ fontSize: "var(--fs-small)", fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-              {translateUi("Mine")}
-            </div>
           ) : null}
-          <NoteList
-            items={mine.map(toItem)}
-            expandedIds={expandedNoteIds}
-            accentColor={accentColor}
-            textColor={C.text}
-            mutedColor={C.muted}
-            deleteColor={C.red}
-            onToggle={onToggleNoteExpanded}
-            onEdit={(id) => {
-              const note = mine.find((entry) => entry.id === id);
-              if (note) onOpenSharedNoteEdit(note);
-            }}
-            onDelete={onDeleteSharedNote}
-            onReorder={(ids) => {
-              const byId = Object.fromEntries(mine.map((note) => [note.id, note]));
-              onSaveSharedNotesOrder(ids.map((id) => byId[id]).filter(Boolean));
-            }}
-            emptyText={translateUi("No notes yet.")}
-          />
+
+          {mine.length > 0 ? (
+            <NoteList
+              items={mine.map(toItem)}
+              expandedIds={expandedNoteIds}
+              accentColor={accentColor}
+              textColor={C.text}
+              mutedColor={C.muted}
+              deleteColor={C.red}
+              onToggle={onToggleNoteExpanded}
+              onEdit={(id) => {
+                const note = mine.find((entry) => entry.id === id);
+                if (note) onOpenSharedNoteEdit(note);
+              }}
+              onDelete={onDeleteSharedNote}
+              onReorder={(ids) => {
+                const byId = Object.fromEntries(mine.map((note) => [note.id, note]));
+                onSaveSharedNotesOrder(ids.map((id) => byId[id]).filter(Boolean));
+              }}
+            />
+          ) : null}
         </div>
-      </div>
+      )}
     </CollapsiblePanel>
   );
 }

@@ -195,12 +195,19 @@ export function SpellFormModal({ spell, onClose, onSaved }: { spell: SpellForEdi
                     {translateUi("Material")}
                   </button>
                   {form.material ? (
-                    <Input
-                      value={form.materialText}
-                      onChange={(e) => set("materialText", e.target.value)}
-                      placeholder={translateUi("Material component (optional)")}
-                      style={{ flex: 1, minWidth: 260 }}
-                    />
+                    <>
+                      <Input
+                        value={form.materialText}
+                        onChange={(e) => set("materialText", e.target.value)}
+                        placeholder={translateUi("Material component (optional)")}
+                        style={{ flex: "1 1 260px", minWidth: 0 }}
+                      />
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <input type="checkbox" checked={form.costlyMaterial}
+                          disabled={!form.materialText.trim()} onChange={(e) => set("costlyMaterial", e.target.checked)} />
+                        {translateUi("Show costly material on character sheet")}
+                      </label>
+                    </>
                   ) : null}
                 </div>
               </div>

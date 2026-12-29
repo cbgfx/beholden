@@ -167,7 +167,7 @@ export function FeatBrowser(props: {
   return (
     <Panel
       storageKey="compendium-feats"
-      title={<BrowserTitle icon={<IconInspiration size={27} />}>{translateUi("Feats")}</BrowserTitle>}
+      title={<BrowserTitle icon={<IconInspiration size={16} />}>{translateUi("Feats")}</BrowserTitle>}
       actions={<div style={{ color: C.muted, fontSize: "var(--fs-small)" }}>{busy ? translateUi("Loading...") : filtered.length}</div>}
       style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0 }}
       bodyStyle={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, gap: 8 }}

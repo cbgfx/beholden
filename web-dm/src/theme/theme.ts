@@ -31,6 +31,7 @@ export const theme = {
     modalBg:     PALETTE.chrome,
 
     // ── Semantic ───────────────────────────────────────────────────
+    healthyHp: PALETTE.healthyHp,
     red:    PALETTE.red,
     bloody: "#ff8c42",
     green:  PALETTE.green,             // slightly punchier green — more visible on very dark bg

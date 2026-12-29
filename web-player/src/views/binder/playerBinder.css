@@ -1,0 +1,143 @@
+/* The player's Binder, laid out like the DM's: a section list beside the records. */
+
+.player-binder {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-10);
+  overflow: hidden;
+  padding: var(--space-page);
+  color: var(--text);
+}
+
+.player-binder-header {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-8);
+  padding: 9px 12px;
+  border-radius: var(--radius-panel);
+  background: var(--chrome);
+  overflow-wrap: anywhere;
+}
+
+.player-binder-header h1 {
+  margin: 0;
+  font-size: var(--fs-title);
+}
+
+.player-binder-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-ctrl);
+  color: var(--binder-accent);
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+
+.player-binder-sections {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.player-binder-nav {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-panel);
+  background: var(--chrome);
+}
+
+.player-binder-nav-group {
+  display: grid;
+  gap: 2px;
+}
+
+.player-binder-nav-label {
+  padding: 6px 8px 2px;
+  color: var(--muted);
+  font-size: var(--fs-tiny);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.player-binder-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-ctrl);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.player-binder-nav-link:is(:hover, :focus-visible, [aria-current="page"]) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--binder-nav-accent) 12%, transparent);
+}
+
+.player-binder-nav-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  color: var(--binder-nav-accent);
+}
+
+.player-binder-nav-count {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.player-binder-back {
+  margin-bottom: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-subtitle);
+  cursor: pointer;
+}
+
+.player-binder-back:is(:hover, :focus-visible) {
+  color: var(--text);
+}
+
+.player-binder-record,
+.player-binder-table {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: var(--radius-panel);
+  background: var(--panel-bg);
+}
+
+.player-binder-record {
+  display: grid;
+  gap: 16px;
+  padding: 12px 16px;
+}
+
+.player-binder-table {
+  overflow-x: auto;
+}
+
+@media (max-width: 760px) {
+  .player-binder-nav-link {
+    min-height: 44px;
+  }
+}

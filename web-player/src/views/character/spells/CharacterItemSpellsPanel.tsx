@@ -1,7 +1,8 @@
+import { compactSpellComponents } from "@beholden/shared/domain";
+import { ItemChargeStepper, MAX_CHARGE_PIPS } from "@/views/character/inventory/ItemChargeStepper";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
-import { ordinal } from "@beholden/shared/domain";
 import { api } from "@/services/api";
 import { C } from "@/lib/theme";
 import { Button } from "@/ui/Button";
@@ -164,9 +165,13 @@ export function ItemSpellsPanel({
             color={inventoryRarityColor(item.rarity ?? null)}
             storageKey={`${PANEL_IDS.itemSpells}-${item.id}`}
             actions={chargesMax > 0 ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 5, ...(phone ? { flexWrap: "wrap", maxWidth: "100%" } : {}) }}>
+              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 5 }}>
                 <span style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginRight: 3 }}>{translateUi("charges")} {charges}/{chargesMax}</span>
-                {Array.from({ length: chargesMax }).map((_, i) => {
+                {chargesMax > MAX_CHARGE_PIPS ? (
+                  <ItemChargeStepper current={charges} max={chargesMax}
+                    disabled={chargeSavingId === item.id}
+                    onChange={(next) => { void saveCharges(item.id, next); }} />
+                ) : Array.from({ length: chargesMax }).map((_, i) => {
                   const filled = i < charges;
                   return (
                     <button
@@ -227,7 +232,7 @@ export function ItemSpellsPanel({
                     const check = detail?.check;
                     const usesSave = Boolean(check && check !== "attack");
                     const usesAtk = check === "attack";
-                    const compactComponents = detail?.components ? detail.components.replace(/\s*\([^)]*\)/g, "").trim() : null;
+                    const compactComponents = compactSpellComponents(detail?.components, detail?.costlyMaterial);
                     const selfCastConditionKey = detail?.selfCastCondition;
                     const isSelfCastActive = Boolean(selfCastConditionKey) && conditions.some((condition) => condition.key === selfCastConditionKey);
                     const chargeCost = spell.cost === "level" ? (detail?.level ?? 1) : spell.cost;
@@ -272,10 +277,7 @@ export function ItemSpellsPanel({
                             {detail?.name ?? spell.id}
                             {concentration && <span title={translateUi("Concentration")} style={{ marginLeft: 5, fontSize: "var(--fs-tiny)", color: C.colorRitual }}>◆</span>}
                           </div>
-                          <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>
-                            {detail ? `${detail.level === 0 ? "Cantrip" : ordinal(detail.level ?? 0)} ${detail.school ?? ""}`.trim() : ""}
-                            {compactComponents ? ` (${compactComponents})` : ""}
-                          </div>
+                          {compactComponents && <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{compactComponents}</div>}
                         </div>
 
                         <div style={{ minWidth: 0, fontSize: "var(--fs-small)", color: C.muted, textAlign: "center", lineHeight: 1.25 }}>

@@ -17,7 +17,7 @@ export function GrantedFeatChoicesSection({ choices, selectedOptions, setSelecte
           return (
             <div key={choice.key}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
-                <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: "#fff" }}>{translateUi(choice.title)} <span style={{ color: C.muted }}>({choice.sourceLabel})</span></div>
+                <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: C.text }}>{translateUi(choice.title)} <span style={{ color: C.muted }}>({choice.sourceLabel})</span></div>
                 <div style={{ fontSize: "var(--fs-small)", color: selected.length >= choice.count ? accentColor : C.muted }}>{selected.length} / {choice.count}</div>
               </div>
               {choice.replacement ? <div style={{ color: C.muted, marginBottom: 8 }}>Replacing this choice is optional. Keep the current selection to continue.</div> : null}

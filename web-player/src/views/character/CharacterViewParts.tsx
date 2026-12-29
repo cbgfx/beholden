@@ -64,15 +64,15 @@ export function Wrap({ children, wide, minWidth, inCombat = false, style, backgr
 
 const PANEL_STYLE: React.CSSProperties = {
   background: "var(--character-panel-bg, var(--panel-bg))",
-  border: "1px solid var(--character-panel-border, var(--panel-border))",
-  borderRadius: "var(--character-panel-radius, var(--radius-panel))", padding: "14px 16px",
+  border: "1px solid var(--character-panel-border, transparent)",
+  borderRadius: "var(--character-panel-radius, var(--radius-panel))", padding: "9px 12px",
   boxShadow: "var(--character-panel-shadow, none)",
 };
 
 export function Panel({ children, embedded = false }: { children: React.ReactNode; embedded?: boolean }) {
   return (
     <SharedPanel
-      borderColor={embedded ? "transparent" : "var(--character-panel-border, var(--panel-border))"}
+      borderColor={embedded ? "transparent" : "var(--character-panel-border, transparent)"}
       background={embedded ? "transparent" : "var(--character-panel-bg, var(--panel-bg))"}
       radius={embedded ? 0 : "var(--character-panel-radius, var(--radius-panel))"}
       padding="14px 16px"
@@ -94,63 +94,29 @@ export function CollapsiblePanel({
   summary?: React.ReactNode;
   embedded?: boolean;
 }) {
-  const panelColor = `var(--character-panel-accent, ${color})`;
   const phone = useIsNarrow("(max-width: 760px)");
-  const [open, setOpen] = useState(() => {
-    try {
-      const v = localStorage.getItem(`panel:${storageKey}`);
-      if (v !== null) return v !== "0";
-    } catch { /* ignore */ }
-    return defaultOpen;
-  });
-
-  const toggle = () => {
-    setOpen((prev) => {
-      const next = !prev;
-      try { localStorage.setItem(`panel:${storageKey}`, next ? "1" : "0"); } catch { /* ignore */ }
-      return next;
-    });
-  };
-
   return (
-    <div className="character-panel" style={embedded ? {
-      padding: "14px 16px",
-      borderTop: "1px solid rgba(255,255,255,0.07)",
-    } : PANEL_STYLE}>
-      <div
-        onClick={toggle}
-        style={{
-          display: "flex", alignItems: "center", gap: 8,
-          cursor: "pointer", userSelect: "none",
-          ...(phone ? { flexWrap: "wrap", minHeight: 44, minWidth: 0 } : {}),
-          marginBottom: open ? 10 : 0,
-        }}
-      >
-        <span style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: panelColor, display: "flex", alignItems: "center", gap: 6 }}>
-          {title}
-        </span>
-        {!open && summary && (
-          <span style={{
-            minWidth: 0, maxWidth: "58%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-            color: C.muted, fontSize: "var(--fs-small)", fontWeight: 600,
-          }}>
-            {summary}
-          </span>
-        )}
-        <div style={{ flex: 1, height: 1, background: `color-mix(in srgb, ${panelColor} 19%, transparent)` }} />
-        {actions && (
-          <div className="character-panel__actions" style={{ flexShrink: 0, ...(phone ? { maxWidth: "100%", minWidth: 0 } : {}) }} onClick={(e) => e.stopPropagation()}>{actions}</div>
-        )}
-        <span style={{
-          color: panelColor, fontSize: "var(--fs-tiny)", lineHeight: 1,
-          transform: open ? "rotate(0deg)" : "rotate(-90deg)",
-          transition: "transform 120ms ease",
-          display: "inline-flex", alignItems: "center", justifyContent: "center",
-          width: 10, flexShrink: 0,
-        }}>▼</span>
-      </div>
-      {open && children}
-    </div>
+    <SharedPanel
+      className="character-panel"
+      title={title}
+      titleColor={`var(--character-panel-accent, ${color})`}
+      actions={actions}
+      actionsClassName="character-panel__actions"
+      summary={summary}
+      storageKey={storageKey}
+      defaultOpen={defaultOpen}
+      wrapHeader={phone}
+      bodyStyle={{ marginTop: 10 }}
+      style={embedded ? {
+        padding: "9px 12px",
+        border: 0,
+        borderRadius: 0,
+        background: "transparent",
+        borderTop: "1px solid rgba(255,255,255,0.07)",
+      } : PANEL_STYLE}
+    >
+      {children}
+    </SharedPanel>
   );
 }
 
@@ -161,46 +127,6 @@ export function ProfDot({ filled, color }: { filled: boolean; color: string }) {
       background: filled ? color : "transparent",
       border: `1.5px solid ${filled ? color : C.panelBorder}`,
     }} />
-  );
-}
-
-export function HexBtn({ variant, active, title, disabled, onClick, children }: {
-  variant: "damage" | "heal" | "conditions" | "inspiration" | "reaction";
-  active?: boolean;
-  title: string;
-  disabled: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  const bg = variant === "damage" ? C.red
-    : variant === "heal" ? C.green
-    : variant === "inspiration" ? (active ? "#a855f7" : "#4b2d6b")
-    : variant === "reaction" ? (active ? "#f59e0b" : "#4b3d1f")
-    : "#f59e0b";
-  const dimWhenInactive = variant === "inspiration" || variant === "reaction";
-  return (
-    <button
-      type="button"
-      title={title}
-      disabled={disabled}
-      onClick={onClick}
-      style={{
-        width: 56, height: 52,
-        display: "grid", placeItems: "center",
-        cursor: disabled ? "not-allowed" : "pointer",
-        border: "none",
-        background: bg, color: "#fff",
-        clipPath: "polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%)",
-        opacity: disabled ? 0.4 : dimWhenInactive && !active ? 0.55 : 1,
-        transition: "transform 80ms ease, opacity 150ms ease",
-        userSelect: "none",
-      }}
-      onMouseDown={(e) => { if (!disabled) (e.currentTarget as HTMLButtonElement).style.transform = "translateY(1px)"; }}
-      onMouseUp={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(0)"; }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(0)"; }}
-    >
-      {children}
-    </button>
   );
 }
 

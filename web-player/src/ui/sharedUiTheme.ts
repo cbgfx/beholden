@@ -23,11 +23,9 @@ export const playerSharedSelectTheme = {
 };
 
 export const playerSharedPanelTheme = {
-  titleColor: C.text,
-  borderColor: C.panelBorder,
+  titleColor: C.accentHl,
+  borderColor: "transparent",
   background: C.panelBg,
   radius: "var(--radius-panel)",
-  padding: "12px 14px",
-  titleFontSize: "var(--fs-tiny)",
-  titleFontWeight: 700,
+  padding: "9px 12px",
 } as const;

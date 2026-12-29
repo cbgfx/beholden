@@ -1,10 +1,15 @@
 import React from "react";
 import { PALETTE } from "./colors";
+import { SectionTitle } from "./SectionTitle";
 
 export function Panel(props: {
   title?: React.ReactNode;
   actions?: React.ReactNode;
-  children: React.ReactNode;
+  children?: React.ReactNode;
+  className?: string;
+  actionsClassName?: string;
+  summary?: React.ReactNode;
+  wrapHeader?: boolean;
   style?: React.CSSProperties;
   bodyStyle?: React.CSSProperties;
   storageKey?: string;
@@ -14,24 +19,25 @@ export function Panel(props: {
   background?: string;
   radius?: React.CSSProperties["borderRadius"];
   padding?: string | number;
-  titleFontSize?: string | number;
-  titleFontWeight?: number;
 }) {
   const {
     title,
     actions,
     children,
+    className,
+    actionsClassName,
+    summary,
+    wrapHeader,
     style,
     bodyStyle,
     storageKey,
     defaultOpen = true,
     titleColor = PALETTE.text,
-    borderColor = PALETTE.panelBorder,
+    // Panels are told apart by their background, not by an outline.
+    borderColor = "transparent",
     background = PALETTE.panelBg,
     radius = "var(--radius-panel)",
-    padding = "8px 10px",
-    titleFontSize = "var(--fs-body)",
-    titleFontWeight = 900,
+    padding = "9px 12px",
   } = props;
 
   const [open, setOpen] = React.useState(() => {
@@ -59,6 +65,7 @@ export function Panel(props: {
 
   return (
     <div
+      className={className}
       style={{
         border: `1px solid ${borderColor}`,
         borderRadius: radius,
@@ -67,60 +74,21 @@ export function Panel(props: {
         ...style,
       }}
     >
-      {hasHeader ? (
-        <div
-          onClick={isCollapsible ? toggle : undefined}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 6,
-            cursor: isCollapsible ? "pointer" : undefined,
-            userSelect: isCollapsible ? "none" : undefined,
-          }}
+      {hasHeader && (
+        <SectionTitle
+          color={titleColor}
+          actions={actions}
+          actionsClassName={actionsClassName}
+          collapsed={isCollapsible ? !open : undefined}
+          onToggle={isCollapsible ? toggle : undefined}
+          summary={!open ? summary : undefined}
+          wrap={wrapHeader}
+          marginBottom={0}
         >
-          <div
-            style={{
-              margin: 0,
-              color: titleColor,
-              fontWeight: titleFontWeight,
-              fontSize: titleFontSize,
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              flex: 1,
-              minWidth: 0,
-            }}
-          >
-            {title}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 5, flexShrink: 0 }}>
-            {actions ? (
-              <div onClick={(e) => e.stopPropagation()} style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                {actions}
-              </div>
-            ) : null}
-            {isCollapsible ? (
-              <span
-                style={{
-                  color: titleColor,
-                  fontSize: "var(--fs-tiny)",
-                  lineHeight: 1,
-                  transform: open ? "rotate(0deg)" : "rotate(-90deg)",
-                  transition: "transform 120ms ease",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 10,
-                }}
-              >
-                ▼
-              </span>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-      {open ? <div style={{ marginTop: hasHeader ? 8 : 0, ...bodyStyle }}>{children}</div> : null}
+          {title}
+        </SectionTitle>
+      )}
+      {open && children != null ? <div style={{ marginTop: hasHeader ? 8 : 0, ...bodyStyle }}>{children}</div> : null}
     </div>
   );
 }

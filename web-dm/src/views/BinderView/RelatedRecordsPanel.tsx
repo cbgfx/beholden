@@ -1,6 +1,7 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { theme } from "@/theme/theme";
 import { fetchBinderRelatedRecords, type BinderRelatedRecord } from "@/services/binderLoreApi";
 import { Button } from "@/ui/Button";
@@ -24,9 +25,7 @@ export function RelatedRecordsPanel(props: { binderId: string; recordId: string 
 
   return (
     <section>
-      <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: ".06em" }}>
-        {translateUi("Related Records")}
-      </div>
+      <SectionTitle>{translateUi("Related Records")}</SectionTitle>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}

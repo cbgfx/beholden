@@ -6,10 +6,11 @@ import { parseBody } from "../../lib/validate.js";
 import { dmOrAdmin } from "../../middleware/campaignAuth.js";
 import { rowToCampaignCharacter, CAMPAIGN_CHARACTER_COLS, getCampaignCharacterRow } from "../../lib/db.js";
 import { ensureCombat, insertCombatant, createPlayerCombatant } from "../../services/combat.js";
+import { buildCreatureCombatant } from "../../services/creatureCombatants.js";
 import { addMonsterCombatants } from "../../services/combat.addMonster.js";
 import { DEFAULT_OVERRIDES } from "../../lib/defaults.js";
 import { toEncounterActorDto } from "../../lib/apiActors.js";
-import { AddInpcBody, AddMonsterBody, AddPlayerBody, AddWorldActionBody } from "./helpers.js";
+import { AddCreatureBody, AddInpcBody, AddMonsterBody, AddPlayerBody, AddWorldActionBody } from "./helpers.js";
 import { atomic, commitAware } from "../../server/atomicRoute.js";
 
 export function registerCombatAddCombatantRoutes(app: Express, context: ServerContext) {
@@ -111,6 +112,39 @@ export function registerCombatAddCombatantRoutes(app: Express, context: ServerCo
 
     const t = now();
     const created = createPlayerCombatant({ encounterId, player: p, t });
+    insertCombatant(db, created);
+    broadcastCombatantUpsert(encounterId, created);
+    res.json({ ok: true, added: 1 });
+  }));
+
+  // ── Add a player's creature ───────────────────────────────────────────────
+
+  // MARK: - POST /api/encounters/:encounterId/combatants/addCreature
+  // A creature from a player's sheet (Steel Defender, familiar...), with the numbers it has there.
+  app.post("/api/encounters/:encounterId/combatants/addCreature", dmOrAdmin(db), atomic(db, (req, res) => {
+    const enc = resolveEncounterForAdd(req, res);
+    if (!enc) return;
+    const { encounterId } = enc;
+
+    const { playerId, creatureId } = parseBody(AddCreatureBody, req);
+    const player = db.prepare("SELECT campaign_id AS campaignId, character_id AS characterId FROM player_rows WHERE id = ?")
+      .get(playerId) as { campaignId: string; characterId: string | null } | undefined;
+    if (!player) return res.status(404).json({ ok: false, message: "Player not found" });
+    if (player.campaignId !== enc.campaignId) return res.status(400).json({ ok: false, message: "Player not in campaign" });
+
+    // There is only one of it, so it stands in a fight once.
+    const already = db.prepare(`
+      SELECT 1 FROM combatants WHERE encounter_id = ?
+        AND json_extract(snapshot_json, '$.companion.playerId') = ? AND json_extract(snapshot_json, '$.companion.creatureId') = ?
+    `).get(encounterId, playerId, creatureId);
+    if (already) return res.json({ ok: true, added: 0, already: true });
+
+    const created = player.characterId
+      ? buildCreatureCombatant(db, { id: uid(), encounterId, playerId, characterId: player.characterId, creatureId, ruleset: enc.ruleset, t: now() })
+      : null;
+    if (!created) return res.status(404).json({ ok: false, message: "That creature is not on the character sheet" });
+
+    ensureCombat(db, encounterId);
     insertCombatant(db, created);
     broadcastCombatantUpsert(encounterId, created);
     res.json({ ok: true, added: 1 });

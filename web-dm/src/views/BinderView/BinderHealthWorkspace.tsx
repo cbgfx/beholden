@@ -1,5 +1,6 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { Link } from "react-router-dom";
+import { Panel } from "@/ui/Panel";
 import { fetchBinderHealth, type BinderHealth } from "@/services/binderApi";
 import { theme, withAlpha } from "@/theme/theme";
 import { useBinderResource } from "./useBinderResource";
@@ -12,16 +13,15 @@ export function BinderHealthWorkspace({ binderId, accent }: { binderId: string; 
   if (error) return <div role="alert" style={{ color: theme.colors.red }}>{error}</div>;
   if (!health) return <div style={{ color: theme.colors.muted }}>{translateUi("Checking Binder health…")}</div>;
   return (
-    <div style={{ display: "grid", gap: 14 }}>
+    <div style={{ display: "grid", gap: 10 }}>
       <div
         style={{
-          padding: 18,
+          padding: "9px 12px",
           borderRadius: theme.radius.panel,
-          border: `1px solid ${withAlpha(health.healthy ? theme.colors.green : accent, 0.35)}`,
           background: withAlpha(health.healthy ? theme.colors.green : accent, 0.07),
         }}
       >
-        <strong style={{ fontSize: "var(--fs-title)" }}>
+        <strong style={{ fontSize: "var(--fs-body)" }}>
           {health.healthy
             ? translateUi("Binder looks healthy")
             : translateUi("{{value1}} item{{value2}} to review", { value1: health.issueCount, value2: health.issueCount === 1 ? "" : "s" })}
@@ -31,32 +31,23 @@ export function BinderHealthWorkspace({ binderId, accent }: { binderId: string; 
         </div>
       </div>
       {health.groups.map((group) => (
-        <section
+        <Panel
           key={group.code}
-          style={{ border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, overflow: "hidden", background: theme.colors.panelBg }}
+          title={group.title}
+          titleColor={group.issues.length && group.severity === "warning" ? theme.colors.red : accent}
+          actions={<span style={{ color: theme.colors.muted }}>{group.issues.length}</span>}
         >
-          <header
-            style={{
-              padding: "11px 14px",
-              display: "flex",
-              justifyContent: "space-between",
-              background: withAlpha(group.severity === "warning" ? theme.colors.red : accent, 0.07),
-            }}
-          >
-            <strong>{group.title}</strong>
-            <span style={{ color: theme.colors.muted }}>{group.issues.length}</span>
-          </header>
           {group.issues.map((issue, index) => (
             <Link
               key={`${issue.id}-${index}`}
               to={issue.route}
               style={{
-                padding: "11px 14px",
+                padding: "7px 0",
                 display: "grid",
                 gridTemplateColumns: compact ? "minmax(0,1fr)" : "minmax(180px,1fr) 2fr",
                 ...(compact ? { overflowWrap: "anywhere", minHeight: 44 } : {}),
                 gap: 12,
-                borderTop: `1px solid ${theme.colors.panelBorder}`,
+                borderTop: `1px solid ${withAlpha(theme.colors.panelBorder, 0.5)}`,
                 color: theme.colors.text,
                 textDecoration: "none",
               }}
@@ -65,8 +56,8 @@ export function BinderHealthWorkspace({ binderId, accent }: { binderId: string; 
               <span style={{ color: theme.colors.muted }}>{issue.detail}</span>
             </Link>
           ))}
-          {!group.issues.length ? <div style={{ padding: "12px 14px", color: theme.colors.muted }}>{translateUi("No issues found.")}</div> : null}
-        </section>
+          {!group.issues.length ? <div style={{ color: theme.colors.muted }}>{translateUi("No issues found.")}</div> : null}
+        </Panel>
       ))}
     </div>
   );

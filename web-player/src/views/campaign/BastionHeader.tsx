@@ -27,7 +27,7 @@ export function BastionHeader({
   return (
     <>
       <HeaderActionLink to={campaignId ? `/campaigns/${campaignId}` : "/"} color={C.muted} padding="0 0 20px" borderRadius={0} fontSize="var(--fs-small)">
-        {"<- "}{t("Back to Campaign")}
+        {"← "}{t("Back to Campaign")}
       </HeaderActionLink>
 
       <div
@@ -36,24 +36,22 @@ export function BastionHeader({
           justifyContent: "space-between",
           alignItems: "flex-start",
           gap: 16,
-          marginBottom: 20,
-          padding: "14px 16px 18px",
+          marginBottom: 10,
+          padding: "9px 12px",
           borderRadius: "var(--radius-panel)",
-          border: `1px solid ${C.panelBorder}`,
-          background: C.panelBg,
+          background: "var(--chrome)",
         }}
       >
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
             <span
               style={{
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                width: 40,
-                height: 40,
+                width: 34,
+                height: 34,
                 borderRadius: "var(--radius-ctrl)",
-                border: `1px solid ${C.panelBorder}`,
                 background: withAlpha(C.colorGold, 0.1),
                 color: C.colorGold,
                 flexShrink: 0,
@@ -61,7 +59,7 @@ export function BastionHeader({
             >
               <IconBastions size={22} />
             </span>
-            <h1 style={{ margin: 0, fontSize: "var(--fs-hero)", fontWeight: 900, overflowWrap: "anywhere" }}>{bastion.name}</h1>
+            <h1 style={{ margin: 0, fontSize: "var(--fs-title)", fontWeight: 800, overflowWrap: "anywhere" }}>{bastion.name}</h1>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <span style={{ fontSize: "var(--fs-small)", color: C.muted }}>{t("Level {{level}}", { level: bastion.level })}</span>

@@ -91,7 +91,7 @@ export function LevelUpSpellChoiceList({
         {groupedSpells.map(([groupLabel, group]) => (
           <div key={groupLabel}>
             {groupLabel !== "Options" && (
-              <div style={{ fontSize: "var(--fs-small)", color: C.accentHl, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.7, marginBottom: 8 }}>
+              <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>
                 {groupLabel}
               </div>
             )}

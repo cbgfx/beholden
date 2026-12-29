@@ -1,5 +1,6 @@
 import { normalizeResourceKey } from "@/views/character/CharacterSheetUtils";
 import type { GrantedSpellCast, ResourceCounter } from "@/views/character/CharacterSheetTypes";
+import { featureMatchesSubclass } from "@/views/character-creator/utils/CharacterCreatorClassCoreUtils";
 import type { ClassRestDetail } from "./CharacterViewTypes";
 
 function normalizeSubclassLookupName(name: string | null | undefined): string {
@@ -30,6 +31,79 @@ export function collectUnlimitedResources(classDetail: ClassRestDetail | null, l
   return reachedCounters(classDetail, level, selectedSubclass).filter((counter) => counter.value === "unlimited");
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function normalizeDieFormula(raw: string): string {
+  return raw.trim().toLowerCase().replace(/^1(?=d\d+$)/, "");
+}
+
+function parseDieSizeFromTable(text: string, level: number): string | undefined {
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const header = lines[i];
+    if (!header.includes("|")) continue;
+    const cols = header.split("|").map((cell) => cell.trim());
+    const levelCol = cols.findIndex((cell) => /\blevel\b/i.test(cell));
+    const dieCol = cols.findIndex((cell) => /\bdie(?:\s+size)?\b/i.test(cell));
+    if (levelCol < 0 || dieCol < 0) continue;
+
+    let bestLevel = -1;
+    let bestDie: string | undefined;
+    for (let j = i + 1; j < lines.length; j++) {
+      const row = lines[j].trim();
+      if (!row || !row.includes("|")) break;
+      const cells = row.split("|").map((cell) => cell.trim());
+      if (cells.every((cell) => /^[-:]+$/.test(cell))) continue;
+      const rowLevel = Number.parseInt(cells[levelCol] ?? "", 10);
+      const dieMatch = (cells[dieCol] ?? "").match(/^(?:1)?d(\d+)$/i);
+      if (!Number.isFinite(rowLevel) || !dieMatch) continue;
+      if (rowLevel <= level && rowLevel >= bestLevel) {
+        bestLevel = rowLevel;
+        bestDie = normalizeDieFormula(dieMatch[0]);
+      }
+    }
+    if (bestDie) return bestDie;
+  }
+  return undefined;
+}
+
+function resolveClassCounterDisplayRoll(
+  classDetail: ClassRestDetail,
+  level: number,
+  selectedSubclass: string | null | undefined,
+  counterName: string,
+): string | undefined {
+  if (!/\b(?:die|dice)\b/i.test(counterName)) return undefined;
+  const stem = counterName.replace(/\b(?:dice|die)\b/i, "(?:die|dice)");
+  const namePattern = new RegExp(stem.replace(/\s+/g, "\\s+"), "i");
+  const autolevels = (Array.isArray(classDetail.autolevels) ? classDetail.autolevels : [])
+    .filter((al) => al.level <= level)
+    .sort((a, b) => a.level - b.level);
+
+  let proseDie: string | undefined;
+  const prosePattern = new RegExp(
+    `(?:${escapeRegExp(counterName).replace(/\b(?:dice|die)\b/gi, "(?:die|dice)")})[^.\\n]{0,80}?(?:\\b(?:are|is|becomes?|turns?\\s+into)\\s+(?:a\\s+)?)\\b(1?d\\d+)s?\\b`,
+    "i",
+  );
+
+  for (const al of autolevels) {
+    for (const feature of al.features ?? []) {
+      if (!featureMatchesSubclass(feature, selectedSubclass)) continue;
+      const text = String(feature.text ?? "");
+      if (!text || (!namePattern.test(feature.name ?? "") && !namePattern.test(text))) continue;
+      const tableDie = parseDieSizeFromTable(text, level);
+      if (tableDie) return tableDie;
+      const proseMatch = text.match(prosePattern);
+      if (proseMatch?.[1]) {
+        proseDie = normalizeDieFormula(proseMatch[1]);
+      }
+    }
+  }
+  return proseDie;
+}
+
 export function collectClassResources(classDetail: ClassRestDetail | null, level: number, selectedSubclass?: string | null, classSourceId?: string): ResourceCounter[] {
   if (!classDetail) return [];
   const latest = new Map<string, ResourceCounter>();
@@ -42,9 +116,11 @@ export function collectClassResources(classDetail: ClassRestDetail | null, level
       continue;
     }
     if (!name || max <= 0 || !shouldDisplayClassCounterResource(name)) continue;
+    const displayRoll = counter.displayRoll ?? resolveClassCounterDisplayRoll(classDetail, level, selectedSubclass, name);
     latest.set(key, {
       key,
       name,
+      ...(displayRoll ? { displayRoll } : {}),
       ...(counter.sharedPool ? { sharedPool: counter.sharedPool } : {}),
       ...(counter.spendCondition ? { spendCondition: counter.spendCondition } : {}),
       current: max,

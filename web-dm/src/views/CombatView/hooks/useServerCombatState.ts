@@ -4,17 +4,19 @@ import { useWs } from "@/services/ws";
 import { useDebouncedSingleflight } from "@beholden/shared/ui/useDebouncedSingleflight";
 import { fetchEncounterCombatState, putEncounterCombatState } from "@/services/encounterApi";
 
-type CombatState = { round: number; activeCombatantId: string | null };
+type CombatState = { complete?: boolean; round: number; activeCombatantId: string | null };
 
 export function useServerCombatState(encounterId: string | undefined) {
   const translateMessage = useUiMessages("dmUi");
   const [loaded, setLoaded] = React.useState(false);
   const [round, setRound] = React.useState(1);
   const [activeId, setActiveId] = React.useState<string | null>(null);
+  const [complete, setComplete] = React.useState(false);
   const [started, setStarted] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const scope = React.useRef<{ id: string | undefined; revision: number; writes: number } | null>(null);
   const apply = React.useCallback((s: CombatState) => {
+    setComplete(s.complete === true);
     setRound(Number(s.round ?? 1) || 1);
     setActiveId(s.activeCombatantId ?? null);
     setStarted(Boolean(s.activeCombatantId) || Number(s.round ?? 1) > 1);
@@ -39,7 +41,7 @@ export function useServerCombatState(encounterId: string | undefined) {
   const refreshLive = useDebouncedSingleflight(React.useCallback(() => load(), [load]));
   React.useEffect(() => {
     scope.current = { id: encounterId, revision: 0, writes: 0 };
-    setLoaded(false); setStarted(false); setRound(1); setActiveId(null); setError(null);
+    setLoaded(false); setComplete(false); setStarted(false); setRound(1); setActiveId(null); setError(null);
     void refresh();
     return () => { scope.current = null; };
   }, [encounterId, refresh]);
@@ -67,6 +69,10 @@ export function useServerCombatState(encounterId: string | undefined) {
       await putEncounterCombatState(encounterId, { round: next.round, activeCombatantId: next.activeId });
       if (scope.current === current) apply({ round: next.round, activeCombatantId: next.activeId });
     } catch (cause) {
+      if (cause instanceof Error && "code" in cause && cause.code === "combat-complete") {
+        if (scope.current === current) apply({ complete: true, round: 1, activeCombatantId: null });
+        throw cause;
+      }
       failure = cause instanceof Error ? cause.message : "Failed to save combat state.";
       if (scope.current === current) setError(failure);
       throw cause;
@@ -75,5 +81,5 @@ export function useServerCombatState(encounterId: string | undefined) {
       if (scope.current === current) void refresh(failure);
     }
   }, [encounterId, apply, refresh]);
-  return { loaded, round, setRound, activeId, setActiveId, started, error, refresh, persist };
+  return { loaded, round, setRound, activeId, setActiveId, started, complete, error, refresh, persist };
 }

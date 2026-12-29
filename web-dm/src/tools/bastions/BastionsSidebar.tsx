@@ -1,4 +1,5 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { Button } from "@/ui/Button";
 import { theme, withAlpha } from "@/theme/theme";
 import type { Bastion } from "@beholden/shared/api/bastions";
@@ -20,10 +21,7 @@ export function BastionsSidebar(props: {
         <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)" }}>{translateUi("Select a campaign to manage Bastions.")}</div>
       ) : (
         <>
-          <div style={{ marginTop: 6, fontSize: "var(--fs-small)", fontWeight: 700, color: theme.colors.muted, textTransform: "uppercase", letterSpacing: "0.08em", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span>{translateUi("Bastions (")}{bastions.length})</span>
-            <Button onClick={onCreateBastion} disabled={saving}>+</Button>
-          </div>
+          <SectionTitle actions={<Button onClick={onCreateBastion} disabled={saving}>+</Button>}>{translateUi("Bastions (")}{bastions.length})</SectionTitle>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {bastions.map((bastion) => (
               <button

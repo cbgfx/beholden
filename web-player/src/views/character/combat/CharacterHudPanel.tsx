@@ -5,7 +5,8 @@ import { C } from "@/lib/theme";
 import { sanitizeDiceInput } from "@beholden/shared/domain/dice";
 import { api } from "@/services/api";
 import { IconAttack, IconConditionByKey, IconConditions, IconHeal, IconHeart } from "@/icons";
-import { HexBtn, Panel } from "@/views/character/CharacterViewParts";
+import { Button } from "@/ui/Button";
+import { Panel } from "@/views/character/CharacterViewParts";
 import { HealthBar } from "@beholden/shared/ui";
 import type { CharacterCampaign, ConditionInstance, CharacterData } from "@/views/character/CharacterSheetTypes";
 import {
@@ -34,6 +35,13 @@ interface CharacterHudLike {
 
 
 const BASE_CONDITIONS = SHARED_CONDITION_DEFS;
+const hpActionStyle = {
+  width: 42,
+  minHeight: 44,
+  padding: 6,
+  flexShrink: 0,
+  borderColor: "currentColor",
+} satisfies React.CSSProperties;
 
 function conditionDisplayLabel(cond: ConditionInstance, availableConditions: ReadonlyArray<{ key: string; name: string }>): string {
   if (cond.key === "polymorphed") {
@@ -169,25 +177,21 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
   return (
     <>
       <Panel embedded={embedded}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-body)", fontWeight: 800, color: C.text, gap: 4, marginBottom: 4 }}>
+          <IconHeart size={11} style={{ opacity: 0.8 }} />
+          {char.hpCurrent} / {displayHpMax}
+          {tempHp > 0 && <span style={{ fontSize: "var(--fs-small)", fontWeight: 700 }}>+{tempHp} {translateUi("temp")}</span>}
+          {hpMaxBonus !== 0 && <span style={{ fontSize: "var(--fs-tiny)", color: "#f59e0b" }}>{translateUi("(max")} {hpMaxBonus > 0 ? "+" : ""}{hpMaxBonus})</span>}
+        </div>
         <HealthBar
           current={char.hpCurrent}
           max={displayHpMax}
           temp={tempHp}
-          height={32}
-          radius={8}
           trackColor="rgba(255,255,255,0.07)"
-          fillColor={displayHpPct > 0.5 ? C.green : displayHpPct > 0.25 ? "#f59e0b" : C.red}
+          fillColor={displayHpPct > 0.5 ? C.healthyHp : displayHpPct > 0.25 ? "#f59e0b" : C.red}
           tempColor="#f59e0b"
           transition="width 0.3s ease, background 0.3s ease"
-          style={{ border: `1px solid ${C.panelBorder}`, marginBottom: 8 }}
-          label={
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-body)", fontWeight: 800, color: "#fff", textShadow: "0 1px 3px rgba(0,0,0,0.6)", gap: 4 }}>
-              <IconHeart size={11} style={{ opacity: 0.8 }} />
-              {char.hpCurrent} / {displayHpMax}
-              {tempHp > 0 && <span style={{ fontSize: "var(--fs-small)", color: "#fff", fontWeight: 700 }}>+{tempHp} {translateUi("temp")}</span>}
-              {hpMaxBonus !== 0 && <span style={{ fontSize: "var(--fs-tiny)", color: "#f59e0b" }}>{translateUi("(max")} {hpMaxBonus > 0 ? "+" : ""}{hpMaxBonus})</span>}
-            </div>
-          }
+          style={{ marginBottom: 8 }}
         />
 
         <style>{`
@@ -199,9 +203,9 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
         `}</style>
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, padding: "10px 8px", borderRadius: "var(--radius-panel)", border: `1px solid ${C.panelBorder}`, background: "rgba(255,255,255,0.03)" }}>
-            <HexBtn variant="damage" title={translateUi("Apply damage (Enter)")} disabled={hpSaving} onClick={() => handleApplyHp("damage")}>
+            <Button type="button" variant="ghost" style={{ ...hpActionStyle, color: C.red }} title={translateUi("Apply damage (Enter)")} disabled={hpSaving} onClick={() => handleApplyHp("damage")}>
               <IconAttack size={22} />
-            </HexBtn>
+            </Button>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, flex: 1, minWidth: 0 }}>
               <input
                 ref={hpInputRef}
@@ -242,9 +246,9 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
                 {lastRoll !== null ? translateUi("rolled {{value1}}", { value1: lastRoll }) : hd !== null ? translateUi("HD: {{value1}}d{{value2}}", { value1: char.level, value2: hd }) : ""}
               </span>
             </div>
-            <HexBtn variant="heal" title={translateUi("Apply heal (Shift+Enter)")} disabled={hpSaving} onClick={() => handleApplyHp("heal")}>
+            <Button type="button" variant="ghost" style={{ ...hpActionStyle, color: C.green }} title={translateUi("Apply heal (Shift+Enter)")} disabled={hpSaving} onClick={() => handleApplyHp("heal")}>
               <IconHeal size={22} />
-            </HexBtn>
+            </Button>
           </div>
           {(hpError || hpSaving) && <div style={{ textAlign: "center", fontSize: "var(--fs-small)", color: hpError ? C.red : C.muted }}>{hpError ?? "Saving..."}</div>}
         </div>
@@ -260,15 +264,16 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
           <div style={{ marginTop: 2 }}>
             <div style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, color: accentColor, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6, display: "flex", alignItems: "center", gap: 5 }}>
               <IconConditions size={10} /> {translateUi("Conditions")}
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 aria-label={translateUi("Add condition")}
                 title={translateUi("Add condition")}
                 onClick={() => setCondPickerOpen(true)}
-                style={{ border: "none", background: "transparent", color: accentColor, padding: "2px 5px", cursor: "pointer", fontSize: "var(--fs-body)", fontWeight: 700, lineHeight: 1, letterSpacing: "normal" }}
+                style={{ color: C.accent, borderColor: "currentColor", padding: "2px 5px", fontSize: "var(--fs-body)", lineHeight: 1, letterSpacing: "normal" }}
               >
                 +
-              </button>
+              </Button>
               {condSaving && <span style={{ color: C.muted, fontWeight: 400, textTransform: "none", fontSize: "var(--fs-tiny)" }}>{translateUi("saving...")}</span>}
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>

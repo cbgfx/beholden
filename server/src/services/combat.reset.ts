@@ -14,6 +14,7 @@ import type { BroadcastFn } from "../server/events.js";
 import type { StoredEncounterActor, StoredOverrides } from "../server/userData.js";
 import { DEFAULT_DEATH_SAVES, DEFAULT_OVERRIDES } from "../lib/defaults.js";
 import { detectEndedConcentration } from "./combatTransitions.js";
+import { creatureHpOnSheet } from "./creatureCombatants.js";
 import {
   hydratePlayerCombatant,
   loadCombatants,
@@ -23,7 +24,7 @@ import {
 } from "./combat.js";
 
 /** A monster or iNPC as it stood before the fight: its own body, full HP, nothing spent. */
-function freshForFight(actor: StoredEncounterActor, t: number): StoredEncounterActor {
+function freshForFight(actor: StoredEncounterActor, sheetHp: number | null, t: number): StoredEncounterActor {
   // Taking the form off first matters: its HP and AC bonuses belong to the form, not the monster.
   // Ending a polymorph during a fight still returns the HP from before it; only a reset heals.
   const natural = (resolvePolymorphRevert(actor)?.overrides ?? actor.overrides ?? DEFAULT_OVERRIDES) as StoredOverrides;
@@ -33,7 +34,8 @@ function freshForFight(actor: StoredEncounterActor, t: number): StoredEncounterA
     initiative: null,
     // The DM's own AC and max HP adjustments are part of how the monster was set up, so they stay.
     overrides: { ...natural, tempHp: 0 },
-    hpCurrent: actor.hpMax == null ? actor.hpCurrent : Math.max(1, actor.hpMax + hpMaxBonus),
+    // A player's own creature keeps its wounds, as its owner does: they are on the player's sheet.
+    hpCurrent: sheetHp ?? (actor.hpMax == null ? actor.hpCurrent : Math.max(1, actor.hpMax + hpMaxBonus)),
     conditions: [],
     deathSaves: { ...DEFAULT_DEATH_SAVES },
     usedReaction: false,
@@ -61,7 +63,7 @@ export function resetFight(db: Database.Database, broadcast: BroadcastFn, encoun
         continue;
       }
 
-      const next = freshForFight(actor, t);
+      const next = freshForFight(actor, creatureHpOnSheet(db, actor), t);
       updateEncounterActor(db, next, t);
       const syncedInpc = syncCombatantToInpc(db, next, t);
       for (const campaignId of syncedInpc?.campaignIds ?? []) {

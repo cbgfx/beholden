@@ -539,7 +539,7 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
         valueLabel={(key, value) => filterChoices[key].find((item) => item.value === value)?.label ?? value}
         removeLabel={(label, value) => translateUi("Remove {{value1}} {{value2}} filter", { value1: label, value2: value })}
         onRemove={(key, value) => { setFilters(removeFilterValue(filters, key, value)); clearSelectedMortalView(); }} />
-      <div style={{ border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, overflowX: "auto", overflowY: "hidden" }}>
+      <div className="dm-binder-table dm-binder-table-scroll">
         {isNarrow ? null : <BinderListHeader
           columns={[
             { key: "name", label: translateUi("Name"), sortable: true },

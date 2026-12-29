@@ -226,7 +226,7 @@ export function LevelUpChoicesSection(props: {
             <div key={choice.key}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
                 <div>
-                  <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: "#fff" }}>{title}</div>
+                  <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: C.text }}>{title}</div>
                   <div style={{ fontSize: "var(--fs-small)", color: C.muted }}>{choice.sourceLabel}</div>
                 </div>
                 <div style={{ fontSize: "var(--fs-small)", color: selected.length >= choice.count ? props.accentColor : C.muted }}>
@@ -438,7 +438,7 @@ export function LevelUpChoicesSection(props: {
           return (
             <div key={choice.key}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
-                <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: "#fff" }}>{choice.title}</div>
+                <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: C.text }}>{choice.title}</div>
                 <div style={{ fontSize: "var(--fs-small)", color: selected.length >= choice.count ? props.accentColor : C.muted }}>
                   {selected.length} / {choice.count}
                 </div>
@@ -486,7 +486,7 @@ export function LevelUpChoicesSection(props: {
           return (
             <div key={choice.key}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
-                <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: "#fff" }}>{choice.title} <span style={{ color: C.muted }}>({choice.sourceLabel})</span></div>
+                <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: C.text }}>{choice.title} <span style={{ color: C.muted }}>({choice.sourceLabel})</span></div>
                 <div style={{ fontSize: "var(--fs-small)", color: selected.length >= choice.count ? props.accentColor : C.muted }}>{selected.length} / {choice.count}</div>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>

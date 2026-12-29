@@ -181,8 +181,8 @@ export function CompendiumAdminPanel() {
       <Panel
         storageKey="compendium-admin-native"
         title={
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-large)" }}>
-            <IconCompendiumAlt size={36} title={translateUi("Compendium")} />
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <IconCompendiumAlt size={16} title={translateUi("Compendium")} />
             <span>{translateUi("Beholden Compendium")}</span>
           </span>
         }

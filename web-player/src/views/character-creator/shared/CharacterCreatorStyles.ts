@@ -3,16 +3,15 @@ import { C } from "@/lib/theme";
 
 export const headingStyle: React.CSSProperties = {
   fontWeight: 900,
-  fontSize: "var(--fs-large)",
-  margin: "0 0 16px",
+  fontSize: "var(--fs-title)",
+  margin: "0 0 12px",
 };
 
 export const detailBoxStyle: React.CSSProperties = {
   marginTop: 14,
-  padding: "14px 16px",
-  borderRadius: "var(--radius-ctrl)",
+  padding: "9px 12px 12px",
+  borderRadius: "var(--radius-panel)",
   background: C.panelBg,
-  border: `1px solid ${C.panelBorder}`,
 };
 
 export const inputStyle: React.CSSProperties = {

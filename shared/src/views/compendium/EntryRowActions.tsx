@@ -48,7 +48,7 @@ export function EntryRowActions(props: {
         gap: 4,
         padding: "0 8px",
         flexShrink: 0,
-        opacity: props.hovered || confirming ? 1 : 0.65,
+        opacity: props.hovered || confirming ? 1 : 0.4,
         transition: "opacity 0.1s",
       }}
     >
@@ -91,25 +91,9 @@ export function EntryRowActions(props: {
 /** The + button in a browser's header that opens the create form. */
 function BrowserAddButton(props: { title: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      title={props.title}
-      onClick={props.onClick}
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: 28,
-        height: 28,
-        borderRadius: 8,
-        border: `1px solid ${C.panelBorder}`,
-        background: C.accent,
-        color: C.textDark,
-        cursor: "pointer",
-      }}
-    >
+    <CompendiumIconButton variant="accent" size="sm" title={props.title} onClick={props.onClick}>
       <IconPlus size={14} />
-    </button>
+    </CompendiumIconButton>
   );
 }
 

@@ -12,6 +12,7 @@ import { getPolymorphConditionData } from "@/views/character/CharacterViewHelper
 import { useCharacterData } from "@/views/character/state/useCharacterData";
 import { buildCharacterRuntimeActions } from "@/views/character/combat/CharacterViewCombatActions";
 import { buildCharacterHpActions } from "@/views/character/combat/CharacterViewHpActions";
+import { useCreatureStatSync } from "@/views/character/creatures/useCreatureStatSync";
 import { useCharacterSyncEffects } from "@/views/character/state/useCharacterSyncEffects";
 import { useCharacterPolymorphControls } from "@/views/character/creatures/useCharacterPolymorphControls";
 import type { CharacterCombatPanelsProps } from "@/views/character/combat/CharacterCombatPanels";
@@ -93,6 +94,7 @@ export function CharacterView() {
     currentCharacterData: currentDataForActions,
     ui,
   });
+  useCreatureStatSync({ char, derived: detailsReady ? derived : null, save: notes.saveCharacterData });
 
   if (loading) return <Wrap><p style={{ color: C.muted }}>{translateUi("Loading…")}</p></Wrap>;
   if (error || !char || !derived) {

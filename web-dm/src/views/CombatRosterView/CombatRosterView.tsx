@@ -152,6 +152,7 @@ export function CombatRosterView() {
               }),
             onDeletePlayer: campaignActions.deletePlayer,
             onAddPlayerToEncounter: encounterActions.addPlayerToEncounter,
+            onAddCreatureToEncounter: encounterActions.addCreatureToEncounter,
             onAddINpcFromMonster: campaignActions.addINpcFromMonster,
             onEditINpc: (inpcId) =>
               dispatch({

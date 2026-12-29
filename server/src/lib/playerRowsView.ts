@@ -71,6 +71,8 @@ SELECT
   CASE WHEN ${LINKED} AND p.image_url IS NULL THEN uc.image_url ELSE p.image_url END AS image_url,
   CASE WHEN ${LINKED} AND p.image_url IS NULL THEN uc.image_updated_at ELSE p.image_updated_at END AS image_updated_at,
   ${SAVING_THROW_PROFICIENCIES_SQL} AS saving_throw_proficiencies_json,
+  -- The creatures on the character's sheet, which the DM can bring into an encounter.
+  CASE WHEN ${LINKED} THEN json_extract(${SHEET_JSON}, '$.creatures') END AS creatures_json,
   p.shared_notes, p.created_at, p.updated_at
 FROM players p
 LEFT JOIN user_characters uc ON uc.id = p.character_id

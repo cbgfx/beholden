@@ -1,7 +1,6 @@
 import * as React from "react";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import type { EncounterActor } from "@/domain/types/domain";
-import { theme } from "@/theme/theme";
 import { Panel } from "@/ui/Panel";
 import { IconButton } from "@/ui/IconButton";
 import { IconInitiative, IconPlus, IconMonster } from "@/icons";
@@ -40,7 +39,6 @@ export function CombatOrderPanel(props: {
 }) {
   const translateUi = useUiTranslation("dmUi");
   const panelTitleColor = "var(--campaign-accent, #a78bfa)";
-  const targetAccent = theme.colors.accentPrimary;
   const model = useCombatOrderModel({ combatants: props.combatants, activeId: props.activeId });
   const [editingOrder, setEditingOrder] = React.useState<{ upcoming: string[]; wrapped: string[] } | null>(null);
   const byId = new Map(props.combatants.map((c) => [c.id, c]));
@@ -63,21 +61,12 @@ export function CombatOrderPanel(props: {
           </IconButton>}
 
       title={
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <IconInitiative size={18} title={translateUi("Initiative")} />
-          <span style={{ fontSize: "var(--fs-title)", color: panelTitleColor, fontWeight: 900 }}>{translateUi("INITIATIVE")}</span>
-
-        </div>
+        <>
+          <IconInitiative size={18} />
+          {translateUi("Initiative")}
+        </>
       }
     >
-      <style>
-        {`@keyframes beholdenTargetPulse {
-            0% { filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
-            50% { filter: drop-shadow(0 0 8px ${targetAccent}40); }
-            100% { filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
-          }`}
-      </style>
-
       <div
         data-initiative-list
         onFocusCapture={(event) => {
@@ -89,7 +78,7 @@ export function CombatOrderPanel(props: {
           const next = event.relatedTarget;
           if (!(next instanceof HTMLElement) || !next.matches("[data-initiative-input]") || !event.currentTarget.contains(next)) setEditingOrder(null);
         }}
-        style={{ display: "flex", flexDirection: "column", gap: 12 }}
+        style={{ display: "flex", flexDirection: "column", gap: 4 }}
       >
         {upcoming.map((c) => (
           <CombatOrderRow

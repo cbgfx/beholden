@@ -46,22 +46,23 @@ function NavButton(props: { label: string; icon: React.ReactNode; active: boolea
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 10,
+        gap: 8,
         width: "100%",
-        padding: "10px 14px",
+        minHeight: 34,
+        padding: "6px 8px",
         border: "none",
-        borderRadius: 10,
+        borderRadius: "var(--radius-ctrl)",
         cursor: "pointer",
         textAlign: "left",
         fontFamily: "inherit",
-        fontWeight: props.active ? 800 : 500,
-        fontSize: "var(--fs-medium)",
-        color: props.active ? C.highlight : C.text,
+        fontWeight: 650,
+        fontSize: "var(--fs-body)",
+        color: props.active || hovered ? C.text : C.muted,
         background: props.active ? withAlpha(C.highlight, 0.12) : hovered ? withAlpha(C.highlight, 0.07) : "transparent",
         transition: "background 0.12s, color 0.12s",
       }}
     >
-      {props.icon}
+      <span aria-hidden style={{ display: "grid", placeItems: "center", color: C.highlight }}>{props.icon}</span>
       {props.label}
     </button>
   );
@@ -158,7 +159,7 @@ export function CompendiumView(props: {
 
   return (
     <CompendiumHostProvider value={host}>
-      <div style={{ height: "100%", padding: 12, boxSizing: "border-box", overflowX: "auto" }}>
+      <div style={{ height: "100%", padding: "var(--space-page)", boxSizing: "border-box", overflowX: "auto" }}>
         <div
           style={{
             height: "100%",
@@ -167,7 +168,7 @@ export function CompendiumView(props: {
             // width; the list caps out once its name/meta rows fit comfortably.
             gridTemplateColumns: compact ? "minmax(0, 1fr)" : hasDetail ? "180px minmax(320px, 400px) minmax(420px, 1fr)" : "180px minmax(360px, 1fr)",
             gridTemplateRows: compact ? "auto minmax(0, 1fr)" : "1fr",
-            gap: 14,
+            gap: 10,
             alignItems: "stretch",
             minHeight: 0,
           }}
@@ -177,7 +178,7 @@ export function CompendiumView(props: {
               <CompendiumSectionPicker entries={[...builtIn, ...(props.extraSections ?? [])]} value={section} onChange={changeSection} />
               {props.navFooter ? <details><summary>{translateUi("Reference")}</summary>{props.navFooter}</details> : null}
             </> : <props.Panel title={translateUi("Reference")} style={{ display: "flex", flexDirection: "column" }}>
-              <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <nav style={{ display: "flex", flexDirection: "column", gap: 2, margin: "0 -6px" }}>
                 {[...builtIn, ...(props.extraSections ?? [])].map((entry) => (
                   <NavButton key={entry.id} label={entry.label} icon={entry.icon} active={section === entry.id} onClick={() => changeSection(entry.id)} />
                 ))}

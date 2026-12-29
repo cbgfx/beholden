@@ -44,7 +44,7 @@ export function DraggableList(props: {
               opacity: isDragging ? 0.85 : 1,
             }}
           >
-            <div style={{ padding: 3, display: "flex", alignItems: "flex-start", gap: 5 }}>
+            <div className="inventory-drag-row">
               <div
                 title={t("Drag to reorder")}
                 role="button"
@@ -57,21 +57,8 @@ export function DraggableList(props: {
                 onPointerMove={drag.onHandlePointerMove}
                 onPointerUp={() => drag.endDrag(true)}
                 onPointerCancel={() => drag.endDrag(false)}
-                style={{
-                  width: 24,
-                  height: 24,
-                  marginTop: 2,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: 6,
-                  border: `1px solid ${C.panelBorder}`,
-                  background: "rgba(0,0,0,0.12)",
-                  cursor: isDragging ? "grabbing" : "grab",
-                  touchAction: "none",
-                  flex: "0 0 auto",
-                  color: C.muted,
-                }}
+                className="inventory-drag-handle"
+                style={{ cursor: isDragging ? "grabbing" : "grab" }}
               >
                 <DragHandleGrip color={C.muted} />
               </div>

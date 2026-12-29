@@ -1,3 +1,4 @@
+import { HealthBar } from "@beholden/shared/ui";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { C } from "@/lib/theme";
@@ -91,9 +92,8 @@ export function EngagedEnemiesDrawer(props: {
               isDown={ally.health === "Down"}
             >
               {ally.hpPercent != null && (
-                <div style={{ height: 6, borderRadius: 3, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${ally.hpPercent}%`, borderRadius: 3, background: allyHealthColor[ally.health], transition: "width 0.4s ease" }} />
-                </div>
+                <HealthBar current={ally.hpPercent} max={100} trackColor="rgba(255,255,255,0.08)"
+                  fillColor={ally.health === "Healthy" ? C.healthyHp : allyHealthColor[ally.health]} transition="width 0.4s ease" />
               )}
             </CombatantCard>
           ))}

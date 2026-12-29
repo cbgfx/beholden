@@ -2,6 +2,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 // web-dm/src/views/BinderView/OrganizationMembersSection.tsx
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { theme } from "@/theme/theme";
 import { fetchBinderOrganizationMembers, type BinderOrganizationMember } from "@/services/binderReferenceApi";
 
@@ -25,9 +26,7 @@ export function OrganizationMembersSection(props: { binderId: string; organizati
 
   return (
     <section>
-      <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-        {translateUi("Members")}
-      </div>
+      <SectionTitle>{translateUi("Members")}</SectionTitle>
       {props.count ? (
         <button
           type="button"

@@ -326,6 +326,7 @@ export function importCampaignDocument(db: Db, raw: unknown, uid: () => string):
           baseType: raw.baseType,
           baseId: raw.baseId,
           ...(raw.baseRuleset ? { baseRuleset: raw.baseRuleset } : {}),
+          ...(raw.companion ? { companion: { playerId: raw.companion.playerId, creatureId: raw.companion.creatureId, ...(raw.companion.actsAfterOwner ? { actsAfterOwner: true } : {}) } } : {}),
           name: raw.name,
           label: raw.label,
           initiative: raw.initiative,

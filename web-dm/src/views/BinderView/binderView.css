@@ -1,0 +1,227 @@
+﻿.dm-binder {
+  height: 100%;
+  overflow: auto;
+  padding: var(--space-page);
+  --workspace-panel-padding: 9px 12px;
+  --workspace-panel-border: transparent;
+}
+
+.dm-binder-layout {
+  display: grid;
+  grid-template-columns: 214px minmax(0, 1fr);
+  gap: var(--gap-10);
+}
+
+.dm-binder-sidebar,
+.dm-binder-header,
+.dm-binder-toggle {
+  background: var(--chrome);
+  border-radius: var(--radius-panel);
+}
+
+.dm-binder-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: calc(100dvh - 118px);
+  padding: 6px;
+}
+
+.dm-binder-brand,
+.dm-binder-toggle,
+.dm-binder-nav-link {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  padding: 6px 8px;
+  color: var(--text);
+  border-radius: var(--radius-ctrl);
+  text-decoration: none;
+}
+
+.dm-binder-brand {
+  margin-bottom: 4px;
+  font-size: var(--fs-large);
+  font-weight: 800;
+}
+
+.dm-binder-brand-icon,
+.dm-binder-section-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-ctrl);
+  color: var(--binder-accent);
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+
+.dm-binder-section-icon {
+  color: var(--campaign-accent);
+}
+
+.dm-binder-toggle-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-binder-nav {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.dm-binder-nav-group {
+  display: grid;
+  gap: 2px;
+}
+
+.dm-binder-nav-label {
+  padding: 6px 8px 2px;
+  color: var(--muted);
+  font-size: var(--fs-tiny);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.dm-binder-nav-group:last-child {
+  border-top: 1px solid var(--border);
+}
+
+.dm-binder-nav-link {
+  min-height: 34px;
+  color: var(--muted);
+  font-size: var(--fs-body);
+  font-weight: 650;
+}
+
+.dm-binder-nav-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  color: var(--binder-nav-accent);
+}
+
+.dm-binder-nav-link:is(:hover, :focus-visible, [aria-current="page"]) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--binder-nav-accent) 12%, transparent);
+}
+
+.dm-binder-brand:is(:hover, :focus-visible, [aria-current="page"]) {
+  background: color-mix(in srgb, var(--binder-accent) 10%, transparent);
+}
+
+.dm-binder-main {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--gap-10);
+}
+
+.dm-binder-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-10);
+  padding: 9px 12px;
+}
+
+.dm-binder-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-8);
+  min-width: 0;
+}
+
+.dm-binder-heading-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dm-binder-heading h1 {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-title);
+}
+
+.dm-binder-date {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.dm-binder-table,
+.dm-binder-record,
+.dm-binder-count {
+  min-width: 0;
+  background: var(--panel-bg);
+  border-radius: var(--radius-panel);
+}
+
+.dm-binder-table {
+  overflow: hidden;
+}
+
+.dm-binder-table-scroll {
+  overflow-x: auto;
+}
+
+.dm-binder-record-body {
+  display: grid;
+  gap: 16px;
+  padding: 12px 16px;
+}
+
+.dm-binder-count {
+  display: grid;
+  gap: 4px;
+  padding: 9px 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.dm-binder-count:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--binder-accent) 10%, var(--panel-bg));
+}
+
+.dm-binder-toggle {
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  border: 0;
+  border-radius: var(--radius-panel);
+  cursor: pointer;
+}
+
+.dm-binder-toggle-arrow {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: var(--fs-tiny);
+}
+
+@media (max-width: 760px) {
+  .dm-binder-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dm-binder-sidebar {
+    position: static;
+    max-height: none;
+  }
+
+  .dm-binder-nav-link,
+  .dm-binder-brand {
+    min-height: 44px;
+  }
+}

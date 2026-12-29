@@ -15,7 +15,7 @@ export const CAMPAIGN_CHARACTER_STORED_COLS =
   "death_saves_success, death_saves_fail, is_dead, live_json, image_url, image_updated_at, " +
   "shared_notes, created_at, updated_at";
 
-export const CAMPAIGN_CHARACTER_COLS = CAMPAIGN_CHARACTER_STORED_COLS + ", saving_throw_proficiencies_json";
+export const CAMPAIGN_CHARACTER_COLS = CAMPAIGN_CHARACTER_STORED_COLS + ", saving_throw_proficiencies_json, creatures_json";
 
 export const CHARACTER_SHEET_COLS =
   "id, user_id, name, player_name, ruleset, class_name, species, level, hp_max, hp_current, ac, speed, " +

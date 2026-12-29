@@ -1,3 +1,4 @@
+import { combatantIconColor } from "@/views/CombatView/utils/combatantColors";
 import { IconButton } from "@/ui/IconButton";
 import { IconTrash } from "@/icons";
 import "./CombatOrderRow.css";
@@ -7,7 +8,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import type { EncounterActor } from "@/domain/types/domain";
 import { hasIncapacitatingCondition } from "@beholden/shared/domain";
 import { theme, withAlpha } from "@/theme/theme";
-import { togglePillStyle } from "@beholden/shared/ui";
+import { HealthBar, togglePillStyle } from "@beholden/shared/ui";
 import { IconWorldAction, IconINPC, IconMonster, IconPlayer, IconSkull, IconInitiative } from "@/icons";
 import { InitiativeInput } from "@/views/CombatView/panels/CombatOrderPanel/components/InitiativeInput";
 import { TurnBadge } from "@/views/CombatView/panels/CombatOrderPanel/components/TurnBadge";
@@ -24,12 +25,7 @@ function CombatantAvatar(props: {
 }) {
   const { baseType, isDead, iconColor, activeAccent, isActive, isTarget } = props;
   const imageUrl = resolveAssetUrl(props.imageUrl);
-  const targetAccent = theme.colors.accentPrimary;
-
-  const borderColor = isActive
-    ? activeAccent
-    : isTarget ? targetAccent
-    : withAlpha(iconColor, 0.40);
+  const borderColor = isActive || isTarget ? iconColor : withAlpha(iconColor, 0.40);
 
   // Explicit JSX — don't use dynamic component variables with these icon types
   const iconEl = baseType === "world" ? <IconWorldAction size={22} />
@@ -46,8 +42,7 @@ function CombatantAvatar(props: {
         border: `1px solid ${borderColor}`,
         display: "flex", alignItems: "center", justifyContent: "center",
         color: iconColor,
-        boxShadow: isActive ? `0 0 0 2px ${activeAccent}`
-          : isTarget ? `0 0 0 2px ${targetAccent}` : "none",
+        boxShadow: isActive || isTarget ? `0 0 0 2px ${iconColor}` : "none",
         overflow: "hidden",
       }}>
         {imageUrl && !isDead
@@ -103,51 +98,25 @@ export function CombatOrderRow(props: {
   const hpMax = Math.max(1, (rawHpMax || 1) + hpMod);
   const ac = Math.max(0, Number(c.ac ?? 0) + acBonus);
   const displayName = (c.label || c.name || "(Unnamed)").trim();
-  const friendly = Boolean(c.friendly);
   const isDead = !isWorld && hpCurrent <= 0;
   const isIncapacitated = hasIncapacitatingCondition(c.conditions);
   const dim = isDead && c.baseType !== "player";
 
-  const iconColor = isWorld ? theme.colors.accentWarning
-    : isDead ? theme.colors.muted
-    : c.baseType === "player" ? theme.colors.blue
-    : c.color || (friendly ? theme.colors.green : theme.colors.red);
+  const iconColor = combatantIconColor(c, isDead);
   const activeAccent = iconColor;
-  const hasTurnState = isActive || isTarget;
-  const rowBackground = hasTurnState
-    ? `linear-gradient(90deg, ${withAlpha(activeAccent, 0.12)}, ${withAlpha(activeAccent, 0.025)} 30%, transparent 62%)`
-    : undefined;
-  const rowShadow = hasTurnState
-    ? [
-        `inset 3px 0 0 ${activeAccent}`,
-        isTarget ? `inset 0 0 14px ${withAlpha(targetAccent, 0.12)}` : "",
-        "0 6px 18px rgba(0,0,0,0.18)",
-      ].filter(Boolean).join(", ")
-    : "none";
+  const rowAccent = isActive ? activeAccent : isTarget ? targetAccent : null;
+  const rowBackground = rowAccent ? `color-mix(in srgb, ${rowAccent} 12%, transparent)` : undefined;
 
   const pct = hpMax > 0 ? Math.max(0, Math.min(1, hpCurrent / hpMax)) : 0;
   const barColor = isDead ? theme.colors.red
     : pct <= 0.25 ? theme.colors.red
     : pct <= 0.5 ? theme.colors.bloody
-    : theme.colors.green;
+    : theme.colors.healthyHp;
 
   const tempHp = Math.max(0, Number(c.overrides?.tempHp ?? 0) || 0);
   const playerName = c.baseType === "player" ? (props.playersById[c.baseId]?.playerName ?? "") : "";
   const init = c.initiative == null ? null : Number(c.initiative);
   const hasInit = init != null && Number.isFinite(init);
-
-  const statusAccent = isTarget ? targetAccent : activeAccent;
-  const statusBadge = (isActive || isTarget) && (
-    <span style={{
-      padding: "1px 7px", borderRadius: 999,
-      fontSize: "var(--fs-tiny)", fontWeight: 900, letterSpacing: 0.6,
-      textTransform: "uppercase" as const, color: theme.colors.text,
-      border: `1px solid ${statusAccent}`,
-      background: withAlpha(statusAccent, 0.13),
-    }}>
-      {isActive && isTarget ? translateUi("Self") : isActive ? translateUi("Active") : translateUi("Target")}
-    </span>
-  );
 
   const initDisplay = (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: theme.colors.muted, fontSize: "var(--fs-small)" }}>
@@ -158,11 +127,14 @@ export function CombatOrderRow(props: {
 
   return (
     <div
+      className="combat-order-row"
       role="button"
+      aria-current={isActive ? "step" : undefined}
+      aria-label={isTarget && !bulkMode ? `${displayName} / ${translateUi("Target")}` : undefined}
       tabIndex={0}
       onClick={() => bulkMode ? props.onToggleBulkSelect?.(c.id) : props.onSelectTarget(c.id)}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
           e.preventDefault();
           bulkMode ? props.onToggleBulkSelect?.(c.id) : props.onSelectTarget(c.id);
         }
@@ -170,16 +142,16 @@ export function CombatOrderRow(props: {
       style={{ all: "unset", cursor: "pointer", display: "block", containerType: "inline-size", minWidth: 0 }}
     >
       <div style={{
-        borderRadius: 12, border: `1px solid ${bulkMode && props.isBulkSelected ? theme.colors.accentWarning : theme.colors.panelBorder}`,
-        overflow: "hidden", boxShadow: bulkMode ? "none" : rowShadow,
-        animation: !bulkMode && isTarget ? "beholdenTargetPulse 1.8s ease-in-out infinite" : undefined,
-        transform: isActive ? "translateY(-1px)" : "none",
-        transition: "transform 80ms ease, border-color 120ms ease, background 120ms ease, box-shadow 120ms ease",
+        borderRadius: theme.radius.control,
+        overflow: "hidden",
+        boxShadow: bulkMode && props.isBulkSelected
+          ? `inset 0 0 0 1px ${theme.colors.accentWarning}`
+          : rowAccent ? `inset 2px 0 ${rowAccent}` : "inset 0 -1px color-mix(in srgb, currentColor 10%, transparent)",
         opacity: dim ? 0.45 : 1, filter: dim ? "grayscale(0.85)" : "none",
         background: bulkMode && props.isBulkSelected ? `${theme.colors.accentWarning}12` : rowBackground,
       }}>
 
-        <div className="combat-order-top" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px" }}>
+        <div className="combat-order-top" style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px" }}>
           {bulkMode && !isWorld && (
             <div style={{
               flexShrink: 0, width: 18, height: 18, borderRadius: 4,
@@ -206,7 +178,6 @@ export function CombatOrderRow(props: {
                 {displayName}
               </span>
               {playerName && <span style={{ fontSize: "var(--fs-small)", color: theme.colors.muted }}>({playerName})</span>}
-              {statusBadge}
               {!isWorld && <button
                 type="button"
                 disabled={isIncapacitated}
@@ -228,13 +199,6 @@ export function CombatOrderRow(props: {
             <div style={{ marginTop: 2 }}>{initDisplay}</div>
           </div>
 
-          {props.onRemoveCombatant && <span onKeyDown={(event) => event.stopPropagation()}>
-            <IconButton title={translateUi("Remove from combat")} aria-label={translateUi("Remove {{name}} from combat", { name: displayName })} disabled={props.removingId === c.id}
-              onClick={(event) => { event.stopPropagation(); props.onRemoveCombatant?.(c.id); }} size="sm">
-              <IconTrash size={16} />
-            </IconButton>
-          </span>}
-
           {/* AC + HP — --fs-body for readability */}
           {!isWorld && <div className="combat-order-stats" style={{ flex: "0 0 auto", display: "flex", alignItems: "center", gap: 12 }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -246,19 +210,24 @@ export function CombatOrderRow(props: {
               <span style={{ fontWeight: 900, fontSize: "var(--fs-body)", color: theme.colors.text, fontVariantNumeric: "tabular-nums" }}>{hpCurrent}/{hpMax}</span>
             </span>
           </div>}
+          {props.onRemoveCombatant && <span className="combat-order-remove" onKeyDown={(event) => event.stopPropagation()}>
+            <IconButton title={translateUi("Remove from combat")} aria-label={translateUi("Remove {{name}} from combat", { name: displayName })} disabled={props.removingId === c.id}
+              onClick={(event) => { event.stopPropagation(); props.onRemoveCombatant?.(c.id); }} size="sm">
+              <IconTrash size={16} />
+            </IconButton>
+          </span>}
         </div>
 
-        {/* HP bar — flush at bottom of row */}
-        {!isWorld && <div style={{ height: 4, background: withAlpha(theme.colors.shadowColor, 0.5), position: "relative" }}>
-          <div style={{ position: "absolute", inset: 0, width: `${pct * 100}%`, background: barColor, transition: "width 150ms ease" }} />
-          {tempHp > 0 && (
-            <div style={{
-              position: "absolute", top: 0, bottom: 0,
-              left: `${pct * 100}%`, width: `${Math.min(1 - pct, tempHp / hpMax) * 100}%`,
-              background: theme.colors.accentHighlight, opacity: 0.8,
-            }} />
-          )}
-        </div>}
+        {!isWorld && (
+          <HealthBar
+            current={hpCurrent}
+            max={hpMax}
+            temp={tempHp}
+            trackColor={withAlpha(theme.colors.shadowColor, 0.5)}
+            fillColor={barColor}
+            tempColor={theme.colors.accentHighlight}
+          />
+        )}
       </div>
     </div>
   );

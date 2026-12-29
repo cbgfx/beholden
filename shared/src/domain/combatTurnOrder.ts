@@ -13,6 +13,10 @@ export type TurnableCombatant = {
   name: string;
   baseType: "player" | "monster" | "inpc" | "world";
   hpCurrent: number | null;
+  /** The player, monster or NPC this combatant is made from. */
+  baseId?: string;
+  /** Set on a player's own creature: whose it is. */
+  companion?: { playerId: string };
 };
 
 export type CombatNavState = {
@@ -47,7 +51,18 @@ export function orderByInitiative(combatants: TurnableCombatant[]): TurnableComb
     const bn = String(b.label || b.name || "");
     return an.localeCompare(bn);
   });
-  return rows;
+  return creaturesAfterOwners(rows);
+}
+
+/** Puts a player's creature right behind its owner when both have the same initiative. */
+function creaturesAfterOwners(rows: TurnableCombatant[]): TurnableCombatant[] {
+  const ownerOf = (c: TurnableCombatant) => c.companion && rows.find((row) =>
+    row.baseType === "player" && row.baseId === c.companion!.playerId && initValue(row.initiative) === initValue(c.initiative));
+  const creatures = rows.filter(ownerOf);
+  if (!creatures.length) return rows;
+  return rows
+    .filter((row) => !creatures.includes(row))
+    .flatMap((row) => [row, ...creatures.filter((creature) => ownerOf(creature) === row)]);
 }
 
 function clampRound(n: number): number {

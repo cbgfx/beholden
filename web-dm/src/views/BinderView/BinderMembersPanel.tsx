@@ -1,3 +1,4 @@
+import { Panel } from "@/ui/Panel";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/ui/Button";
@@ -15,8 +16,7 @@ export function BinderMembersPanel({ binderId }: { binderId: string }) {
   const [error, setError] = useState("");
   const reload = useCallback(async () => setMembers(await fetchBinderMembers(binderId)), [binderId]);
   useEffect(() => { void reload(); }, [reload]);
-  return <section style={{ padding: 16, border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, background: theme.colors.panelBg }}>
-    <h2 style={{ margin: "0 0 12px" }}>{translateUi("Access")}</h2>
+  return <Panel title={translateUi("Access")}>
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
       <Input style={{ flex: "1 1 180px", minWidth: 0 }} value={username} onChange={(event) => setUsername(event.target.value)} placeholder={translateUi("Username")} />
       <Select value={role} onChange={(event) => setRole(event.target.value as typeof role)} style={{ minWidth: 140, minHeight: "100%" }}>
@@ -30,5 +30,5 @@ export function BinderMembersPanel({ binderId }: { binderId: string }) {
       <span style={{ color: theme.colors.muted }}>{member.role}</span>
       {member.role !== "owner" ? <Button onClick={async () => { await removeBinderMember(binderId, member.id); await reload(); }}>{translateUi("Remove")}</Button> : null}
     </div>)}</div>
-  </section>;
+  </Panel>;
 }

@@ -3,6 +3,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { useRichTextDraft } from "./useRichTextDraft";
 import { useEffect, useState } from "react";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { IconCampaign, IconPencil } from "@/icons";
 import { Button } from "@/ui/Button";
 import { theme, withAlpha } from "@/theme/theme";
@@ -24,13 +25,12 @@ function CampaignRichText(props: {
   const { editing, draft, saving, error, setDraft, startEditing, cancel, save } = useRichTextDraft(props.value, props.onSave);
 
   return (
-    <section style={{ paddingTop: 20, borderTop: `1px solid ${withAlpha(props.accent, 0.18)}` }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
-        <h2 style={{ margin: 0, color: theme.colors.text, fontSize: "var(--fs-title)" }}>{props.label}</h2>
+    <section>
+      <SectionTitle color={props.accent} actions={<>
         {!editing ? <button type="button" onClick={startEditing} title={translateUi("Edit {{value1}}", { value1: props.label.toLocaleLowerCase() })} style={{ display: "inline-flex", alignItems: "center", gap: 5, border: 0, background: "transparent", color: theme.colors.muted, cursor: "pointer", padding: "2px 4px", font: "inherit", fontSize: "var(--fs-small)", fontWeight: 750 }}>
           <IconPencil size={13} /> {translateUi("Edit")}
         </button> : null}
-      </div>
+      </>}>{props.label}</SectionTitle>
       {editing ? (
         <div style={{ display: "grid", gap: 10 }}>
           <WysiwygNoteEditor

@@ -7,12 +7,11 @@ import {
   nextTurn as nextTurnEngine,
   prevTurn as prevTurnEngine,
 } from "@/views/CombatView/engine/CombatEngine";
-import { putEncounter } from "@/services/encounterApi";
 
 type Args = {
-  encounterId: string | undefined;
+  complete: boolean;
   orderedCombatants: EncounterActor[];
-  canNavigate: boolean;
+  hasInitiative: boolean;
   started: boolean;
   loaded: boolean;
   round: number;
@@ -23,9 +22,9 @@ type Args = {
 };
 
 export function useCombatNavigation({
-  encounterId,
+  complete,
   orderedCombatants,
-  canNavigate,
+  hasInitiative,
   started,
   loaded,
   round,
@@ -34,16 +33,18 @@ export function useCombatNavigation({
   setRound,
   persistCombatState
 }: Args) {
+  const canNavigate = loaded && !complete && hasInitiative;
+
   // Keep activeId valid whenever roster changes.
   React.useEffect(() => {
-    setActiveId(ensureActiveId(orderedCombatants, activeId));
-  }, [orderedCombatants, activeId, setActiveId]);
+    setActiveId(complete ? null : ensureActiveId(orderedCombatants, activeId));
+  }, [complete, orderedCombatants, activeId, setActiveId]);
 
   const activeIndex = React.useMemo(() => {
     return activeIndexOf(orderedCombatants, activeId);
   }, [orderedCombatants, activeId]);
 
-  const active = orderedCombatants[activeIndex] ?? null;
+  const active = complete ? null : orderedCombatants[activeIndex] ?? null;
 
   const nextTurn = React.useCallback(() => {
     if (!orderedCombatants.length) return;
@@ -66,26 +67,18 @@ export function useCombatNavigation({
   }, [orderedCombatants, canNavigate, round, activeId, setActiveId, setRound, persistCombatState]);
 
   // When initiative becomes fully set (combat "starts"), initialize persisted combat state once.
-  const prevCanNavigateRef = React.useRef(false);
+  const previousInitiativeReady = React.useRef(false);
   React.useEffect(() => {
     if (!loaded) return;
-    if (!prevCanNavigateRef.current && canNavigate && !started) {
+    if (!previousInitiativeReady.current && canNavigate && !started) {
       const init = initializeCombat(orderedCombatants);
       setRound(init.round);
       setActiveId(init.activeId);
       void persistCombatState({ round: init.round, activeId: init.activeId }).catch(() => { /* The state owner reports the failure. */ });
-      if (encounterId) {
-        (async () => {
-          try {
-            await putEncounter(encounterId, { status: "In Progress" });
-          } catch {
-            // ignore
-          }
-        })();
-      }
     }
-    prevCanNavigateRef.current = canNavigate;
-  }, [canNavigate, loaded, encounterId, orderedCombatants, persistCombatState, setActiveId, setRound, started]);
+    // Completion keeps the old initiative until reset refreshes the roster.
+    previousInitiativeReady.current = hasInitiative;
+  }, [canNavigate, hasInitiative, loaded, orderedCombatants, persistCombatState, setActiveId, setRound, started]);
 
   // Keyboard shortcuts: n/p for next/prev. Ignore when focus is in a text input.
   React.useEffect(() => {
@@ -116,5 +109,5 @@ export function useCombatNavigation({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [nextTurn, prevTurn]);
 
-  return { activeIndex, active, nextTurn, prevTurn };
+  return { activeIndex, active, canNavigate, nextTurn, prevTurn };
 }

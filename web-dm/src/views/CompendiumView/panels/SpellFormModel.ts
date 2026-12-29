@@ -11,7 +11,7 @@ export type SpellForEdit = {
   casting?: {
     time?: string;
     range?: string;
-    components?: { verbal?: true; somatic?: true; material?: true | string };
+    components?: { verbal?: true; somatic?: true; material?: true | string; costlyMaterial?: boolean };
     duration?: { description?: string; concentration?: true };
   };
   ritual?: true;
@@ -21,7 +21,7 @@ export type SpellForEdit = {
   description: string[];
   [key: string]: unknown;
 };
-export type SpellFormData = { name: string; ruleset: "5e" | "5.5e"; source: string; level: string; school: string; time: string; range: string; duration: string; concentration: boolean; ritual: boolean; verbal: boolean; somatic: boolean; material: boolean; materialText: string; access: string[]; check: SpellCheck | ""; rolls: SpellRollForm[]; text: string };
+export type SpellFormData = { name: string; ruleset: "5e" | "5.5e"; source: string; level: string; school: string; time: string; range: string; duration: string; concentration: boolean; ritual: boolean; verbal: boolean; somatic: boolean; material: boolean; materialText: string; costlyMaterial: boolean; access: string[]; check: SpellCheck | ""; rolls: SpellRollForm[]; text: string };
 
 export const SCHOOLS = ["Abjuration", "Conjuration", "Divination", "Enchantment", "Evocation", "Illusion", "Necromancy", "Transmutation"] as const;
 export const CHECK_OPTIONS: Array<{ value: SpellCheck; label: string }> = [{ value: "attack", label: "Spell attack" }, { value: "str", label: "STR save" }, { value: "dex", label: "DEX save" }, { value: "con", label: "CON save" }, { value: "int", label: "INT save" }, { value: "wis", label: "WIS save" }, { value: "cha", label: "CHA save" }];
@@ -72,7 +72,7 @@ const ACCESS_IDS = [
 const title = (value: string) => value.split("_").map((word) => word === "of" || word === "the" ? word : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 export const ACCESS_OPTIONS = ACCESS_IDS.map((id) => ({ id, label: title(id.slice(3)) }));
 
-export function emptySpellForm(): SpellFormData { return { name: "", ruleset: "5.5e", source: "", level: "", school: "", time: "", range: "", duration: "", concentration: false, ritual: false, verbal: false, somatic: false, material: false, materialText: "", access: [], check: "", rolls: [], text: "" }; }
+export function emptySpellForm(): SpellFormData { return { name: "", ruleset: "5.5e", source: "", level: "", school: "", time: "", range: "", duration: "", concentration: false, ritual: false, verbal: false, somatic: false, material: false, materialText: "", costlyMaterial: false, access: [], check: "", rolls: [], text: "" }; }
 export function spellToForm(spell: SpellForEdit): SpellFormData {
   const material = spell.casting?.components?.material;
   return {
@@ -90,6 +90,7 @@ export function spellToForm(spell: SpellForEdit): SpellFormData {
     somatic: spell.casting?.components?.somatic === true,
     material: material != null,
     materialText: typeof material === "string" ? material : "",
+    costlyMaterial: spell.casting?.components?.costlyMaterial === true,
     access: spell.access ?? [],
     check: spell.check ?? "",
     rolls: (spell.rolls ?? []).map((roll) => ({
@@ -114,6 +115,7 @@ export function buildSpellPayload(form: SpellFormData, original: SpellForEdit | 
     ...(form.verbal ? { verbal: true as const } : {}),
     ...(form.somatic ? { somatic: true as const } : {}),
     ...(form.material ? { material: form.materialText.trim() || true } : {}),
+    ...(form.material && form.materialText.trim() && form.costlyMaterial ? { costlyMaterial: true } : {}),
   };
   const duration = { ...(form.duration.trim() ? { description: form.duration.trim() } : {}), ...(form.concentration ? { concentration: true as const } : {}) };
   const casting = {

@@ -3,6 +3,8 @@
 // These are richer than the client domain types — they include internal fields
 // like sort, createdAt, updatedAt, and server-only state.
 
+import type { SheetCreature } from "../lib/sheetCreatures.js";
+
 type Id = string;
 
 interface Timestamps {
@@ -72,8 +74,17 @@ export interface StoredCampaignCharacterLiveState {
   deathSaves?: StoredDeathSaves;
 }
 
+/** Marks a combatant as a player's own creature, kept on their character sheet (services/creatureCombatants.ts). */
+export interface StoredCompanionLink {
+  playerId: Id;
+  creatureId: string;
+  /** Takes its turn right after its owner instead of rolling initiative. */
+  actsAfterOwner?: boolean;
+}
+
 export interface StoredEncounterActorSnapshot {
   baseRuleset?: "5e" | "5.5e";
+  companion?: StoredCompanionLink;
   name: string;
   label: string;
   friendly: boolean;
@@ -288,6 +299,8 @@ export interface StoredCampaignCharacter extends Timestamps, StoredActorVitals, 
   color?: string;
   imageUrl?: string | null;
   sharedNotes?: string;
+  /** The creatures on the linked character sheet. */
+  creatures?: SheetCreature[];
 }
 
 export interface StoredCharacterSheet extends Timestamps, StoredActorVitals, StoredSheetAbilities {
@@ -347,6 +360,7 @@ export interface StoredEncounterActor extends Timestamps {
   baseType: StoredEncounterActorBaseType;
   baseId: string;
   baseRuleset?: "5e" | "5.5e";
+  companion?: StoredCompanionLink;
   name: string;
   label: string;
   initiative: number | null;

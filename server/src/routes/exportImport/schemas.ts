@@ -181,6 +181,7 @@ const Combatant = z.object({
   baseType: z.enum(["player", "monster", "inpc", "world"]).default("monster"),
   baseId: z.string().default(""),
   baseRuleset: z.enum(["5e", "5.5e"]).optional(),
+  companion: z.object({ playerId: Id, creatureId: z.string(), actsAfterOwner: z.boolean().optional() }).optional(),
   name: z.string().default(""),
   label: z.string().default(""),
   initiative: z.number().nullable().default(null),

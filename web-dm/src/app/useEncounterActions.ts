@@ -23,6 +23,14 @@ export function useEncounterActions(
     } catch (e) { showActionError(e); }
   }, [encounterId, refreshEncounter]);
 
+  const addCreatureToEncounter = React.useCallback(async (playerId: string, creatureId: string) => {
+    if (!encounterId) return;
+    try {
+      await postEncounterCombatants(encounterId, "addCreature", { playerId, creatureId });
+      await refreshEncounter?.();
+    } catch (e) { showActionError(e); }
+  }, [encounterId, refreshEncounter]);
+
   const addMonster = React.useCallback(async (monsterId: string, qty: number, opts?: AddMonsterOptions) => {
     if (!encounterId) return;
     try {
@@ -66,5 +74,5 @@ export function useEncounterActions(
     } catch (e) { showActionError(e); }
   }, [encounterId, refreshEncounter]);
 
-  return { addAllPlayers, addPlayerToEncounter, addMonster, addWorldAction, removeCombatant, addINpcToEncounter };
+  return { addAllPlayers, addPlayerToEncounter, addCreatureToEncounter, addMonster, addWorldAction, removeCombatant, addINpcToEncounter };
 }

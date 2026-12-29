@@ -1,9 +1,10 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import { theme, withAlpha } from "@/theme/theme";
+import { theme } from "@/theme/theme";
 import { IconButton } from "@/ui/IconButton";
-import { IconINPC, IconMonster, IconPlayer, IconTrash, IconWorldAction } from "@/icons";
+import { IconINPC, IconMonster, IconPencil, IconPlayer, IconTrash, IconWorldAction } from "@/icons";
 import { resolveAssetUrl } from "@/services/api";
 
+import { CreatureBranch } from "@/views/CampaignView/components/CreatureBranch";
 import type { CombatantVM } from "@/views/CampaignView/panels/EncounterRosterPanel/utils";
 import { formatCombatantMeta } from "@/views/CampaignView/panels/EncounterRosterPanel/utils";
 
@@ -14,8 +15,8 @@ export function EncounterRosterList(props: {
 }) {
   const translateUi = useUiTranslation("dmUi");
   return (
-    <div style={{ display: "grid", gap: 8 }}>
-      {props.combatants.map((c) => {
+    <div style={{ display: "grid", gap: 2 }}>
+      {props.combatants.map((c, index) => {
         const isPlayer = c.baseType === "player";
         const isINpc = c.baseType === "inpc";
         const isWorld = c.baseType === "world";
@@ -35,20 +36,20 @@ export function EncounterRosterList(props: {
         return (
           <div
             key={c.id}
+            className="dm-interactive-row"
             style={{
               display: "grid",
               gridTemplateColumns: "1fr auto",
               gap: 6,
               fontSize: "var(--fs-medium)",
               alignItems: "center",
-              padding: 8,
-              borderRadius: 10,
-              border: `1px solid ${theme.colors.panelBorder}`,
-              background: withAlpha(theme.colors.shadowColor, 0.14)
+              padding: "5px 6px",
+              ...(c.isChild ? { position: "relative", marginLeft: 40 } : {}),
             }}
           >
+            {c.isChild ? <CreatureBranch isLast={!props.combatants[index + 1]?.isChild} gap={2} left={-19} /> : null}
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 900 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 750 }}>
                 <span style={{
                   color: iconColor, display: "inline-flex", alignItems: "center",
                   width: 20, height: 20, borderRadius: 4, overflow: "hidden", flexShrink: 0,
@@ -65,9 +66,9 @@ export function EncounterRosterList(props: {
               ) : null}
             </div>
 
-            <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+            <div className="rosterRowActions" style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
               <IconButton title={translateUi("Edit")} variant="ghost" onClick={() => props.onEditCombatant(c.id)}>
-                <span style={{ fontWeight: 900 }}>✎</span>
+                <IconPencil size={14} />
               </IconButton>
               <IconButton title={translateUi("Remove")} variant="ghost" onClick={() => props.onRemoveCombatant(c.id)}>
                 <IconTrash />

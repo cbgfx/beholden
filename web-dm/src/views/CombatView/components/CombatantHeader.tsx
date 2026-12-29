@@ -1,9 +1,9 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useNavigate } from "react-router-dom";
 import { theme } from "@/theme/theme";
-import { Panel } from "@/ui/Panel";
 import { Button } from "@/ui/Button";
-import { IconChest, IconDice, IconNotes, IconSpells } from "@/icons";
+import { IconButton } from "@/ui/IconButton";
+import { IconChest, IconDice, IconNotes, IconSpells, IconUndo } from "@/icons";
 import { useIsNarrow } from "@/hooks/useIsNarrow";
 
 type Props = {
@@ -15,10 +15,11 @@ type Props = {
   title: string;
   started: boolean;
   needsInitiative?: boolean;
+  complete?: boolean;
+  canRoll?: boolean;
   rollLabel: string;
   initiativeBusy?: boolean;
-  initiativeFeedback?: string;
-  initiativeError?: boolean;
+  initiativeError?: string;
   onRollOrReset: () => void;
   onResetFight?: () => void;
   onOpenRewards?: () => void;
@@ -60,6 +61,7 @@ export function CombatantHeader(props: Props) {
   const compactButton = isPhone
     ? { minWidth: 44, minHeight: 44, padding: "6px 10px" }
     : undefined;
+  const iconButton = { width: isPhone ? 44 : 36, height: isPhone ? 44 : 36, padding: 0 };
   const actions = (
     <div
       style={{
@@ -73,10 +75,18 @@ export function CombatantHeader(props: Props) {
         width: "100%",
       }}
     >
-      {props.onUndo && <Button style={compactButton} variant="ghost" onClick={props.onUndo} disabled={!props.undoAvailable || props.undoBusy} title={translateUi("Undo last action")}>
-        {translateUi("Undo")}
-      </Button>}
-      {props.started && props.onResetFight ? (
+      {props.onUndo && (
+        <IconButton
+          style={iconButton}
+          onClick={props.onUndo}
+          disabled={!props.undoAvailable || props.undoBusy}
+          title={translateUi("Undo last action")}
+          aria-label={translateUi("Undo")}
+        >
+          <IconUndo size={19} />
+        </IconButton>
+      )}
+      {(props.started || props.complete) && props.onResetFight ? (
         <Button
           style={compactButton}
           variant="primary"
@@ -86,7 +96,7 @@ export function CombatantHeader(props: Props) {
           {isPhone ? <IconDice size={18} /> : translateUi("Reset Fight")}
         </Button>
       ) : null}
-      {(!props.started || !props.onResetFight || props.needsInitiative) && (
+      {!props.complete && props.canRoll !== false && (!props.started || !props.onResetFight || props.needsInitiative) && (
         <Button
           style={compactButton}
           variant="primary"
@@ -102,49 +112,7 @@ export function CombatantHeader(props: Props) {
           </span>
         </Button>
       )}
-
-
-      {props.onOpenRewards && (
-        <Button
-          style={compactButton}
-          variant="ghost"
-          onClick={props.onOpenRewards}
-          title={translateUi("Encounter rewards: XP and loot")}
-        >
-          <span
-            style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
-          >
-            <IconChest size={18} title={translateUi("Rewards")} />
-            {!isPhone && translateUi("Rewards")}
-          </span>
-        </Button>
-      )}
-
-      <Button
-        style={compactButton}
-        variant="ghost"
-        onClick={props.onOpenSpellBook}
-        title={translateUi("Spell Book")}
-      >
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <IconSpells size={18} title={translateUi("Spell Book")} />
-          {!isPhone && "Spell Book"}
-        </span>
-      </Button>
-
-      <Button
-        style={compactButton}
-        variant="ghost"
-        onClick={props.onOpenAdventureNotes}
-        title={translateUi("Adventure Notes")}
-      >
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <IconNotes size={18} title={translateUi("Adventure Notes")} />
-          {!isPhone && "Notes"}
-        </span>
-      </Button>
-
-      {props.started ? (
+      {props.started && !props.complete ? (
         <Button
           style={compactButton}
           variant="danger"
@@ -153,13 +121,25 @@ export function CombatantHeader(props: Props) {
           {translateUi("End")}
         </Button>
       ) : null}
+      {props.onOpenRewards && (
+        <IconButton style={iconButton} onClick={props.onOpenRewards}
+          title={translateUi("Encounter rewards: XP and loot")} aria-label={translateUi("Rewards")}>
+          <IconChest size={18} />
+        </IconButton>
+      )}
+      <IconButton style={iconButton} onClick={props.onOpenSpellBook}
+        title={translateUi("Spell Book")} aria-label={translateUi("Spell Book")}>
+        <IconSpells size={18} />
+      </IconButton>
+      <IconButton style={iconButton} onClick={props.onOpenAdventureNotes}
+        title={translateUi("Adventure Notes")} aria-label={translateUi("Adventure Notes")}>
+        <IconNotes size={18} />
+      </IconButton>
     </div>
   );
 
   return (
-    <Panel
-      style={isPhone ? { padding: "8px 10px" } : undefined}
-      title={
+    <header className="dm-combat-header">
         <div
           style={{
             display: "flex",
@@ -179,18 +159,7 @@ export function CombatantHeader(props: Props) {
           >
             {translateUi("Back")}
           </Button>
-          <span
-            style={{
-              fontSize: isPhone ? "var(--fs-subtitle)" : "var(--fs-title)",
-              fontWeight: 900,
-              color: theme.colors.text,
-              minWidth: 0,
-              overflowWrap: "anywhere",
-              whiteSpace: "normal",
-            }}
-          >
-            {title}
-          </span>
+          <h1 className="dm-combat-title">{title}</h1>
           {props.difficulty?.displayDifficulty ? (
             <span
               style={{
@@ -263,11 +232,8 @@ export function CombatantHeader(props: Props) {
             </span>
           ) : null}
         </div>
-      }
-      actions={isPhone ? undefined : actions}
-    >
-      {isPhone ? actions : null}
-      {props.initiativeFeedback ? <div role={props.initiativeError ? "alert" : "status"} style={{ color: props.initiativeError ? theme.colors.red : theme.colors.muted, marginTop: 8 }}>{props.initiativeFeedback}</div> : null}
-    </Panel>
+      {actions}
+      {props.initiativeError && <div className="dm-combat-alert" role="alert">{translateUi(props.initiativeError)}</div>}
+    </header>
   );
 }

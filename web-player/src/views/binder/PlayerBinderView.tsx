@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
@@ -11,6 +11,7 @@ import { PlayerBinderMortalDetail, PlayerBinderMortalList } from "./PlayerBinder
 import { PlayerBinderPublicRecordDetail, PlayerBinderPublicRecordList } from "./PlayerBinderPublicRecords";
 import { useMortalList } from "./useMortalList";
 import { usePlayerBinder } from "./usePlayerBinder";
+import "./playerBinder.css";
 
 export function PlayerBinderView() {
   const t = useUiTranslation("playerUi");
@@ -51,7 +52,7 @@ export function PlayerBinderView() {
   const selected = data?.mortals.find((mortal) => mortal.id === selectedId) ?? null;
   const selectedPublicRecord = (section === "deities" ? data?.deities : data?.places)?.find((record) => record.id === selectedId) ?? null;
   const selectedCampaign = data?.campaigns.find((campaign) => campaign.id === selectedId) ?? null;
-  const accent = data?.binder.color ?? "#38b6ff";
+  const accent = data?.binder.color ?? C.accentHl;
 
   if (error) return <main style={{ padding: 30, color: C.text }}>{error}</main>;
   if (!data) return <main style={{ padding: 30, color: C.muted }}>{t("Loading Binder…")}</main>;
@@ -66,78 +67,41 @@ export function PlayerBinderView() {
   ];
 
   return (
-    <main style={{ height: "100%", minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden", color: C.text }}>
-      <header style={{ flex: "0 0 auto", padding: phone ? "12px" : "20px 30px", borderBottom: `1px solid ${accent}55`, display: "flex", alignItems: "center", gap: 14, ...(phone ? { flexWrap: "wrap", overflowWrap: "anywhere" } : {}) }}>
-        <IconBinder size={38} />
-        <div>
-          <h1 style={{ margin: 0, fontSize: "var(--fs-hero)" }}>{data.binder.name}</h1>
-          <div style={{ color: C.muted }}>{t("Binder")}</div>
-        </div>
+    <main className="player-binder" style={{ "--binder-accent": accent } as CSSProperties}>
+      <header className="player-binder-header">
+        <span className="player-binder-icon" aria-hidden><IconBinder size={22} /></span>
+        <h1>{data.binder.name}</h1>
         <Button variant="ghost" onClick={() => navigate(`/characters/${id}`)} style={{ marginLeft: "auto" }}>
           {"← "}
           {t("Character Sheet")}
         </Button>
       </header>
       {phone ? <Button variant="ghost" aria-expanded={navOpen} style={{ minHeight: 44, flexShrink: 0 }} onClick={() => setNavOpen((open) => !open)}>{t("Binder sections")}</Button> : null}
-      <div style={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: phone ? "minmax(0,1fr)" : "260px minmax(0,1fr)", gridTemplateRows: phone && navOpen ? "minmax(0, 40%) minmax(0, 1fr)" : undefined, overflow: "hidden" }}>
-        <aside hidden={phone && !navOpen} style={{ display: phone && !navOpen ? "none" : undefined, minHeight: 0, overflowY: "auto", padding: 14, borderRight: `1px solid ${C.panelBorder}` }}>
-          <nav
-            aria-label={t("Binder sections")}
-            style={{ display: "grid", gap: 14, padding: 14, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", background: "rgba(255,255,255,.018)" }}
-          >
-            {navGroups.map((group, groupIndex) => (
-              <div key={group.label ?? "campaigns"} style={{ display: "grid", gap: 4 }}>
-                {group.label ? (
-                  <div
-                    style={{
-                      margin: groupIndex ? "4px 10px 3px" : "0 10px 3px",
-                      color: C.muted,
-                      fontSize: "var(--fs-tiny)",
-                      fontWeight: 850,
-                      letterSpacing: ".12em",
-                      textTransform: "uppercase",
-                    }}
+      <div style={{ flex: 1, minHeight: 0, display: "grid", gap: 10, gridTemplateColumns: phone ? "minmax(0,1fr)" : "214px minmax(0,1fr)", gridTemplateRows: phone && navOpen ? "minmax(0, 40%) minmax(0, 1fr)" : undefined, overflow: "hidden" }}>
+        <aside className="player-binder-sections" hidden={phone && !navOpen} style={{ display: phone && !navOpen ? "none" : undefined }}>
+          <nav className="player-binder-nav" aria-label={t("Binder sections")}>
+            {navGroups.map((group) => (
+              <div className="player-binder-nav-group" key={group.label ?? "campaigns"}>
+                {group.label ? <div className="player-binder-nav-label">{group.label}</div> : null}
+                {group.items.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    className="player-binder-nav-link"
+                    aria-current={section === item.key ? "page" : undefined}
+                    onClick={() => setSection(item.key)}
+                    style={{ "--binder-nav-accent": item.color } as CSSProperties}
                   >
-                    {group.label}
-                  </div>
-                ) : null}
-                {group.items.map((item) => {
-                  const active = section === item.key;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => setSection(item.key)}
-                      style={{
-                        width: "100%",
-                        padding: "9px 10px",
-                        borderRadius: "var(--radius-ctrl)",
-                        border: "1px solid transparent",
-                        boxShadow: active ? `inset 3px 0 ${accent}` : "none",
-                        background: active ? `${accent}18` : "transparent",
-                        color: active ? C.text : C.muted,
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 9,
-                        cursor: "pointer",
-                        font: "inherit",
-                        fontWeight: active ? 800 : 650,
-                        textAlign: "left",
-                      }}
-                    >
-                      <span style={{ color: item.color, display: "grid", placeItems: "center", flex: "0 0 auto" }}>{item.icon}</span>
-                      <span>{item.label}</span>
-                      <span style={{ marginLeft: "auto", color: active ? accent : C.muted, fontSize: "var(--fs-small)", fontVariantNumeric: "tabular-nums" }}>
-                        {item.count}
-                      </span>
-                    </button>
-                  );
-                })}
+                    <span className="player-binder-nav-icon" aria-hidden>{item.icon}</span>
+                    <span>{item.label}</span>
+                    <span className="player-binder-nav-count">{item.count}</span>
+                  </button>
+                ))}
               </div>
             ))}
           </nav>
         </aside>
-        <section style={{ minWidth: 0, minHeight: 0, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", padding: phone ? "12px 10px 40px" : "24px clamp(18px,3vw,38px) 60px", ...(compact ? { overflowWrap: "anywhere" } : {}) }}>
+        <section style={{ minWidth: 0, minHeight: 0, overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", paddingBottom: 40, ...(compact ? { overflowWrap: "anywhere" } : {}) }}>
           {section === "campaigns" ? (
             selectedCampaign
               ? <PlayerBinderCampaignDetail campaign={selectedCampaign} data={data} accent={accent} onBack={backToList} />

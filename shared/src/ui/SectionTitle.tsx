@@ -4,6 +4,9 @@ export function SectionTitle({
   children,
   color,
   actions,
+  actionsClassName,
+  summary,
+  wrap = false,
   collapsed,
   onToggle,
   marginBottom,
@@ -14,6 +17,9 @@ export function SectionTitle({
   children: React.ReactNode;
   color: string;
   actions?: React.ReactNode;
+  actionsClassName?: string;
+  summary?: React.ReactNode;
+  wrap?: boolean;
   collapsed?: boolean;
   onToggle?: () => void;
   marginBottom?: number;
@@ -21,9 +27,7 @@ export function SectionTitle({
   fontWeight?: number;
   style?: React.CSSProperties;
 }) {
-  const lineColor = color.includes("var(")
-    ? `color-mix(in srgb, ${color} 30%, transparent)`
-    : `${color}30`;
+  const lineColor = `color-mix(in srgb, ${color} 30%, transparent)`;
 
   return (
     <div
@@ -31,7 +35,9 @@ export function SectionTitle({
       style={{
         display: "flex",
         alignItems: "center",
-        flexWrap: "nowrap",
+        flexWrap: wrap ? "wrap" : "nowrap",
+        minHeight: wrap ? 44 : undefined,
+        minWidth: 0,
         gap: 8,
         fontSize,
         fontWeight,
@@ -44,13 +50,22 @@ export function SectionTitle({
         ...style,
       }}
     >
-      <span style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 1 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, whiteSpace: wrap ? "normal" : "nowrap", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", flexShrink: 1 }}>
         {children}
-      </span>
-      <div style={{ flex: "1 1 12px", minWidth: 0, height: 1, background: lineColor }} />
+      </div>
+      {summary && (
+        <span style={{
+          minWidth: 0, maxWidth: "58%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          color: "var(--muted)", fontSize: "var(--fs-small)", fontWeight: 600, letterSpacing: "normal", textTransform: "none",
+        }}>
+          {summary}
+        </span>
+      )}
+      <div aria-hidden style={{ flex: "1 1 12px", minWidth: 0, height: 1, background: lineColor }} />
       {actions ? (
         <div
-          style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 5, flex: "0 0 auto", minWidth: 0, flexWrap: "wrap" }}
+          className={actionsClassName}
+          style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 5, flex: "0 0 auto", minWidth: 0, maxWidth: wrap ? "100%" : undefined, flexWrap: "wrap" }}
           onClick={(e) => e.stopPropagation()}
         >
           {actions}

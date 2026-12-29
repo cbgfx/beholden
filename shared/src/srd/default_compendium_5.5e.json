@@ -71138,7 +71138,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "gold dust worth 25+ GP, which the spell consumes"
+          "material": "gold dust worth 25+ GP, which the spell consumes",
+          "costlyMaterial": true
         }
       },
       "description": [
@@ -71161,7 +71162,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a miniature sword worth 250+ GP"
+          "material": "a miniature sword worth 250+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Minute",
@@ -71224,7 +71226,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "for each of the spell's targets, one jacinth worth 1,000+ GP and one silver bar worth 100+ GP, all of which the spell consumes"
+          "material": "for each of the spell's targets, one jacinth worth 1,000+ GP and one silver bar worth 100+ GP, all of which the spell consumes",
+          "costlyMaterial": true
         }
       },
       "description": [
@@ -71249,7 +71252,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "specially marked sticks, bones, cards, or other divinatory tokens worth 25+ GP"
+          "material": "specially marked sticks, bones, cards, or other divinatory tokens worth 25+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -71306,7 +71310,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "an agate worth 1,000+ GP, which the spell consumes"
+          "material": "an agate worth 1,000+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -71601,7 +71606,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a Holy Symbol worth 5+ GP"
+          "material": "a Holy Symbol worth 5+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Minute",
@@ -72014,7 +72020,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a diamond worth 50+ GP"
+          "material": "a diamond worth 50+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -72051,7 +72058,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "the powder of a crushed black pearl worth 500+ GP"
+          "material": "the powder of a crushed black pearl worth 500+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -72088,7 +72096,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a focus worth 100+ GP, either a jeweled horn for hearing or a glass eye for seeing"
+          "material": "a focus worth 100+ GP, either a jeweled horn for hearing or a glass eye for seeing",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 10 Minutes",
@@ -72118,7 +72127,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a diamond worth 1,000+ GP, which the spell consumes, and a sealable vessel worth 2,000+ GP that is large enough to hold the creature being cloned"
+          "material": "a diamond worth 1,000+ GP, which the spell consumes, and a sealable vessel worth 2,000+ GP that is large enough to hold the creature being cloned",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -72730,7 +72740,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a gem-encrusted statuette of yourself worth 1,500+ GP"
+          "material": "a gem-encrusted statuette of yourself worth 1,500+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "10 Days"
@@ -72756,7 +72767,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "ruby dust worth 50+ GP, which the spell consumes"
+          "material": "ruby dust worth 50+ GP, which the spell consumes",
+          "costlyMaterial": true
         }
       },
       "description": [
@@ -72941,7 +72953,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "one 150+ GP black onyx stone for each corpse"
+          "material": "one 150+ GP black onyx stone for each corpse",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -73331,7 +73344,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "1 Copper Piece"
+          "material": "1 Copper Piece",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Minute",
@@ -73557,7 +73571,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "incense worth 25+ GP, which the spell consumes"
+          "material": "incense worth 25+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -74409,7 +74424,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "burning incense worth 10+ GP, which the spell consumes"
+          "material": "burning incense worth 10+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -74468,7 +74484,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a set of divination tools—such as cards or runes—worth 100+ GP"
+          "material": "a set of divination tools—such as cards or runes—worth 100+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Day",
@@ -74953,7 +74970,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "ruby dust worth 1,000+ GP"
+          "material": "ruby dust worth 1,000+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "1 Day"
@@ -74986,7 +75004,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "ruby dust worth 1,500+ GP, which the spell consumes"
+          "material": "ruby dust worth 1,500+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Hour",
@@ -75144,7 +75163,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a diamond worth 5,000+ GP"
+          "material": "a diamond worth 5,000+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Minute",
@@ -75211,7 +75231,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "2 Copper Pieces, which the spell consumes"
+          "material": "2 Copper Pieces, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "10 Days"
@@ -75321,7 +75342,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "powdered diamond worth 200+ GP, which the spell consumes"
+          "material": "powdered diamond worth 200+ GP, which the spell consumes",
+          "costlyMaterial": true
         }
       },
       "rolls": [
@@ -75442,7 +75464,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "diamond dust worth 100+ GP, which the spell consumes"
+          "material": "diamond dust worth 100+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -75500,7 +75523,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a silver rod worth 10+ GP"
+          "material": "a silver rod worth 10+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "24 Hours"
@@ -75634,7 +75658,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "incense worth 1,000+ GP, which the spell consumes"
+          "material": "incense worth 1,000+ GP, which the spell consumes",
+          "costlyMaterial": true
         }
       },
       "description": [
@@ -75891,7 +75916,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a gem-encrusted bowl worth 1,000+ GP, which the spell consumes"
+          "material": "a gem-encrusted bowl worth 1,000+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -76087,7 +76113,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a reliquary worth 1,000+ GP"
+          "material": "a reliquary worth 1,000+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Minute",
@@ -76261,7 +76288,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a pearl worth 100+ GP"
+          "material": "a pearl worth 100+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -76288,7 +76316,8 @@
         "range": "Touch",
         "components": {
           "somatic": true,
-          "material": "ink worth 10+ GP, which the spell consumes"
+          "material": "ink worth 10+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "10 Days"
@@ -76317,7 +76346,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a statuette of the target worth 5,000+ GP"
+          "material": "a statuette of the target worth 5,000+ GP",
+          "costlyMaterial": true
         }
       },
       "description": [
@@ -76457,7 +76487,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a sapphire worth 1,000+ GP"
+          "material": "a sapphire worth 1,000+ GP",
+          "costlyMaterial": true
         }
       },
       "ritual": true,
@@ -76596,7 +76627,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "incense worth 250+ GP, which the spell consumes, and four ivory strips worth 50+ GP each"
+          "material": "incense worth 250+ GP, which the spell consumes, and four ivory strips worth 50+ GP each",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -76929,7 +76961,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "salt and powdered silver worth 100+ GP, which the spell consumes"
+          "material": "salt and powdered silver worth 100+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "1 Hour"
@@ -76964,7 +76997,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a gem, crystal, or reliquary worth 500+ GP"
+          "material": "a gem, crystal, or reliquary worth 500+ GP",
+          "costlyMaterial": true
         }
       },
       "description": [
@@ -77021,7 +77055,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "jade dust worth 10+ GP, which the spell consumes"
+          "material": "jade dust worth 10+ GP, which the spell consumes",
+          "costlyMaterial": true
         }
       },
       "ritual": true,
@@ -77075,7 +77110,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a miniature door worth 15+ GP"
+          "material": "a miniature door worth 15+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "24 Hours"
@@ -77720,7 +77756,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a pinch of diamond dust worth 25+ GP, which the spell consumes"
+          "material": "a pinch of diamond dust worth 25+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "8 Hours"
@@ -77926,7 +77963,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a jewel worth 1,000+ GP, which the spell consumes"
+          "material": "a jewel worth 1,000+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "24 Hours"
@@ -77958,7 +77996,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a forked, metal rod worth 250+ GP and attuned to a plane of existence"
+          "material": "a forked, metal rod worth 250+ GP and attuned to a plane of existence",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -78444,7 +78483,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "jade dust worth 25+ GP"
+          "material": "jade dust worth 25+ GP",
+          "costlyMaterial": true
         }
       },
       "description": [
@@ -78468,7 +78508,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a statuette of yourself worth 5+ GP"
+          "material": "a statuette of yourself worth 5+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Day",
@@ -78526,7 +78567,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a flask of Holy Water worth 25+ GP, which the spell consumes"
+          "material": "a flask of Holy Water worth 25+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 10 Minutes",
@@ -78614,7 +78656,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a diamond worth 500+ GP, which the spell consumes"
+          "material": "a diamond worth 500+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -78797,7 +78840,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "rare oils worth 1,000+ GP, which the spell consumes"
+          "material": "rare oils worth 1,000+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -78891,7 +78935,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a diamond worth 1,000+ GP, which the spell consumes"
+          "material": "a diamond worth 1,000+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -78948,7 +78993,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a diamond worth 300+ GP, which the spell consumes"
+          "material": "a diamond worth 300+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -79115,7 +79161,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a focus worth 1,000+ GP, such as a crystal ball, mirror, or water-filled font"
+          "material": "a focus worth 1,000+ GP, such as a crystal ball, mirror, or water-filled font",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 10 Minutes",
@@ -79182,7 +79229,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a chest, 3 feet by 2 feet by 2 feet, constructed from rare materials worth 5,000+ GP, and a Tiny replica of the chest made from the same materials worth 50+ GP"
+          "material": "a chest, 3 feet by 2 feet by 2 feet, constructed from rare materials worth 5,000+ GP, and a Tiny replica of the chest made from the same materials worth 50+ GP",
+          "costlyMaterial": true
         }
       },
       "description": [
@@ -79289,7 +79337,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "gem dust worth 5,000+ GP, which the spell consumes"
+          "material": "gem dust worth 5,000+ GP, which the spell consumes",
+          "costlyMaterial": true
         }
       },
       "description": [
@@ -79313,7 +79362,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a jade circlet worth 1,500+ GP"
+          "material": "a jade circlet worth 1,500+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Hour",
@@ -79592,7 +79642,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "powdered ruby worth 1,500+ GP, which the spell consumes"
+          "material": "powdered ruby worth 1,500+ GP, which the spell consumes",
+          "costlyMaterial": true
         }
       },
       "description": [
@@ -80112,7 +80163,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "diamond dust worth 100+ GP, which the spell consumes"
+          "material": "diamond dust worth 100+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Hour",
@@ -80226,7 +80278,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "an object with the image of a dragon engraved on it worth 500+ GP"
+          "material": "an object with the image of a dragon engraved on it worth 500+ GP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Concentration, up to 1 Hour",
@@ -80328,7 +80381,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "powdered diamond worth 1,000+ GP, which the spell consumes"
+          "material": "powdered diamond worth 1,000+ GP, which the spell consumes",
+          "costlyMaterial": true
         }
       },
       "rolls": [
@@ -80481,7 +80535,8 @@
         "range": "10 feet",
         "components": {
           "verbal": true,
-          "material": "rare inks worth 50+ GP, which the spell consumes"
+          "material": "rare inks worth 50+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "1 Round"
@@ -80750,7 +80805,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "diamonds worth 25,000+ GP, which the spell consumes"
+          "material": "diamonds worth 25,000+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -80777,7 +80833,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "mushroom powder worth 25+ GP, which the spell consumes"
+          "material": "mushroom powder worth 25+ GP, which the spell consumes",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "1 Hour"
@@ -80806,7 +80863,8 @@
         "range": "Self",
         "components": {
           "somatic": true,
-          "material": "a weapon with which you have proficiency and that is worth 1+ CP"
+          "material": "a weapon with which you have proficiency and that is worth 1+ CP",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "Instantaneous"
@@ -81155,7 +81213,8 @@
         "components": {
           "verbal": true,
           "somatic": true,
-          "material": "a pair of platinum rings worth 50+ GP each, which you and the target must wear for the duration"
+          "material": "a pair of platinum rings worth 50+ GP each, which you and the target must wear for the duration",
+          "costlyMaterial": true
         },
         "duration": {
           "description": "1 Hour"

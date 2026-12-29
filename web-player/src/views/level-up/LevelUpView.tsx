@@ -63,7 +63,7 @@ export function LevelUpView() {
         <p>{error}</p>
         <Button variant="ghost" onClick={retryOptions}>{translateUi("Retry loading options")}</Button>
       </div>}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 24 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
         <button
           onClick={() => navigate(`/characters/${char.id}`)}
           style={{ background: "none", border: "none", cursor: "pointer", color: C.muted, fontSize: "var(--fs-title)", padding: 0 }}
@@ -71,7 +71,7 @@ export function LevelUpView() {
         <div>
           <h1 style={{ margin: 0, fontSize: "var(--fs-title)", fontWeight: 900, color: C.text }}>{char.name}</h1>
           <div style={{ fontSize: "var(--fs-subtitle)", color: accentColor, fontWeight: 700, marginTop: 2 }}>
-            {translateUi("Level")} {char.level} → <span style={{ color: "#fff" }}>{nextLevel}</span>
+            {translateUi("Level")} {char.level} → <span style={{ color: C.text }}>{nextLevel}</span>
             {classDetail && <span style={{ color: C.muted, fontWeight: 400 }}> · {classDetail.name}</span>}
           </div>
         </div>

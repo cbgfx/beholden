@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { C } from "@/lib/theme";
 import { Button } from "@/ui/Button";
+import { StepTab } from "@/ui/StepTab";
 
 /** Keep every pane mounted so navigation preserves control state and pending reads. */
 export function LevelUpFlow(props: {
@@ -22,14 +23,13 @@ export function LevelUpFlow(props: {
   const ready = props.classReady && props.blockers.length === 0;
   useEffect(() => { heading.current?.focus(); }, [step]);
   return <>
-    <nav aria-label={t("Level-up progress")} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-      {labels.map((label, index) => <Button key={index} variant={step === index ? "primary" : "ghost"}
-        aria-current={step === index ? "step" : undefined} disabled={props.saving} onClick={() => setStep(index)}>
+    <nav aria-label={t("Level-up progress")} style={{ display: "flex", gap: 2, flexWrap: "wrap", marginBottom: 12, padding: 4, borderRadius: "var(--radius-panel)", background: "var(--chrome)" }}>
+      {labels.map((label, index) => <StepTab key={index} active={step === index} disabled={props.saving} onClick={() => setStep(index)}>
         {index + 1}. {label}
-      </Button>)}
+      </StepTab>)}
     </nav>
-    <h2 ref={heading} tabIndex={-1}>{labels[step]}</h2>
-    <p role="status" style={{ color: C.muted }}>
+    <h2 ref={heading} tabIndex={-1} style={{ margin: 0, fontSize: "var(--fs-title)", outline: "none" }}>{labels[step]}</h2>
+    <p role="status" style={{ margin: "2px 0 12px", color: C.muted, fontSize: "var(--fs-subtitle)" }}>
       {ready ? t("Ready to review and apply.") : t("{{value1}} requirements remaining", { value1: props.blockers.length || 1 })}
     </p>
     {[props.classStep, props.choicesStep, props.reviewStep].map((pane, index) => <div key={index} hidden={step !== index}>{pane}</div>)}

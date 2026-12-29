@@ -5,6 +5,11 @@ import type { TaggedItem } from "@/views/character/CharacterSheetTypes";
 import { normalizeSpellTrackingKey as keyOf } from "@/views/character/CharacterSheetUtils";
 import { fetchLevelUpSpellOptions } from "@/views/level-up/fetchLevelUpSpellOptions";
 import { ModalFrame } from "@beholden/shared/ui/ModalFrame";
+import { C } from "@/lib/theme";
+import { Button } from "@/ui/Button";
+import { SectionTitle } from "@/ui/SectionTitle";
+
+const paragraph: React.CSSProperties = { margin: 0, lineHeight: 1.5, fontSize: "var(--fs-medium)" };
 
 type SpellOption = { id: string; name: string; level: number };
 type ClassState = { classEntryId: string; preparedLimit: number; preparedSpells: string[] };
@@ -89,23 +94,25 @@ export function LongRestSpellPreparation({ selections, classStates, spells, forc
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save spells."); }
     finally { setSaving(false); }
   }
-  return <ModalFrame isOpen title={translateUi("Prepare spells after your Long Rest")} onClose={() => { if (!saving) onClose(); }} width={640}>
-      <p>{translateUi("Your rest is complete. Keep your spells or choose replacements. Always-prepared spells and cantrips stay unchanged.")}</p>
-      {loading ? <p>{translateUi("Loading eligible spells…")}</p> : eligible.map((selection) => {
+  return <ModalFrame isOpen title={translateUi("Prepare spells after your Long Rest")} onClose={() => { if (!saving) onClose(); }} width={640} height="auto">
+    <div style={{ display: "grid", gap: 12, padding: 14 }}>
+      <p style={paragraph}>{translateUi("Your rest is complete. Keep your spells or choose replacements. Always-prepared spells and cantrips stay unchanged.")}</p>
+      {loading ? <p style={paragraph}>{translateUi("Loading eligible spells…")}</p> : eligible.map((selection) => {
         const state = classStates.find((row) => row.classEntryId === selection.entry.id)!;
         const selected = chosen[selection.entry.id] ?? [];
         const limit = restPreparationLimit(selection)!;
-        return <fieldset key={selection.entry.id} disabled={saving} style={{ marginBottom: 12 }}>
-          <legend>{selection.detail.name}: {selected.length}/{state.preparedLimit} prepared</legend>
-          <p>{Number.isFinite(limit) ? translateUi("Replace up to {{count}} spell(s) per Long Rest.", { count: limit }) : translateUi("Change any of your prepared spells.")}</p>
+        return <fieldset key={selection.entry.id} disabled={saving} style={{ minWidth: 0, margin: 0, padding: "9px 12px", border: 0, borderRadius: "var(--radius-panel)", background: C.panelBg }}>
+          <SectionTitle>{selection.detail.name}: {selected.length}/{state.preparedLimit} prepared</SectionTitle>
+          <p style={{ ...paragraph, marginBottom: 6 }}>{Number.isFinite(limit) ? translateUi("Replace up to {{count}} spell(s) per Long Rest.", { count: limit }) : translateUi("Change any of your prepared spells.")}</p>
           {Array.from(new Map([...(options[selection.entry.id] ?? []), ...spells.filter((spell) => ownerOf(spell) === selection.entry.id && state.preparedSpells.includes(keyOf(spell.name)) && !forcedKeys.has(keyOf(spell.name)))].map((spell) => [keyOf(spell.name), spell])).values()).map((spell) => {
             const key = keyOf(spell.name);
-            return <label key={key} style={{ display: "block", padding: 4 }}><input type="checkbox" checked={selected.includes(key)} onChange={() => setChosen((prev) => ({ ...prev, [selection.entry.id]: selected.includes(key) ? selected.filter((item) => item !== key) : [...selected, key] }))} /> {spell.name}</label>;
+            return <label key={key} className="character-hover-row" style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 6px", cursor: "pointer" }}><input type="checkbox" checked={selected.includes(key)} onChange={() => setChosen((prev) => ({ ...prev, [selection.entry.id]: selected.includes(key) ? selected.filter((item) => item !== key) : [...selected, key] }))} /> {spell.name}</label>;
           })}
         </fieldset>;
       })}
-      {!valid && <p role="alert">{translateUi("Stay within each class’s prepared spell count and replacement limit.")}</p>}
-      {error && <p role="alert">{error} <button onClick={() => setAttempt((value) => value + 1)}>{translateUi("Reload options")}</button></p>}
-      <div style={{ display: "flex", gap: 12 }}><button disabled={saving} onClick={onClose}>{translateUi("Keep current spells")}</button><button disabled={!valid || loading || saving || !!error} onClick={() => { void save(); }}>{saving ? translateUi("Saving…") : translateUi("Save prepared spells")}</button></div>
+      {!valid && <p role="alert" style={{ ...paragraph, color: C.red }}>{translateUi("Stay within each class’s prepared spell count and replacement limit.")}</p>}
+      {error && <p role="alert" style={{ ...paragraph, color: C.red }}>{error} <Button variant="ghost" onClick={() => setAttempt((value) => value + 1)}>{translateUi("Reload options")}</Button></p>}
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 }}><Button variant="ghost" disabled={saving} onClick={onClose}>{translateUi("Keep current spells")}</Button><Button variant="primary" disabled={!valid || loading || saving || !!error} onClick={() => { void save(); }}>{saving ? translateUi("Saving…") : translateUi("Save prepared spells")}</Button></div>
+    </div>
   </ModalFrame>;
 }

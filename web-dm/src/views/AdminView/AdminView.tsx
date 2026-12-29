@@ -25,6 +25,8 @@ export function AdminView() {
   return (
     <div
       style={{
+        // No campaign is open here, so headings take the app's own accent.
+        ["--campaign-accent" as string]: theme.colors.accentPrimary,
         minHeight: "100vh",
         background: theme.colors.bg,
         color: theme.colors.text,
@@ -35,7 +37,7 @@ export function AdminView() {
       <div
         style={{
           borderBottom: `1px solid ${theme.colors.panelBorder}`,
-          padding: "12px 24px",
+          padding: "8px 16px",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -43,10 +45,9 @@ export function AdminView() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <span style={{ fontWeight: 800, fontSize: "var(--fs-title)", color: theme.colors.accentPrimary }}>
+          <span style={{ fontWeight: 900, fontSize: "var(--fs-hero)", color: theme.colors.text }}>
             Beholden
           </span>
-          <span style={{ color: theme.colors.panelBorder }}>|</span>
           <span style={{ fontWeight: 600, color: theme.colors.muted }}>{translateUi("Admin Panel")}</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -67,7 +68,7 @@ export function AdminView() {
       <div
         style={{
           borderBottom: `1px solid ${theme.colors.panelBorder}`,
-          padding: "0 24px",
+          padding: "0 16px",
           display: "flex",
           gap: 4,
           background: theme.colors.panelBg,
@@ -95,7 +96,7 @@ export function AdminView() {
       </div>
 
       {/* Body */}
-      <div style={{ maxWidth: 900, margin: "0 auto", padding: "32px 24px" }}>
+      <div style={{ maxWidth: 900, margin: "0 auto", padding: "20px 16px" }}>
         {tab === "users" && <UsersAdminPanel />}
         {tab === "campaigns" && <CampaignsAdminPanel />}
         {tab === "database" && <DatabaseAdminPanel />}

@@ -2,7 +2,7 @@
 // Both apps re-export these under their own key names/extras — edit values here, not in either app.
 export const PALETTE: Record<
   | "bg" | "chrome" | "panelBg" | "panelBorder" | "text" | "textDark" | "muted"
-  | "accentPrimary" | "accentHighlight" | "red" | "green"
+  | "accentPrimary" | "accentHighlight" | "red" | "green" | "healthyHp"
   | "colorMagic" | "colorRitual" | "colorGold" | "colorOrange" | "colorPinkRed",
   string
 > = {
@@ -17,6 +17,7 @@ export const PALETTE: Record<
   accentHighlight: "#38b6ff",
   red: "#ff5d5d",
   green: "#5ecb6b",
+  healthyHp: "#69aa76",
   colorMagic: "#a78bfa",
   colorRitual: "#60a5fa",
   colorGold: "#ffc04d",

@@ -56,6 +56,12 @@ it("reviews before saving, cancels without writes, and explicitly authorizes rep
         />,
       ),
     );
+    expect(host.textContent).toContain("Import…");
+    expect(
+      Array.from(document.querySelectorAll("button")).find(
+        (node) => node.textContent === "Preview import",
+      ),
+    ).toBeUndefined();
     const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
     Object.defineProperty(input, "files", {
       configurable: true,

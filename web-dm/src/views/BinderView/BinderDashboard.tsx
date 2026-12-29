@@ -1,3 +1,4 @@
+import { Panel } from "@/ui/Panel";
 import { settingDateText } from "@beholden/shared/domain/settingDate";
 import { DmWorkspace } from "@/layout/workspace/DmWorkspace";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
@@ -10,9 +11,6 @@ import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 const TYPE_LABELS: Record<string, string> = { mortal: "Mortals", deity: "Deities", organization: "Organizations", continent: "Continents", country: "Countries", location: "Locations", poi: "POIs", item: "Items", event: "Events", race: "Races", position: "Positions", domain: "Domains" };
 const SECTIONS: Record<string, string> = { mortal: "mortals", deity: "deities", organization: "organizations", continent: "continents", country: "countries", location: "locations", poi: "points-of-interest", item: "items", event: "events", race: "races", position: "positions", domain: "domains" };
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section style={{ padding: 15, border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, background: theme.colors.panelBg }}><h2 style={{ margin: "0 0 11px", fontSize: "var(--fs-title)", color: "var(--dm-panel-accent, currentColor)" }}>{title}</h2>{children}</section>;
-}
 function RecordLinks({ rows }: { rows: Array<{ id: string; name: string; type?: string; route: string }> }) {
   const translateUi = useUiTranslation("dmUi");
   const compact = useIsNarrow("(max-width: 1100px)");
@@ -42,17 +40,10 @@ export function BinderDashboardView({ binderId, accent, canEdit }: { binderId: s
           <Link
             key={entry.type}
             to={`/binder/${binderId}/${SECTIONS[entry.type] ?? entry.type}`}
-            style={{
-              padding: 13,
-              border: `1px solid ${withAlpha(accent, 0.25)}`,
-              borderRadius: 10,
-              background: withAlpha(accent, 0.06),
-              color: theme.colors.text,
-              textDecoration: "none",
-            }}
+            className="dm-binder-count"
           >
             <div style={{ color: theme.colors.muted }}>{TYPE_LABELS[entry.type] ?? entry.type}</div>
-            <strong style={{ fontSize: 24 }}>{entry.count}</strong>
+            <strong style={{ fontSize: "var(--fs-title)" }}>{entry.count}</strong>
           </Link>
         ))}
       </div>

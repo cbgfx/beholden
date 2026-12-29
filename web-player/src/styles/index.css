@@ -1,6 +1,11 @@
 /* web-player app-specific styles */
 /* All tokens and base resets come from @beholden/shared via main.tsx */
 
+/* Shared views read the accent colour from here; the player app has one accent everywhere. */
+:root {
+  --campaign-accent: #38b6ff;
+}
+
 /* Touch sizing is confined to the character sheet on phones. These minimums
    intentionally override small inline dimensions on icon, slot and roll controls. */
 @media (max-width: 760px) {
@@ -69,19 +74,22 @@
 .character-creator-page {
   max-width: 1140px;
   margin: 0 auto;
-  padding: 36px 28px;
+  padding: 20px 16px;
 }
 
 .character-creator-stepbar {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
-  margin-bottom: 28px;
+  align-items: center;
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: var(--radius-panel);
+  background: var(--chrome);
 }
 
 .character-creator-steps {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   flex-wrap: wrap;
   flex: 1;
   min-width: 0;
@@ -95,12 +103,12 @@
 .character-creator-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
-  gap: 32px;
+  gap: 16px;
   align-items: start;
 }
 
 .character-creator-main { min-width: 0; }
-.character-creator-summary { position: sticky; top: 36px; min-width: 0; }
+.character-creator-summary { position: sticky; top: 20px; min-width: 0; }
 
 @media (max-width: 960px) {
   .character-creator-page { padding: 24px 18px; }
@@ -109,7 +117,7 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: thin;
-    padding: 2px 0 8px;
+    padding: 0;
   }
   .character-creator-steps > button { flex: none; }
   .character-creator-step-action { position: sticky; right: 0; }

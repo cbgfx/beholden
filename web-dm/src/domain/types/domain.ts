@@ -4,6 +4,8 @@ import type {
   SharedDeathSaves,
 } from "@beholden/shared/domain";
 
+import type { CompanionLinkDto, PlayerCreatureDto } from "@beholden/shared/api";
+
 type Id = string;
 
 export interface Meta {
@@ -86,6 +88,8 @@ export interface CampaignCharacter {
   color?: string;
   imageUrl?: string | null;
   sharedNotes?: string;
+  /** The creatures on the player's character sheet. */
+  creatures?: PlayerCreatureDto[];
   createdAt?: number;
   updatedAt?: number;
 }
@@ -106,6 +110,8 @@ export interface EncounterActor {
   baseType: CombatantBaseType;
   baseId: Id;
   baseRuleset?: "5e" | "5.5e";
+  /** Set when this is a player's own creature. */
+  companion?: CompanionLinkDto;
 
   // Display
   name: string;

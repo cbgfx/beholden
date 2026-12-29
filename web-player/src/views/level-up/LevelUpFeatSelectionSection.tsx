@@ -89,7 +89,7 @@ export function FeatSelectionSection(props: {
           border: `1px solid ${C.panelBorder}`,
           background: "rgba(255,255,255,0.03)",
         }}>
-          <div style={{ fontSize: "var(--fs-large)", fontWeight: 900, color: "#fff", marginBottom: 8 }}>{chosenFeatDetail.name}</div>
+          <div style={{ fontSize: "var(--fs-large)", fontWeight: 900, color: C.text, marginBottom: 8 }}>{chosenFeatDetail.name}</div>
           {formatFeatPrerequisite(chosenFeatDetail.parsed.prerequisite) && (
             <div style={{ fontSize: "var(--fs-small)", color: featPrereqsMet ? C.colorGold : C.colorPinkRed, marginBottom: 8, fontWeight: 700 }}>
               {translateUi("Prerequisite:")} {formatFeatPrerequisite(chosenFeatDetail.parsed.prerequisite)}
@@ -124,7 +124,7 @@ export function FeatSelectionSection(props: {
             return (
               <div key={choiceKey}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
-                  <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: "#fff" }}>
+                  <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: C.text }}>
                     {choice.type === "ability_score"
                       ? translateUi("Ability Score Choice")
                       : choice.type === "spell_list"

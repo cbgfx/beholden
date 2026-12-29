@@ -422,11 +422,12 @@ export function registerSpellRoutes(app: Express, ctx: ServerContext, anyDm: Req
       if (matchKeys.length > 0) {
         const placeholders = matchKeys.map(() => "(id = ? AND ruleset = ?)").join(" OR ");
         const textRows = db.prepare(
-          `SELECT id, school, ritual, concentration, components, classes, data_json
+          `SELECT id, ruleset, school, ritual, concentration, components, classes, data_json
            FROM compendium_spells
            WHERE ${placeholders}`,
         ).all(...matchKeys.flatMap((m) => [m.id, m.ruleset])) as Array<{
           id: string;
+          ruleset: string;
           school: string | null;
           ritual: number;
           concentration: number;
@@ -451,12 +452,13 @@ export function registerSpellRoutes(app: Express, ctx: ServerContext, anyDm: Req
                 ? [String(parsed.text)]
                 : [];
             text = textArr.join("\n").trim() || null;
-            return [row.id, {
+            return [`${row.ruleset}:${row.id}`, {
               school: row.school ?? null,
               ritual: row.ritual === 1,
               concentration: row.concentration === 1,
               selfCastCondition: parsed.selfCastCondition ?? null,
               components: row.components ?? null,
+              costlyMaterial: parsed.costlyMaterial === true,
               classes: displayAccessWith(lookupAccessRegistry, row.classes),
               time,
               range,
@@ -470,7 +472,7 @@ export function registerSpellRoutes(app: Express, ctx: ServerContext, anyDm: Req
         );
         for (const row of rows) {
           if (!row.match?.id) continue;
-          const detail = detailById.get(row.match.id);
+          const detail = detailById.get(`${row.match.ruleset}:${row.match.id}`);
           if (!detail) continue;
           row.match = { ...row.match, ...detail };
         }

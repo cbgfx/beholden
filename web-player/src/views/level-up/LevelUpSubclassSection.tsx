@@ -43,7 +43,7 @@ export function LevelUpSubclassSection(props: {
           {props.subclassOverview ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <div>
-                <div style={{ fontSize: "var(--fs-large)", fontWeight: 900, color: "#fff", marginBottom: 6 }}>
+                <div style={{ fontSize: "var(--fs-large)", fontWeight: 900, color: C.text, marginBottom: 6 }}>
                   {props.subclass}
                 </div>
                 <div style={{ fontSize: "var(--fs-small)", color: C.muted, lineHeight: 1.65, whiteSpace: "pre-wrap" }}>
@@ -67,7 +67,7 @@ export function LevelUpSubclassSection(props: {
                   <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     {props.selectedSubclassFeatures.map((feature) => (
                       <div key={feature.name}>
-                        <div style={{ fontSize: "var(--fs-body)", color: "#fff", fontWeight: 800, marginBottom: 4 }}>
+                        <div style={{ fontSize: "var(--fs-body)", color: C.text, fontWeight: 800, marginBottom: 4 }}>
                           {feature.name}
                         </div>
                         <div style={{ fontSize: "var(--fs-small)", color: C.muted, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>

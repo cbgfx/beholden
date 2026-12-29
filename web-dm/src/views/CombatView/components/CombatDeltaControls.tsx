@@ -1,6 +1,7 @@
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import * as React from "react";
+import { Button } from "@/ui/Button";
 import { theme } from "@/theme/theme";
 import { IconAttack, IconHeal, IconConditions, IconBulkDamage } from "@/icons";
 import {
@@ -24,7 +25,7 @@ type Props = {
 // Input keeps what the shared evaluator understands; the player's HP box uses the same list.
 const normalizeDeltaInput = sanitizeDiceInput;
 
-function HexButton({
+function DeltaButton({
   title,
   disabled,
   onClick,
@@ -36,67 +37,27 @@ function HexButton({
   compact?: boolean;
   disabled?: boolean;
   onClick: () => void;
-  variant: "damage" | "heal" | "neutral" | "dice" | "bulk";
+  variant: "damage" | "heal" | "neutral" | "bulk";
   children: React.ReactNode;
 }) {
-  const bg =
-    variant === "damage"
-      ? theme.colors.red
-      : variant === "heal"
-        ? theme.colors.green
-        : variant === "dice"
-          ? theme.colors.accentPrimary
-          : variant === "bulk"
-            ? theme.colors.accentWarning
-            : theme.colors.accentPrimary;
-  const fg = theme.colors.text;
+  const accent = {
+    damage: theme.colors.red,
+    heal: theme.colors.green,
+    neutral: theme.colors.accentPrimary,
+    bulk: theme.colors.accentWarning,
+  }[variant];
 
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       title={title}
       disabled={disabled}
       onClick={onClick}
-      style={{
-        width: compact ? "100%" : 56,
-        minWidth: 0,
-        height: compact ? 44 : 52,
-        borderRadius: compact ? 8 : undefined,
-        display: "grid",
-        placeItems: "center",
-        cursor: disabled ? "not-allowed" : "pointer",
-        border: `2px solid ${theme.colors.panelBorder}`,
-        background: bg,
-        color: fg,
-        clipPath: compact
-          ? "none"
-          : "polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%)",
-        boxShadow: disabled
-          ? "none"
-          : `0 2px 0 0 ${theme.colors.panelBorder}, 0 0 0 2px rgba(0,0,0,0.08) inset`,
-        animation: disabled
-          ? "none"
-          : "beholdenHexPulse 2.2s ease-in-out infinite",
-        opacity: disabled ? 0.5 : 1,
-        transition: "transform 80ms ease, filter 120ms ease",
-        userSelect: "none",
-      }}
-      onMouseDown={(e) => {
-        if (disabled) return;
-        (e.currentTarget as HTMLButtonElement).style.transform =
-          "translateY(1px)";
-      }}
-      onMouseUp={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.transform =
-          "translateY(0px)";
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.transform =
-          "translateY(0px)";
-      }}
+      style={{ width: compact ? "100%" : 42, minHeight: 44, padding: 6, color: accent, borderColor: "currentColor" }}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -144,36 +105,27 @@ export function CombatDeltaControls(props: Props) {
 
   return (
     <>
-      <style>
-        {`@keyframes beholdenHexPulse {
-            0% { filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
-            50% { filter: drop-shadow(0 0 10px rgba(255,255,255,0.10)); }
-            100% { filter: drop-shadow(0 0 0 rgba(0,0,0,0)); }
-          }
-`}
-      </style>
-
       <div
         style={{
           display: compact ? "grid" : "flex",
           gridTemplateColumns: compact
             ? `repeat(${2 + (props.onToggleBulkMode ? 1 : 0) + (hasConditions ? 1 : 0)}, minmax(0, 1fr))`
             : undefined,
-          flexWrap: "wrap",
           minWidth: 0,
+          width: "100%",
+          boxSizing: "border-box",
           alignItems: "center",
           justifyContent: "center",
-          gap: compact ? 6 : 10,
-          padding: compact ? 8 : "10px 8px",
-          borderRadius: 14,
-          border: `1px solid ${theme.colors.panelBorder}`,
+          gap: 6,
+          padding: compact ? 8 : "8px 8px calc(8px + 1.2 * var(--fs-title))",
+          borderRadius: theme.radius.panel,
           background: theme.colors.panelBg,
         }}
       >
         {/* Bulk Damage toggle */}
         {props.onToggleBulkMode ? (
           <div style={{ position: "relative" }}>
-            <HexButton
+            <DeltaButton
               compact={compact}
               title={
                 bulkMode
@@ -195,7 +147,7 @@ export function CombatDeltaControls(props: Props) {
               >
                 <IconBulkDamage size={22} title={translateUi("Bulk Damage")} />
               </div>
-            </HexButton>
+            </DeltaButton>
             {bulkMode && bulkCount > 0 && (
               <div
                 style={{
@@ -220,7 +172,7 @@ export function CombatDeltaControls(props: Props) {
           </div>
         ) : null}
 
-        <HexButton
+        <DeltaButton
           compact={compact}
           title={
             bulkMode
@@ -241,7 +193,7 @@ export function CombatDeltaControls(props: Props) {
           variant="damage"
         >
           <IconAttack size={22} title={translateUi("Damage")} />
-        </HexButton>
+        </DeltaButton>
 
         <div
           style={{
@@ -250,6 +202,8 @@ export function CombatDeltaControls(props: Props) {
             alignItems: "center",
             gap: 2,
             minWidth: 0,
+            position: "relative",
+            flex: compact ? undefined : "0 1 140px",
             gridColumn: compact ? "1 / -1" : undefined,
             gridRow: compact ? 1 : undefined,
           }}
@@ -287,30 +241,36 @@ export function CombatDeltaControls(props: Props) {
                 : translateUi("Enter dice/math: 2d6+3, (8+4)/2, 4x5, +10, -2")
             }
             style={{
-              width: compact ? "100%" : 140,
+              width: "100%",
               minWidth: 0,
               boxSizing: "border-box",
               minHeight: 44,
               textAlign: "center",
               padding: compact ? "6px 8px" : "10px 12px",
-              borderRadius: 12,
+              borderRadius: theme.radius.control,
               border: `1px solid ${theme.colors.panelBorder}`,
               background: theme.colors.panelBg,
               color: theme.colors.text,
               fontWeight: 900,
               fontSize: compact ? "var(--fs-subtitle)" : "var(--fs-title)",
-              outline: "none",
               transition: "color 200ms ease",
             }}
           />
           {value.trim() && (
-            <output aria-live="polite" aria-label={translateUi("Calculated roll")} style={{ color: theme.colors.accentPrimary, fontWeight: 700 }}>
+            <output aria-live="polite" aria-label={translateUi("Calculated roll")} style={{
+              color: theme.colors.accentPrimary,
+              fontSize: "var(--fs-title)",
+              fontWeight: 900,
+              lineHeight: 1.2,
+              fontVariantNumeric: "tabular-nums",
+              ...(compact ? {} : { position: "absolute", top: "100%", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }),
+            }}>
               {calculated ?? "—"}
             </output>
           )}
         </div>
 
-        <HexButton
+        <DeltaButton
           compact={compact}
           title={
             bulkMode
@@ -329,10 +289,10 @@ export function CombatDeltaControls(props: Props) {
           variant="heal"
         >
           <IconHeal size={22} title={translateUi("Heal")} />
-        </HexButton>
+        </DeltaButton>
 
         {hasConditions ? (
-          <HexButton
+          <DeltaButton
             compact={compact}
             title={disabled ? tooltip : translateUi("Conditions")}
             disabled={disabled}
@@ -343,7 +303,7 @@ export function CombatDeltaControls(props: Props) {
             variant="neutral"
           >
             <IconConditions size={22} title={translateUi("Conditions")} />
-          </HexButton>
+          </DeltaButton>
         ) : null}
       </div>
     </>

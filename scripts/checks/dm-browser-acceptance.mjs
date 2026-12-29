@@ -91,10 +91,10 @@ try {
     await test.waitFor("!document.querySelector('[role=dialog]') && !!document.querySelector('button[title=\"Roll Initiative\"]')");
     assert.equal(await test.evaluate("location.pathname"), route);
     const during = await test.api(`/api/encounters/${encounter.id}/combatState`);
-    assert.deepEqual(during, { round: 3, activeCombatantId: actor.id });
+    assert.deepEqual(during, { round: 3, activeCombatantId: actor.id, complete: false });
     await clickSelector('button[title="Roll Initiative"]');
-    await test.waitFor("document.body.innerText.includes('Rolled initiative for 2 combatants.')");
     await test.waitFor("[...document.querySelectorAll('button')].some(e=>e.innerText==='Next (n)' && !e.disabled)");
+    assert.equal(await test.evaluate("/Rolled initiative for|Asked .* to roll/.test(document.body.innerText)"), false);
     const after = await test.api(`/api/encounters/${encounter.id}/combatants`);
     const added = after.filter(row => !before.some(old => old.id === row.id));
     assert.equal(added.length, 2);
@@ -151,7 +151,16 @@ try {
     await test.waitFor(`location.pathname === '/campaign/${campaign.id}'`);
     const saved = await test.api(`/api/encounters/${encounter.id}`);
     assert.equal(saved.status, "Complete");
-    assert.deepEqual(await test.api(`/api/encounters/${encounter.id}/combatState`), { round: 1, activeCombatantId: null });
+    const combatStatePath = `/api/encounters/${encounter.id}/combatState`;
+    assert.deepEqual(await test.api(combatStatePath), { round: 1, activeCombatantId: null, complete: true });
+    await test.navigate(`/campaign/${campaign.id}/combat/${encounter.id}`);
+    await test.waitFor("[...document.querySelectorAll('button')].some(e=>e.innerText==='Reset Fight')");
+    assert.equal(await test.evaluate("!!document.querySelector('.dm-combat [role=alert]')"), false);
+    assert.equal(await test.evaluate("[...document.querySelectorAll('button')].some(e=>['Next (n)', 'Prev (p)'].includes(e.innerText) && !e.disabled)"), false);
+    assert.deepEqual(await test.api(combatStatePath), { round: 1, activeCombatantId: null, complete: true });
+    await test.click("Reset Fight");
+    await test.waitFor("!!document.querySelector('button[title=\"Roll Initiative\"]')");
+    assert.deepEqual(await test.api(combatStatePath), { round: 1, activeCombatantId: null, complete: false });
   });
   await run("Binder opens a PC despite an unrelated saved Mortal search", async () => {
     const mortal = await test.api(`/api/binders/${binder.id}/mortals`, { name: "Browser Binder PC", mortalType: "player_character", gender: "female" });

@@ -1,6 +1,7 @@
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React, { useState } from "react";
 import { theme } from "@/theme/theme";
+import { Modal } from "@/components/overlay/Modal";
 import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Input";
 
@@ -61,27 +62,8 @@ export function UserModal({ title, initial, passwordRequired, onSave, onClose }:
   const fieldStyle: React.CSSProperties = { marginBottom: 14 };
 
   return (
-    <div
-      style={{
-        position: "fixed", inset: 0,
-        background: theme.colors.scrim,
-        display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000,
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          background: theme.colors.modalBg,
-          border: `1px solid ${theme.colors.panelBorder}`,
-          borderRadius: theme.radius.panel,
-          padding: "28px 28px 24px",
-          width: "100%", maxWidth: 400,
-          boxSizing: "border-box",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 style={{ margin: "0 0 20px", fontSize: "var(--fs-title)", fontWeight: 700 }}>{title}</h2>
-
+    <Modal isOpen title={title} onClose={onClose} width={400} height="auto">
+      <div style={{ padding: 14 }}>
         <form onSubmit={handleSave}>
           <div style={fieldStyle}>
             <label style={labelStyle}>{translateUi("Display Name")}</label>
@@ -143,6 +125,6 @@ export function UserModal({ title, initial, passwordRequired, onSave, onClose }:
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -235,17 +235,19 @@ export function HomeView({
               }}
               style={{ display: "none" }}
             />
-            {importFile ? importFile.name : translateUi("Choose file…")}
+            {importFile ? importFile.name : translateUi("Import…")}
           </label>
 
-          <Button
-            variant="ghost"
-            onClick={() => void importCampaign()}
-            disabled={!importFile || importBusy}
-            title={translateUi("Import selected campaign file")}
-          >
-            {importBusy ? translateUi("Importing…") : translateUi("Preview import")}
-          </Button>
+          {importFile ? (
+            <Button
+              variant="ghost"
+              onClick={() => void importCampaign()}
+              disabled={importBusy}
+              title={translateUi("Import selected campaign file")}
+            >
+              {importBusy ? translateUi("Importing…") : translateUi("Preview import")}
+            </Button>
+          ) : null}
 
           {importMsg ? (
             <span style={{ fontSize: "var(--fs-small)", color: importFailed ? theme.colors.red : theme.colors.green }}>

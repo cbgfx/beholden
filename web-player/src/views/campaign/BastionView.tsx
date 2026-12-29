@@ -7,7 +7,7 @@ import { useWs } from "@/services/ws";
 import { useDebouncedSingleflight } from "@beholden/shared/ui";
 import { errorStatus } from "@beholden/shared/api/errorStatus";
 import { createOperationQueue, getClientId, isOwnEcho } from "@beholden/shared/ui";
-import { Panel, SubsectionLabel } from "@beholden/shared/ui";
+import { Panel } from "@/ui/Panel";
 import type { PlayerBastion as Bastion, PlayerBastionCompendiumResponse as BastionCompendiumResponse, BastionFacility, PlayerBastionResponse as BastionResponse, CompendiumFacility } from "@beholden/shared/api/bastions";
 import { sortFacilitiesByLevelThenName } from "@beholden/shared/domain/bastionFacilities";
 import { FALLBACK_SPECIAL_FACILITY_SLOTS, specialFacilitySlotsForLevel } from "@beholden/shared/domain/bastionFacilities";
@@ -307,8 +307,7 @@ export function BastionView() {
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
 
           {/* Player Facilities */}
-          <Panel>
-            <SubsectionLabel>{t("Your Facilities")}</SubsectionLabel>
+          <Panel title={t("Your Facilities")}>
             <div
               style={{
                 display: "grid",
@@ -349,8 +348,7 @@ export function BastionView() {
           </Panel>
           {/* DM Extra Facilities */}
           {dmExtraFacilities.length > 0 && (
-            <Panel>
-              <SubsectionLabel>{t("DM Extra Facilities")}</SubsectionLabel>
+            <Panel title={t("DM Extra Facilities")}>
               <FacilityRows
                 rows={dmExtraFacilities}
                 facilitiesByKey={facilitiesByKey}
@@ -363,8 +361,7 @@ export function BastionView() {
 
           {/* Bastion notes are the DM's; players see them but edit notes on their own facilities. */}
           {bastion.notes.trim() ? (
-            <Panel>
-              <SubsectionLabel>{t("Notes")}</SubsectionLabel>
+            <Panel title={t("Notes")}>
               <div style={{ fontSize: "var(--fs-small)", color: C.muted, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
                 {bastion.notes}
               </div>

@@ -1,4 +1,5 @@
 import type React from "react";
+import { withAlpha } from "./colors";
 
 /**
  * Inline style for a small toggle-pill filter button.
@@ -19,7 +20,7 @@ export function togglePillStyle(
     padding: "4px 10px",
     borderRadius: 999,
     border: `1px solid ${active ? accentColor : borderColor}`,
-    background: active ? `${accentColor}2e` : "rgba(255,255,255,0.05)",
+    background: active ? withAlpha(accentColor, 0.18) : "rgba(255,255,255,0.05)",
     color: active ? accentColor : mutedColor,
     cursor: "pointer",
     fontSize: "var(--fs-pill, 11px)",

@@ -18,3 +18,18 @@ describe("Spell Grand form conversion", () => {
     expect(() => buildSpellPayload(form, null)).toThrow("cannot combine healing");
   });
 });
+
+it("round-trips the costly-material option and can clear it without changing the description", () => {
+  const spell: SpellForEdit = {
+    id: "s_test",
+    ruleset: "5e",
+    name: "Test",
+    casting: { components: { material: "a gem worth 50 gp", costlyMaterial: true } },
+    description: ["Test."],
+  };
+  const form = spellToForm(spell);
+  expect(form.costlyMaterial).toBe(true);
+  expect(buildSpellPayload(form, spell)).toMatchObject(spell);
+  form.costlyMaterial = false;
+  expect(buildSpellPayload(form, spell).casting).toEqual({ components: { material: "a gem worth 50 gp" } });
+});

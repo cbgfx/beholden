@@ -38,7 +38,7 @@ export function appearanceCssVariables(appearance: CharacterAppearance | null | 
   const normalized = normalizeAppearance(appearance);
   return {
     "--character-panel-bg": normalized.panelBackgroundColor,
-    "--character-panel-border": PALETTE.panelBorder,
+    "--character-panel-border": "transparent",
     "--character-panel-radius": "var(--radius-panel)",
     "--character-panel-shadow": "none",
     "--character-text-color": normalized.textColor,

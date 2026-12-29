@@ -314,8 +314,8 @@ export function BinderLoreWorkspace(props: {
   if (selected) {
     return <div style={{ display: "grid", gap: 15 }}>
       <button type="button" onClick={() => navigate(`/binder/${props.binderId}/${props.type}`)} style={{ width: "fit-content", border: 0, background: "transparent", color: theme.colors.muted, cursor: "pointer" }}>{translateUi("← All")} {props.type}</button>
-      <article style={{ border: `1px solid ${theme.colors.panelBorder}`, borderTop: `4px solid ${props.accent}`, borderRadius: theme.radius.panel, background: theme.colors.panelBg, padding: 22, display: "grid", gap: 18 }}>
-        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "start", ...(compact ? { flexWrap: "wrap", gap: 10, overflowWrap: "anywhere" } : {}) }}><h2 style={{ margin: 0, fontSize: "var(--fs-hero)", minWidth: 0 }}>{"name" in selected ? selected.name : selected.title}</h2>
+      <article className="dm-binder-record dm-binder-record-body" style={{ "--binder-record-accent": props.accent } as React.CSSProperties}>
+        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "start", ...(compact ? { flexWrap: "wrap", gap: 10, overflowWrap: "anywhere" } : {}) }}><h2 style={{ margin: 0, fontSize: "var(--fs-title)", minWidth: 0 }}>{"name" in selected ? selected.name : selected.title}</h2>
           {props.canEdit ? <div style={{ display: "flex", gap: 8 }}><Button onClick={() => setEditor("edit")}>{translateUi("Edit")}</Button><Button variant="danger" onClick={async () => {
             if (props.type === "items") await deleteBinderItem(props.binderId, selected.id); else await deleteBinderEvent(props.binderId, selected.id);
             navigate(`/binder/${props.binderId}/${props.type}`); await reload(); await props.onRecordsChanged();
@@ -414,7 +414,7 @@ export function BinderLoreWorkspace(props: {
           {!timelineEvents.length ? <div style={{ padding: 35, color: theme.colors.muted }}>{translateUi("No matching events.")}</div> : null}
         </div>
       ) : (
-        <div style={{ border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, overflow: "hidden" }}>
+        <div className="dm-binder-table">
           {!compact && <div
             style={{
               display: "grid",

@@ -20,9 +20,12 @@ const SpellComponentsSchema = z
     verbal: z.literal(true).optional(),
     somatic: z.literal(true).optional(),
     material: z.union([z.literal(true), z.string().min(1)]).optional(),
+    costlyMaterial: z.boolean().optional(),
   })
   .strict()
-  .refine(isNonEmptyObject, "Empty components must be omitted");
+  .refine(isNonEmptyObject, "Empty components must be omitted")
+  .refine((components) => !components.costlyMaterial || typeof components.material === "string",
+    { message: "Costly materials need a description", path: ["material"] });
 
 const SpellDurationSchema = z
   .object({

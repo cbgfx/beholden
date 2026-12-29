@@ -57,7 +57,7 @@ function renderCampaignsStep({
                 padding: "11px 15px",
                 borderRadius: "var(--radius-ctrl)",
                 cursor: "pointer",
-                border: `2px solid ${checked ? C.accentHl : C.panelBorder}`,
+                border: `1px solid ${checked ? C.accentHl : C.panelBorder}`,
                 background: checked ? "rgba(56,182,255,0.15)" : "rgba(255,255,255,0.055)",
                 transition: "border-color 0.12s, background 0.12s",
               }}

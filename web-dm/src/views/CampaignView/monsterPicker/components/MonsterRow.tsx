@@ -54,14 +54,13 @@ export function MonsterRow(props: {
       role="button" tabIndex={0} aria-label={m.name}
       onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); props.onSelect(); } }}
       style={{
-        height: props.compact ? 150 : 86,
+        height: props.compact ? 158 : 94,
         minWidth: 0,
         padding: 10,
         boxSizing: "border-box",
-        borderRadius: 12,
-        border: `1px solid ${theme.colors.panelBorder}`,
-        background: props.active ? withAlpha(theme.colors.accentHighlight, 0.12) : withAlpha(theme.colors.shadowColor, 0.10),
-        marginBottom: 8,
+        borderRadius: theme.radius.control,
+        borderBottom: `1px solid ${withAlpha(theme.colors.panelBorder, 0.5)}`,
+        background: props.active ? "color-mix(in srgb, var(--campaign-accent, var(--accent)) 18%, transparent)" : "transparent",
         cursor: "pointer",
         display: "grid",
         gridTemplateColumns: props.compact ? "minmax(0, 1fr)" : "minmax(0, 1fr) auto",
@@ -70,7 +69,7 @@ export function MonsterRow(props: {
       }}
     >
       <div style={{ minWidth: 0 }}>
-        <div style={{ color: theme.colors.text, fontWeight: 900, whiteSpace: props.compact ? "normal" : "nowrap", overflow: "hidden", textOverflow: "ellipsis", overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{m.name}</div>
+        <div style={{ color: theme.colors.text, fontWeight: 750, whiteSpace: props.compact ? "normal" : "nowrap", overflow: "hidden", textOverflow: "ellipsis", overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{m.name}</div>
         <div style={{ color: theme.colors.muted, fontSize: "var(--fs-medium)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {translateUi("CR {{value1}}", { value1: formatCr(m.cr) })}
           {m.type ? ` - ${m.type}` : ""}

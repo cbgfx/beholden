@@ -1,4 +1,5 @@
 import { useRefreshOnFocus } from "./useRefreshOnFocus";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { SearchableSelect } from "@/components/SearchableSelect";
 
 import { LocationMap } from "@beholden/shared/ui/LocationMap";
@@ -83,9 +84,11 @@ export function ReferenceWorkspace(props: {
   const compact = useIsNarrow("(max-width: 1100px)");
   const labels = LABELS[props.type];
   const { isDeities, showDescription, showLeader, showIcon } = REFERENCE_VIEW_CONFIG[props.type];
-  const showDescriptionColumn = showDescription && !isDeities && !showLeader;
-  const hasMiddleColumn = showDescription || showLeader;
-  const gridTemplateColumns = hasMiddleColumn ? "minmax(0, 1fr) minmax(0, 2fr) 160px" : "minmax(0, 1fr) 160px";
+  const showDescriptionColumn = showDescription && !isDeities && !showLeader && props.type !== "domains";
+  const hasMiddleColumn = isDeities || showDescriptionColumn || showLeader;
+  const gridTemplateColumns = hasMiddleColumn
+    ? "minmax(200px, 320px) minmax(240px, 1fr) 160px"
+    : "minmax(220px, 360px) minmax(100px, 1fr)";
   const navigate = useNavigate();
   const confirm = useConfirm();
   const [records, setRecords] = useState<BinderReferenceRecord[]>([]);
@@ -175,7 +178,8 @@ export function ReferenceWorkspace(props: {
   useEffect(() => {
     if (!selected) return;
     setInlineName(selected.name);
-    setInlineError(null);  }, [selected]);
+    setInlineError(null);
+  }, [selected]);
 
   async function saveInline(changes: Partial<BinderReferenceInput>) {
     if (!selected || inlineSavePending.current) throw new Error(translateUi("A change is still being saved. Please try again."));
@@ -322,9 +326,7 @@ export function ReferenceWorkspace(props: {
               <IconPicker value={selected.icon} onChange={(icon) => void saveInline({ icon }).catch(() => {})} label={translateUi("Icon")} />
             ) : (
               <section>
-                <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                  {translateUi("Icon")}
-                </div>
+                <SectionTitle>{translateUi("Icon")}</SectionTitle>
                 <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 7 }}>
                   <EntityIcon icon={selected.icon ?? getDefaultEntityIcon(props.type)} size={22} />
                 </div>
@@ -333,9 +335,7 @@ export function ReferenceWorkspace(props: {
           ) : null}
           {isDeities ? (
             <section>
-              <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                {translateUi("Rank")}
-              </div>
+              <SectionTitle>{translateUi("Rank")}</SectionTitle>
               {props.canEdit ? (
                 <div style={{ marginTop: 7 }}><Select
                   aria-label={translateUi("Deity rank")}
@@ -425,7 +425,7 @@ export function ReferenceWorkspace(props: {
           ) : null}
         </div>
 
-        <div style={{ border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, overflow: "hidden" }}>
+        <div className="dm-binder-table">
           {!compact && <BinderListHeader
             columns={[
               { key: "name", label: translateUi("Name"), sortable: true },

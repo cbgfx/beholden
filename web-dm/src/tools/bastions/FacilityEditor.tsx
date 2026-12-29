@@ -43,7 +43,7 @@ export function FacilityEditor(props: {
   return (
     <div style={{ border: `1px solid ${theme.colors.panelBorder}`, borderRadius: 10, padding: 10 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <div style={{ fontSize: "var(--fs-small)", color: theme.colors.muted, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em" }}>
+        <div style={{ fontSize: "var(--fs-tiny)", color: "var(--campaign-accent, var(--accent))", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em" }}>
           {props.label}
         </div>
         {showAddControls ? (

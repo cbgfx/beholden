@@ -23,7 +23,7 @@ import {
   spellColumnHeaderStyle,
   spendSpellSlot,
 } from "@/views/character/spells/CharacterSpellShared";
-import { CharacterSpellsGrantedSection } from "@/views/character/spells/CharacterSpellsGrantedSection";
+import { CharacterSpellsGrantedSection, SpellGrantOptions, type GrantedSpellEntry } from "@/views/character/spells/CharacterSpellsGrantedSection";
 import { CharacterSpellRow } from "@/views/character/spells/CharacterSpellRow";
 import type { MulticlassSpellSlotState } from "@/domain/character/multiclassSpellcasting";
 
@@ -75,6 +75,12 @@ export function RichSpellsPanel({
     level?: number | null;
     ability?: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
     classEntryId?: string | null;
+    sourceKey?: string | null;
+    featId?: string;
+    featureId?: string;
+    invocationId?: string;
+    sourceKind?: "species" | "background" | "core" | "sheet";
+    buildParentId?: string;
   }[];
   grantedSpells?: GrantedSpellCast[];
   resources?: ResourceCounter[];
@@ -139,21 +145,48 @@ export function RichSpellsPanel({
     [translateUi],
   );
 
+  const classSourceNames = React.useMemo(() => {
+    const names = new Set<string>(["manual"]);
+    if (addSpellSourceLabel) names.add(addSpellSourceLabel.trim().toLowerCase());
+    if (classDetail?.name) names.add(classDetail.name.trim().toLowerCase());
+    for (const state of classSpellcastingStates) {
+      if (state.className) names.add(state.className.trim().toLowerCase());
+    }
+    return names;
+  }, [addSpellSourceLabel, classDetail?.name, classSpellcastingStates]);
+
+  const hasKnownClassSources = Boolean(addSpellSourceLabel || classDetail?.name || classSpellcastingStates.length > 0);
+
   const trackedEntries = React.useMemo(
     () =>
-      spells.map((sp) => ({
-        rawName: sp.name,
-        source: sp.source,
-        level: sp.level ?? null,
-        spellId: sp.id ? String(sp.id) : null,
-        ability: sp.ability ?? null,
-        classEntryId: sp.classEntryId ?? null,
-        searchName: normalizeSpellTrackingName(sp.name),
-        key: normalizeSpellTrackingKey(sp.name),
-        removable: true,
-        forcedPrepared: false,
-      })),
-    [spells],
+      spells.map((sp) => {
+        const hasGrantMetadata = Boolean(
+          sp.featId
+          || sp.featureId
+          || sp.invocationId
+          || sp.buildParentId
+          || sp.sourceKind === "species"
+          || sp.sourceKind === "background"
+          || (sp.sourceKey && !sp.sourceKey.startsWith("class:")),
+        );
+        const normalizedSource = String(sp.source ?? "").trim().toLowerCase();
+        const isNonClassGrantSource = hasKnownClassSources
+          && Boolean(normalizedSource)
+          && !classSourceNames.has(normalizedSource);
+        return {
+          rawName: sp.name,
+          source: sp.source,
+          level: sp.level ?? null,
+          spellId: sp.id ? String(sp.id) : null,
+          ability: sp.ability ?? null,
+          classEntryId: sp.classEntryId ?? null,
+          searchName: normalizeSpellTrackingName(sp.name),
+          key: normalizeSpellTrackingKey(sp.name),
+          removable: !hasGrantMetadata && !isNonClassGrantSource,
+          forcedPrepared: false,
+        };
+      }),
+    [classSourceNames, hasKnownClassSources, spells],
   );
   const grantedEntries = React.useMemo(
     () =>
@@ -211,7 +244,19 @@ export function RichSpellsPanel({
   const forcedPreparedKeys = React.useMemo(() => new Set(entries.filter((entry) => entry.forcedPrepared).map((entry) => entry.key)), [entries]);
   const knownSpellKeys = React.useMemo(() => new Set(entries.map((entry) => entry.key)), [entries]);
   const preparedListCount = React.useMemo(() => countOrdinaryPreparations(preparedSpells, forcedPreparedKeys), [forcedPreparedKeys, preparedSpells]);
-  const grantedSpellKeys = React.useMemo(() => new Set(specialGrantedEntries.map((entry) => entry.key)), [specialGrantedEntries]);
+  const spellGrantsByKey = React.useMemo(() => {
+    const groups = new Map<string, GrantedSpellEntry[]>();
+    for (const entry of specialGrantedEntries) {
+      const existing = groups.get(entry.key);
+      if (existing) existing.push(entry);
+      else groups.set(entry.key, [entry]);
+    }
+    return groups;
+  }, [specialGrantedEntries]);
+  const grantedSpellKeys = React.useMemo(() => new Set(spellGrantsByKey.keys()), [spellGrantsByKey]);
+  const standaloneGrants = Array.from(spellGrantsByKey)
+    .filter(([key]) => !knownSpellKeys.has(key))
+    .map(([, grants]) => grants);
 
   React.useEffect(() => {
     const allEntries = [...entries, ...specialGrantedEntries];
@@ -515,7 +560,7 @@ export function RichSpellsPanel({
 
         <div style={{ opacity: spellcastingBlocked ? 0.65 : 1 }}>
           <CharacterSpellsGrantedSection
-            entries={specialGrantedEntries}
+            groups={standaloneGrants}
             details={details}
             resources={resources}
             accentColor={accentColor}
@@ -619,8 +664,9 @@ export function RichSpellsPanel({
                         <div style={{ ...spellColumnHeaderStyle, textAlign: "center" }}>{translateUi("EFFECT")}</div>
                       </div>
 
-                      {groupEntries.map((e, i) => {
+                      {groupEntries.map((e) => {
                         const d = details[e.key];
+                        const grants = spellGrantsByKey.get(e.key);
                         const entryAbility = e.ability ?? null;
                         const entrySpellMod = entryAbility ? abilityModFor(entryAbility) : spellMod;
                         // Leveled spells' rolls are slot-keyed (level 1 Healing Word has a separate row per
@@ -676,7 +722,7 @@ export function RichSpellsPanel({
                             : undefined;
                         return (
                           <CharacterSpellRow
-                            key={i}
+                            key={e.key}
                             entry={e}
                             detail={d}
                             isCantrip={isCantrip}
@@ -693,6 +739,7 @@ export function RichSpellsPanel({
                             dmgColor={dmgColor}
                             spellcastingBlocked={spellcastingBlocked}
                             castToggle={castToggle}
+                            grantOptions={grants && <SpellGrantOptions entries={grants} resources={resources} onResourceChange={onResourceChange} />}
                             onTogglePrepared={() => togglePrepared(e.key)}
                             onSelect={() => {
                               if (d) setSelectedSpell({ detail: d, source: e.source, rawName: e.rawName, removable: e.removable });

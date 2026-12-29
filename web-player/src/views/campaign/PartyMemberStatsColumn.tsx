@@ -1,9 +1,10 @@
+import { Panel } from "@/ui/Panel";
 import { C } from "@/lib/theme";
 import type { AbilKey } from "@/views/character/CharacterSheetTypes";
 import { ABILITY_LABELS, ALL_SKILLS } from "@/views/character/CharacterSheetConstants";
 import { abilityMod, formatModifier, hasNamedProficiency } from "@/views/character/CharacterSheetUtils";
 import { CollapsiblePanel } from "@/views/character/CharacterViewParts";
-import { MiniStat, Panel, SubsectionLabel } from "@beholden/shared/ui";
+import { MiniStat } from "@beholden/shared/ui";
 import type { Proficiencies } from "./PartyMemberView";
 import { MINI_STAT_THEME } from "./PartyMemberTheme";
 import { useUiTranslation } from "@beholden/shared/i18n";
@@ -26,8 +27,7 @@ export function PartyMemberStatsColumn({
   const t = useUiTranslation("playerUi");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <Panel>
-        <SubsectionLabel>{t("Ability Scores")}</SubsectionLabel>
+      <Panel title={t("Ability Scores")}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
           {(Object.keys(ABILITY_LABELS) as AbilKey[]).map((ability) => {
             const score = scores[ability];
@@ -62,8 +62,7 @@ export function PartyMemberStatsColumn({
         </div>
       </Panel>
 
-      <Panel>
-        <SubsectionLabel>{t("Stats")}</SubsectionLabel>
+      <Panel title={t("Stats")}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
           <MiniStat label={t("Prof")} value={`+${pb}`} accent={color} theme={MINI_STAT_THEME} />
           <MiniStat label={t("Pass. Perc")} value={String(passivePerc)} theme={MINI_STAT_THEME} />

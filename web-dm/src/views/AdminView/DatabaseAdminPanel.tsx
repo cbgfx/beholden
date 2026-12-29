@@ -4,19 +4,13 @@ import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTran
 // Admin panel for exporting and importing a full beholden.db snapshot.
 
 import { useRef, useState, type CSSProperties } from "react";
-import { theme, withAlpha } from "@/theme/theme";
+import { theme } from "@/theme/theme";
 import { Button } from "@/ui/Button";
+import { Panel } from "@/ui/Panel";
 import { useConfirm } from "@/confirm/ConfirmContext";
 import { exportDatabase, importDatabase, type DatabaseImportResult } from "@/services/databaseAdminApi";
 
-const sectionStyle: CSSProperties = {
-  border: `1px solid ${theme.colors.panelBorder}`,
-  borderRadius: theme.radius.panel,
-  background: theme.colors.panelBg,
-  padding: 20,
-  display: "grid",
-  gap: 12,
-};
+const sectionStyle: CSSProperties = { display: "grid", gap: 12 };
 
 export function DatabaseAdminPanel() {
   const translateMessage = useUiMessages("dmUi");
@@ -76,17 +70,15 @@ export function DatabaseAdminPanel() {
 
   return (
     <div>
-      <div style={{ marginBottom: 20 }}>
-        <h2 style={{ margin: "0 0 4px", fontSize: "var(--fs-title)", fontWeight: 700 }}>{translateUi("Database")}</h2>
+      <div style={{ marginBottom: 12 }}>
         <p style={{ margin: 0, fontSize: "var(--fs-subtitle)", color: theme.colors.muted }}>
           {translateUi("Export a full snapshot of beholden.db, or restore one that was exported earlier.")}
         </p>
       </div>
 
-      <div style={{ display: "grid", gap: 16 }}>
-        <div style={sectionStyle}>
+      <div style={{ display: "grid", gap: 10 }}>
+        <Panel title={translateUi("Export")} bodyStyle={sectionStyle}>
           <div>
-            <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-medium)", fontWeight: 700 }}>{translateUi("Export")}</h3>
             <p style={{ margin: 0, fontSize: "var(--fs-subtitle)", color: theme.colors.muted }}>
               {translateUi("Downloads a consistent snapshot of the entire database — every user, campaign, Binder, and compendium row — bundled as a zip together with every campaign, Binder, character, and player image on disk.")}
             </p>
@@ -97,11 +89,10 @@ export function DatabaseAdminPanel() {
               {exporting ? translateUi("Exporting…") : translateUi("Export Database")}
             </Button>
           </div>
-        </div>
+        </Panel>
 
-        <div style={{ ...sectionStyle, borderColor: withAlpha(theme.colors.red, 0.35) }}>
+        <Panel title={translateUi("Import")} bodyStyle={sectionStyle}>
           <div>
-            <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-medium)", fontWeight: 700 }}>{translateUi("Import")}</h3>
             <p style={{ margin: 0, fontSize: "var(--fs-subtitle)", color: theme.colors.muted }}>
               {translateUi("Replaces every row in this database with the contents of an uploaded")} <code>.zip</code> {translateUi("export (images included) or a plain")} <code>.db</code> {translateUi("file (an older export, database only). A backup of the current database is saved on the server automatically before the swap. Every connected user will be reloaded once this completes.")}
             </p>
@@ -144,7 +135,7 @@ export function DatabaseAdminPanel() {
               {importing ? translateUi("Importing…") : translateUi("Replace Database")}
             </Button>
           </div>
-        </div>
+        </Panel>
       </div>
     </div>
   );

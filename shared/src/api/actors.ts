@@ -123,6 +123,18 @@ interface CampaignCharacterLiveDto {
   concentrationSpell?: string | null;
 }
 
+/** One creature on a player's character sheet, as the DM's lists show it. */
+export interface PlayerCreatureDto {
+  id: string;
+  monsterId: string;
+  name: string;
+  /** What the player calls its role ("Familiar"). */
+  label?: string;
+  hpMax: number;
+  hpCurrent: number;
+  ac: number;
+}
+
 export interface CampaignCharacterDto {
   id: ActorId;
   campaignId: ActorId;
@@ -130,6 +142,7 @@ export interface CampaignCharacterDto {
   characterId?: string | null;
   imageUrl?: string | null;
   sharedNotes?: string;
+  creatures?: PlayerCreatureDto[];
   sheet: CampaignCharacterSheetDto;
   live: CampaignCharacterLiveDto;
   createdAt?: number;
@@ -165,12 +178,21 @@ interface EncounterActorLiveDto {
   usedSpellSlots?: Record<string, number>;
 }
 
+/** Marks a combatant as a player's own creature: whose it is, and which one on their sheet. */
+export interface CompanionLinkDto {
+  playerId: ActorId;
+  creatureId: string;
+  /** Takes its turn right after its owner instead of rolling initiative. */
+  actsAfterOwner?: boolean;
+}
+
 export interface EncounterActorDto {
   id: ActorId;
   encounterId: ActorId;
   baseType: EncounterActorBaseTypeDto;
   baseId: ActorId;
   baseRuleset?: "5e" | "5.5e";
+  companion?: CompanionLinkDto;
   snapshot: EncounterActorSnapshotDto;
   live: EncounterActorLiveDto;
   createdAt?: number;
@@ -218,6 +240,7 @@ export interface FlatCharacterSheetDto {
 }
 
 export interface FlatCampaignCharacterDto {
+  creatures?: PlayerCreatureDto[];
   savingThrowProficiencies?: string[];
   id: string;
   campaignId: string;
@@ -258,6 +281,7 @@ export interface FlatEncounterActorDto {
   baseType: EncounterActorBaseTypeDto;
   baseId: string;
   baseRuleset?: "5e" | "5.5e";
+  companion?: CompanionLinkDto;
   name: string;
   playerName?: string;
   label: string;
@@ -357,6 +381,7 @@ export function flattenCampaignCharacterDto(dto: CampaignCharacterDto): FlatCamp
   if (dto.sheet.color !== undefined) flat.color = dto.sheet.color;
   if (dto.imageUrl !== undefined) flat.imageUrl = dto.imageUrl;
   if (dto.sharedNotes !== undefined) flat.sharedNotes = dto.sharedNotes;
+  if (dto.creatures !== undefined) flat.creatures = dto.creatures;
   if (dto.live.concentrationSpell !== undefined) flat.concentrationSpell = dto.live.concentrationSpell;
   if (dto.createdAt !== undefined) flat.createdAt = dto.createdAt;
   if (dto.updatedAt !== undefined) flat.updatedAt = dto.updatedAt;
@@ -383,6 +408,7 @@ export function flattenEncounterActorDto(dto: EncounterActorDto): FlatEncounterA
     attackOverrides: dto.snapshot.attackOverrides,
     conditions: dto.live.conditions,
   };
+  if (dto.companion !== undefined) flat.companion = dto.companion;
   if (dto.snapshot.description !== undefined) flat.description = dto.snapshot.description;
   if (dto.snapshot.playerName !== undefined) flat.playerName = dto.snapshot.playerName;
   if (dto.live.overrides !== undefined) flat.overrides = dto.live.overrides;

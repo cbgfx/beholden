@@ -2,6 +2,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 // web-dm/src/views/BinderView/OrganizationLeaderSection.tsx
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { theme } from "@/theme/theme";
 import { Button } from "@/ui/Button";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -52,9 +53,7 @@ export function OrganizationLeaderSection(props: {
 
   return (
     <section>
-      <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-        {translateUi("Leader")}
-      </div>
+      <SectionTitle>{translateUi("Leader")}</SectionTitle>
       {picking ? (
         <div style={{ display: "flex", gap: 8, marginTop: 9 }}>
           <div style={{ flex: "1 1 auto" }}>

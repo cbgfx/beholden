@@ -1,10 +1,10 @@
+import { compactSpellComponents } from "@beholden/shared/domain";
+import type { ReactNode } from "react";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { C } from "@/lib/theme";
 import { Button } from "@/ui/Button";
 import { DMG_EMOJI, abbrevTime, type FetchedSpellDetail } from "@/views/character/spells/CharacterSpellShared";
-
-const ORDINALS = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
 
 function spellUsesSave(d: FetchedSpellDetail | undefined): boolean {
   return Boolean(d?.check && d.check !== "attack");
@@ -39,6 +39,7 @@ export function CharacterSpellRow({
   dmgColor,
   spellcastingBlocked,
   castToggle,
+  grantOptions,
   onTogglePrepared,
   onSelect,
 }: {
@@ -59,12 +60,14 @@ export function CharacterSpellRow({
   spellcastingBlocked: boolean;
   /** Present only for spells with a known self-toggle effect (e.g. Mage Armor) — renders a CAST/END button in the Effect column. */
   castToggle?: { active: boolean; disabled?: boolean; onToggle: () => void | Promise<void> };
+  grantOptions?: ReactNode;
   onTogglePrepared: () => void;
   onSelect: () => void;
 }) {
   const translateUi = useUiTranslation("playerUi");
   const phone = useIsNarrow("(max-width: 760px)");
   const d = detail;
+  const spellMeta = compactSpellComponents(d?.components, d?.costlyMaterial);
   const isAlwaysPrepared = entry.forcedPrepared;
   const conc = d ? Boolean(d.concentration) : false;
   const usesSave = spellUsesSave(d);
@@ -132,9 +135,7 @@ export function CharacterSpellRow({
           {entry.searchName}
           {conc && <span title={translateUi("Concentration")} style={{ marginLeft: 5, fontSize: "var(--fs-tiny)", color: C.colorRitual }}>◆</span>}
         </div>
-        <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>
-          {[d ? `${d.level === 0 ? "Cantrip" : ORDINALS[d.level ?? 0]} ${d.school ?? ""}`.trim() : null, d?.components].filter(Boolean).join("  (") + (d?.components ? ")" : "")}
-        </div>
+        {spellMeta && <div style={{ fontSize: "var(--fs-tiny)", color: C.muted }}>{spellMeta}</div>}
       </div>
 
       {/* Time */}
@@ -183,6 +184,7 @@ export function CharacterSpellRow({
           {castToggle.active ? translateUi("End") : translateUi("Cast")}
         </Button>
       ) : <div />}
+      {grantOptions && <div style={{ gridColumn: "1 / -1" }}>{grantOptions}</div>}
     </div>
   );
 }

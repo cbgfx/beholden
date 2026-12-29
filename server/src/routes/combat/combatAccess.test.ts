@@ -354,7 +354,7 @@ test("completing a fight clears its turn atomically and rejects delayed turn wri
     await dm("PUT", "/api/encounters/enc-1/combatState", { round: 3, activeCombatantId: "c-boss" });
     assert.equal((await dm("PUT", "/api/encounters/enc-1", { status: "Complete" })).status, 200);
     const state = await dm("GET", "/api/encounters/enc-1/combatState");
-    assert.deepEqual(state.body, { round: 1, activeCombatantId: null });
+    assert.deepEqual(state.body, { round: 1, activeCombatantId: null, complete: true });
     assert.equal((await dm("PUT", "/api/encounters/enc-1/combatState", { round: 3, activeCombatantId: "c-boss" })).status, 409);
     await dm("PUT", "/api/encounters/enc-1", { status: "In Progress" });
     assert.equal((await dm("GET", "/api/encounters/enc-1")).body.status, "Complete");
@@ -393,7 +393,7 @@ test("undoing removal restores the active turn without deleting the player or ch
     const undo = (await dm("GET", `${path}/undo`)).body;
     assert.equal((await dm("POST", `${path}/undo`, { version: undo.version })).status, 200);
     assert.equal((await dm("GET", `${path}/combatants/c-player`)).status, 200);
-    assert.deepEqual((await dm("GET", `${path}/combatState`)).body, { round: 3, activeCombatantId: "c-player" });
+    assert.deepEqual((await dm("GET", `${path}/combatState`)).body, { round: 3, activeCombatantId: "c-player", complete: false });
   }); db.close();
 });
 test("undoing a turn restores expired conditions and spent reactions", async () => {
@@ -409,7 +409,7 @@ test("undoing a turn restores expired conditions and spent reactions", async () 
     const restored = (await dm("GET", `${path}/combatants/c-boss`)).body.live;
     assert.equal(restored.usedReaction, true);
     assert.equal(restored.conditions[0].key, "poisoned");
-    assert.deepEqual((await dm("GET", `${path}/combatState`)).body, { round: 1, activeCombatantId: "c-player" });
+    assert.deepEqual((await dm("GET", `${path}/combatState`)).body, { round: 1, activeCombatantId: "c-player", complete: false });
   }); db.close();
 });
 test("bulk damage is one undo action", async () => {

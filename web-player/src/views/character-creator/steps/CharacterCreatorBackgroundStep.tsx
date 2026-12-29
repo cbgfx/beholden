@@ -229,7 +229,7 @@ function renderBackgroundStep<TForm extends BackgroundFormLike>(args: {
                           borderRadius: 6,
                           fontSize: "var(--fs-subtitle)",
                           cursor: "pointer",
-                          border: `2px solid ${selected ? C.accentHl : C.panelBorder}`,
+                          border: `1px solid ${selected ? C.accentHl : C.panelBorder}`,
                           background: selected ? withAlpha(C.accentHl, 0.15) : C.panelBg,
                           color: selected ? C.accentHl : C.text,
                           fontWeight: selected ? 700 : 400,

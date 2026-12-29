@@ -36,15 +36,7 @@ export function CombatHudBar(props: Props) {
   if (props.isNarrow) return null;
 
   return (
-    <div
-      style={{
-        gridColumn: "1 / -1",
-        display: "grid",
-        gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
-        gap: 18,
-        alignItems: "center",
-      }}
-    >
+    <div className="cvHudBar">
       <HudFighterCard
         combatant={props.active}
         role="active"
@@ -55,7 +47,7 @@ export function CombatHudBar(props: Props) {
         onOpenConditions={props.onOpenConditions}
       />
 
-      <div>
+      <div className="cvHudControls">
         <CombatDeltaControls
           value={props.delta}
           targetId={props.targetId}

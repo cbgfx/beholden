@@ -10,6 +10,7 @@ import {
   syncCombatantToPlayer,
   updateEncounterActor,
 } from "../../services/combat.js";
+import { followOwnerInitiative } from "../../services/creatureCombatants.js";
 import { atomic, commitAware } from "../../server/atomicRoute.js";
 
 export function fulfillInitiativePrompt(
@@ -357,6 +358,7 @@ export function registerCombatInitiativeRoutes(app: Express, context: ServerCont
         combatantId: next.id,
         combatant: toEncounterActorDto(next),
       });
+      followOwnerInitiative(db, ctx.broadcast, next, existing.initiative, updatedAt);
       fulfillInitiativePrompt(ctx, next, synced?.campaignId ?? null);
 
       res.json({ ok: true });

@@ -9,6 +9,7 @@ import { IconButton } from "@/ui/IconButton";
 import { theme } from "@/theme/theme";
 import { IconPlayer, IconPlus, IconSkull, IconRest, IconTrash } from "@/icons";
 import { PlayerRow } from "@/views/CampaignView/components/PlayerRow";
+import { PlayerCreatureRow } from "@/views/CampaignView/components/PlayerCreatureRow";
 import type { EncounterActor, CampaignCharacter } from "@/domain/types/domain";
 
 export function PlayersPanel(props: {
@@ -19,6 +20,8 @@ export function PlayersPanel(props: {
   onEditPlayer: (playerId: string) => void;
   onDeletePlayer: (playerId: string) => void;
   onAddPlayerToEncounter: (playerId: string) => void;
+  /** Given while building an encounter: shows each player's own creatures under them. */
+  onAddCreatureToEncounter?: (playerId: string, creatureId: string) => void;
   onFullRest: () => void;
 }) {
   const translateUi = useUiTranslation("dmUi");
@@ -66,6 +69,12 @@ export function PlayersPanel(props: {
         .map((c) => c.baseId)
     );
   }, [props.combatants, props.selectedEncounterId]);
+
+  const creaturesInEncounter = React.useMemo(() => new Set(
+    props.combatants
+      .filter((c) => c.encounterId === props.selectedEncounterId && c.companion)
+      .map((c) => `${c.companion!.playerId}:${c.companion!.creatureId}`),
+  ), [props.combatants, props.selectedEncounterId]);
 
   const deadCount = players.filter(player => player.isDead).length;
   const activePlayers = players.filter(player => !player.isDead);
@@ -125,6 +134,16 @@ export function PlayersPanel(props: {
                   )}
                   </>}
                 />
+                {props.selectedEncounterId && props.onAddCreatureToEncounter ? p.creatures?.map((creature, position, creatures) => (
+                  <PlayerCreatureRow
+                    key={creature.id}
+                    creature={creature}
+                    ownerName={p.characterName}
+                    isLast={position === creatures.length - 1}
+                    alreadyIn={creaturesInEncounter.has(`${p.id}:${creature.id}`)}
+                    onAdd={() => props.onAddCreatureToEncounter?.(p.id, creature.id)}
+                  />
+                )) : null}
               </div>
             );
           })}

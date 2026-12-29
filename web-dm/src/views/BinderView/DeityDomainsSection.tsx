@@ -1,6 +1,7 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 // web-dm/src/views/BinderView/DeityDomainsSection.tsx
 import { useState } from "react";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { Button } from "@/ui/Button";
 import { theme, withAlpha } from "@/theme/theme";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -47,9 +48,7 @@ export function DeityDomainsSection(props: {
 
   return (
     <section>
-      <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-        {translateUi("Domains")}
-      </div>
+      <SectionTitle>{translateUi("Domains")}</SectionTitle>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 9 }}>
         {props.domains.length ? props.domains.map((domain) => (
           <span

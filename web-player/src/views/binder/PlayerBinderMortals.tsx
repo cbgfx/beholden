@@ -8,6 +8,7 @@ import { ReferencedMarkdown as MarkdownRichText } from "@beholden/shared/ui/Refe
 import { IconGender, IconShield } from "@/icons";
 import { GameIcon } from "@/icons/GameIcon";
 import { C } from "@/lib/theme";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { resolveAssetUrl } from "@/services/api";
 import { Button } from "@/ui/Button";
 import { CharacterRequirementsBadge } from "@/ui/CharacterRequirementsBadge";
@@ -28,14 +29,12 @@ export function PlayerBinderMortalDetail({ mortal: selected, characterId, data, 
       <button
         type="button"
         onClick={onBack}
-        style={{ border: 0, padding: 0, marginBottom: 18, background: "transparent", color: C.muted, cursor: "pointer", font: "inherit" }}
+        className="player-binder-back"
       >
         {"← "}
         {t("All Mortals")}
       </button>
-      <article style={{ border: `1px solid ${accent}55`, borderRadius: "var(--radius-panel)", background: C.panelBg, overflow: "hidden" }}>
-        <div style={{ height: 4, background: accent }} />
-        <div style={{ padding: 20, display: "grid", gap: 16, maxWidth: 1240 }}>
+      <article className="player-binder-record">
           <div style={{ display: "flex", alignItems: "center", gap: 16, ...(compact ? { flexWrap: "wrap" } : {}) }}>
             <button
               type="button"
@@ -67,7 +66,7 @@ export function PlayerBinderMortalDetail({ mortal: selected, characterId, data, 
                 <span style={{ fontSize: "var(--fs-small)", opacity: 0.72 }}>{t("Portrait")}</span>
               )}
             </button>
-            <h2 style={{ margin: 0, fontSize: "calc(var(--fs-hero) * .9)" }}>{selected.name}</h2>
+            <h2 style={{ margin: 0, fontSize: "var(--fs-hero)" }}>{selected.name}</h2>
             {selected.id === data.linkedMortalId ? <Button onClick={onEditCharacter}>{t("Edit Character")}<CharacterRequirementsBadge characterId={characterId} /></Button> : null}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: compact ? "repeat(auto-fit, minmax(min(100%, 280px), 1fr))" : "repeat(auto-fit, minmax(280px, 1fr))", columnGap: 30, rowGap: 0 }}>
@@ -133,15 +132,14 @@ export function PlayerBinderMortalDetail({ mortal: selected, characterId, data, 
             ))}
           </div>
           {selected.description || selected.backstory ? (
-            <section style={{ marginTop: 24 }}>
-              <h3>{t(selected.mortalType === "player_character" ? "Biography" : "Notes")}</h3>
+            <section>
+              <SectionTitle color={accent}>{t(selected.mortalType === "player_character" ? "Biography" : "Notes")}</SectionTitle>
               <div style={{ lineHeight: 1.65 }}>
                 <MarkdownRichText sourceField="description" text={selected.description || selected.backstory || ""} binderId={data.binder.id} />
               </div>
             </section>
           ) : null}
 <PlayerBinderBacklinks characterId={characterId} binderId={data.binder.id} targetId={selected.id} mortals={data.mortals} campaigns={data.campaigns} records={[...data.deities, ...data.places]} />
-        </div>
       </article>
       <ImageLightbox src={lightboxSrc} alt={t("{{name}} portrait", { name: selected.name })} onClose={() => setLightboxSrc(null)} />
     </>
@@ -218,7 +216,7 @@ label={(key) => fieldLabel(key)}
 style={{ marginBottom: 14 }}
 removeLabel={(label, value) => t("Remove {{value1}} {{value2}} filter", { value1: label, value2: value })}
 onRemove={(key, value) => setFilters((current) => ({ ...current, [key]: current[key].filter((item) => item !== value) }))} />
-      <div style={{ border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", overflowX: "auto", minWidth: 0, maxWidth: "100%" }}>
+      <div className="player-binder-table">
         <div style={{ minWidth: compact ? 0 : 1160 }}>
           {!compact && <BinderDataTableHeader
             gridTemplateColumns={MORTAL_COLUMNS}
@@ -299,7 +297,7 @@ onRemove={(key, value) => setFilters((current) => ({ ...current, [key]: current[
                       {mortal.gender === "female" ? t("Female") : t("Male")}
                     </span>
                   ) : (
-                    <span style={{ color: "#ff5c65" }}>{t("Needs gender")}</span>
+                    <span style={{ color: C.red }}>{t("Needs gender")}</span>
                   )}
                 </span>
                 <StatusPill status={mortal.lifeStatus} />

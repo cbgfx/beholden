@@ -60,6 +60,7 @@ interface ClassCounterDef {
   reset: string;
   /** "one": a Short Rest gives back a single use, a Long Rest all of them. */
   restoreAmount?: "one";
+  displayRoll?: string;
   subclass?: string | null;
 }
 

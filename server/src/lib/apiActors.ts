@@ -166,6 +166,10 @@ export function toCampaignCharacterDto(character: StoredCampaignCharacter): Camp
     ...(character.characterId !== undefined ? { characterId: character.characterId } : {}),
     ...(character.imageUrl !== undefined ? { imageUrl: character.imageUrl } : {}),
     ...(character.sharedNotes !== undefined ? { sharedNotes: character.sharedNotes } : {}),
+    ...(character.creatures?.length ? {
+      creatures: character.creatures.map(({ id, monsterId, name, label, hpMax, hpCurrent, ac }) =>
+        ({ id, monsterId, name, ...(label ? { label } : {}), hpMax, hpCurrent, ac })),
+    } : {}),
     sheet: {
       ...(character.savingThrowProficiencies ? { savingThrowProficiencies: character.savingThrowProficiencies } : {}),
       playerName: character.playerName,
@@ -215,6 +219,7 @@ export function toEncounterActorDto(
     baseType: actor.baseType,
     baseId: actor.baseId,
     ...(actor.baseRuleset ? { baseRuleset: actor.baseRuleset } : {}),
+    ...(actor.companion ? { companion: actor.companion } : {}),
     snapshot: {
       name: actor.name,
       label: actor.label,

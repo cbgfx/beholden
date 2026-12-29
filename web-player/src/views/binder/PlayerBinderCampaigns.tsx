@@ -2,6 +2,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { ReferencedMarkdown as MarkdownRichText } from "@beholden/shared/ui/ReferencedMarkdown";
 import { IconCampaign } from "@/icons";
 import { C } from "@/lib/theme";
+import { SectionTitle } from "@/ui/SectionTitle";
 import type { BinderCampaign, PlayerBinder } from "./playerBinderTypes";
 
 /** One campaign and its story. */
@@ -14,14 +15,14 @@ export function PlayerBinderCampaignDetail({ campaign: selectedCampaign, data, a
       <button
         type="button"
         onClick={onBack}
-        style={{ border: 0, padding: 0, marginBottom: 18, background: "transparent", color: C.muted, cursor: "pointer", font: "inherit" }}
+        className="player-binder-back"
       >
         {"← "}
         {t("All Campaigns")}
       </button>
-      <article style={{ maxWidth: 1180, padding: "6px 4px 60px" }}>
-        <div style={{ display: "flex", gap: 13, alignItems: "center", marginBottom: 28 }}>
-          <IconCampaign size={38} />
+      <article className="player-binder-record">
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <span className="player-binder-icon" aria-hidden><IconCampaign size={22} /></span>
           <div>
             <div style={{ color: C.muted, fontSize: "var(--fs-small)", textTransform: "uppercase", fontWeight: 750 }}>
               {t("Campaign")}
@@ -33,8 +34,8 @@ export function PlayerBinderCampaignDetail({ campaign: selectedCampaign, data, a
             </div>
           </div>
         </div>
-        <section style={{ paddingTop: 20, borderTop: `1px solid ${accent}2e` }}>
-          <h2>{t("Campaign Story")}</h2>
+        <section>
+          <SectionTitle color={accent}>{t("Campaign Story")}</SectionTitle>
           <div style={{ lineHeight: 1.65, color: selectedCampaign.story ? C.text : C.muted }}>
             {selectedCampaign.story ? (
               <MarkdownRichText sourceField="campaign_story" text={selectedCampaign.story} binderId={data.binder.id} />
@@ -52,23 +53,23 @@ export function PlayerBinderCampaignList({ data, onOpen }: { data: PlayerBinder;
   const t = useUiTranslation("playerUi");
   return (
     <>
-      <h2 style={{ marginTop: 0 }}>{t("Campaigns")}</h2>
-      <div style={{ display: "grid", gap: 8 }}>
+      <h2 style={{ margin: "0 0 10px", fontSize: "var(--fs-title)" }}>{t("Campaigns")}</h2>
+      <div className="player-binder-table" style={{ display: "grid", padding: 6 }}>
         {data.campaigns.map((campaign) => (
           <button
             key={campaign.id}
             type="button"
             onClick={() => onOpen(campaign.id)}
+            className="character-hover-row"
             style={{
-              padding: "14px 16px",
-              border: `1px solid ${C.panelBorder}`,
-              borderRadius: "var(--radius-ctrl)",
-              background: "rgba(255,255,255,.025)",
+              padding: "8px 10px",
+              border: 0,
+              background: "transparent",
               color: C.text,
               textAlign: "left",
               cursor: "pointer",
               font: "inherit",
-              fontWeight: 800,
+              fontWeight: 750,
             }}
           >
             {campaign.name}

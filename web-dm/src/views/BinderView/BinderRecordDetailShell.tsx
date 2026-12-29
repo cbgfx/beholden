@@ -66,9 +66,8 @@ export function BinderRecordDetailShell(props: {
       >
         {translateUi("← All")} {props.backLabel}
       </button>
-      <article style={{ border: `1px solid ${withAlpha(props.accent, 0.3)}`, borderRadius: theme.radius.panel, background: theme.colors.panelBg, overflow: "hidden" }}>
-        <div style={{ height: 4, background: props.accent }} />
-        <div style={{ padding: props.bodyPadding ?? 24, display: "grid", gap: props.bodyGap ?? 18, maxWidth: props.bodyMaxWidth }}>
+      <article className="dm-binder-record" style={{ "--binder-record-accent": props.accent } as React.CSSProperties}>
+        <div className="dm-binder-record-body" style={{ padding: props.bodyPadding, gap: props.bodyGap ?? 16, maxWidth: props.bodyMaxWidth }}>
           {/* Wraps so on a phone the action buttons drop below the portrait and name instead of squeezing them. */}
           <div style={{ display: "flex", justifyContent: "space-between", gap: 16, alignItems: "start", flexWrap: "wrap" }}>
             <div style={{ display: "flex", gap: 16, alignItems: props.leadingAlign ?? "start", flex: "1 1 auto", minWidth: 0 }}>
@@ -87,10 +86,10 @@ export function BinderRecordDetailShell(props: {
                       event.currentTarget.blur();
                     }
                   }}
-                  style={{ width: "min(720px, 100%)", padding: "3px 7px", borderColor: "transparent", background: "transparent", fontSize: "calc(var(--fs-hero) * 0.9)", fontWeight: 850 }}
+                  style={{ width: "min(720px, 100%)", padding: "3px 7px", borderColor: "transparent", background: "transparent", fontSize: "var(--fs-title)", fontWeight: 850 }}
                 />
               ) : (
-                <h2 style={{ margin: 0, fontSize: "calc(var(--fs-hero) * 0.9)" }}>{name.value}</h2>
+                <h2 style={{ margin: 0, fontSize: "var(--fs-title)" }}>{name.value}</h2>
               )}
             </div>
             {props.canEdit ? (

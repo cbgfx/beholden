@@ -13,6 +13,7 @@ import type {
 } from "../server/userData.js";
 import { DEFAULT_OVERRIDES, DEFAULT_DEATH_SAVES } from "../lib/defaults.js";
 import { writePlayerLiveState } from "./characters.js";
+import { followOwnerInitiative, syncCombatantToCreature } from "./creatureCombatants.js";
 import {
   removeConditionsOwnedBy,
   applyCombatantTransition,
@@ -64,12 +65,13 @@ function serializeEncounterActorLive(baseType: StoredEncounterActor["baseType"],
 function buildEncounterActorSnapshot(
   actor: Pick<
     StoredEncounterActor,
-    "baseRuleset" | "name" | "label" | "friendly" | "color" | "hpMax" | "hpDetails" | "ac" | "acDetails" | "attackOverrides" | "description"
+    "baseRuleset" | "companion" | "name" | "label" | "friendly" | "color" | "hpMax" | "hpDetails" | "ac" | "acDetails" | "attackOverrides" | "description"
   >,
   patch: Partial<StoredEncounterActorSnapshot> = {},
 ): StoredEncounterActorSnapshot {
   return {
     ...(patch.baseRuleset ?? actor.baseRuleset ? { baseRuleset: patch.baseRuleset ?? actor.baseRuleset } : {}),
+    ...(actor.companion ? { companion: actor.companion } : {}),
     name: patch.name ?? actor.name,
     label: patch.label ?? actor.label,
     friendly: patch.friendly ?? actor.friendly,
@@ -561,6 +563,8 @@ export function updateCombatant(
   // Sync player record for player-type combatants
   const synced = syncCombatantToPlayer(db, next, t);
   const syncedBinderNpc = syncCombatantToInpc(db, next, t);
+  if (next.hpCurrent !== existing.hpCurrent) syncCombatantToCreature(db, broadcast, next, t);
+  followOwnerInitiative(db, broadcast, next, existing.initiative, t);
   if (synced) {
     if (losesConcentration && synced.characterId) {
       db.prepare(`

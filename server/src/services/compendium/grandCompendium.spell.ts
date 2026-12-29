@@ -32,6 +32,7 @@ export function projectGrandSpell(entry: JsonRecord): JsonRecord {
     time: casting.time,
     range: casting.range,
     components: formatComponents(casting.components),
+    costlyMaterial: record(casting.components).costlyMaterial === true,
     duration: duration.description,
     concentration: duration.concentration === true,
     selfCastCondition: canonical.selfCastCondition ?? null,

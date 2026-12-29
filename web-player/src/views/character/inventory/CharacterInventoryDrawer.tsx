@@ -1,3 +1,4 @@
+import { ItemChargeStepper, MAX_CHARGE_PIPS } from "@/views/character/inventory/ItemChargeStepper";
 import React, { useEffect, useState } from "react";
 import { C } from "@/lib/theme";
 import { titleCase } from "@beholden/shared/domain/text/titleCase";
@@ -363,7 +364,9 @@ function ChargeBoxes({ item, accentColor, onChargesChange }: { item: InventoryIt
     <div>
       <div style={sectionLabel}>{t("Charges")}</div>
       <div style={{ display: "flex", gap: 5, flexWrap: "wrap", alignItems: "center" }}>
-        {Array.from({ length: max }).map((_, i) => {
+        {max > MAX_CHARGE_PIPS ? (
+          <ItemChargeStepper current={cur} max={max} onChange={(next) => { void onChargesChange(next); }} />
+        ) : Array.from({ length: max }).map((_, i) => {
           const filled = i < cur;
           return (
             <button

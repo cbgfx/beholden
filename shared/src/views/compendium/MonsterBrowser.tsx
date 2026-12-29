@@ -120,7 +120,7 @@ export function MonsterBrowser(props: {
   return (
     <Panel
       storageKey="compendium-monsters"
-      title={<BrowserTitle icon={<IconMonster size={28} />}>{translateUi("Monsters")}</BrowserTitle>}
+      title={<BrowserTitle icon={<IconMonster size={16} />}>{translateUi("Monsters")}</BrowserTitle>}
       actions={<BrowserHeaderActions busy={loading} count={totalRows} addTitle={translateUi("New monster")} editing={monsterEditing} />}
       style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}
       bodyStyle={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0, gap: 8 }}

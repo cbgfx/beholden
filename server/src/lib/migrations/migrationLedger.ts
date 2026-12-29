@@ -28,15 +28,14 @@ export const ONE_TIME_MIGRATIONS = {
   epicBoonFeat: "epicBoonFeat.v1",
   awardedCoinTags: "awardedCoinTags.v1",
   legacyInventoryFacts: "legacyInventoryFacts.v1",
-  battleSmithFacts: "battleSmithFacts.v1",
-  battleSmithSpells: "battleSmithSpells.v1",
   battleSmithCompanion: "battleSmithCompanion.v1",
   spellFactCorrections: "spellFactCorrections.v1",
+  costlySpellMaterials: "costlySpellMaterials.v1",
   monsterTreasureField: "monsterTreasureField.v1",
 } as const;
 
 // Historical passes remain valid evidence even after a replacement pass supersedes them.
-const KNOWN_IDS: ReadonlySet<string> = new Set([...Object.values(ONE_TIME_MIGRATIONS), "classFeatGrantOwnership.v1", "classFeatChoiceFormat.v1", "classFeatChoiceFormat.v2", "classFeatChoiceFormat.v3", "classFeatChoiceFormat.v4", "classFeatChoiceFormat.v5"]);
+const KNOWN_IDS: ReadonlySet<string> = new Set([...Object.values(ONE_TIME_MIGRATIONS), "battleSmithFacts.v1", "battleSmithSpells.v1", "classFeatGrantOwnership.v1", "classFeatChoiceFormat.v1", "classFeatChoiceFormat.v2", "classFeatChoiceFormat.v3", "classFeatChoiceFormat.v4", "classFeatChoiceFormat.v5"]);
 
 function ledgerExists(db: Db): boolean {
   return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'").get() !== undefined;

@@ -1,6 +1,7 @@
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { useEffect, useState } from "react";
 import { C } from "@/lib/theme";
+import { Button } from "@/ui/Button";
 import type { CharacterCounter } from "@/views/character/CharacterSheetTypes";
 import { CollapsiblePanel, miniPillBtn, PanelHeaderAddButton } from "@/views/character/CharacterViewParts";
 import { PANEL_IDS } from "@/views/character/layout/panelRegistry";
@@ -65,7 +66,7 @@ export function CharacterCountersPanel(props: {
       actions={<PanelHeaderAddButton color={props.accentColor} title={t("Add counter")} onClick={addCounter} />}
     >
       {persistence.error && <div role="alert" style={{ color: C.red }}>
-        {persistence.error} <button type="button" onClick={persistence.retry}>{t("Retry")}</button>
+        {persistence.error} <Button type="button" variant="ghost" onClick={persistence.retry}>{t("Retry")}</Button>
       </div>}
       {counters.length === 0 ? (
         <div style={{ color: C.muted, fontSize: "var(--fs-small)", lineHeight: 1.6 }}>{t("No counters yet.")}</div>

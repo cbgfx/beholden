@@ -14,6 +14,11 @@ export const AddPlayerBody = z.object({
   playerId: z.string(),
 });
 
+export const AddCreatureBody = z.object({
+  playerId: z.string(),
+  creatureId: z.string(),
+});
+
 export const AddMonsterBody = z.object({
   monsterId: z.string(),
   ruleset: z.enum(["5e", "5.5e"]).optional(),

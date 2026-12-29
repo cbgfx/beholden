@@ -43,7 +43,7 @@ function renderRulesetStep({
                 padding: "16px 18px",
                 borderRadius: "var(--radius-ctrl)",
                 textAlign: "left",
-                border: `2px solid ${selected ? C.accentHl : C.panelBorder}`,
+                border: `1px solid ${selected ? C.accentHl : C.panelBorder}`,
                 background: selected ? withAlpha(C.accentHl, 0.15) : C.panelBg,
                 color: selected ? C.accentHl : C.text,
                 cursor: locked ? "default" : "pointer",

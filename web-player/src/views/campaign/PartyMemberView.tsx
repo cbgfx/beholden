@@ -2,6 +2,7 @@ import { useUiMessages } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import type { UiTranslator } from "@beholden/shared/i18n";
 import { useParams } from "react-router-dom";
+import { Panel } from "@/ui/Panel";
 import { C } from "@/lib/theme";
 import { api } from "@/services/api";
 import { errorStatus } from "@beholden/shared/api/errorStatus";
@@ -10,7 +11,7 @@ import type { PartyMember } from "./CampaignPartyView";
 import type { AbilKey } from "@/views/character/CharacterSheetTypes";
 import { abilityMod, hasNamedProficiency, normalizeSpellTrackingKey, normalizeSpellTrackingName, proficiencyBonus } from "@/views/character/CharacterSheetUtils";
 import { useDebouncedSingleflight } from "@beholden/shared/ui";
-import { CollectionRow, HeaderActionLink, Panel, SubsectionLabel } from "@beholden/shared/ui";
+import { CollectionRow, HeaderActionLink } from "@beholden/shared/ui";
 import { PartyMemberHeader } from "./PartyMemberHeader";
 import { PartyMemberStatsColumn } from "./PartyMemberStatsColumn";
 import { PartyMemberProficienciesColumn } from "./PartyMemberProficienciesColumn";
@@ -257,7 +258,7 @@ export function PartyMemberView() {
           borderRadius={0}
           fontSize="var(--fs-small)"
         >
-          {"<- "}{t("Back to Party")}
+          {"← "}{t("Back to Party")}
         </HeaderActionLink>
 
         <PartyMemberHeader
@@ -293,8 +294,7 @@ export function PartyMemberView() {
 
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {(cantrips.length > 0 || spells.length > 0 || invocations.length > 0) ? (
-              <Panel>
-                <SubsectionLabel>{t("Spells")}</SubsectionLabel>
+              <Panel title={t("Spells")}>
                 {cantrips.length > 0 ? <SpellGroup label={t("Cantrips")} items={cantrips} color={color} lookup={spellNameLookup} levelLookup={spellLevelLookup} /> : null}
                 {spells.length > 0 ? <SpellGroup label={t("Spells")} items={spells} color={color} lookup={spellNameLookup} levelLookup={spellLevelLookup} /> : null}
                 {invocations.length > 0 ? <SpellGroup label={t("Invocations")} items={invocations} color={color} lookup={spellNameLookup} levelLookup={spellLevelLookup} /> : null}

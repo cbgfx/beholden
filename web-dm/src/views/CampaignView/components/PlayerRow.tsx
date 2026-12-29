@@ -71,7 +71,7 @@ export function PlayerRow(props: {
       ? theme.colors.red
       : pct <= 0.5
         ? theme.colors.bloody
-        : theme.colors.green;
+        : theme.colors.healthyHp;
 
   const iconColor = isDead ? theme.colors.muted : theme.colors.blue;
 
@@ -82,14 +82,11 @@ export function PlayerRow(props: {
       : { background: withAlpha(theme.colors.shadowColor, 0.18), border: `1px solid ${theme.colors.panelBorder}`, borderRadius: 12, padding: "10px 12px" };
 
   const showMenu = Boolean(props.menuItems?.length);
-  const inlineHealth = variant === "campaign" && !showDeathSaves;
   const healthBar = (
     <HealthBar
       current={cur}
       max={max}
       temp={tempHp}
-      height={inlineHealth ? 3 : 6}
-      radius={999}
       trackColor={withAlpha(theme.colors.shadowColor, 0.4)}
       fillColor={barColor}
       tempColor={theme.colors.accentHighlight}
@@ -185,7 +182,6 @@ export function PlayerRow(props: {
                 {tempHp ? <span title={translateUi("{{value1}}/{{value2}} HP + {{value3}} temporary HP", { value1: cur, value2: max, value3: tempHp })} style={{ color: theme.colors.accentHighlight, marginLeft: 4, fontSize: "var(--fs-tiny)" }}>{translateUi("temp")}</span> : null}
               </span>
             </span>
-            {inlineHealth && <div style={{ width: 68, marginInlineStart: "auto" }}>{healthBar}</div>}
           </div>
         </div>
 
@@ -204,8 +200,7 @@ export function PlayerRow(props: {
         )}
       </div>
 
-      {/* HP bar — full width, indented to align with name */}
-      {!inlineHealth && <div className="player-row-health" style={{ paddingLeft: 46 }}>
+      <div className="player-row-health" style={showDeathSaves ? { paddingLeft: 46 } : undefined}>
         {showDeathSaves ? (
           <PlayerDeathSaves
             playerId={p.playerId}
@@ -217,7 +212,7 @@ export function PlayerRow(props: {
             hpCurrent={cur}
           />
         ) : healthBar}
-      </div>}
+      </div>
 
       {/* Conditions */}
       <PlayerConditions

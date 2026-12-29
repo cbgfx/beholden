@@ -491,16 +491,16 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
   return (
     <div style={{ height: "100%", overflowY: "auto", background: C.bg, color: C.text }}>
       <div className="character-creator-page">
-        <h1 style={{ fontWeight: 900, fontSize: "var(--fs-hero)", margin: "0 0 8px", letterSpacing: -0.5 }}>
+        <h1 style={{ fontWeight: 900, fontSize: "var(--fs-hero)", margin: "0 0 4px" }}>
           {isEditing ? translateUi("Edit Character") : translateUi("Create Character")}
         </h1>
-        <p style={{ margin: "0 0 24px", color: C.muted, fontSize: "var(--fs-subtitle)" }}>
+        <p style={{ margin: "0 0 14px", color: C.muted, fontSize: "var(--fs-subtitle)" }}>
           {isEditing ? translateUi("Update your character details below.") : translateUi("Build your character step by step.")}
         </p>
 
-        {blockedRequirements.length > 0 && <details open style={{ marginBottom: 16, color: C.text }}>
+        {blockedRequirements.length > 0 && <details open style={{ marginBottom: 10, padding: "9px 12px", borderRadius: "var(--radius-panel)", background: C.panelBg, color: C.text, fontSize: "var(--fs-subtitle)" }}>
           <summary>{blockedRequirements.length > 0 ? `${blockedRequirements.length} ${blockedRequirements.length === 1 ? "requirement" : "requirements"} remaining` : "Build requirements complete"}</summary>
-          <ul style={{ margin: "8px 0", paddingLeft: 22 }}>
+          <ul style={{ margin: "6px 0 0", paddingLeft: 18, columns: "260px" }}>
             {blockedRequirements.map((entry) => (
               <li key={entry.id}>
                 <button type="button" onClick={() => setStep((entry.step ?? 8) as Step)}
@@ -526,7 +526,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
           ) : undefined}
         />
         {isEditing && error ? (
-          <div role="alert" style={{ color: C.red, margin: "-16px 0 20px", fontWeight: 650 }}>{error}</div>
+          <div role="alert" style={{ color: C.red, margin: "0 0 14px", fontWeight: 650 }}>{error}</div>
         ) : null}
         <div className="character-creator-layout">
           <main className="character-creator-main" tabIndex={-1}><ClassOptionOwnership form={form} setForm={setForm} /><CreatorNavigation value={{ step, isEditing, setStep }}>{main}</CreatorNavigation></main>

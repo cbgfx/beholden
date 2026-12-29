@@ -55,9 +55,7 @@ export function BastionOverviewPanel(props: {
       {overviewExpanded ? (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 420px", gap: 12, alignItems: "start" }}>
           <div>
-            <div style={{ fontSize: "var(--fs-small)", color: theme.colors.muted, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>
-              {translateUi("Assigned Players")}
-            </div>
+            <SectionTitle>{translateUi("Assigned Players")}</SectionTitle>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
               {players.map((player) => {
                 const selected = selectedBastion.assignedPlayerIds.includes(player.id);
@@ -75,9 +73,7 @@ export function BastionOverviewPanel(props: {
                 );
               })}
             </div>
-            <div style={{ fontSize: "var(--fs-small)", color: theme.colors.muted, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>
-              {translateUi("Slot Usage")}
-            </div>
+            <SectionTitle>{translateUi("Slot Usage")}</SectionTitle>
             <div style={{ fontSize: "var(--fs-body)", color: theme.colors.text, fontWeight: 700 }}>
               {translateUi("Special Slots:")} {selectedSpecialUsage(selectedBastion, facilitiesByKey)} / {selectedBastion.specialSlots}
             </div>
@@ -116,9 +112,7 @@ export function BastionOverviewPanel(props: {
             </div>
           </div>
           <div>
-            <div style={{ fontSize: "var(--fs-small)", color: theme.colors.muted, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 6 }}>
-              {translateUi("Bastion Notes")}
-            </div>
+            <SectionTitle>{translateUi("Bastion Notes")}</SectionTitle>
             <CommittedTextArea
               key={`${selectedBastion.id}:notes`}
               value={selectedBastion.notes}

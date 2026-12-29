@@ -4,6 +4,18 @@
   box-sizing: border-box;
 }
 
+/* Tells the browser the app is dark, so its own scrollbars and controls match. */
+html {
+  color-scheme: dark;
+  scrollbar-color: var(--border) transparent;
+}
+
+input[type="range"],
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--campaign-accent, var(--accent));
+}
+
 html,
 body {
   margin: 0;

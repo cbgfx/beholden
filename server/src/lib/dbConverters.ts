@@ -1,6 +1,7 @@
 // server/src/lib/dbConverters.ts
 // Row → domain object converters, shared across all route files.
 
+import { readSheetCreatures } from "./sheetCreatures.js";
 import { DEFAULT_OVERRIDES } from "./defaults.js";
 import { conditionAdjustedSpeed } from "@beholden/shared/domain/conditions";
 import { absolutizePublicUrl } from "./publicUrl.js";
@@ -150,6 +151,7 @@ function readEncounterActorSnapshot(
   const snapshot = parseJson<Partial<StoredEncounterActorSnapshot>>(row.snapshot_json, {});
   return {
     ...(snapshot.baseRuleset === "5e" || snapshot.baseRuleset === "5.5e" ? { baseRuleset: snapshot.baseRuleset } : {}),
+    ...(typeof snapshot.companion?.playerId === "string" && typeof snapshot.companion.creatureId === "string" ? { companion: snapshot.companion } : {}),
     name: typeof snapshot.name === "string" ? snapshot.name : "",
     label: typeof snapshot.label === "string" ? snapshot.label : "",
     friendly: Boolean(snapshot.friendly),
@@ -380,6 +382,7 @@ export function rowToCampaignCharacter(row: Record<string, unknown>): StoredCamp
     conditions: live.conditions ?? [],
     ...(live.deathSaves ? { deathSaves: live.deathSaves } : {}),
     sharedNotes: (row.shared_notes as string | null) ?? "",
+    ...(typeof row.creatures_json === "string" ? { creatures: readSheetCreatures(parseJson(row.creatures_json, [])) } : {}),
     ...readTimestamps(row),
   };
 }
@@ -525,6 +528,7 @@ export function rowToEncounterActor(row: Record<string, unknown>): StoredEncount
     baseType: row.base_type as StoredEncounterActorBaseType,
     baseId: row.base_id as string,
     ...(snapshot.baseRuleset ? { baseRuleset: snapshot.baseRuleset } : {}),
+    ...(snapshot.companion ? { companion: snapshot.companion } : {}),
     name: snapshot.name,
     label: snapshot.label,
     initiative: live.initiative,

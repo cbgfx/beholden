@@ -145,7 +145,7 @@ export function BinderPlayersWorkspace({ binderId, binderCurrentDate, accent }: 
         valueLabel={(key, value) => choices[key].find((item) => item.value === value)?.label ?? value}
         removeLabel={(label, value) => translateUi("Remove {{value1}} {{value2}} filter", { value1: label, value2: value })}
         onRemove={(key, value) => setFilters((current) => ({ ...current, [key]: current[key].filter((item) => item !== value) }))} />
-    <div style={{ border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, overflowX: "auto" }}>
+    <div className="dm-binder-table dm-binder-table-scroll">
       {!compact && <BinderListHeader
         columns={headers.map(({ label, key }) => ({ key, label, sortable: true }))}
         gridTemplateColumns={columns}

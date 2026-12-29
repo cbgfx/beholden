@@ -103,8 +103,10 @@ export function CharacterSheetHeader(props: {
   } = props;
 
   const binder = character.binderIdentity;
+  const bannerBorder = isMyTurn ? C.green : "transparent";
+  const bannerBackground = isMyTurn ? `color-mix(in srgb, ${C.green} 32%, ${C.chrome})` : C.chrome;
 
-  if (compact) return <nav aria-label={t("Character sheet sections")} style={{ position: "sticky", top: 0, zIndex: 30, display: "grid", gap: 10, minWidth: 0, padding: 10, marginBottom: 12, border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", background: C.chrome }}>
+  if (compact) return <nav aria-label={t("Character sheet sections")} style={{ position: "sticky", top: 0, zIndex: 30, display: "grid", gap: 10, minWidth: 0, padding: 10, marginBottom: 12, border: `1px solid ${bannerBorder}`, borderRadius: "var(--radius-panel)", background: bannerBackground }}>
     <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
       <button type="button" onClick={onSelectPortrait} title={t("Change portrait")} style={{ width: 52, height: 56, padding: 0, flexShrink: 0, overflow: "hidden", borderRadius: "var(--radius-ctrl)", border: `2px solid ${accentColor}80`, background: `${accentColor}18`, color: C.text }}>
         {character.imageUrl ? <img src={resolveAssetUrl(character.imageUrl) ?? undefined} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <IconPlayer size={28} />}
@@ -147,9 +149,9 @@ export function CharacterSheetHeader(props: {
         gap: 10,
         marginBottom: 14,
         padding: "5px 8px",
-        border: `1px solid ${C.panelBorder}`,
+        border: `1px solid ${bannerBorder}`,
         borderRadius: "var(--radius-panel)",
-        background: C.chrome,
+        background: bannerBackground,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>

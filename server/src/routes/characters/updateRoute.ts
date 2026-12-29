@@ -22,6 +22,8 @@ import { CharacterUpdateBody, inventoryRevOf, spellStateRevOf, accountNameFor, i
 import { characterProgressionEligibilityProblem } from "../../services/characterProgressionEligibility.js";
 import { characterBuildAuthoredSignature, characterBuildDefinitionProblem, resolveCharacterBuildWrite } from "../../services/characterBuildService.js";
 import { BUILD_VIEW_FIELDS, stripCharacterBuildViews } from "@beholden/shared/domain/characterBuild";
+import { readSheetCreatures } from "../../lib/sheetCreatures.js";
+import { pushCreaturesToCombat } from "../../services/creatureCombatants.js";
 import { inventoryValidationProblem } from "../../services/inventoryValidation.js";
 import { spellStateValidationProblem } from "../../services/spellStateValidation.js";
 import { foldLegacyPreparedSpells } from "@beholden/shared/domain/spellPreparation";
@@ -297,6 +299,10 @@ export function registerCharacterUpdateRoute(app: Express, ctx: ServerContext) {
     );
     for (const { encounterId, ended } of endedConcentrations) {
       sweepDependentConditions(db, ctx.broadcast, encounterId, ended, t, ended.casterId);
+    }
+
+    if (p.characterData && Object.hasOwn(p.characterData, "creatures")) {
+      pushCreaturesToCombat(db, ctx.broadcast, charId, readSheetCreatures(ex.characterData?.creatures), readSheetCreatures(characterDataForStorage?.creatures), t);
     }
 
     const updated = db.prepare(`SELECT ${CHARACTER_SHEET_COLS} FROM user_characters WHERE id = ?`).get(charId) as Record<string, unknown>;

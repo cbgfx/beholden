@@ -59,13 +59,13 @@ export function InventoryCurrencyBar({
       display: "flex",
       alignItems: "center",
       justifyContent: "space-between",
-      flexWrap: phone ? "wrap" : undefined,
-      gap: 12,
+      flexWrap: "wrap",
+      gap: "4px 10px",
       marginBottom: 10,
       padding: "0 2px",
     }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", minWidth: 0 }}>
-        <div style={{ fontSize: "var(--fs-small)", fontWeight: 800, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap", minWidth: 0 }}>
+        <div style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em" }}>
           {t("Currency")}
         </div>
         {CURRENCY_CODES.map((code) => (
@@ -148,7 +148,7 @@ export function InventoryCurrencyBar({
           </div>
         ))}
       </div>
-      <div style={{ fontSize: "var(--fs-small)", fontWeight: 700, color: overCapacity ? C.red : C.muted }}>
+      <div style={{ marginInlineStart: "auto", whiteSpace: "nowrap", fontSize: "var(--fs-small)", fontWeight: 700, color: overCapacity ? C.red : C.muted }}>
         {t("{{carried}} / {{capacity}} {{unit}}", { carried: formatWeight(carriedWeight), capacity: formatWeight(carryCapacity), unit: t("lb") })}
       </div>
     </div>

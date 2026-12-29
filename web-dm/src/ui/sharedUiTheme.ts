@@ -30,10 +30,8 @@ export const dmSharedSelectTheme = {
 };
 
 export const dmSharedPanelTheme = {
-  borderColor: theme.colors.panelBorder,
+  borderColor: "transparent",
   background: theme.colors.panelBg,
   radius: theme.radius.panel,
-  padding: "12px 14px",
-  titleFontSize: "var(--fs-tiny)",
-  titleFontWeight: 700,
+  padding: "9px 12px",
 } as const;

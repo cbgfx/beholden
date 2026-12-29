@@ -26,29 +26,32 @@ export function useCombatInitiativeActions({
   refresh,
 }: Args) {
   const [initiativeBusy, setInitiativeBusy] = React.useState(false);
-  const [initiativeFeedback, setInitiativeFeedback] = React.useState("");
-  const [initiativeError, setInitiativeError] = React.useState(false);
+  const [initiativeError, setInitiativeError] = React.useState("");
   const rolling = React.useRef(false);
   const rollInitiativeForMonsters = React.useCallback(async () => {
     if (!encounterId || rolling.current) return;
     rolling.current = true;
     setInitiativeBusy(true);
-    setInitiativeError(false);
-    setInitiativeFeedback("");
-    let rolled = 0;
-    let prompted = 0;
+    setInitiativeError("");
     let failed = 0;
     try {
       const missing = (c: EncounterActor) => c.initiative == null || !Number.isFinite(Number(c.initiative));
       const targets = orderedCombatants.filter((c) => ["monster", "inpc", "world"].includes(c.baseType) && missing(c));
       const hasPlayers = orderedCombatants.some((c) => c.baseType === "player" && missing(c));
-      if (!targets.length && !hasPlayers) {
-        setInitiativeFeedback(orderedCombatants.length ? "Everyone already has initiative." : "Add combatants before rolling initiative.");
-        return;
-      }
+      // A Steel Defender acts right after its owner, so it takes their initiative and never rolls.
+      const ownerOf = (c: EncounterActor) => c.companion?.actsAfterOwner
+        ? orderedCombatants.find((owner) => owner.baseType === "player" && owner.baseId === c.companion?.playerId)
+        : undefined;
+      if (!targets.length && !hasPlayers) return;
       const localCache = { ...monsterCache };
       for (const c of targets) {
         try {
+          const owner = ownerOf(c);
+          if (owner) {
+            // Without one yet, the server sets it as soon as the owner's comes in.
+            if (!missing(owner)) await putEncounterCombatant(encounterId, c.id, { initiative: Number(owner.initiative) });
+            continue;
+          }
           let mod = 0;
           if (c.baseType !== "world") {
             const monsterId = c.baseType === "inpc" ? inpcsById[c.baseId]?.monsterId : c.baseId;
@@ -63,31 +66,23 @@ export function useCombatInitiativeActions({
             }
           }
           await putEncounterCombatant(encounterId, c.id, { initiative: 1 + Math.floor(Math.random() * 20) + mod });
-          rolled++;
         } catch { failed++; }
       }
       setMonsterCache(localCache);
       if (hasPlayers) {
         try {
-          const result = await api<{ prompted: number }>(`/api/encounters/${encounterId}/prompt-initiative`, { method: "POST" });
-          prompted = result.prompted;
+          await api(`/api/encounters/${encounterId}/prompt-initiative`, { method: "POST" });
         } catch { failed++; }
       }
       await refresh();
-      setInitiativeError(failed > 0);
-      setInitiativeFeedback([
-        rolled ? `Rolled initiative for ${rolled} combatant${rolled === 1 ? "" : "s"}.` : "",
-        hasPlayers ? `Asked ${prompted} player${prompted === 1 ? "" : "s"} to roll.` : "",
-        failed ? `${failed} initiative action${failed === 1 ? "" : "s"} failed. Try again for the remaining combatants.` : "",
-      ].filter(Boolean).join(" "));
+      if (failed) setInitiativeError(`${failed} initiative action${failed === 1 ? "" : "s"} failed. Try again for the remaining combatants.`);
     } catch {
-      setInitiativeError(true);
-      setInitiativeFeedback("Could not refresh initiative. Reload the encounter before trying again.");
+      setInitiativeError("Could not refresh initiative. Reload the encounter before trying again.");
     } finally {
       rolling.current = false;
       setInitiativeBusy(false);
     }
   }, [encounterId, orderedCombatants, monsterCache, setMonsterCache, campaignRuleset, inpcsById, refresh]);
 
-  return { rollInitiativeForMonsters, initiativeBusy, initiativeFeedback, initiativeError };
+  return { rollInitiativeForMonsters, initiativeBusy, initiativeError };
 }

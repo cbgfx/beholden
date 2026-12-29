@@ -162,7 +162,7 @@ export function PlacesWorkspace(props: { binderId: string; accent: string; canEd
             </button>;
           }))}
         </div> : null}
-        <div style={{ border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, overflow: "hidden" }}>
+        <div className="dm-binder-table">
           {!isCompact && <div
             style={{
               display: "grid",

@@ -1,5 +1,5 @@
 import { C } from "@/lib/theme";
-import { Panel, SubsectionLabel } from "@beholden/shared/ui";
+import { Panel } from "@/ui/Panel";
 import { facilitySizeName, isFacilityUpgraded, type BastionSpaceDefinition } from "@beholden/shared/domain/bastionFacilities";
 import type { PlayerBastion as Bastion, BastionFacility, CompendiumFacility } from "@beholden/shared/api/bastions";
 import { orderListWithMaintain } from "@beholden/shared/domain/bastionFacilities";
@@ -19,8 +19,7 @@ export function BastionFacilityDetailPanel({
 }) {
   const t = useUiTranslation("playerUi");
   return (
-    <Panel style={{ padding: "10px 12px", minHeight: 220 }}>
-      <SubsectionLabel>{t("Facility Details")}</SubsectionLabel>
+    <Panel style={{ padding: "10px 12px", minHeight: 220 }} title={t("Facility Details")}>
       {selectedFacility ? (
         (() => {
           const definition = selectedFacility.definition ?? facilitiesByKey.get(selectedFacility.facilityKey) ?? null;

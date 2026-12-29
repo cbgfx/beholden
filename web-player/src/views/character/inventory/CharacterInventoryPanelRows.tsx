@@ -7,6 +7,7 @@ import { C, withAlpha } from "@/lib/theme";
 import { titleCase } from "@beholden/shared/domain/text/titleCase";
 import type { ParsedFeatureEffects } from "@/domain/character/featureEffects";
 import { Button } from "@/ui/Button";
+import { IconTrash } from "@beholden/shared/icons";
 import { CollectionRow, QuantityStepper, StatCard, Tag } from "@beholden/shared/ui";
 import type { InventoryItem } from "@/views/character/inventory/CharacterInventory";
 import {
@@ -55,9 +56,9 @@ export function PartyStashItemRow({ item, onOpen, onTake, onDelete, onQuantity }
   return (
     <div className="character-inventory-row">
       <CollectionRow stacked={phone}
-        padding="4px 2px"
+        padding="2px 3px"
         main={(
-          <button type="button" onClick={onOpen} style={{ width: "100%", minWidth: 0, background: "transparent", border: "1px solid transparent", borderRadius: "var(--radius-ctrl)", padding: "3px 8px", textAlign: "left", cursor: "pointer" }}>
+          <button type="button" onClick={onOpen} className="inventory-item-main">
             <div style={{ fontSize: "var(--fs-medium)", fontWeight: 400, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "flex", alignItems: "center", gap: 6 }}>
               {item.rarity ? <RarityDot color={inventoryRarityColor(item.rarity)} size={8} title={titleCase(item.rarity)} /> : null}
               <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{item.name}</span>
@@ -83,7 +84,9 @@ export function PartyStashItemRow({ item, onOpen, onTake, onDelete, onQuantity }
               }}
             />
             <Button className="character-row-action" variant="ghost" onClick={onTake} title={t("Take - moves item to your backpack")} style={{ borderRadius: 6, fontSize: "var(--fs-tiny)", fontWeight: 700, padding: "3px 8px", flexShrink: 0 }}>{t("Take")}</Button>
-            <button className="character-row-action" onClick={onDelete} title={t("Remove from stash")} style={{ background: "none", border: "none", cursor: "pointer", color: "rgb(248,113,113)", fontSize: 16, padding: "0 2px", flexShrink: 0, lineHeight: 1 }}>×</button>
+            <button type="button" className="character-row-action inventory-remove" onClick={onDelete} title={t("Remove from stash")} aria-label={t("Remove from stash")}>
+              <IconTrash size={13} />
+            </button>
           </div>
         )}
       />
@@ -131,50 +134,53 @@ export function ItemRow({ item, accentColor, proficiencies, parsedFeatureEffects
   const equipControls = isWeapon ? (
     <>
       <button onClick={() => onCycleMain(item.id)} title={t("Cycle main hand")} style={inventoryEquipBtn(mainActive, accentColor)}>{mainLabel}</button>
-      {offhandAllowed ? <button onClick={() => onToggleOffhand(item.id)} title={state === translateUi("offhand") ? t("Unequip offhand") : t("Equip to offhand")} style={inventoryEquipBtn(state === "offhand", accentColor)}>{translateUi("OH")}</button> : null}
+      {offhandAllowed ? <button onClick={() => onToggleOffhand(item.id)} title={state === "offhand" ? t("Unequip offhand") : t("Equip to offhand")} style={inventoryEquipBtn(state === "offhand", accentColor)}>{translateUi("OH")}</button> : null}
       {showAmmoControl ? <button onClick={() => setAmmoOpen((prev) => !prev)} title={t("Choose ammunition")} style={inventoryEquipBtn(ammoOpen || Boolean(linkedAmmo), accentColor)}>A</button> : null}
     </>
   ) : isArmor || isWearable ? (
-    <button onClick={() => onToggleWorn(item.id)} title={state === translateUi("worn") ? t("Unequip") : t("Equip")} style={inventoryEquipBtn(state === "worn", accentColor)}>{translateUi("EQ")}</button>
+    <button onClick={() => onToggleWorn(item.id)} title={state === "worn" ? t("Unequip") : t("Equip")} style={inventoryEquipBtn(state === "worn", accentColor)}>{translateUi("EQ")}</button>
   ) : offhandAllowed ? (
-    <button onClick={() => onToggleOffhand(item.id)} title={state === translateUi("offhand") ? t("Unequip offhand") : t("Equip to offhand")} style={inventoryEquipBtn(state === "offhand", accentColor)}>{translateUi("OH")}</button>
+    <button onClick={() => onToggleOffhand(item.id)} title={state === "offhand" ? t("Unequip offhand") : t("Equip to offhand")} style={inventoryEquipBtn(state === "offhand", accentColor)}>{translateUi("OH")}</button>
   ) : null;
 
   return (
     <div className="character-inventory-row">
-      <CollectionRow stacked={phone}
-      main={(
-        <button type="button" onClick={() => onToggleExpanded(item.id)} style={{ width: "100%", minWidth: 0, background: expanded ? "rgba(255,255,255,0.05)" : "transparent", border: expanded ? `1px solid ${accentColor}33` : "1px solid transparent", borderRadius: "var(--radius-ctrl)", padding: "3px 8px", textAlign: "left", cursor: "pointer" }}>
-          <div style={{ fontSize: "var(--fs-medium)", color: C.text, fontWeight: equipped ? 600 : 400, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            {item.rarity ? <RarityDot color={inventoryRarityColor(item.rarity)} size={8} title={titleCase(item.rarity)} /> : null}
-            {item.name}
-            {item.magic ? <Tag label={t("Magic")} color={C.colorMagic} /> : null}
-            {item.attuned ? <StatusBadge title={t("Currently attuned")} border="rgba(167,139,250,0.55)" bg="rgba(139,92,246,0.14)" color="#a78bfa">A</StatusBadge> : null}
-            {item.pactWeapon ? <StatusBadge title={t("Pact Weapon: uses Charisma for attacks and damage")} border="rgba(244,114,182,0.55)" bg="rgba(244,114,182,0.14)" color={C.colorPinkRed}>{translateUi("Pact")}</StatusBadge> : null}
-            {linkedAmmo ? <StatusBadge title={t("Loaded ammunition: {{name}}", { name: linkedAmmo.name })} border="rgba(52,211,153,0.45)" bg="rgba(52,211,153,0.14)" color="#34d399">{linkedAmmo.name}</StatusBadge> : null}
-            {masteryName ? <StatusBadge title={t("Weapon Mastery: {{name}}", { name: masteryName })} border={withAlpha(C.colorGold, 0.45)} bg={withAlpha(C.colorGold, 0.14)} color={C.colorGold}>{masteryName}</StatusBadge> : null}
-            {hasStealthDisadvantage(item) ? <StatusBadge title={t("Disadvantage on Stealth checks")} border="rgba(248,113,113,0.55)" bg="rgba(248,113,113,0.14)" color={C.colorPinkRed}>D</StatusBadge> : null}
-            {lacksArmorProficiency ? <StatusBadge title={t("Disadvantage from wearing armor or a shield without proficiency")} border="rgba(248,113,113,0.55)" bg="rgba(248,113,113,0.14)" color={C.colorPinkRed}>D</StatusBadge> : null}
+      <CollectionRow
+        stacked={phone}
+        main={(
+          <button type="button" onClick={() => onToggleExpanded(item.id)} className="inventory-item-main" data-open={expanded || undefined} style={{ "--inventory-accent": accentColor } as React.CSSProperties}>
+            <div style={{ fontSize: "var(--fs-medium)", color: C.text, fontWeight: equipped ? 600 : 400, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              {item.rarity ? <RarityDot color={inventoryRarityColor(item.rarity)} size={8} title={titleCase(item.rarity)} /> : null}
+              {item.name}
+              {item.magic ? <Tag label={t("Magic")} color={C.colorMagic} /> : null}
+              {item.attuned ? <StatusBadge title={t("Currently attuned")} border="rgba(167,139,250,0.55)" bg="rgba(139,92,246,0.14)" color="#a78bfa">A</StatusBadge> : null}
+              {item.pactWeapon ? <StatusBadge title={t("Pact Weapon: uses Charisma for attacks and damage")} border="rgba(244,114,182,0.55)" bg="rgba(244,114,182,0.14)" color={C.colorPinkRed}>{translateUi("Pact")}</StatusBadge> : null}
+              {linkedAmmo ? <StatusBadge title={t("Loaded ammunition: {{name}}", { name: linkedAmmo.name })} border="rgba(52,211,153,0.45)" bg="rgba(52,211,153,0.14)" color="#34d399">{linkedAmmo.name}</StatusBadge> : null}
+              {masteryName ? <StatusBadge title={t("Weapon Mastery: {{name}}", { name: masteryName })} border={withAlpha(C.colorGold, 0.45)} bg={withAlpha(C.colorGold, 0.14)} color={C.colorGold}>{masteryName}</StatusBadge> : null}
+              {hasStealthDisadvantage(item) ? <StatusBadge title={t("Disadvantage on Stealth checks")} border="rgba(248,113,113,0.55)" bg="rgba(248,113,113,0.14)" color={C.colorPinkRed}>D</StatusBadge> : null}
+              {lacksArmorProficiency ? <StatusBadge title={t("Disadvantage from wearing armor or a shield without proficiency")} border="rgba(248,113,113,0.55)" bg="rgba(248,113,113,0.14)" color={C.colorPinkRed}>D</StatusBadge> : null}
+            </div>
+            {meta ? <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginTop: 2 }}>{meta}</div> : null}
+            {lacksArmorProficiency ? <div style={{ fontSize: "var(--fs-tiny)", color: C.colorPinkRed, marginTop: 2, fontWeight: 700 }}>{t("Not proficient: AC applies, but STR/DEX rolls have disadvantage and spellcasting is blocked.")}</div> : null}
+            {item.notes ? <div style={{ fontSize: "var(--fs-small)", color: C.muted, marginTop: 4 }}>{item.notes}</div> : null}
+          </button>
+        )}
+        trailing={(
+          <div className="inventory-row-actions">
+            {equipControls}
+            <QuantityStepper
+              value={item.quantity > 1 ? item.quantity : null}
+              valuePrefix="x"
+              onDecrement={item.quantity > 1 ? () => onQty(item.id, -1) : undefined}
+              onIncrement={canEquipItem ? undefined : () => onQty(item.id, 1)}
+              buttonClassName="character-row-action"
+            />
+            <button type="button" className="character-row-action inventory-remove" onClick={() => onRemove(item.id)} title={t("Remove")} aria-label={t("Remove")}>
+              <IconTrash size={13} />
+            </button>
           </div>
-          {meta ? <div style={{ fontSize: "var(--fs-tiny)", color: C.muted, marginTop: 2 }}>{meta}</div> : null}
-          {lacksArmorProficiency ? <div style={{ fontSize: "var(--fs-tiny)", color: C.colorPinkRed, marginTop: 2, fontWeight: 700 }}>{t("Not proficient: AC applies, but STR/DEX rolls have disadvantage and spellcasting is blocked.")}</div> : null}
-          {item.notes ? <div style={{ fontSize: "var(--fs-small)", color: C.muted, marginTop: 4 }}>{item.notes}</div> : null}
-        </button>
-      )}
-      trailing={(
-        <>
-          {equipControls}
-          <QuantityStepper
-            value={item.quantity > 1 ? item.quantity : null}
-            valuePrefix="x"
-            onDecrement={item.quantity > 1 ? () => onQty(item.id, -1) : undefined}
-            onIncrement={canEquipItem ? undefined : () => onQty(item.id, 1)}
-            buttonClassName="character-row-action"
-          />
-          <button className="character-row-action" onClick={() => onRemove(item.id)} title={t("Remove")} style={{ background: "transparent", border: "none", color: "rgb(248,113,113)", cursor: "pointer", fontSize: "var(--fs-body)", padding: "0 2px", lineHeight: 1, flexShrink: 0 }}>×</button>
-        </>
-      )}
-      padding="4px 2px"
+        )}
+        padding="2px 3px"
       />
       {showAmmoControl && ammoOpen ? (
         <div style={{ marginLeft: 22, marginTop: 2, marginBottom: 4, display: "flex", flexDirection: "column", gap: 2, borderLeft: `2px solid ${accentColor}33`, paddingLeft: 8 }}>

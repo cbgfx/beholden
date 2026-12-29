@@ -21,8 +21,8 @@ export const COMPENDIUM_COLORS = {
   muted: `var(--dm-muted, ${PALETTE.muted})`,
   /** Gold accent. */
   accent: PALETTE.accentPrimary,
-  /** Blue highlight: selection, active filters. */
-  highlight: PALETTE.accentHighlight,
+  /** Selection and active filters: the accent of the campaign (DM) or of the app (player). */
+  highlight: `var(--campaign-accent, ${PALETTE.accentHighlight})`,
   red: PALETTE.red,
   green: PALETTE.green,
   colorMagic: PALETTE.colorMagic,
@@ -122,10 +122,10 @@ export const plainPillStyle: React.CSSProperties = {
   fontWeight: 700,
 };
 
-/** The panel title of each browser: an icon and a name. */
+/** The panel title of each browser: a small icon and a name, the same size as every panel title. */
 export function BrowserTitle(props: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-large)" }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
       {props.icon}
       <span>{props.children}</span>
     </span>
@@ -139,8 +139,8 @@ export function CompendiumTag({ label, color }: { label: string; color: string }
       style={{
         padding: "2px 8px",
         borderRadius: 999,
-        border: `1px solid ${color}33`,
-        background: `${color}1a`,
+        border: `1px solid ${withAlpha(color, 0.2)}`,
+        background: withAlpha(color, 0.1),
         color,
         fontSize: "var(--fs-small)",
         fontWeight: 700,

@@ -5,8 +5,9 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React, { useEffect, useState, useCallback } from "react";
 import { api, jsonInit } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
-import { theme } from "@/theme/theme";
+import { theme, withAlpha } from "@/theme/theme";
 import { Button } from "@/ui/Button";
+import { Panel } from "@/ui/Panel";
 import type { User } from "./adminTypes";
 import { UserModal, type UserFormData } from "./UserModal";
 
@@ -71,24 +72,19 @@ export function UsersAdminPanel() {
 
   const thStyle: React.CSSProperties = {
     padding: "10px 14px", textAlign: "left",
-    fontSize: "var(--fs-small)", fontWeight: 700, color: theme.colors.muted,
-    textTransform: "uppercase", letterSpacing: "0.06em",
+    fontSize: "var(--fs-tiny)", fontWeight: 700, color: theme.colors.muted,
+    textTransform: "uppercase", letterSpacing: "0.1em",
     borderBottom: `1px solid ${theme.colors.panelBorder}`,
   };
 
   const tdStyle: React.CSSProperties = {
     padding: "12px 14px", fontSize: "var(--fs-medium)",
-    borderBottom: `1px solid ${theme.colors.panelBorder}`,
+    borderBottom: `1px solid ${withAlpha(theme.colors.panelBorder, 0.5)}`,
     verticalAlign: "middle",
   };
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
-        <h2 style={{ margin: 0, fontSize: "var(--fs-title)", fontWeight: 700 }}>{translateUi("Users")}</h2>
-        <Button variant="primary" onClick={() => setModal("create")}>{translateUi("+ New User")}</Button>
-      </div>
-
       {error && (
         <div role="alert" style={{
           padding: "10px 14px", marginBottom: 12, borderRadius: 8,
@@ -100,12 +96,7 @@ export function UsersAdminPanel() {
       {loading ? (
         <div style={{ color: theme.colors.muted, padding: 20 }}>{translateUi("Loading…")}</div>
       ) : (
-        <div style={{
-          background: theme.colors.panelBg,
-          border: `1px solid ${theme.colors.panelBorder}`,
-          borderRadius: theme.radius.panel,
-          overflow: "hidden",
-        }}>
+        <Panel title={translateUi("Users")} actions={<Button variant="primary" onClick={() => setModal("create")}>{translateUi("+ New User")}</Button>} bodyStyle={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
               <tr>
@@ -154,7 +145,7 @@ export function UsersAdminPanel() {
                         onClick={() => setModal({ type: "edit", user: u })}>
                         {translateUi("Edit")}
                       </Button>
-                      <Button variant="danger" style={{ fontSize: "var(--fs-subtitle)", padding: "5px 10px" }}
+                      <Button variant="ghost" style={{ fontSize: "var(--fs-subtitle)", padding: "5px 10px", color: theme.colors.red }}
                         onClick={() => handleDelete(u)}
                         disabled={u.id === currentUser?.id}
                         title={u.id === currentUser?.id ? translateUi("Cannot delete your own account") : undefined}>
@@ -166,7 +157,7 @@ export function UsersAdminPanel() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Panel>
       )}
 
       {modal === "create" && (

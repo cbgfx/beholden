@@ -192,3 +192,85 @@ describe("resource recovery and unlimited uses", () => {
     expect(mergeResourceState(saved, [], new Set(), new Set(["rage"]))).toEqual([]);
   });
 });
+
+describe("class resource die size derivation", () => {
+  const psiWarrior = {
+    id: "c_fighter",
+    name: "Fighter",
+    hd: 10,
+    autolevels: [
+      {
+        level: 3,
+        slots: null,
+        counters: [{ name: "Psionic Energy Dice", value: 4, reset: "S", restoreAmount: "one", subclass: "Psi Warrior" }],
+        features: [{
+          name: "Level 3: Psionic Power (Psi Warrior)",
+          text: "It is represented by your Psionic Energy Dice.\n\nEnergy Dice:\nFighter level | Die Size | Number\n3 | D6 | 4\n5 | D8 | 6\n9 | D8 | 8\n11 | D10 | 8\n13 | D10 | 10\n17 | D12 | 12",
+        }],
+      },
+      {
+        level: 5,
+        slots: null,
+        counters: [{ name: "Psionic Energy Dice", value: 6, reset: "S", restoreAmount: "one", subclass: "Psi Warrior" }],
+      },
+      {
+        level: 11,
+        slots: null,
+        counters: [{ name: "Psionic Energy Dice", value: 8, reset: "S", restoreAmount: "one", subclass: "Psi Warrior" }],
+      },
+      {
+        level: 17,
+        slots: null,
+        counters: [{ name: "Psionic Energy Dice", value: 12, reset: "S", restoreAmount: "one", subclass: "Psi Warrior" }],
+      },
+    ],
+  } as unknown as ClassRestDetail;
+
+  it("derives Psionic Energy Dice die size from the feature table across levels", () => {
+    expect(collectClassResources(psiWarrior, 3, "Psi Warrior")).toMatchObject([{ name: "Psionic Energy Dice", max: 4, displayRoll: "d6" }]);
+    expect(collectClassResources(psiWarrior, 5, "Psi Warrior")).toMatchObject([{ name: "Psionic Energy Dice", max: 6, displayRoll: "d8" }]);
+    expect(collectClassResources(psiWarrior, 11, "Psi Warrior")).toMatchObject([{ name: "Psionic Energy Dice", max: 8, displayRoll: "d10" }]);
+    expect(collectClassResources(psiWarrior, 17, "Psi Warrior")).toMatchObject([{ name: "Psionic Energy Dice", max: 12, displayRoll: "d12" }]);
+  });
+
+  it("derives Superiority Dice die size from reached feature prose", () => {
+    const battleMaster = {
+      id: "c_fighter",
+      name: "Fighter",
+      hd: 10,
+      autolevels: [
+        {
+          level: 3,
+          slots: null,
+          counters: [{ name: "Superiority Dice", value: 4, reset: "S", subclass: "Battle Master" }],
+          features: [{
+            name: "Level 3: Combat Superiority (Battle Master)",
+            text: "You have four Superiority Dice, which are d8s.",
+          }],
+        },
+        {
+          level: 10,
+          slots: null,
+          counters: [],
+          features: [{
+            name: "Level 10: Improved Combat Superiority (Battle Master)",
+            text: "Your Superiority Die becomes a d10.",
+          }],
+        },
+        {
+          level: 18,
+          slots: null,
+          counters: [],
+          features: [{
+            name: "Level 18: Relentless (Battle Master)",
+            text: "Your Superiority Die becomes a d12.",
+          }],
+        },
+      ],
+    } as unknown as ClassRestDetail;
+
+    expect(collectClassResources(battleMaster, 3, "Battle Master")).toMatchObject([{ name: "Superiority Dice", max: 4, displayRoll: "d8" }]);
+    expect(collectClassResources(battleMaster, 10, "Battle Master")).toMatchObject([{ name: "Superiority Dice", max: 4, displayRoll: "d10" }]);
+    expect(collectClassResources(battleMaster, 18, "Battle Master")).toMatchObject([{ name: "Superiority Dice", max: 4, displayRoll: "d12" }]);
+  });
+});

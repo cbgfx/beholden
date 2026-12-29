@@ -16,6 +16,7 @@ type Props = {
   onEditPlayer: (playerId: string) => void;
   onDeletePlayer: (playerId: string) => void;
   onAddPlayerToEncounter: (playerId: string) => Promise<void>;
+  onAddCreatureToEncounter: (playerId: string, creatureId: string) => Promise<void>;
   onAddINpcFromMonster: (
     monsterId: string,
     qty: number,
@@ -42,6 +43,7 @@ export function buildRosterLeftPanels(props: Props) {
           onEditPlayer={props.onEditPlayer}
           onDeletePlayer={props.onDeletePlayer}
           onAddPlayerToEncounter={props.onAddPlayerToEncounter}
+          onAddCreatureToEncounter={props.onAddCreatureToEncounter}
         />
       ),
     },

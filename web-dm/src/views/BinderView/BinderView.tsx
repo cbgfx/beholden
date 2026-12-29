@@ -1,5 +1,5 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   IconBinder,
@@ -27,6 +27,7 @@ import { BinderGlobalSearch } from "@/views/BinderView/BinderGlobalSearch";
 import { BinderDashboardView } from "@/views/BinderView/BinderDashboard";
 import { BinderHealthWorkspace } from "@/views/BinderView/BinderHealthWorkspace";
 import { PlacesWorkspace } from "@/views/BinderView/PlacesWorkspace";
+import "./binderView.css";
 
 type NavItem = {
   id: string;
@@ -84,7 +85,7 @@ const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 function EmptyTable({ item, accent }: { item: NavItem; accent: string }) {
   const translateUi = useUiTranslation("dmUi");
   return (
-    <div style={{ border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, overflow: "hidden" }}>
+    <div className="dm-binder-table">
       <div
         style={{
           display: "grid",
@@ -112,7 +113,7 @@ function CampaignTable({ binderId, campaigns, accent }: { binderId: string; camp
   const columns = "minmax(280px, 1.5fr) minmax(180px, 1fr) minmax(130px, 0.7fr) minmax(220px, 1.15fr)";
   const sortedCampaigns = [...campaigns].sort((a, b) => a.name.localeCompare(b.name));
   return (
-    <div style={{ border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, overflow: "hidden" }}>
+    <div className="dm-binder-table">
       {!compact && <div style={{ display: "grid", gridTemplateColumns: columns, gap: 18, padding: "12px 15px", background: withAlpha(accent, 0.08), borderBottom: `1px solid ${theme.colors.panelBorder}` }}>
         {["Name", "Active", "Players", "Open Campaign"].map((column) => (
           <div key={translateUi(column)} style={{ color: theme.colors.text, fontSize: "var(--fs-subtitle)", fontWeight: 750 }}>{translateUi(column)}</div>
@@ -161,7 +162,6 @@ const REFERENCE_TYPES = new Set<BinderReferenceType>([
 export function BinderView({ binder, campaigns, canEdit, canManage, onRecordsChanged }: { binder: BinderSummary; campaigns: Campaign[]; canEdit: boolean; canManage: boolean; onRecordsChanged: () => Promise<void> }) {
   const translateUi = useUiTranslation("dmUi");
   const location = useLocation();
-  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const routeSection = location.pathname.split("/")[3] ?? "overview";
   const routeRecordId = location.pathname.split("/")[4];
   const routedPlaceType = REFERENCE_TYPES.has(routeSection as BinderReferenceType) && ["continents", "countries", "locations", "points-of-interest"].includes(routeSection)
@@ -178,163 +178,66 @@ export function BinderView({ binder, campaigns, canEdit, canManage, onRecordsCha
   const isNarrow = useIsNarrow("(max-width: 760px)");
   const [navOpen, setNavOpen] = useState(false);
   const showNav = !isNarrow || navOpen;
+  const sectionAccent = activeItem?.color ?? accent;
 
   return (
-    <div style={{ height: "100%", overflow: "auto", padding: isNarrow ? "10px 10px 24px" : "14px 14px 28px" }}>
-      <div style={{ width: "100%", display: "grid", gridTemplateColumns: isNarrow ? "minmax(0, 1fr)" : "246px minmax(0, 1fr)", gap: isNarrow ? 10 : 20 }}>
-        {isNarrow ? (
+    <div className="dm-binder" style={{ "--binder-accent": accent, "--campaign-accent": sectionAccent } as CSSProperties}>
+      <div className="dm-binder-layout">
+        {isNarrow && (
           <button
             type="button"
+            className="dm-binder-toggle"
             aria-expanded={navOpen}
+            aria-controls={showNav ? "binder-navigation" : undefined}
             onClick={() => setNavOpen((open) => !open)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "9px 12px",
-              borderRadius: theme.radius.control,
-              border: `1px solid ${withAlpha(accent, 0.24)}`,
-              background: "rgba(0,0,0,0.13)",
-              color: theme.colors.text,
-              font: "inherit",
-              fontWeight: 750,
-              cursor: "pointer",
-              textAlign: "left",
-            }}
           >
-            <span style={{ color: accent, display: "grid" }}><IconBinder size={22} /></span>
-            <span style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span className="dm-binder-brand-icon"><IconBinder size={22} /></span>
+            <span className="dm-binder-toggle-title">
               {binder.name}{activeItem ? ` · ${translateUi(activeItem.label)}` : ""}
             </span>
-            <span aria-hidden style={{ color: theme.colors.muted }}>{navOpen ? "▲" : "▼"}</span>
+            <span aria-hidden className="dm-binder-toggle-arrow">{navOpen ? "▲" : "▼"}</span>
           </button>
-        ) : null}
-        {showNav ? <aside
-          // Tapping any section link in the phone menu navigates away, so fold the menu back up.
-          onClick={isNarrow ? (event) => { if ((event.target as HTMLElement).closest("a")) setNavOpen(false); } : undefined}
-          style={{
-            position: isNarrow ? "static" : "sticky",
-            top: 20,
-            alignSelf: "start",
-            display: "grid",
-            gridTemplateRows: "auto minmax(0, 1fr) auto",
-            gap: 10,
-            maxHeight: isNarrow ? "none" : "calc(100dvh - 190px)",
-            minHeight: 0,
-            padding: 10,
-            borderRadius: theme.radius.panel,
-            border: `1px solid ${withAlpha(accent, 0.14)}`,
-            background: "rgba(0,0,0,0.13)",
-            boxShadow: "0 12px 34px rgba(0,0,0,0.14)",
-          }}
-        >
-          <Link to={`/binder/${binder.id}`} style={{ display: "flex", gap: 11, alignItems: "center", color: theme.colors.text, textDecoration: "none", fontWeight: 850, fontSize: "calc(var(--fs-title) * 1.08)", padding: "3px 6px 7px" }}>
-            <span style={{ color: accent, display: "grid" }}><IconBinder size={30} /></span>
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{binder.name}</span>
-          </Link>
-
-          <nav style={{ display: "grid", gap: 10, minHeight: 0, overflowY: "auto", scrollbarGutter: "stable", paddingRight: 3 }}>
-            {NAV_GROUPS.filter((group) => group.label !== "Maintenance").map((group, groupIndex) => (
-              <div key={`${translateUi(group.label)}-${groupIndex}`} style={{ display: "grid", gap: 4 }}>
-                {group.label ? (
-                  <div style={{ padding: "2px 10px 5px", color: "rgba(232,237,245,0.55)", fontSize: "var(--fs-small)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-                    {translateUi(group.label)}
-                  </div>
-                ) : null}
-                {group.items.map((item) => {
-                  const active = routeSection === item.id || (item.id === "places" && Boolean(routedPlaceType));
-                  const hovered = hoveredNav === item.id;
-                  return (
+        )}
+        {showNav && (
+          <aside className="dm-binder-sidebar" id="binder-navigation"
+            onClick={isNarrow ? (event) => { if ((event.target as HTMLElement).closest("a")) setNavOpen(false); } : undefined}
+          >
+            <Link className="dm-binder-brand" to={`/binder/${binder.id}`} aria-current={!activeItem ? "page" : undefined}>
+              <span className="dm-binder-brand-icon"><IconBinder size={22} /></span>
+              <span className="dm-binder-toggle-title">{binder.name}</span>
+            </Link>
+            <nav className="dm-binder-nav" aria-label={binder.name}>
+              {NAV_GROUPS.map((group, index) => (
+                <div className="dm-binder-nav-group" key={index}>
+                  {group.label && <div className="dm-binder-nav-label">{translateUi(group.label)}</div>}
+                  {group.items.map((item) => (
                     <Link
+                      className="dm-binder-nav-link"
                       key={item.id}
                       to={`/binder/${binder.id}/${item.id}`}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                        padding: "7px 9px",
-                        borderRadius: theme.radius.control,
-                        color: active || hovered ? theme.colors.text : "rgba(232,237,245,0.76)",
-                        background: active
-                          ? `linear-gradient(90deg, ${withAlpha(accent, 0.12)}, ${withAlpha(accent, 0.025)} 30%, transparent 62%), ${withAlpha(theme.colors.shadowColor, 0.14)}`
-                          : hovered
-                            ? withAlpha(accent, 0.08)
-                            : "transparent",
-                        border: `1px solid ${hovered && !active ? withAlpha(accent, 0.2) : "transparent"}`,
-                        boxShadow: active ? `inset 3px 0 0 ${withAlpha(accent, 0.78)}` : "none",
-                        transform: hovered && !active ? "translateX(3px)" : "none",
-                        textDecoration: "none",
-                        fontSize: "var(--fs-body)",
-                        fontWeight: active ? 760 : 520,
-                        transition: "background 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease",
-                      }}
-                      onMouseEnter={() => setHoveredNav(item.id)}
-                      onMouseLeave={() => setHoveredNav(null)}
+                      aria-current={activeItem?.id === item.id ? "page" : undefined}
+                      style={{ "--binder-nav-accent": item.color } as CSSProperties}
                     >
-                      <span
-                        style={{
-                          color: item.color,
-                          display: "grid",
-                          opacity: active || hovered ? 1 : 0.82,
-                          filter: active || hovered ? `drop-shadow(0 0 6px ${withAlpha(item.color, 0.25)})` : "none",
-                        }}
-                      >
-                        {item.icon}
-                      </span>
+                      <span className="dm-binder-nav-icon" aria-hidden>{item.icon}</span>
                       {translateUi(item.label)}
                     </Link>
-                  );
-                })}
+                  ))}
+                </div>
+              ))}
+            </nav>
+          </aside>
+        )}
+
+        <main className="dm-binder-main">
+          <header className="dm-binder-header">
+            <div className="dm-binder-heading">
+              <span className="dm-binder-section-icon" aria-hidden>{activeItem?.icon ?? <IconBinder size={22} />}</span>
+              <div className="dm-binder-heading-copy">
+                <h1>{title}</h1>
+                {!activeItem && <div className="dm-binder-date">
+                  {binder.currentDate.text ? translateUi("Setting date: {{value1}}", { value1: binder.currentDate.text }) : translateUi("No setting date set")}
+                </div>}
               </div>
-            ))}
-          </nav>
-
-          <div style={{ display: "grid", gap: 4, paddingTop: 8, borderTop: `1px solid ${withAlpha(accent, 0.16)}`, background: "rgba(7,12,22,0.96)" }}>
-            <div style={{ padding: "2px 10px 5px", color: "rgba(232,237,245,0.55)", fontSize: "var(--fs-small)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em" }}>{translateUi("Maintenance")}</div>
-            {NAV_GROUPS.find((group) => group.label === "Maintenance")!.items.map((item) => {
-              const active = routeSection === item.id;
-              const hovered = hoveredNav === item.id;
-              return (
-                <Link
-                  key={item.id}
-                  to={`/binder/${binder.id}/${item.id}`}
-                  onMouseEnter={() => setHoveredNav(item.id)}
-                  onMouseLeave={() => setHoveredNav(null)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "9px 10px",
-                    borderRadius: theme.radius.control,
-                    color: active || hovered ? theme.colors.text : "rgba(232,237,245,0.76)",
-                    background: active
-                      ? `linear-gradient(90deg, ${withAlpha(accent, 0.12)}, ${withAlpha(accent, 0.025)} 30%, transparent 62%), ${withAlpha(theme.colors.shadowColor, 0.14)}`
-                      : hovered
-                        ? withAlpha(accent, 0.08)
-                        : "transparent",
-                    border: `1px solid ${hovered && !active ? withAlpha(accent, 0.2) : "transparent"}`,
-                    boxShadow: active ? `inset 3px 0 0 ${withAlpha(accent, 0.78)}` : "none",
-                    textDecoration: "none",
-                    fontSize: "var(--fs-body)",
-                    fontWeight: active ? 760 : 520,
-                    transition: "background 140ms ease, border-color 140ms ease, color 140ms ease",
-                  }}
-                >
-                  <span style={{ color: item.color, display: "grid", opacity: active || hovered ? 1 : 0.82 }}>{item.icon}</span>
-                  {translateUi(item.label)}
-                </Link>
-              );
-            })}
-          </div>
-        </aside> : null}
-
-        <main style={{ minWidth: 0, display: "grid", alignContent: "start", gap: 11 }}>
-          <header style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "end", flexWrap: "wrap", minHeight: 44 }}>
-            <div>
-              <h1 style={{ margin: 0, color: theme.colors.text, fontSize: "calc(var(--fs-hero) * 1.08)", textShadow: `0 0 28px ${withAlpha(accent, 0.13)}` }}>{title}</h1>
-              {!activeItem ? <div style={{ color: withAlpha(accent, 0.8), marginTop: 4, fontSize: "var(--fs-medium)" }}>
-                {binder.currentDate.text ? translateUi("Setting date: {{value1}}", { value1: binder.currentDate.text }) : translateUi("No setting date set")}
-              </div> : null}
             </div>
             <BinderGlobalSearch binderId={binder.id} />
           </header>
@@ -348,7 +251,7 @@ export function BinderView({ binder, campaigns, canEdit, canManage, onRecordsCha
           ) : activeItem.id === "campaigns" ? (
             selectedCampaign
               ? <BinderCampaignWorkspace binderId={binder.id} campaign={selectedCampaign} binderCurrentDate={binder.currentDate.text} accent={activeItem.color} />
-              : <CampaignTable binderId={binder.id} campaigns={campaigns} accent={accent} />
+              : <CampaignTable binderId={binder.id} campaigns={campaigns} accent={sectionAccent} />
           ) : activeItem.id === "mortals" ? (
             <MortalWorkspace key={binder.id} binderId={binder.id} binderCurrentDate={binder.currentDate.sort} recordId={routeRecordId} accent={activeItem.color} canEdit={canEdit} onRecordsChanged={onRecordsChanged} />
           ) : activeItem.id === "players" ? (

@@ -24,6 +24,7 @@ export const C = {
   accentHl:    PALETTE.accentHighlight,
 
   // ── Semantic ─────────────────────────────────────────────────────
+  healthyHp:   PALETTE.healthyHp,
   red:         PALETTE.red,
   green:       PALETTE.green,
 

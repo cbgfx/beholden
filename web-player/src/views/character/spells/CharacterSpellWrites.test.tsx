@@ -30,3 +30,92 @@ it("shows refused add and remove requests in the real spell drawer without unhan
     expect([...document.querySelectorAll('[role="alert"]')].some(entry=>entry.textContent?.includes("Reload before"))).toBe(true);
   } finally {await act(async()=>root.unmount());host.remove();}
 });
+
+it("does not allow removing spells granted by a feat or non-class source",async()=>{
+  const blast={id:"eldritch-blast",name:"Eldritch Blast",level:0,text:"Beam of crackling energy."};
+  const shield={id:"shield",name:"Shield",level:1,text:"Shield text"};
+  mocks.api.mockImplementation(async()=>({rows:[{query:"eldritch-blast",match:blast},{query:"shield",match:shield}]}));
+  const host=document.createElement("div");document.body.append(host);const root=createRoot(host);
+  try {
+    await act(async()=>root.render(
+      <RichSpellsPanel
+        spells={[
+          {...blast,source:"Magic Initiate (Warlock)"},
+          {...shield,source:"Wizard"},
+        ]}
+        pb={2}
+        scores={{str:10,dex:10,con:10,int:16,wis:10,cha:10}}
+        accentColor="#fff"
+        classDetail={null}
+        charLevel={1}
+        addSpellSourceLabel="Wizard"
+        usedSpellSlots={{}}
+        preparedSpells={[]}
+        onSlotsChange={async()=>{}}
+        onPreparedChange={async()=>{}}
+        onAddSpell={async()=>{}}
+        onRemoveSpell={async()=>{}}
+      />
+    ));
+    const open=document.querySelector<HTMLButtonElement>('button[title="Add spell"]');
+    expect(open).toBeTruthy();
+    await act(async()=>open!.click());
+    expect(document.querySelector('button[title="Remove Shield"]')).toBeTruthy();
+    expect(document.querySelector('button[title="Remove Eldritch Blast"]')).toBeNull();
+    const blastRow=[...document.querySelectorAll<HTMLElement>("*")].find(el=>el.textContent==="Eldritch Blast");
+    expect(blastRow).toBeTruthy();
+    await act(async()=>blastRow!.click());
+    expect(document.body.textContent).toContain("Granted by: Magic Initiate (Warlock)");
+    expect([...document.querySelectorAll("button")].some(b=>b.textContent?.includes("Remove from spell list"))).toBe(false);
+  } finally {await act(async()=>root.unmount());host.remove();}
+});
+
+it("shows Hex once with both its spell details and its feat's free-cast counter", async () => {
+  const hex = { id: "hex", name: "Hex", level: 1, concentration: true, text: "Hex spell details." };
+  mocks.api.mockResolvedValue({ rows: [{ query: "hex", match: hex }] });
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const change = vi.fn();
+  try {
+    await act(async () => root.render(
+      <RichSpellsPanel
+        spells={[{ ...hex, source: "Warlock" }]}
+        grantedSpells={[{
+          key: "feat-hex",
+          spellName: "Hex",
+          spellId: "hex",
+          sourceName: "Magic Initiate (Warlock)",
+          mode: "limited",
+          note: "No spell slot required.",
+          resourceKey: "free-hex",
+        }]}
+        resources={[{ key: "free-hex", name: "Hex", current: 1, max: 1, reset: "L" }]}
+        onResourceChange={change}
+        pb={2}
+        scores={{ str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 16 }}
+        accentColor="#fff"
+        classDetail={null}
+        charLevel={1}
+        usedSpellSlots={{}}
+        preparedSpells={[]}
+        onSlotsChange={async () => {}}
+        onPreparedChange={async () => {}}
+      />,
+    ));
+    const rows = [...host.querySelectorAll<HTMLElement>(".character-hover-row")];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain("Hex");
+    expect(rows[0].textContent).toContain("Magic Initiate (Warlock)");
+    expect(rows[0].textContent).toContain("1/1");
+    expect(host.textContent).not.toContain("Granted Spells");
+
+    await act(async () => rows[0].querySelector<HTMLButtonElement>('button[aria-label="Spend a free cast"]')!.click());
+    expect(change).toHaveBeenCalledWith("free-hex", -1);
+    await act(async () => rows[0].click());
+    expect(document.body.textContent).toContain("Hex spell details.");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

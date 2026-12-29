@@ -114,14 +114,13 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
   return (
     <div style={{
       background: theme.colors.panelBg,
-      border: `1px solid ${theme.colors.panelBorder}`,
       borderRadius: theme.radius.panel,
       overflow: "hidden",
-      marginBottom: 12,
+      marginBottom: 8,
     }}>
       <div
         style={{
-          padding: "14px 18px", display: "flex", alignItems: "center",
+          padding: "9px 12px", display: "flex", alignItems: "center",
           justifyContent: "space-between", cursor: "pointer", userSelect: "none",
         }}
         onClick={() => setExpanded((x) => !x)}
@@ -145,7 +144,7 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
               {translateUi("+ Add Member")}
             </Button>
           )}
-          <span style={{ color: theme.colors.muted, fontSize: "var(--fs-title)" }}>{expanded ? "▲" : "▼"}</span>
+          <span style={{ color: theme.colors.muted, fontSize: "var(--fs-tiny)" }}>{expanded ? "▲" : "▼"}</span>
         </div>
       </div>
 
@@ -167,8 +166,8 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
                   {["Member", "Role", ""].map((h, i) => (
                     <th key={i} style={{
                       padding: "8px 14px", textAlign: i === 2 ? "right" : "left",
-                      fontSize: "var(--fs-small)", fontWeight: 700, color: theme.colors.muted,
-                      textTransform: "uppercase", letterSpacing: "0.06em",
+                      fontSize: "var(--fs-tiny)", fontWeight: 700, color: theme.colors.muted,
+                      textTransform: "uppercase", letterSpacing: "0.1em",
                       borderBottom: `1px solid ${theme.colors.panelBorder}`,
                     }}>{h}</th>
                   ))}

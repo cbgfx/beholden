@@ -4,7 +4,7 @@ import { resolveAssetUrl } from "@/services/api";
 import { C } from "@/lib/theme";
 import { IconPlayer, IconShield, IconSpeed, IconInitiative, IconHeart, IconConditionByKey } from "@/icons";
 import { abilityMod, formatModifier, hpColor } from "@/views/character/CharacterSheetUtils";
-import { MiniStat, Tag } from "@beholden/shared/ui";
+import { HealthBar, MiniStat, Tag } from "@beholden/shared/ui";
 import type { SharedConditionInstance } from "@beholden/shared/domain";
 import type { PartyMember } from "./CampaignPartyView";
 import { MINI_STAT_THEME } from "./PartyMemberTheme";
@@ -38,9 +38,7 @@ export function PartyMemberHeader({
           gap: 20,
           flexDirection: headerDirection,
           alignItems: headerAlign,
-          marginBottom: 24,
-          paddingBottom: 20,
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
+          marginBottom: 14,
         }}
       >
         <div
@@ -50,7 +48,7 @@ export function PartyMemberHeader({
             borderRadius: "var(--radius-panel)",
             flexShrink: 0,
             background: `${color}18`,
-            border: `2px solid ${color}44`,
+            border: `1px solid ${color}44`,
             overflow: "hidden",
             display: "flex",
             alignItems: "center",
@@ -91,9 +89,8 @@ export function PartyMemberHeader({
           </span>
           <span style={{ fontSize: "var(--fs-small)", color: C.muted, fontWeight: 600 }}>{m.hpPercent}%</span>
         </div>
-        <div style={{ height: 3, borderRadius: 3, background: "rgba(255,255,255,0.07)", overflow: "hidden" }}>
-          <div style={{ height: "100%", borderRadius: 4, width: `${m.hpPercent}%`, background: hpC, transition: "width 0.5s ease" }} />
-        </div>
+        <HealthBar current={m.hpPercent} max={100} trackColor="rgba(255,255,255,0.07)"
+          fillColor={m.hpPercent >= 75 ? C.healthyHp : hpC} transition="width 0.5s ease" />
       </div>
 
       {m.conditions.length > 0 ? (

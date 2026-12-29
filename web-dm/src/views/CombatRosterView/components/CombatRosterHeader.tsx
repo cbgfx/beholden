@@ -2,7 +2,6 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useNavigate } from "react-router-dom";
 
 import { theme } from "@/theme/theme";
-import { Panel } from "@/ui/Panel";
 import { Button } from "@/ui/Button";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { IconEncounterRoster } from "@/icons";
@@ -51,25 +50,24 @@ export function CombatRosterHeader(props: Props) {
   const partyHpMax = diff && Number.isFinite(diff.partyHpMax) ? diff.partyHpMax : null;
 
   return (
-    <Panel
-      title={
+    <header style={{ padding: "8px 12px", borderRadius: theme.radius.panel, background: "var(--chrome)" }}>
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", minWidth: 0, width: "100%", whiteSpace: "normal", gap: compact ? 8 : 12 }}>
           <Button variant="ghost" onClick={() => nav(props.backTo)} title={translateUi("Back to Campaign")}>
             {translateUi("← Back")}
           </Button>
-          <IconEncounterRoster size={18} title={translateUi("Combat Roster")} />
-          <span style={{ fontSize: compact ? "var(--fs-subtitle)" : "var(--fs-title)", fontWeight: 900, color: theme.colors.text, minWidth: 0, flex: compact ? "1 1 100%" : "1 1 auto", overflowWrap: "anywhere", whiteSpace: "normal" }}>
+          <span style={{ display: "inline-flex", color: "var(--campaign-accent, var(--accent))" }}><IconEncounterRoster size={18} title={translateUi("Combat Roster")} /></span>
+          <h1 style={{ margin: 0, minWidth: 0, flex: compact ? "1 1 100%" : undefined, color: theme.colors.text, fontSize: "var(--fs-title)", overflowWrap: "anywhere" }}>
             {props.title}
-          </span>
+          </h1>
           {xp != null ? (
             <span
               style={{
-                fontSize: "var(--fs-subtitle)",
-                fontWeight: 900,
+                fontSize: "var(--fs-small)",
+                fontWeight: 700,
                 color: theme.colors.muted,
                 border: `1px solid ${theme.colors.panelBorder}`,
                 background: theme.colors.panelBg,
-                padding: "2px 6px",
+                padding: "2px 8px",
                 borderRadius: 999
               }}
               title={translateUi("Total raw XP (hostile monsters only)")}
@@ -80,12 +78,12 @@ export function CombatRosterHeader(props: Props) {
           {diffLabel != null ? (
             <span
               style={{
-                fontSize: "var(--fs-subtitle)",
-                fontWeight: 900,
+                fontSize: "var(--fs-small)",
+                fontWeight: 700,
                 color: theme.colors.muted,
                 border: `1px solid ${theme.colors.panelBorder}`,
                 background: theme.colors.panelBg,
-                padding: "2px 6px",
+                padding: "2px 8px",
                 borderRadius: 999
               }}
               title={
@@ -105,9 +103,6 @@ export function CombatRosterHeader(props: Props) {
             </span>
           ) : null}
         </div>
-      }
-    >
-      <div />
-    </Panel>
+    </header>
   );
 }

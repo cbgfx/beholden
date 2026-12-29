@@ -2,13 +2,6 @@
 import type { EncounterActor } from "@/domain/types/domain";
 import type { CampaignCharacter } from "@/domain/types/domain";
 
-export function clamp01(n: number) {
-  if (!Number.isFinite(n)) return 0;
-  if (n < 0) return 0;
-  if (n > 1) return 1;
-  return n;
-}
-
 export function getHudNames(c: EncounterActor | null, playersById: Record<string, CampaignCharacter>) {
   if (!c) return { primary: "-", secondary: null as string | null };
 
@@ -41,5 +34,5 @@ export function getHudHp(c: EncounterActor | null) {
 
 export function getHudHpFill(hpPct: number) {
   // HUD HP color cues: green -> orange (<= 1/2) -> red (<= 1/4)
-  return hpPct <= 0.25 ? theme.colors.red : hpPct <= 0.5 ? theme.colors.bloody : theme.colors.green;
+  return hpPct <= 0.25 ? theme.colors.red : hpPct <= 0.5 ? theme.colors.bloody : theme.colors.healthyHp;
 }

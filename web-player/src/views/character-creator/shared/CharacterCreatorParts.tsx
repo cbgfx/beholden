@@ -1,8 +1,8 @@
 import { createContext, useContext } from "react";
 import type { Step } from "../utils/CharacterCreatorFormUtils";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import { C, withAlpha } from "@/lib/theme";
 import { Button } from "@/ui/Button";
+import { StepTab } from "@/ui/StepTab";
 
 export { SpellPicker } from "./CharacterCreatorSpellPicker";
 export { ItemPicker } from "./CharacterCreatorItemPicker";
@@ -20,25 +20,10 @@ export function StepHeader({ current, onStepClick, isEditing, action, incomplete
         // Passing a step isn't finishing it: the step buttons can skip ahead.
         const done = n < current && !incomplete.has(n);
         return (
-          <button
-            key={n}
-            type="button"
-            onClick={() => onStepClick(n)}
-            style={{
-              padding: "5px 13px",
-              borderRadius: 20,
-              background: active ? C.accentHl : done ? withAlpha(C.accentHl, 0.18) : "transparent",
-              color: active ? C.textDark : done ? C.accentHl : withAlpha(C.muted, 0.50),
-              fontWeight: active ? 700 : done ? 600 : 500,
-              fontSize: "var(--fs-small)",
-              border: `1px solid ${active ? C.accentHl : done ? withAlpha(C.accentHl, 0.35) : C.panelBorder}`,
-              cursor: active ? "default" : "pointer",
-              transition: "opacity 0.12s, background 0.12s",
-            }}
-          >
+          <StepTab key={n} active={active} done={done} onClick={() => onStepClick(n)}>
             {done ? "✓ " : `${n}. `}
             {translateUi(label)}
-          </button>
+          </StepTab>
         );
         })}
       </div>

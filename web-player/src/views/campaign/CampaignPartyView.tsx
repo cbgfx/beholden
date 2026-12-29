@@ -5,8 +5,9 @@ import React from "react";
 import type { UiTranslator } from "@beholden/shared/i18n";
 import { useParams, useNavigate } from "react-router-dom";
 import type { SharedConditionInstance } from "@beholden/shared/domain";
-import { EmptyState } from "@beholden/shared/ui";
+import { EmptyState, HealthBar } from "@beholden/shared/ui";
 import { C } from "@/lib/theme";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { api, resolveAssetUrl } from "@/services/api";
 import { errorStatus } from "@beholden/shared/api/errorStatus";
 import { IconPlayer, IconConditionByKey } from "@/icons";
@@ -159,17 +160,8 @@ function MemberCard({ m, campaignId }: { m: PartyMember; campaignId: string }) {
           <span style={{ fontSize: "var(--fs-small)", color: hpC, fontWeight: 700 }}>{hpLabel(m.hpPercent, t)}</span>
           <span style={{ fontSize: "var(--fs-small)", color: C.muted }}>{m.hpPercent}%</span>
         </div>
-        <div style={{ height: 3, borderRadius: 3, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
-          <div
-            style={{
-              height: "100%",
-              borderRadius: 3,
-              width: `${m.hpPercent}%`,
-              background: hpC,
-              transition: "width 0.4s ease",
-            }}
-          />
-        </div>
+        <HealthBar current={m.hpPercent} max={100} trackColor="rgba(255,255,255,0.08)"
+          fillColor={m.hpPercent >= 75 ? C.healthyHp : hpC} transition="width 0.4s ease" />
       </div>
 
       {m.conditions.length > 0 ? (
@@ -345,15 +337,15 @@ export function CampaignPartyView() {
 
   return (
     <div style={{ height: "100%", overflowY: "auto", background: C.bg, color: C.text, fontFamily: "system-ui, Segoe UI, Arial, sans-serif" }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "36px 24px" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto", padding: "20px 16px" }}>
         <button
           type="button"
           onClick={() => navigate("/")}
-          style={{ background: "none", border: "none", color: C.muted, cursor: "pointer", fontSize: "var(--fs-subtitle)", padding: 0, marginBottom: 20 }}
+          style={{ background: "none", border: "none", color: C.muted, cursor: "pointer", fontSize: "var(--fs-subtitle)", padding: 0, marginBottom: 10 }}
         >
           {"← "}{t("Back")}
         </button>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 28 }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 14 }}>
           <h1 style={{ margin: 0, fontSize: "var(--fs-hero)", fontWeight: 900 }}>{campaignName || t("Campaign")}</h1>
           <span style={{ fontSize: "var(--fs-medium)", color: C.muted }}>{"— "}{t("Party")}</span>
         </div>
@@ -361,10 +353,7 @@ export function CampaignPartyView() {
 
         {bastions.length > 0 ? (
           <div style={{ marginTop: 24 }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 12 }}>
-              <h2 style={{ margin: 0, fontSize: "var(--fs-title)", fontWeight: 900 }}>{t("Bastions")}</h2>
-              <span style={{ fontSize: "var(--fs-small)", color: C.muted }}>({bastions.length})</span>
-            </div>
+            <SectionTitle>{t("Bastions")} ({bastions.length})</SectionTitle>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12 }}>
               {bastions.map((bastion) => (
                 <button
@@ -373,9 +362,9 @@ export function CampaignPartyView() {
                   style={{
                     textAlign: "left",
                     background: C.panelBg,
-                    border: `1px solid ${C.panelBorder}`,
+                    border: 0,
                     borderRadius: "var(--radius-panel)",
-                    padding: 12,
+                    padding: "9px 12px",
                     color: C.text,
                     cursor: "pointer",
                   }}

@@ -2,6 +2,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 
 import { Button } from "@/ui/Button";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { Select } from "@/ui/Select";
 import { theme } from "@/theme/theme";
 
@@ -52,9 +53,8 @@ export type NativePreviewResult = {
 };
 
 const cardStyle: React.CSSProperties = {
-  border: `1px solid ${theme.colors.panelBorder}`,
-  borderRadius: 12,
-  padding: 14,
+  borderRadius: theme.radius.control,
+  padding: "9px 12px",
   background: "rgba(0,0,0,0.14)",
   minWidth: 0,
 };
@@ -99,9 +99,7 @@ export function NativeCompendiumActions(props: {
       }}
     >
       <section style={cardStyle}>
-        <div style={{ color: theme.colors.colorMagic, fontWeight: 900, letterSpacing: "0.08em", fontSize: "var(--fs-small)", textTransform: "uppercase" }}>
-          {translateUi("Export")}
-        </div>
+        <SectionTitle color={theme.colors.colorMagic}>{translateUi("Export")}</SectionTitle>
         <div style={{ marginTop: 4, color: theme.colors.text, fontWeight: 800 }}>{translateUi("Download an editable category")}</div>
         <div style={{ marginTop: 4, color: theme.colors.muted, fontSize: "var(--fs-small)", lineHeight: 1.45 }}>
           {translateUi("Export one editable Beholden JSON file, or download every category in one ZIP.")}
@@ -130,9 +128,7 @@ export function NativeCompendiumActions(props: {
       </section>
 
       <section style={cardStyle}>
-        <div style={{ color: theme.colors.accentPrimary, fontWeight: 900, letterSpacing: "0.08em", fontSize: "var(--fs-small)", textTransform: "uppercase" }}>
-          {translateUi("Import")}
-        </div>
+        <SectionTitle color={theme.colors.accentPrimary}>{translateUi("Import")}</SectionTitle>
         <div style={{ marginTop: 4, color: theme.colors.text, fontWeight: 800 }}>{translateUi("Preview, then import safely")}</div>
         <div style={{ marginTop: 4, color: theme.colors.muted, fontSize: "var(--fs-small)", lineHeight: 1.45 }}>
           {translateUi("Nothing changes until the selected file passes validation and you confirm the import.")}
@@ -191,9 +187,7 @@ export function NativeCompendiumActions(props: {
       </section>
 
       <section style={cardStyle}>
-        <div style={{ color: theme.colors.green, fontWeight: 900, letterSpacing: "0.08em", fontSize: "var(--fs-small)", textTransform: "uppercase" }}>
-          {translateUi("Included SRD")}
-        </div>
+        <SectionTitle color={theme.colors.green}>{translateUi("Included SRD")}</SectionTitle>
         <div style={{ marginTop: 4, color: theme.colors.text, fontWeight: 800 }}>{translateUi("Populate the 5.5e starter compendium")}</div>
         <div style={{ marginTop: 4, color: theme.colors.muted, fontSize: "var(--fs-small)", lineHeight: 1.45 }}>
           {translateUi("Import the SRD bundled with Beholden. Existing entries and your edits are left untouched.")}

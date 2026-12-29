@@ -1,5 +1,6 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { C } from "@/lib/theme";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { ABILITY_KEYS, ABILITY_LABELS } from "@/views/character-creator/constants/CharacterCreatorConstants";
 import { abilityMod } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import { deriveRaceAbilityBonuses, resolvedScores } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
@@ -47,7 +48,7 @@ export function CharacterCreatorSideSummary({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div style={detailBoxStyle}>
-        <div style={{ fontWeight: 700, fontSize: "var(--fs-subtitle)", color: C.accentHl, marginBottom: 10 }}>{translateUi("Character Summary")}</div>
+        <SectionTitle>{translateUi("Character Summary")}</SectionTitle>
         {className && (
           <div style={{ marginBottom: 6 }}>
             <span style={{ color: C.muted, fontSize: "var(--fs-small)", fontWeight: 600 }}>{translateUi("Class")} </span>

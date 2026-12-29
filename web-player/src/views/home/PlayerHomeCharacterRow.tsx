@@ -206,10 +206,8 @@ export function CharacterRow({ ch, onOpen, onRefresh, onError }: {
         <HealthBar
           current={ch.hpCurrent}
           max={displayedHpMax}
-          height={3}
-          radius={3}
           trackColor="rgba(255,255,255,0.08)"
-          fillColor={hpColor}
+          fillColor={hpPct >= 75 ? C.healthyHp : hpColor}
           transition="width 0.4s ease"
         />
       </div>

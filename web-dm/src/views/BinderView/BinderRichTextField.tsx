@@ -1,6 +1,7 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { ReferencedMarkdown as MarkdownRichText } from "@beholden/shared/ui/ReferencedMarkdown";
 import { WysiwygNoteEditor } from "@beholden/shared/ui";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { IconPencil } from "@/icons";
 import { Button } from "@/ui/Button";
 import { theme } from "@/theme/theme";
@@ -19,13 +20,12 @@ export function BinderRichTextField(props: {
   const translateUi = useUiTranslation("dmUi");
   const { editing, draft, saving, saved, error, setDraft, startEditing, cancel, save } = useRichTextDraft(props.value, props.onSave, `binder-draft:${props.binderId}:${window.location.pathname}:${props.sourceField}`);
   return <section>
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-      <div style={{ color: theme.colors.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase" }}>{props.label}</div>
+    <SectionTitle actions={<>
       {saved && <span role="status" style={{ color: theme.colors.green }}>{translateUi("Saved ✓")}</span>}
       {props.canEdit && !editing ? <button type="button" onClick={startEditing} title={translateUi("Edit {{value1}}", { value1: props.label.toLocaleLowerCase() })} style={{ display: "inline-flex", alignItems: "center", gap: 5, border: 0, background: "transparent", color: theme.colors.muted, cursor: "pointer", padding: "2px 4px", font: "inherit", fontSize: "var(--fs-small)", fontWeight: 750 }}>
         <IconPencil size={13} /> {translateUi("Edit")}
       </button> : null}
-    </div>
+    </>}>{props.label}</SectionTitle>
     {editing ? <div style={{ display: "grid", gap: 9, marginTop: 7 }}>
       <WysiwygNoteEditor value={draft} onChange={setDraft} mentions={props.mentions} placeholder={translateUi("Add {{value1}}…", { value1: props.label.toLocaleLowerCase() })} minHeight={220} theme={{ radius: theme.radius.control, panelBorder: theme.colors.panelBorder, inputBg: theme.colors.inputBg, text: theme.colors.text }} />
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>

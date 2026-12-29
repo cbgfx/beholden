@@ -11,29 +11,27 @@ import "@/views/CombatView/combatView.css";
 type Props = {
   conditions: ConditionInstance[];
   onClick: () => void;
-  maxShown?: number;
-  iconColor?: string;
+  concentrationSpell?: string | null;
 };
 
-/**
- * HUD strip shown under the HP bar.
- * - Shows up to `maxShown` condition icons.
- * - Any extra conditions display as a +n chip.
- */
 export function HudConditionsStrip(props: Props) {
   const translateUi = useUiTranslation("dmUi");
   const rawConditions = Array.isArray(props.conditions) ? props.conditions : [];
   if (!rawConditions.length) return null;
 
-  const maxShown = typeof props.maxShown === "number" ? props.maxShown : 6;
-  const shown = rawConditions.slice(0, maxShown);
-  const extra = Math.max(0, rawConditions.length - shown.length);
+  const conditionSummary = rawConditions.map(({ key }) => (
+    key === "concentration" && props.concentrationSpell
+      ? `${conditionLabel(key)}: ${props.concentrationSpell}`
+      : conditionLabel(key)
+  )).join(", ");
+  const editLabel = `${translateUi("Edit conditions")}: ${conditionSummary}`;
 
   return (
     <button
       type="button"
       onClick={props.onClick}
-      title={translateUi("Edit conditions")}
+      title={editLabel}
+      aria-label={editLabel}
       className="cvCondStrip"
       style={
         {
@@ -41,38 +39,32 @@ export function HudConditionsStrip(props: Props) {
           "--cv-panelBg": theme.colors.panelBg,
           "--cv-bg": theme.colors.bg,
           "--cv-muted": theme.colors.muted,
-          "--cv-condIconColor": props.iconColor ?? theme.colors.text
+          "--cv-condIconColor": theme.colors.text
         } as React.CSSProperties
       }
     >
-      {shown.map((cond, idx) => {
+      {rawConditions.map((cond, idx) => {
         const key = String(cond?.key ?? "");
-        const CondIcon = conditionIconByKey[key as keyof typeof conditionIconByKey];
+        const CondIcon = Object.hasOwn(conditionIconByKey, key)
+          ? conditionIconByKey[key as keyof typeof conditionIconByKey]
+          : undefined;
         const hexAbility = typeof cond.hexAbility === "string"
           ? cond.hexAbility.toUpperCase()
           : null;
-        if (!CondIcon) return null;
+        const label = conditionLabel(key);
 
         return (
           <span
             key={`${key}-${cond?.casterId ?? ""}-${idx}`}
-            className={`cvCondChip${hexAbility ? " cvCondChipWithLabel" : ""}`}
+            className={`cvCondChip${hexAbility || !CondIcon ? " cvCondChipWithLabel" : ""}`}
             title={`${conditionLabel(key)}${hexAbility ? ` · ${hexAbility}` : ""}`}
           >
-            <CondIcon size={14} style={{ opacity: 0.92 }} />
+            {CondIcon ? <CondIcon size={14} /> : <span className="cvCondName">{label}</span>}
             {hexAbility ? <span className="cvCondAbility">{hexAbility}</span> : null}
           </span>
         );
       })}
 
-      {extra > 0 ? (
-        <span
-          className="cvCondMore"
-          title={translateUi("{{value1}} more condition{{value2}}", { value1: extra, value2: extra === 1 ? "" : "s" })}
-        >
-          +{extra}
-        </span>
-      ) : null}
     </button>
   );
 }

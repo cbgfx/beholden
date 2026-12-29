@@ -43,10 +43,10 @@ it("retains the complete roster title and a working Back action on compact scree
   ]);
   await act(async () => root.render(<RouterProvider router={router} />));
   expect(host.textContent).toContain(name);
-  const title = [...host.querySelectorAll("span")].find(
+  const title = [...host.querySelectorAll("h1")].find(
     (element) => element.textContent === name,
   )!;
-  expect(title.style.whiteSpace).toBe("normal");
+  expect(title.style.overflowWrap).toBe("anywhere");
   await act(async () =>
     host
       .querySelector<HTMLButtonElement>('button[title="Back to Campaign"]')!
@@ -56,6 +56,7 @@ it("retains the complete roster title and a working Back action on compact scree
 });
 it("keeps initiative, rewards, spells and notes available in the compact combat header", async () => {
   const roll = vi.fn();
+  const undo = vi.fn();
   const rewards = vi.fn();
   const spells = vi.fn();
   const notes = vi.fn();
@@ -69,6 +70,8 @@ it("keeps initiative, rewards, spells and notes available in the compact combat 
           started={false}
           rollLabel="Roll Initiative"
           onRollOrReset={roll}
+          onUndo={undo}
+          undoAvailable
           onOpenRewards={rewards}
           onOpenSpellBook={spells}
           onOpenAdventureNotes={notes}
@@ -79,14 +82,13 @@ it("keeps initiative, rewards, spells and notes available in the compact combat 
   ]);
   await act(async () => root.render(<RouterProvider router={router} />));
   const buttons = [...host.querySelectorAll("button")];
-  for (const title of [
-    "Encounter rewards: XP and loot",
-    "Spell Book",
-    "Adventure Notes",
-  ])
-    await act(async () =>
-      buttons.find((button) => button.title === title)!.click(),
-    );
+  for (const label of ["Undo", "Rewards", "Spell Book", "Adventure Notes"]) {
+    const action = buttons.find((button) => button.getAttribute("aria-label") === label)!;
+    expect(action.textContent?.trim()).toBe("");
+    expect(action.querySelector("svg")).not.toBeNull();
+    await act(async () => action.click());
+  }
+  expect(undo).toHaveBeenCalledOnce();
   const initiative = buttons.find(
     (button) => button.title === "Roll Initiative",
   )!;

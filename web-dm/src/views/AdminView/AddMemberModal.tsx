@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type React from "react";
 import { api } from "@/services/api";
 import { theme } from "@/theme/theme";
+import { Modal } from "@/components/overlay/Modal";
 import { Button } from "@/ui/Button";
 import { Select } from "@/ui/Select";
 import type { User } from "./adminTypes";
@@ -60,27 +61,9 @@ export function AddMemberModal({ campaignId: _campaignId, campaignName, existing
   };
 
   return (
-    <div
-      style={{
-        position: "fixed", inset: 0, background: theme.colors.scrim,
-        display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000,
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          background: theme.colors.modalBg,
-          border: `1px solid ${theme.colors.panelBorder}`,
-          borderRadius: theme.radius.panel,
-          padding: "28px 28px 24px",
-          width: "100%", maxWidth: 380,
-          boxSizing: "border-box",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 style={{ margin: "0 0 4px", fontSize: "var(--fs-title)", fontWeight: 700 }}>{translateUi("Add Member")}</h2>
-        <p style={{ margin: "0 0 20px", fontSize: "var(--fs-subtitle)", color: theme.colors.muted }}>{campaignName}</p>
-
+    <Modal isOpen title={translateUi("Add Member")} onClose={onClose} width={380} height="auto">
+      <div style={{ padding: 14 }}>
+        <p style={{ margin: "0 0 14px", fontSize: "var(--fs-subtitle)", color: theme.colors.muted }}>{campaignName}</p>
         <form onSubmit={handleAdd}>
           <div style={{ marginBottom: 14 }}>
             <label style={labelStyle}>{translateUi("User")}</label>
@@ -144,6 +127,6 @@ export function AddMemberModal({ campaignId: _campaignId, campaignName, existing
           </div>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

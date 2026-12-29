@@ -1,5 +1,6 @@
 import type { CompanionScaling } from "@beholden/shared/domain/compendium/grandCompendiumSchemas";
 import type { CharacterCreature } from "../CharacterSheetTypes";
+import { abilityMod } from "@/views/character/CharacterSheetUtils";
 
 export interface CreatureOwnerStats {
   companions: Array<{ rules: CompanionScaling; classLevel: number; abilityModifier: number }>;
@@ -32,6 +33,46 @@ export function applyCreatureOwnerStats(creature: CharacterCreature, owner: Crea
     statMode: "owner",
     hpCurrent: creature.hpCurrent <= 0 ? 0 : Math.max(0, stats.hpMax - missingHp),
   };
+}
+
+/** The attack an owner's numbers decide for their companion, or null when it has none. */
+function companionAttack({ rules, abilityModifier }: CreatureOwnerStats["companions"][number], owner: CreatureOwnerStats) {
+  const attack = rules.attack;
+  if (!attack) return null;
+  const pb = owner.proficiencyBonus;
+  return {
+    actionId: attack.id,
+    toHit: owner.spellAttackBonus ?? pb + abilityModifier,
+    damage: `${attack.dice}${signed(attack.flatBonus + (attack.usesProficiency ? pb : abilityModifier))}`,
+    damageType: attack.damageType,
+  };
+}
+
+/** What a creature's owner gives it, from the finished numbers on the sheet. */
+export function creatureOwnerStats(derived: {
+  appliedFeatures: Array<{ companionScaling?: CompanionScaling | undefined; progressionLevel?: number | undefined }>;
+  scores: Record<CompanionScaling["ability"], number | null>;
+  pb: number;
+}): CreatureOwnerStats {
+  return {
+    companions: derived.appliedFeatures.flatMap((feature) => feature.companionScaling ? [{
+      rules: feature.companionScaling,
+      classLevel: feature.progressionLevel ?? 0,
+      abilityModifier: abilityMod(derived.scores[feature.companionScaling.ability]),
+    }] : []),
+    proficiencyBonus: derived.pb,
+  };
+}
+
+/**
+ * A creature as it is saved for the DM's encounters: its own numbers, and for a companion the attack
+ * and place in the turn order that come from its owner.
+ */
+export function creatureForCombat(creature: CharacterCreature, owner: CreatureOwnerStats): CharacterCreature {
+  const companion = getCompanion(creature.monsterId, owner);
+  if (!companion) return creature;
+  const attack = companionAttack(companion, owner);
+  return { ...applyCreatureOwnerStats(creature, owner), actsAfterOwner: true, ...(attack ? { attack } : {}) };
 }
 
 function signed(value: number): string {
@@ -74,8 +115,7 @@ export function scaledCompanionStatblock(monster: any, monsterId: string | undef
     action: (monster.action ?? []).map((action: any) => {
       const attack = rules.attack;
       if (attack && action.id === attack.id) {
-        const toHit = owner.spellAttackBonus ?? pb + abilityModifier;
-        const damage = `${attack.dice}${signed(attack.flatBonus + (attack.usesProficiency ? pb : abilityModifier))}`;
+        const { toHit, damage } = companionAttack(companion, owner)!;
         return {
           ...action,
           text: `Melee Attack Roll: ${signed(toHit)}, reach ${attack.reach} Hit: ${damage} ${attack.damageType} damage.`,

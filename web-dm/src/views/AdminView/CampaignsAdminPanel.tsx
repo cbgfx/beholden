@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/services/api";
 import { theme } from "@/theme/theme";
 import type { Campaign } from "./adminTypes";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { CampaignCard } from "./CampaignCard";
 
 export function CampaignsAdminPanel() {
@@ -28,8 +29,8 @@ export function CampaignsAdminPanel() {
 
   return (
     <div>
-      <div style={{ marginBottom: 20 }}>
-        <h2 style={{ margin: "0 0 4px", fontSize: "var(--fs-title)", fontWeight: 700 }}>{translateUi("Campaign Memberships")}</h2>
+      <div style={{ marginBottom: 12 }}>
+        <SectionTitle>{translateUi("Campaign Memberships")}</SectionTitle>
         <p style={{ margin: 0, fontSize: "var(--fs-subtitle)", color: theme.colors.muted }}>
           {translateUi("Assign users to campaigns as Dungeon Master or Player.")}
         </p>
@@ -44,7 +45,6 @@ export function CampaignsAdminPanel() {
           padding: "32px 20px", textAlign: "center",
           color: theme.colors.muted, fontSize: "var(--fs-medium)",
           background: theme.colors.panelBg,
-          border: `1px solid ${theme.colors.panelBorder}`,
           borderRadius: theme.radius.panel,
         }}>
           {translateUi("No campaigns yet. Create a campaign in the main app first.")}

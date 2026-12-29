@@ -508,7 +508,7 @@ function renderSpeciesStep({
                         borderRadius: "var(--radius-ctrl)",
                         textAlign: "left",
                         cursor: "pointer",
-                        border: `2px solid ${sel ? C.accentHl : C.panelBorder}`,
+                        border: `1px solid ${sel ? C.accentHl : C.panelBorder}`,
                         background: sel ? withAlpha(C.accentHl, 0.15) : C.panelBg,
                         color: sel ? C.accentHl : C.text,
                         fontWeight: sel ? 700 : 400,

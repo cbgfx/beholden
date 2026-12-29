@@ -1,6 +1,7 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { C } from "@/lib/theme";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { abilityMod, formatModifier } from "@/views/character/CharacterSheetUtils";
 import { normalizeChoiceKey } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import { ABILITY_KEYS, ABILITY_LABELS } from "@/views/character-creator/constants/CharacterCreatorConstants";
@@ -30,7 +31,7 @@ export function ExclusiveChoiceReplacementSection(props: {
 
   return (
     <div>
-      <div style={{ fontSize: "var(--fs-body)", fontWeight: 800, color: "#fff", marginBottom: 8 }}>{title}</div>
+      <div style={{ fontSize: "var(--fs-body)", fontWeight: 800, color: C.text, marginBottom: 8 }}>{title}</div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {choice.options.map((option) => (
           <ChoiceBtn
@@ -72,13 +73,8 @@ export function BackBtn({ onClick }: { onClick: () => void }) {
 
 export function Section({ title, accent, children }: { title: string; accent: string; children: React.ReactNode }) {
   return (
-    <div style={{
-      marginBottom: 20, padding: "16px", borderRadius: "var(--radius-panel)",
-      border: `1px solid ${C.panelBorder}`, background: C.panelBg,
-    }}>
-      <div style={{ fontSize: "var(--fs-small)", fontWeight: 800, color: accent, textTransform: "uppercase", letterSpacing: 1, marginBottom: 12 }}>
-        {title}
-      </div>
+    <div style={{ marginBottom: 10, padding: "9px 12px 12px", borderRadius: "var(--radius-panel)", background: C.panelBg }}>
+      <SectionTitle color={accent}>{title}</SectionTitle>
       {children}
     </div>
   );
@@ -184,7 +180,7 @@ export function LevelUpHpSection(props: {
       {constitutionHpAdjustment !== 0 && <p style={{ color: C.muted }}>Constitution increase: +{constitutionHpAdjustment} HP across {nextLevel} levels.</p>}
       {hpGain !== null && (
         <div style={{ marginTop: 10, fontSize: "var(--fs-subtitle)", color: C.muted }}>
-          {translateUi("New HP max:")} <span style={{ color: "#fff", fontWeight: 700 }}>{hpMax} + {hpGain}{constitutionHpAdjustment > 0 ? ` + ${constitutionHpAdjustment}` : ""}{featHpBonus > 0 ? ` + ${featHpBonus}` : ""} = {hpMax + hpGain + constitutionHpAdjustment + featHpBonus}</span>
+          {translateUi("New HP max:")} <span style={{ color: C.text, fontWeight: 700 }}>{hpMax} + {hpGain}{constitutionHpAdjustment > 0 ? ` + ${constitutionHpAdjustment}` : ""}{featHpBonus > 0 ? ` + ${featHpBonus}` : ""} = {hpMax + hpGain + constitutionHpAdjustment + featHpBonus}</span>
         </div>
       )}
     </Section>
@@ -254,7 +250,7 @@ export function ExpertiseSelectionSection(props: {
         return (
           <div key={choice.key}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
-              <div style={{ fontSize: "var(--fs-body)", fontWeight: 800, color: "#fff" }}>{choice.source}</div>
+              <div style={{ fontSize: "var(--fs-body)", fontWeight: 800, color: C.text }}>{choice.source}</div>
               <div style={{ fontSize: "var(--fs-small)", color: selected.length >= choice.count ? accentColor : C.muted }}>
                 {selected.length} / {choice.count}
               </div>
@@ -316,7 +312,7 @@ export function ExpertiseReplacementSection(props: {
           );
         return (
           <div key={choice.key}>
-            <div style={{ fontSize: "var(--fs-body)", fontWeight: 800, color: "#fff", marginBottom: 8 }}>{choice.source}</div>
+            <div style={{ fontSize: "var(--fs-body)", fontWeight: 800, color: C.text, marginBottom: 8 }}>{choice.source}</div>
             <div style={{ fontSize: "var(--fs-small)", color: C.muted, marginBottom: 6 }}>{translateUi("Replace this Expertise:")}</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
               {existingExpertise.map((skill) => (

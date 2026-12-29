@@ -71,34 +71,24 @@ export function InventoryContainerSection({
 }: InventoryContainerSectionProps) {
   const t = useUiTranslation("playerUi");
   return (
-    <div style={{ marginBottom: 12 }}>
+    <div className="inventory-section">
       <div
         onClick={(event) => {
           const target = event.target;
           if (target instanceof Element && target.closest("button, input, select, textarea, label, svg, path")) return;
           onToggleCollapsed();
         }}
-        style={{ ...subLabelStyle, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, cursor: "pointer" }}
+        className="inventory-section-heading inventory-container-heading"
+        style={subLabelStyle}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", minWidth: 0 }}>
-          <span
-            aria-hidden="true"
-            style={{
-              color: C.muted,
-              fontSize: "var(--fs-tiny)",
-              lineHeight: 1,
-              transform: isCollapsed ? "rotate(-90deg)" : "rotate(0deg)",
-              transition: "transform 120ms ease",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 10,
-              flexShrink: 0,
-            }}
-          >
-            ▼
-          </span>
+        <div className="inventory-container-name">
+          <button type="button" className="inventory-container-toggle" aria-label={container.name}
+            aria-expanded={!isCollapsed} onClick={onToggleCollapsed}>
+            <span aria-hidden style={{ transform: isCollapsed ? "rotate(-90deg)" : undefined }}>{"\u25bc"}</span>
+          </button>
           <input
+            className="inventory-container-input"
+            aria-label={t("Container name")}
             value={container.name}
             onChange={(e) => onNameChange(e.target.value)}
             onBlur={(e) => { onRename(e.target.value).catch(() => onResetName()); }}
@@ -109,19 +99,6 @@ export function InventoryContainerSection({
               if (e.key === "Escape") {
                 onResetName();
               }
-            }}
-            style={{
-              background: "transparent",
-              border: "none",
-              borderBottom: `1px dashed ${C.panelBorder}`,
-              color: C.muted,
-              fontSize: "var(--fs-tiny)",
-              fontWeight: 700,
-              textTransform: "uppercase",
-              letterSpacing: "0.07em",
-              minWidth: 110,
-              outline: "none",
-              padding: "0 0 2px",
             }}
           />
         </div>

@@ -3,6 +3,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { LocationMap } from "@beholden/shared/ui/LocationMap";
 import { ReferencedMarkdown as MarkdownRichText } from "@beholden/shared/ui/ReferencedMarkdown";
 import { C } from "@/lib/theme";
+import { SectionTitle } from "@/ui/SectionTitle";
 import { PlayerBinderBacklinks } from "./PlayerBinderBacklinks";
 import { PublicPlaceIcon, versionedPortraitUrl } from "./PlayerBinderParts";
 import type { PlayerBinder, PublicRecord } from "./playerBinderTypes";
@@ -16,20 +17,15 @@ export function PlayerBinderPublicRecordDetail({ record: selectedPublicRecord, s
   const t = useUiTranslation("playerUi");
   return (
     <>
-      <h2 style={{ margin: "0 0 18px", fontSize: "var(--fs-hero)" }}>
-        {section === "deities" ? t("Deities") : t("Places")}
-      </h2>
       <button
         type="button"
         onClick={onBack}
-        style={{ border: 0, padding: 0, marginBottom: 18, background: "transparent", color: C.muted, cursor: "pointer", font: "inherit" }}
+        className="player-binder-back"
       >
         {"← "}
         {section === "deities" ? t("All Deities") : t("All Places")}
       </button>
-      <article style={{ border: `1px solid ${accent}55`, borderRadius: "var(--radius-panel)", background: C.panelBg, overflow: "hidden" }}>
-        <div style={{ height: 4, background: accent }} />
-        <div style={{ padding: 24, display: "grid", gap: 26, maxWidth: 1240 }}>
+      <article className="player-binder-record">
           <div style={{ display: "flex", alignItems: "center", gap: 18, ...(compact ? { flexWrap: "wrap" } : {}) }}>
             {selectedPublicRecord.type === "deity" ? (
               <div
@@ -56,13 +52,11 @@ export function PlayerBinderPublicRecordDetail({ record: selectedPublicRecord, s
                 <PublicPlaceIcon record={selectedPublicRecord} size={34} />
               </span>
             )}
-            <h2 style={{ margin: 0, fontSize: "calc(var(--fs-hero) * .9)" }}>{selectedPublicRecord.name}</h2>
+            <h2 style={{ margin: 0, fontSize: "var(--fs-hero)" }}>{selectedPublicRecord.name}</h2>
           </div>
           {selectedPublicRecord.type === "deity" ? (
             <section>
-              <div style={{ color: C.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: ".06em" }}>
-                {t("Rank")}
-              </div>
+              <SectionTitle color={accent}>{t("Rank")}</SectionTitle>
               <div
                 style={{
                   marginTop: 9,
@@ -93,18 +87,7 @@ export function PlayerBinderPublicRecordDetail({ record: selectedPublicRecord, s
             updatedAt={selectedPublicRecord.mapUpdatedAt}
           /> : null}
           <section>
-            <div
-              style={{
-                color: C.muted,
-                fontSize: "var(--fs-small)",
-                fontWeight: 750,
-                textTransform: "uppercase",
-                letterSpacing: ".06em",
-                marginBottom: 12,
-              }}
-            >
-              {t("Description")}
-            </div>
+            <SectionTitle color={accent}>{t("Description")}</SectionTitle>
             <div style={{ minHeight: 72, padding: "8px 9px", color: selectedPublicRecord.description ? C.text : C.muted, lineHeight: 1.55 }}>
               {selectedPublicRecord.description ? (
                 <MarkdownRichText sourceField="description" text={selectedPublicRecord.description} binderId={data.binder.id} />
@@ -115,9 +98,7 @@ export function PlayerBinderPublicRecordDetail({ record: selectedPublicRecord, s
           </section>
           {selectedPublicRecord.type === "deity" ? (
             <section>
-              <div style={{ color: C.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: ".06em" }}>
-                {t("Domains")}
-              </div>
+              <SectionTitle color={accent}>{t("Domains")}</SectionTitle>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 9 }}>
                 {selectedPublicRecord.domains?.length ? (
                   selectedPublicRecord.domains.map((domain) => (
@@ -141,14 +122,11 @@ export function PlayerBinderPublicRecordDetail({ record: selectedPublicRecord, s
             </section>
           ) : selectedPublicRecord.parentName ? (
             <section>
-              <div style={{ color: C.muted, fontSize: "var(--fs-small)", fontWeight: 750, textTransform: "uppercase", letterSpacing: ".06em" }}>
-                {t("Parent")}
-              </div>
+              <SectionTitle color={accent}>{t("Parent")}</SectionTitle>
               <div style={{ marginTop: 7 }}>{selectedPublicRecord.parentName}</div>
             </section>
           ) : null}
           <PlayerBinderBacklinks characterId={characterId} binderId={data.binder.id} targetId={selectedPublicRecord.id} mortals={data.mortals} campaigns={data.campaigns} records={[...data.deities, ...data.places]} />
-        </div>
       </article>
     </>
   );
@@ -170,7 +148,7 @@ export function PlayerBinderPublicRecordList({ section, data, accent, compact, q
   return (
     <>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, marginBottom: 14, ...(compact ? { flexWrap: "wrap" } : {}) }}>
-        <h2 style={{ margin: 0 }}>{section === "deities" ? t("Deities") : t("Places")}</h2>
+        <h2 style={{ margin: 0, fontSize: "var(--fs-title)" }}>{section === "deities" ? t("Deities") : t("Places")}</h2>
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -189,13 +167,14 @@ export function PlayerBinderPublicRecordList({ section, data, accent, compact, q
           }}
         />
       </div>
-      <div style={{ border: `1px solid ${C.panelBorder}`, borderRadius: "var(--radius-panel)", overflow: "hidden" }}>
+      <div className="player-binder-table">
         {!compact && <div
           style={{
             display: "grid",
             gridTemplateColumns: section === "deities" ? "minmax(220px,1fr) minmax(300px,2fr) 150px" : "minmax(240px,1.2fr) 150px minmax(220px,1fr)",
             gap: 12,
-            padding: "12px 15px",
+            padding: "8px 12px",
+            fontSize: "var(--fs-small)",
             background: `${accent}14`,
             borderBottom: "1px solid rgba(255,255,255,.09)",
             fontWeight: 750,
@@ -209,6 +188,7 @@ export function PlayerBinderPublicRecordList({ section, data, accent, compact, q
           <button
             key={record.id}
             type="button"
+            className="character-hover-row"
             onClick={() => onOpen(record.id)}
             style={{
               width: "100%",
@@ -217,7 +197,7 @@ export function PlayerBinderPublicRecordList({ section, data, accent, compact, q
                 compact ? "minmax(0,1fr)" : section === "deities" ? "minmax(220px,1fr) minmax(300px,2fr) 150px" : "minmax(240px,1.2fr) 150px minmax(220px,1fr)",
               gap: 12,
               alignItems: "center",
-              padding: "13px 15px",
+              padding: "7px 12px",
               border: 0,
               borderBottom: "1px solid rgba(255,255,255,.08)",
               background: "transparent",

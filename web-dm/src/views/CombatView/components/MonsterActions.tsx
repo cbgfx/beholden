@@ -110,8 +110,9 @@ function ActionSection({
         {items.map((a, i: number) => {
           const name = String(a?.name ?? a?.title ?? "");
 
-          if (editable && isAttackAction(a) && onChangeAttack) {
-            const ov = attackOverrides?.[name];
+          // An attack whose numbers come from its owner (Steel Defender) has them only as an override.
+          const ov = attackOverrides?.[name];
+          if (editable && (isAttackAction(a) || ov) && onChangeAttack) {
             const defaults = parseAttackDefaults(a);
             const toHitVal = ov?.toHit != null ? String(ov.toHit) : "";
             const dmgVal = ov?.damage ?? "";

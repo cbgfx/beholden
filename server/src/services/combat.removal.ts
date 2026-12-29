@@ -33,6 +33,8 @@ function turnAfter(
       .map((entry) => hydratePlayerCombatant(db, entry))
       .map((entry): TurnableCombatant => ({
         id: entry.id,
+        baseId: entry.baseId,
+        ...(entry.companion ? { companion: entry.companion } : {}),
         initiative: entry.initiative ?? null,
         label: entry.label ?? "",
         name: entry.name ?? "",
@@ -110,8 +112,11 @@ function removeCombatantsOf(
   return removed;
 }
 
-/** A player who is gone from the campaign cannot stand in its encounters. */
+/** A player who is gone from the campaign cannot stand in its encounters, and nor can their creatures. */
 export function removePlayerCombatants(db: Database.Database, broadcast: BroadcastFn, playerId: string, t = Date.now()): number {
+  const creatures = db.prepare("SELECT id, encounter_id FROM combatants WHERE json_extract(snapshot_json, '$.companion.playerId') = ?")
+    .all(playerId) as { id: string; encounter_id: string }[];
+  for (const creature of creatures) removeCombatant(db, broadcast, creature.encounter_id, creature.id, t);
   return removeCombatantsOf(db, broadcast, "player", playerId, t);
 }
 

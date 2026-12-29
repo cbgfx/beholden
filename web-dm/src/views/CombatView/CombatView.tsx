@@ -37,6 +37,8 @@ import { applyMonsterAttackOverrides } from "@/views/CombatView/utils/monsterOve
 import { getSecondsInRound } from "@/views/CombatView/utils/roundTime";
 import { useRosterMetrics } from "@/views/CombatRosterView/hooks/useRosterMetrics";
 
+import "./combatView.css";
+
 const MonsterPickerModal = React.lazy(() => import("@/views/CampaignView/monsterPicker/MonsterPickerModal")
   .then((module) => ({ default: module.MonsterPickerModal })));
 
@@ -61,7 +63,7 @@ export function CombatView() {
     encounter,
     combatants,
     orderedCombatants,
-    canNavigate,
+    canNavigate: hasInitiative,
     target,
     playersById,
     inpcsById,
@@ -81,6 +83,7 @@ export function CombatView() {
     activeId,
     setActiveId,
     started,
+    complete,
     error: combatStateError,
     refresh: retryCombatState,
     persist: persistCombatState,
@@ -107,10 +110,10 @@ export function CombatView() {
   const [delta, setDelta] = React.useState<string>("");
   const isNarrow = useIsNarrow("(max-width: 1024px)");
 
-  const { active, nextTurn, prevTurn } = useCombatNavigation({
-    encounterId,
+  const { active, canNavigate, nextTurn, prevTurn } = useCombatNavigation({
+    complete,
     orderedCombatants,
-    canNavigate,
+    hasInitiative,
     started,
     loaded,
     round,
@@ -183,7 +186,7 @@ export function CombatView() {
     dismissConcentrationAlert,
     updateCombatant,
     rollInitiativeForMonsters,
-    initiativeBusy, initiativeFeedback, initiativeError,
+    initiativeBusy, initiativeError,
     resetFight,
     endCombat,
     onOpenOverrides,
@@ -310,15 +313,15 @@ export function CombatView() {
   const [fightError, setFightError] = React.useState<string | null>(null);
 
   return (
-    <div style={{ padding: "var(--space-page)" }}>
-      {(actionError || undoState.error) && <div role="alert">{actionError || undoState.error}</div>}
-      {fightError && <div role="alert">{fightError}</div>}
+    <div className="dm-combat">
+      {(actionError || undoState.error) && <div className="dm-combat-alert" role="alert">{actionError || undoState.error}</div>}
+      {fightError && <div className="dm-combat-alert" role="alert">{fightError}</div>}
       {combatStateError && (
-        <div role="alert">
+        <div className="dm-combat-alert" role="alert">
           {combatStateError}{" "}
-          <button onClick={() => void retryCombatState()}>
+          <Button variant="ghost" onClick={() => void retryCombatState()}>
             {translateUi("Retry")}
-          </button>
+          </Button>
         </div>
       )}
       {concentrationAlert && (
@@ -376,10 +379,11 @@ export function CombatView() {
         backTitle="Back to Roster"
         title={encounter?.name ?? translateUi("Combat")}
         started={started}
-        needsInitiative={!canNavigate}
-        rollLabel={initiativeBusy ? "Rolling initiative?" : "Roll Initiative"}
+        complete={complete}
+        needsInitiative={!hasInitiative}
+        canRoll={loaded && combatants.length > 0 && !hasInitiative}
+        rollLabel={initiativeBusy ? translateUi("Rolling initiative…") : translateUi("Roll Initiative")}
         initiativeBusy={initiativeBusy}
-        initiativeFeedback={initiativeFeedback}
         initiativeError={initiativeError}
         onRollOrReset={rollInitiativeForMonsters}
         onResetFight={() => {
@@ -457,6 +461,7 @@ export function CombatView() {
           {
             id: "damage",
             title: "Damage and Healing",
+            hidden: !isNarrow,
             column: 1,
             content: isNarrow ? (
               <CombatDeltaControls

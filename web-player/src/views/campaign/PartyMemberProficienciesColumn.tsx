@@ -1,5 +1,6 @@
+import { Panel } from "@/ui/Panel";
 import { C } from "@/lib/theme";
-import { NoteRow, Panel, SubsectionLabel, Tag } from "@beholden/shared/ui";
+import { NoteRow, Tag } from "@beholden/shared/ui";
 import type { FeatureEntry, NoteEntry, Proficiencies } from "./PartyMemberView";
 import { useUiTranslation } from "@beholden/shared/i18n";
 
@@ -26,8 +27,7 @@ export function PartyMemberProficienciesColumn({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {(prof?.armor?.length || prof?.weapons?.length || prof?.tools?.length || prof?.languages?.length) ? (
-        <Panel>
-          <SubsectionLabel>{t("Proficiencies")}</SubsectionLabel>
+        <Panel title={t("Proficiencies")}>
           {[
             { label: t("Armor"), items: prof?.armor },
             { label: t("Weapons"), items: prof?.weapons },
@@ -47,8 +47,7 @@ export function PartyMemberProficienciesColumn({
       ) : null}
 
       {classFeatures.length > 0 ? (
-        <Panel>
-          <SubsectionLabel>{t("Class Features")}</SubsectionLabel>
+        <Panel title={t("Class Features")}>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {classFeatures.map((feature, index) => {
               const id = `feature:${index}:${feature.name}`;
@@ -72,8 +71,7 @@ export function PartyMemberProficienciesColumn({
       ) : null}
 
       {allNotes.length > 0 ? (
-        <Panel>
-          <SubsectionLabel>{t("Notes")}</SubsectionLabel>
+        <Panel title={t("Notes")}>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             {allNotes.map((note) => {
               const expanded = Boolean(expandedNoteIds[note.id]);

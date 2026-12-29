@@ -1,3 +1,4 @@
+import { migrateCostlySpellMaterials } from "../services/compendium/costlySpellMaterials.js";
 import { ensureCharacterDeathState } from "./characterDeathState.js";
 import Database from "better-sqlite3";
 import { SCHEMA_SQL } from "./dbSchema.js";
@@ -146,6 +147,7 @@ export function openDb(dbPath: string): Db {
     return true;
   });
   runOnce(db, ONE_TIME_MIGRATIONS.spellFactCorrections, migrateSpellFactCorrections);
+  runOnce(db, ONE_TIME_MIGRATIONS.costlySpellMaterials, migrateCostlySpellMaterials);
   fillMissingItemCharges(db);
   fillMissingBastionFacilitySizes(db);
   grantOwnerlessBastionFacilities(db);

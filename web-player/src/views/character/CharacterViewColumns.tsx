@@ -36,7 +36,7 @@ export function PinnedVitalsBox(props: {
     <div style={{
       display: "flex", flexDirection: "column",
       overflow: "hidden",
-      border: "1px solid var(--character-panel-border, var(--panel-border))",
+      border: "1px solid var(--character-panel-border, transparent)",
       borderRadius: "var(--character-panel-radius, var(--radius-panel))",
       background: "var(--character-panel-bg, var(--panel-bg))",
       boxShadow: "var(--character-panel-shadow, none)",

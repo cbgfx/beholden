@@ -4,12 +4,10 @@ export function HealthBar(props: {
   current: number;
   max: number;
   temp?: number;
-  height?: number;
-  radius?: number;
   trackColor: string;
   fillColor: string;
   tempColor?: string;
-  label?: React.ReactNode;
+  ariaLabel?: string;
   style?: React.CSSProperties;
   transition?: string;
 }) {
@@ -17,12 +15,10 @@ export function HealthBar(props: {
     current,
     max,
     temp = 0,
-    height = 10,
-    radius = 999,
     trackColor,
     fillColor,
     tempColor,
-    label,
+    ariaLabel,
     style,
     transition = "width 150ms ease",
   } = props;
@@ -35,10 +31,14 @@ export function HealthBar(props: {
 
   return (
     <div
+      role={ariaLabel ? "meter" : undefined}
+      aria-label={ariaLabel}
+      aria-valuemin={ariaLabel ? 0 : undefined}
+      aria-valuemax={ariaLabel ? safeMax : undefined}
+      aria-valuenow={ariaLabel ? Math.min(safeCurrent, safeMax) : undefined}
       style={{
         position: "relative",
-        height,
-        borderRadius: radius,
+        height: 4,
         background: trackColor,
         overflow: "hidden",
         ...style,
@@ -50,7 +50,6 @@ export function HealthBar(props: {
           inset: 0,
           width: `${pct * 100}%`,
           background: fillColor,
-          borderRadius: radius,
           transition,
         }}
       />
@@ -64,23 +63,8 @@ export function HealthBar(props: {
             width: `${tempPct * 100}%`,
             background: tempColor,
             opacity: 0.8,
-            borderRadius: radius,
           }}
         />
-      ) : null}
-      {label ? (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            pointerEvents: "none",
-          }}
-        >
-          {label}
-        </div>
       ) : null}
     </div>
   );
