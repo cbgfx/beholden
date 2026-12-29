@@ -8,6 +8,7 @@ import { grantEpicBoonFeats } from "./migrations/epicBoonFeatMigration.js";
 import { migrateLegacyInventoryFacts, repairAwardedCoinTags } from "./migrations/legacyInventoryFacts.js";
 import { fillMissingItemCharges } from "./itemCharges.js";
 import { migrateBattleSmithFacts } from "./migrations/battleSmithFacts.js";
+import { ensureSteelDefenders } from "../services/compendium/nativeCompendiumImport.js";
 import { migrateSpellFactCorrections } from "../services/compendium/spellFactCorrections.js";
 import { ensureTreasureEncounterColumn } from "./migrations/treasureEncounterColumnMigration.js";
 import { ensureEncounterXpAwardedColumn } from "./migrations/encounterXpAwardedMigration.js";
@@ -139,7 +140,11 @@ export function openDb(dbPath: string): Db {
   runOnce(db, ONE_TIME_MIGRATIONS.epicBoonFeat, grantEpicBoonFeats);
   runOnce(db, ONE_TIME_MIGRATIONS.legacyInventoryFacts, migrateLegacyInventoryFacts);
   runOnce(db, ONE_TIME_MIGRATIONS.awardedCoinTags, repairAwardedCoinTags);
-  runOnce(db, ONE_TIME_MIGRATIONS.battleSmithFacts, migrateBattleSmithFacts);
+  runOnce(db, ONE_TIME_MIGRATIONS.battleSmithCompanion, database => {
+    if (!migrateBattleSmithFacts(database)) return false;
+    ensureSteelDefenders(database);
+    return true;
+  });
   runOnce(db, ONE_TIME_MIGRATIONS.spellFactCorrections, migrateSpellFactCorrections);
   fillMissingItemCharges(db);
   fillMissingBastionFacilitySizes(db);

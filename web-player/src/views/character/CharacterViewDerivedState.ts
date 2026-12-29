@@ -395,7 +395,10 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     return Array.from(byKey.values());
   })();
   const inventoryItemNames = new Set(inventory.map((item) => normalizeResourceKey(item.name)).filter(Boolean));
-  const classResourcesWithSpellCasts = mergeResourceState(currentCharacterData.resources, derivedResources, inventoryItemNames,
+  const hasArcaneJolt = derivedResources.some(resource => resource.key === "arcane_jolt");
+  const savedResources = currentCharacterData.resources?.filter(resource =>
+    hasArcaneJolt || !/^(arcane_jolt|class:[^:]+:arcane-jolt)$/.test(resource.key));
+  const classResourcesWithSpellCasts = mergeResourceState(savedResources, derivedResources, inventoryItemNames,
     new Set(unlimitedResources.map((resource) => normalizeResourceKey(resource.name))));
   // Conditions a class can switch on (Rage). An unlimited resource has no counter but keeps its button.
   const resourceConditions = [...classResourcesWithSpellCasts, ...unlimitedResources].flatMap(({ name, spendCondition }) =>

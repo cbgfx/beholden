@@ -58,6 +58,11 @@ test("stored Battle Smith rules are converted once to one Intelligence-based Arc
     assert.equal(migrateBattleSmithFacts(db), true);
     const stored = db.prepare("SELECT data_json, content_hash FROM compendium_classes").get() as { data_json: string; content_hash: string };
     const classData = JSON.parse(stored.data_json);
+    const spellFeature = classData.levels.find((row: { level: number }) => row.level === 3).features
+      .find((feature: { name: string }) => feature.name === "Battle Smith Spells");
+    assert.equal(spellFeature.subclass, "sc_artificer_battle_smith");
+    assert.deepEqual(spellFeature.preparedSpellProgression[0].rows.map((row: { level: number }) => row.level), [3, 5, 9, 13, 17]);
+    assert.deepEqual(spellFeature.preparedSpellProgression[0].rows[1].spells, ["Shining Smite", "Warding Bond"]);
     const jolt = classData.levels.flatMap((row: { features?: object[] }) => row.features ?? []).find((feature: { id: string }) => feature.id === "level_9_feature_4");
     assert.deepEqual(jolt.effects.find((effect: { resourceKey: string }) => effect.resourceKey === "arcane_jolt").max, { kind: "ability_mod", ability: "int", min: 1 });
     assert.ok(stored.content_hash);

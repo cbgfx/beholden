@@ -14,9 +14,11 @@ function getCompanion(monsterId: string | undefined, owner: CreatureOwnerStats) 
 export function scaledCompanionStats(monsterId: string | undefined, owner: CreatureOwnerStats): { hpMax: number; ac: number } | null {
   const companion = getCompanion(monsterId, owner);
   if (!companion) return null;
+  const { rules, classLevel, abilityModifier } = companion;
   return {
-    hpMax: Math.max(1, companion.rules.hpBase + companion.rules.hpPerClassLevel * companion.classLevel),
-    ac: Math.max(1, companion.rules.acBase + companion.abilityModifier),
+    hpMax: Math.max(1, rules.hpBase + rules.hpPerClassLevel * classLevel + (rules.hpUsesAbility ? abilityModifier : 0)),
+    ac: Math.max(1, rules.acBase + (rules.acUsesAbility === false ? 0 : abilityModifier)
+      + (rules.acUpgrade && classLevel >= rules.acUpgrade.fromLevel ? rules.acUpgrade.bonus : 0)),
   };
 }
 
@@ -47,18 +49,24 @@ export function scaledCompanionStatblock(monster: any, monsterId: string | undef
 
   const { rules, abilityModifier, classLevel } = companion;
   const pb = owner.proficiencyBonus;
-  const savingThrows = rules.savesUseOwnerProficiency ? ["str", "dex", "con", "int", "wis", "cha"].map((name) => ({
+  const saveAbilities = rules.savesUseOwnerProficiency ? ["str", "dex", "con", "int", "wis", "cha"] : rules.proficientSaves;
+  const savingThrows = saveAbilities?.map((name) => ({
     name, bonus: Math.floor((Number(monster[name] ?? 10) - 10) / 2) + pb,
-  })) : null;
+  }));
+  const skills = rules.skills?.map(({ name, ability, proficiencyMultiplier }) => ({
+    name, bonus: Math.floor((Number(monster[ability] ?? 10) - 10) / 2) + proficiencyMultiplier * pb,
+  }));
+  const skillText = skills?.map(({ name, bonus }) => `${name[0]?.toUpperCase()}${name.slice(1)} ${signed(bonus)}`).join(", ");
   return {
     ...monster,
     ac: stats.ac,
     hp: stats.hpMax,
-    ...(rules.passivePerceptionBase != null ? { passivePerception: rules.passivePerceptionBase + pb } : {}),
+    ...(rules.passivePerceptionBase != null ? { passivePerception: rules.passivePerceptionBase + (skills?.find(skill => skill.name === "perception")?.bonus ?? pb) } : {}),
     ...(savingThrows ? {
       save: savingThrows.map(({ name, bonus }) => `${name.toUpperCase()} ${signed(bonus)}`).join(", "),
-      proficiencies: { ...monster.proficiencies, savingThrows },
     } : {}),
+    ...(skills ? { skill: skillText } : {}),
+    ...(savingThrows || skills ? { proficiencies: { ...monster.proficiencies, ...(savingThrows && { savingThrows }), ...(skills && { skills }) } } : {}),
     trait: (monster.trait ?? []).map((trait: any) => {
       const template = rules.traits?.[trait.id];
       return template ? { ...trait, text: fillTemplate(template, { ac: stats.ac, hp: stats.hpMax, classLevel, proficiency: signed(pb) }) } : trait;
@@ -67,7 +75,7 @@ export function scaledCompanionStatblock(monster: any, monsterId: string | undef
       const attack = rules.attack;
       if (attack && action.id === attack.id) {
         const toHit = owner.spellAttackBonus ?? pb + abilityModifier;
-        const damage = `${attack.dice}${signed(attack.flatBonus + abilityModifier)}`;
+        const damage = `${attack.dice}${signed(attack.flatBonus + (attack.usesProficiency ? pb : abilityModifier))}`;
         return {
           ...action,
           text: `Melee Attack Roll: ${signed(toHit)}, reach ${attack.reach} Hit: ${damage} ${attack.damageType} damage.`,
@@ -78,7 +86,7 @@ export function scaledCompanionStatblock(monster: any, monsterId: string | undef
       }
       const healing = rules.healing;
       if (healing && action.id === healing.id) {
-        return { ...action, text: fillTemplate(healing.text, { roll: `${healing.dice}${signed(abilityModifier)}` }) };
+        return { ...action, text: fillTemplate(healing.text, { roll: `${healing.dice}${signed(healing.usesProficiency ? pb : abilityModifier)}` }) };
       }
       return action;
     }),

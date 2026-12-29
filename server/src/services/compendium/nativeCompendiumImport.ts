@@ -9,10 +9,12 @@ import { projectGrandSpell } from "./grandCompendium.js";
 import { assertNativeCompendiumGuardrails } from "./nativeCompendiumGuardrails.js";
 import { existingNativeContent } from "./nativeCompendiumManifest.js";
 import { parseNativeCompendiumBatch, parseNativeCompendiumDocument } from "./nativeCompendiumParsing.js";
+import { steelDefenderEntry } from "./steelDefender.js";
 import {
   bool, canonicalNameKey, idOrGenerated, integer, makeId, optionalNumber, optionalText,
   requiredText, stringList, type NativeCompendiumBatch, type NativeCompendiumDocument,
   type NativeCompendiumDocumentImportResult, type NativeCompendiumImportResult,
+  BEHOLDEN_COMPENDIUM_FORMAT, BEHOLDEN_COMPENDIUM_SCHEMA,
 } from "./nativeCompendiumShared.js";
 
 type BlobCategory = Exclude<NativeCompendiumCategory, "decks" | "bastions">;
@@ -172,8 +174,23 @@ function importParsedNativeCompendiumBatch(db: Database.Database, batch: NativeC
     if (batch.category === "decks") skipped = importDecks(db, batch.entries);
     else if (batch.category === "bastions") skipped = importBastions(db, batch.entries);
     else skipped = importBlobCategory(db, batch, batch.category);
+    if (batch.category === "classes" && batch.entries.some(entry => entry.id === "c_artificer")) ensureSteelDefenders(db);
   })();
   return { category: batch.category, imported: batch.entries.length - skipped, total: countNativeCategory(db, batch.category) };
+}
+
+export function ensureSteelDefenders(db: Database.Database): void {
+  const findClass = db.prepare("SELECT data_json FROM compendium_classes WHERE id = 'c_artificer' AND ruleset = ?");
+  const findDefender = db.prepare("SELECT 1 FROM compendium_monsters WHERE id = 'm_steel_defender' AND ruleset = ?");
+  const entries = (["5e", "5.5e"] as const).flatMap(ruleset => {
+    if (findDefender.get(ruleset)) return [];
+    const row = findClass.get(ruleset) as { data_json: string } | undefined;
+    const options = row ? record(record(record(JSON.parse(row.data_json)).subclasses).options) : {};
+    return Object.hasOwn(options, "sc_artificer_battle_smith") ? [steelDefenderEntry(ruleset)] : [];
+  });
+  if (entries.length) importNativeCompendiumBatch(db, {
+    format: BEHOLDEN_COMPENDIUM_FORMAT, schema: BEHOLDEN_COMPENDIUM_SCHEMA, category: "monsters", entries,
+  });
 }
 
 // MARK: - Import Native Compendium Batch

@@ -124,13 +124,19 @@ const CompanionScalingSchema = z.object({
   hpBase: z.number().int().nonnegative(),
   hpPerClassLevel: z.number().int().nonnegative(),
   acBase: z.number().int(),
+  hpUsesAbility: z.boolean().optional(),
+  acUsesAbility: z.boolean().optional(),
+  acUpgrade: z.object({ fromLevel: CharacterLevelSchema, bonus: z.number().int() }).strict().optional(),
   savesUseOwnerProficiency: z.boolean().optional(),
+  proficientSaves: z.array(ABILITY).optional(),
+  skills: z.array(z.object({ name: z.string(), ability: ABILITY, proficiencyMultiplier: z.number().int().positive() }).strict()).optional(),
   passivePerceptionBase: z.number().int().optional(),
   traits: z.record(z.string(), z.string()).optional(),
   attack: z.object({
     id: z.string(), dice: z.string(), flatBonus: z.number().int(), damageType: z.string(), label: z.string(), reach: z.string(),
+    usesProficiency: z.boolean().optional(),
   }).strict().optional(),
-  healing: z.object({ id: z.string(), dice: z.string(), text: z.string() }).strict().optional(),
+  healing: z.object({ id: z.string(), dice: z.string(), text: z.string(), usesProficiency: z.boolean().optional() }).strict().optional(),
   reaction: z.object({ id: z.string(), fromLevel: CharacterLevelSchema, dice: z.string(), text: z.string() }).strict().optional(),
 }).strict();
 

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { initI18n } from "@beholden/shared/i18n/config";
 import battleSmithClass from "./__fixtures__/battleSmith2024.json";
+import { restoreBattleSmithFacts } from "../../../../server/src/services/compendium/classCompaction";
 import { classGrandToPlayerView } from "@/services/compendiumApi";
 import { buildCharacterViewDerivedState } from "@/views/character/CharacterViewDerivedState";
 import type { CharacterViewDerivedStateArgs } from "@/views/character/CharacterViewDerivedTypes";
@@ -19,12 +20,23 @@ beforeAll(async () => {
   });
 });
 
-function sheet(level: number, intelligence = 18, subclass = "Battle Smith") {
-  const detail = classGrandToPlayerView(battleSmithClass) as ClassRestDetail;
+function sheet(level: number, intelligence = 18, subclass = "Battle Smith", ruleset: "5e" | "5.5e" = "5.5e") {
+  const input = structuredClone(battleSmithClass);
+  for (const row of input.levels) {
+    for (const raw of row.features ?? []) {
+      const feature: { name: string; companionScaling?: unknown; effects?: unknown; scalingRolls?: unknown } = raw;
+      if (/Steel Defender/.test(feature.name)) delete feature.companionScaling;
+      if (ruleset === "5e" && /Battle Ready|Arcane Jolt/.test(feature.name)) {
+        delete feature.effects;
+        delete feature.scalingRolls;
+      }
+    }
+  }
+  const detail = classGrandToPlayerView(restoreBattleSmithFacts({ ...input, ruleset })) as ClassRestDetail;
   const entry = { id: "artificer", classId: detail.id, className: detail.name, level, subclass };
   const args: CharacterViewDerivedStateArgs = {
     char: {
-      id: "smith", ruleset: "5.5e", name: "Smith", playerName: "Player", className: "Artificer",
+      id: "smith", ruleset, name: "Smith", playerName: "Player", className: "Artificer",
       species: "Human", level, hpMax: 10 + (level - 1) * 7, hpCurrent: 10 + (level - 1) * 7,
       ac: 10, speed: 30, strScore: 10, dexScore: 14, conScore: 14, intScore: intelligence,
       wisScore: 10, chaScore: 10, color: null, imageUrl: null, campaigns: [],
@@ -46,6 +58,19 @@ function sheet(level: number, intelligence = 18, subclass = "Battle Smith") {
 }
 
 describe("5.5e Battle Smith from imported class data to the sheet", () => {
+  it("always prepares the subclass spells at Artificer levels, using Intelligence", () => {
+    const spells = ["Heroism", "Shield", "Shining Smite", "Warding Bond", "Aura of Vitality", "Conjure Barrage", "Aura of Purity", "Fire Shield", "Banishing Smite", "Mass Cure Wounds"];
+    for (const [level, count] of [[3, 2], [5, 4], [9, 6], [13, 8], [17, 10]]) {
+      const args = sheet(level);
+      args.char.level = 20;
+      const grants = buildCharacterViewDerivedState(args).grantedSpellData.spells;
+      const subclassGrants = grants.filter(spell => spell.sourceName === "Battle Smith Spells");
+      expect(subclassGrants.map(spell => spell.spellName)).toEqual(spells.slice(0, count));
+      expect(subclassGrants.every(spell => spell.mode === "always_prepared" && spell.ability === "int")).toBe(true);
+    }
+    const other = buildCharacterViewDerivedState(sheet(17, 18, "Alchemist"));
+    expect(other.grantedSpellData.spells.some(spell => spell.sourceName === "Battle Smith Spells")).toBe(false);
+  });
   it.each([3, 5, 9, 15, 20])("keeps the artificer's own HP, armor, shield and proficiencies correct at level %i", (level) => {
     const state = buildCharacterViewDerivedState(sheet(level));
     expect(state.effectiveHpMax).toBe(10 + (level - 1) * 7);
@@ -82,9 +107,7 @@ describe("5.5e Battle Smith from imported class data to the sheet", () => {
     const state = buildCharacterViewDerivedState(args);
     const resources = state.classResourcesWithSpellCasts.filter((resource) => resource.name === "Arcane Jolt");
     if (level < 9) {
-      // Ignore stale saved counters when checking what the feature itself grants.
-      const fresh = buildCharacterViewDerivedState(sheet(level, 16));
-      expect(fresh.classResourcesWithSpellCasts.some((resource) => resource.name === "Arcane Jolt")).toBe(false);
+      expect(resources).toHaveLength(0);
       return;
     }
     expect(resources).toHaveLength(1);
@@ -133,4 +156,25 @@ describe("5.5e Battle Smith from imported class data to the sheet", () => {
     expect(monster.action[0].attack.toHit).toBe(state.pb + 4);
     expect(state.classResourcesWithSpellCasts.some((r) => r.name === "Arcane Jolt")).toBe(artificerLevel >= 9);
   });
+});
+
+it("repairs 2014 Battle Ready, Jolt and Steel Defender using the legacy formulas", () => {
+  const state = buildCharacterViewDerivedState(sheet(15, 18, "Battle Smith", "5e"));
+  expect(hasWeaponProficiency(state.inventory[2], state.prof ?? undefined)).toBe(true);
+  expect(weaponAbilityMod(state.inventory[2], { strScore: 10, dexScore: 14, intScore: 18 }, state.parsedFeatureEffects)).toBe(4);
+  expect(state.classResourcesWithSpellCasts.find(resource => resource.name === "Arcane Jolt")).toMatchObject({ max: 4, reset: "L" });
+  const rules = state.appliedFeatures.find(feature => feature.companionScaling)?.companionScaling;
+  expect(rules).toBeDefined();
+  const owner = { companions: [{ rules: rules!, classLevel: 15, abilityModifier: 4 }], proficiencyBonus: 5 };
+  expect(scaledCompanionStats("m_steel_defender", owner)).toEqual({ hpMax: 81, ac: 17 });
+  const defender = scaledCompanionStatblock({
+    str: 14, dex: 12, con: 14, wis: 10,
+    action: [{ id: "action_1" }, { id: "action_2" }], reaction: [{ id: "action_1" }],
+  }, "m_steel_defender", owner);
+  expect(defender.action[0].attack).toMatchObject({ toHit: 9, damage: "1d8+5" });
+  expect(defender.action[1].text).toContain("2d8+5");
+  expect(defender.reaction[0].text).toContain("1d4+4");
+  expect(defender.passivePerception).toBe(20);
+  expect(defender.save).toBe("DEX +6, CON +7");
+  expect(defender.skill).toBe("Athletics +7, Perception +10");
 });

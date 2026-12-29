@@ -111,6 +111,105 @@ function compactTools(tools: JsonRecord): JsonRecord | undefined {
   return compact;
 }
 
+export function restoreBattleSmithSpells(entry: JsonRecord): JsonRecord {
+  const subclass = "sc_artificer_battle_smith";
+  if (entry.id !== "c_artificer" || entry.ruleset !== "5.5e" || !Object.hasOwn(record(record(entry.subclasses).options), subclass)) return entry;
+
+  const levels = list(entry.levels).map(record);
+  const third = levels.find(level => level.level === 3);
+  if (!third) return entry;
+  const features = list(third.features).map(record);
+  const existing = features.find(feature => feature.subclass === subclass && /\bbattle smith spells\b/i.test(String(feature.name)));
+  if (list(existing?.preparedSpellProgression).length) return entry;
+
+  const feature = {
+    ...existing,
+    id: existing?.id ?? "cf_artificer_3_battle_smith_spells_battle_smith",
+    name: existing?.name ?? "Battle Smith Spells",
+    description: existing?.description ?? "These spells are always prepared as you reach the listed Artificer levels.",
+    subclass,
+    preparedSpellProgression: [{
+      label: "Battle Smith Spells",
+      levelLabel: "Artificer Level",
+      spellLabel: "Spells",
+      rows: [
+        { level: 3, spells: ["Heroism", "Shield"] },
+        { level: 5, spells: ["Shining Smite", "Warding Bond"] },
+        { level: 9, spells: ["Aura of Vitality", "Conjure Barrage"] },
+        { level: 13, spells: ["Aura of Purity", "Fire Shield"] },
+        { level: 17, spells: ["Banishing Smite", "Mass Cure Wounds"] },
+      ],
+    }],
+  };
+  const nextFeatures = existing ? features.map(item => item === existing ? feature : item) : [...features, feature];
+  return { ...entry, levels: levels.map(level => level === third ? { ...level, features: nextFeatures } : level) };
+}
+
+export function restoreBattleSmithFacts(entry: JsonRecord): JsonRecord {
+  const subclass = "sc_artificer_battle_smith";
+  if (entry.id !== "c_artificer" || (entry.ruleset !== "5e" && entry.ruleset !== "5.5e") || !Object.hasOwn(record(record(entry.subclasses).options), subclass)) return entry;
+  const legacy = entry.ruleset === "5e";
+  const companionScaling = {
+    monsterId: "m_steel_defender", ability: "int", hpBase: legacy ? 2 : 5,
+    hpPerClassLevel: 5, acBase: legacy ? 15 : 12, passivePerceptionBase: 10,
+    ...(legacy ? {
+      hpUsesAbility: true, acUsesAbility: false, acUpgrade: { fromLevel: 15, bonus: 2 },
+      proficientSaves: ["dex", "con"],
+      skills: [{ name: "athletics", ability: "str", proficiencyMultiplier: 1 }, { name: "perception", ability: "wis", proficiencyMultiplier: 2 }],
+    } : { savesUseOwnerProficiency: true }),
+    traits: {
+      action_1: "PB {proficiency} (your Proficiency Bonus).",
+      action_2: "Armor Class {ac}.",
+      action_3: "{hp} Hit Points and {classLevel}d8 Hit Dice.",
+    },
+    attack: { id: "action_1", dice: "1d8", flatBonus: legacy ? 0 : 2, damageType: "force", label: "Force Damage", reach: "5 ft.", ...(legacy && { usesProficiency: true }) },
+    healing: { id: "action_2", dice: "2d8", text: "Restore {roll} HP to the defender or one Construct or object within 5 feet.", ...(legacy && { usesProficiency: true }) },
+    reaction: { id: "action_1", fromLevel: 15, dice: "1d4", text: "The attacker also takes {roll} Force damage (Improved Defender)." },
+  };
+  const levels = list(entry.levels).map(raw => {
+    const level = record(raw);
+    const features = list(level.features).map(rawFeature => {
+      let feature = record(rawFeature);
+      if (feature.subclass !== subclass) return feature;
+      const name = String(feature.name);
+      const effects = list(feature.effects).map(record);
+      if (level.level === 3 && /\bsteel defender\b/i.test(name) && !feature.companionScaling) feature = { ...feature, companionScaling };
+      if (level.level === 3 && /\bbattle ready\b/i.test(name)) {
+        const martial = effects.some(effect => effect.type === "proficiency_grant" && effect.category === "weapon"
+          && list(effect.grants).some(value => /^martial weapons$/i.test(String(value))));
+        const intelligence = effects.some(effect => effect.type === "attack" && effect.mode === "weapon_ability_override" && effect.ability === "int");
+        const missing = [
+          ...(!martial ? [{ type: "proficiency_grant", category: "weapon", grants: ["Martial weapons"] }] : []),
+          ...(!intelligence ? [{ type: "attack", mode: "weapon_ability_override", ability: "int", gate: { weaponFilters: ["magic_weapon"] } }] : []),
+        ];
+        if (missing.length) feature = { ...feature, effects: [...effects, ...missing] };
+      }
+      if (level.level === 9 && /\barcane jolt\b/i.test(name)) {
+        const rolls = list(feature.scalingRolls).map(record);
+        feature = {
+          ...feature,
+          effects: effects.some(effect => effect.type === "resource_grant" && effect.resourceKey === "arcane_jolt") ? effects : [...effects, {
+            type: "resource_grant", resourceKey: "arcane_jolt", label: "Arcane Jolt",
+            max: { kind: "ability_mod", ability: "int", min: 1 }, reset: "long_rest", restoreAmount: "all",
+          }],
+          scalingRolls: rolls.length ? rolls.map(roll => roll.description === "Heal" && roll.formula === "4d6" && roll.level === 9 ? { ...roll, level: 15 } : roll)
+            : [9, 15].flatMap(level => ["Force damage", "Heal"].map(description => ({ description, level, formula: level === 9 ? "2d6" : "4d6" }))),
+        };
+      }
+      return feature;
+    });
+    return {
+      ...level,
+      ...(level.features !== undefined && { features }),
+      ...(Array.isArray(level.resources) && { resources: level.resources.filter(resource => {
+        const fact = record(resource);
+        return !(fact.subclass === subclass && fact.name === "Arcane Jolt");
+      }) }),
+    };
+  });
+  return restoreBattleSmithSpells({ ...entry, levels });
+}
+
 export function compactClassEntry(entry: JsonRecord): JsonRecord {
   const proficiencies = record(entry.proficiencies);
   const compact: JsonRecord = {
@@ -155,5 +254,5 @@ export function compactClassEntry(entry: JsonRecord): JsonRecord {
     compact.spellcasting = spellcastingCompact;
   }
   compact.levels = list(entry.levels).map(compactLevel);
-  return compact;
+  return restoreBattleSmithFacts(compact);
 }

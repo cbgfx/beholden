@@ -29,6 +29,8 @@ export const ONE_TIME_MIGRATIONS = {
   awardedCoinTags: "awardedCoinTags.v1",
   legacyInventoryFacts: "legacyInventoryFacts.v1",
   battleSmithFacts: "battleSmithFacts.v1",
+  battleSmithSpells: "battleSmithSpells.v1",
+  battleSmithCompanion: "battleSmithCompanion.v1",
   spellFactCorrections: "spellFactCorrections.v1",
   monsterTreasureField: "monsterTreasureField.v1",
 } as const;
