@@ -1550,7 +1550,7 @@ If an adventure with the same name already exists, Beholden imports this one as 
 | Field | Type | Required | Guidance |
 |---|---|---:|---|
 | `title` | string | yes | Short, useful title |
-| `text` | string | yes | Plain text; line breaks may be encoded as `\n` |
+| `text` | string | yes | Text with the light formatting below; encode line breaks as `\n` |
 | `sort` | number | no | Use consecutive values starting at `1` |
 
 Notes are the place for all adventure information that has no dedicated import field. A strong encounter-design note usually includes:
@@ -1566,6 +1566,28 @@ Notes are the place for all adventure information that has no dedicated import f
 - scaling advice when party size or level is uncertain.
 
 Keep secrets and DM-only information in separate notes when that makes the adventure easier to run.
+
+### Note formatting
+
+Each of these must be on its own line, except bold, italic, and underline:
+
+| Write | Result |
+|---|---|
+| `# Heading` to `###### Heading` | Heading |
+| `**bold**`, `*italic*`, `__underline__` | Inline emphasis |
+| `- item` | Bullet |
+| `- [ ] item` | Unticked checklist item |
+| `- [x] item` | Ticked checklist item |
+| `---` | Divider |
+| `:::toggle Title`, then the content, then `:::` | Collapsible section |
+
+A note has one checklist. Beholden gathers its checklist items and shows them in their own section under the text, with a progress bar and boxes the DM can tick during play. Use checklists for things that will happen or be found: story beats, clues, objectives, loose ends. Use bullets for reference information that is never "done".
+
+- Write every item as `- [ ]` unless the user says it has already happened.
+- Put all items together at the end of `text`, after the prose. Do not add a heading for them or refer to them as "below" a paragraph.
+- Keep each item to one line. Checklists cannot be nested. For a second checklist, write a second note.
+
+DMs can also type `@` in the note editor to link a person, place, or other record in the campaign's Binder. Do not write those links yourself: they contain record IDs that you cannot know. Write the plain name and let the DM add the mention.
 
 ## Encounters
 
@@ -1927,7 +1949,7 @@ Canonical item IDs use `i_` followed by a stable lowercase underscore key, for e
     "notes": [
       {
         "title": "Adventure Overview",
-        "text": "The observatory has awakened after a century of silence. The party must recover the moon-silver key before the mechanism completes its final alignment.\n\nRecommended flow: Arrival, investigation, guardian encounter, then the sealed lens chamber.",
+        "text": "The observatory has awakened after a century of silence. The party must recover the moon-silver key before the mechanism completes its final alignment.\n\nRecommended flow: Arrival, investigation, guardian encounter, then the sealed lens chamber.\n\n- [ ] The party learns why the observatory woke\n- [ ] The moon-silver key is recovered\n- [ ] The lens chamber is opened",
         "sort": 1
       },
       {

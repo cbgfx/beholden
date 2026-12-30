@@ -15,6 +15,7 @@ export function AdventureNotesPanel(props: {
   onEdit: (noteId: string) => void;
   onDelete: (noteId: string) => void;
   onReorder: (ids: string[]) => void;
+  onToggleChecklistItem: (noteId: string, line: number, checked: boolean) => Promise<void>;
 }) {
   const translateUi = useUiTranslation("dmUi");
   const notes = props.notes;
@@ -41,6 +42,7 @@ export function AdventureNotesPanel(props: {
           onEdit={props.onEdit}
           onDelete={props.onDelete}
           onReorder={props.onReorder}
+          onToggleChecklistItem={props.onToggleChecklistItem}
           emptyText={translateUi("No adventure notes yet.")}
         />
       ) : (

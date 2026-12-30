@@ -7,6 +7,8 @@ import { Button } from "@/ui/Button";
 import { IconButton } from "@/ui/IconButton";
 import { IconPencil } from "@/icons";
 import { fetchNoteById } from "@/services/collectionApi";
+import { NoteContent } from "@beholden/shared/ui";
+import { useNoteChecklist } from "@/views/CampaignView/hooks/useNoteChecklist";
 
 export function AdventureNotesDrawer(props: { close: () => void }): DrawerContent {
   const translateUi = useUiTranslation("dmUi");
@@ -16,6 +18,17 @@ export function AdventureNotesDrawer(props: { close: () => void }): DrawerConten
   const [noteBodies, setNoteBodies] = React.useState<Record<string, string>>({});
   const [loadingIds, setLoadingIds] = React.useState<Set<string>>(() => new Set());
   const [failedIds, setFailedIds] = React.useState<Set<string>>(() => new Set());
+
+  // This drawer loads note text itself, so a tick has to update that copy as well as the store's.
+  const toggleChecklistItem = useNoteChecklist(
+    notes.map((note) => ({ ...note, text: noteBodies[note.id] ?? note.text, bodyLoaded: true })),
+    (action) => {
+      dispatch(action);
+      if (action.type !== "upsertAdventureNote") return;
+      const { id, text } = action.note;
+      setNoteBodies((previous) => ({ ...previous, [id]: text ?? "" }));
+    },
+  );
 
   function toggle(id: string) {
     const opening = !expandedIds.has(id);
@@ -90,7 +103,6 @@ export function AdventureNotesDrawer(props: { close: () => void }): DrawerConten
 
                 {expanded && (
                   <div
-                    className="bh-prewrap"
                     style={{ marginTop: 8, color: theme.colors.muted, lineHeight: 1.5 }}
                   >
                     {loading
@@ -98,7 +110,7 @@ export function AdventureNotesDrawer(props: { close: () => void }): DrawerConten
                       : failed
                         ? <span style={{ fontStyle: "italic", color: theme.colors.colorPinkRed }}>{translateUi("Could not load note.")}</span>
                         : body?.trim()
-                          ? body
+                          ? <NoteContent text={body} errorColor={theme.colors.red} onToggleChecklistItem={(line, checked) => toggleChecklistItem(note.id, line, checked)} />
                           : <span style={{ fontStyle: "italic" }}>{translateUi("No text.")}</span>}
                   </div>
                 )}

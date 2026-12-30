@@ -23,9 +23,12 @@ export function NoteList(props: {
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
   onReorder?: (ids: string[]) => void;
+  /** Leave out to show checklist boxes without letting them be changed here. */
+  onToggleChecklistItem?: (id: string, line: number, checked: boolean) => Promise<void>;
   emptyText?: string;
 }) {
   const { t } = useTranslation("shared");
+  const { onToggleChecklistItem: toggleChecklistItem } = props;
   const canReorder = Boolean(props.onReorder) && props.items.length > 1;
   const drag = usePointerDragReorder({
     items: props.items,
@@ -107,6 +110,7 @@ export function NoteList(props: {
                 onToggle={() => props.onToggle(item.id)}
                 onEdit={props.onEdit && !item.readOnly ? () => props.onEdit?.(item.id) : undefined}
                 onDelete={props.onDelete && !item.readOnly ? () => props.onDelete?.(item.id) : undefined}
+                onToggleChecklistItem={toggleChecklistItem && !item.readOnly ? (line, checked) => toggleChecklistItem(item.id, line, checked) : undefined}
               />
             </div>
           </div>

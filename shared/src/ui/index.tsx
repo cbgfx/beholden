@@ -13,7 +13,7 @@ export { Tag } from "./Tag";
 export { StatCard } from "./StatCard";
 export { MiniStat } from "./MiniStat";
 export { EmptyState } from "./EmptyState";
-export { NoteRow, MarkdownRichText } from "./NoteRow";
+export { NoteRow, NoteContent, MarkdownRichText } from "./NoteRow";
 export { NoteList } from "./NoteList";
 export { DragHandleGrip } from "./DragHandleGrip";
 export { DragGhostCard } from "./DragGhostCard";

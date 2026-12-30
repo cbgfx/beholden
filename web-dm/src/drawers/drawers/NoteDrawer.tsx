@@ -7,6 +7,7 @@ import { useStore, type DrawerState } from "@/store";
 import type { DrawerContent } from "@/drawers/types";
 import { theme } from "@/theme/theme";
 import { NoteEditorFields } from "@beholden/shared/ui";
+import { useBinderMentions } from "@/drawers/useBinderMentions";
 
 type NoteDrawerState = Exclude<Extract<DrawerState, { type: "note" } | { type: "editNote"; noteId: string }>, null>;
 
@@ -18,6 +19,7 @@ export function NoteDrawer(props: {
 }): DrawerContent {
   const translateUi = useUiTranslation("dmUi");
   const { state } = useStore();
+  const mentions = useBinderMentions(state.campaigns.find((campaign) => campaign.id === state.selectedCampaignId)?.binderId);
   const draftKey = `campaign-note-draft:${props.drawer.type === "editNote" ? props.drawer.noteId : `${props.drawer.scope}:${props.drawer.scope === "campaign" ? props.drawer.campaignId : props.drawer.adventureId}`}`;
   const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(draftKey) ?? "null") as { title: string; text: string } | null; } catch { return null; } };
   const clearDraft = () => { try { sessionStorage.removeItem(draftKey); } catch { /* optional storage */ } };
@@ -147,6 +149,7 @@ export function NoteDrawer(props: {
           onTitleChange={(value) => { edited.current = true; setTitle(value); keepDraft(value, text); }}
           onTextChange={(value) => { edited.current = true; setText(value); keepDraft(title, value); }}
           textRows={10}
+          mentions={mentions}
           labelColor={theme.colors.muted}
           textColor={theme.colors.text}
           borderColor={theme.colors.panelBorder}

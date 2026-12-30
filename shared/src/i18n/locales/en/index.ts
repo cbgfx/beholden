@@ -5,6 +5,7 @@ import languageSwitcher from "./languageSwitcher";
 import magicBadge from "./magicBadge";
 import noteEditorFields from "./noteEditorFields";
 import noteList from "./noteList";
+import checklist from "./checklist";
 import noteRow from "./noteRow";
 import profileSettings from "./profileSettings";
 import searchableMultiFilter from "./searchableMultiFilter";
@@ -21,6 +22,7 @@ export default {
   magicBadge,
   noteEditorFields,
   noteList,
+  checklist,
   noteRow,
   profileSettings,
   searchableMultiFilter,

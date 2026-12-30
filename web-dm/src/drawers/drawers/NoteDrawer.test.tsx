@@ -10,7 +10,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   api: vi.fn(),
   fetchNoteById: vi.fn(),
-  state: { campaignNotes: [] as unknown[], adventureNotes: [] as unknown[] },
+  fetchRecords: vi.fn(),
+  state: { campaignNotes: [] as unknown[], adventureNotes: [] as unknown[], campaigns: [] as unknown[], selectedCampaignId: "camp-1" },
 }));
 
 vi.mock("@/services/api", () => ({ api: mocks.api, jsonInit: (method: string, body: unknown) => ({ method, body }) }));
@@ -19,6 +20,7 @@ vi.mock("@/services/collectionApi", () => ({
   createCampaignNote: vi.fn(),
   createAdventureNote: vi.fn(),
 }));
+vi.mock("@/services/binderLoreApi", () => ({ fetchBinderRecordOptions: mocks.fetchRecords }));
 vi.mock("@/store", () => ({ useStore: () => ({ state: mocks.state }) }));
 vi.mock("@beholden/shared/i18n/useUiTranslation", () => ({
   useUiTranslation: () => (text: string) => text,
@@ -74,7 +76,7 @@ beforeEach(() => {
   root = createRoot(host);
   mocks.api.mockReset().mockResolvedValue(null);
   mocks.fetchNoteById.mockReset().mockResolvedValue(note());
-  mocks.state = { campaignNotes: [note()], adventureNotes: [] };
+  mocks.state = { campaignNotes: [note()], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
 });
 
 afterEach(async () => {
@@ -93,7 +95,7 @@ it("keeps what the DM has typed when the note list is refreshed underneath them"
 
   // Something else in the campaign changes: a new list arrives, same note, old title.
   await act(async () => {
-    mocks.state = { campaignNotes: [note(), note({ id: "note-2", title: "Somebody else's note" })], adventureNotes: [] };
+    mocks.state = { campaignNotes: [note(), note({ id: "note-2", title: "Somebody else's note" })], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
     root.render(<Harness />);
   });
 
@@ -101,19 +103,19 @@ it("keeps what the DM has typed when the note list is refreshed underneath them"
 });
 
 it("fills the boxes once the note list arrives, rather than showing an empty editor", async () => {
-  mocks.state = { campaignNotes: [], adventureNotes: [] };
+  mocks.state = { campaignNotes: [], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
   await act(async () => { root.render(<Harness />); });
   expect(titleInput().value).toBe("");
 
   await act(async () => {
-    mocks.state = { campaignNotes: [note()], adventureNotes: [] };
+    mocks.state = { campaignNotes: [note()], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
     root.render(<Harness />);
   });
   expect(titleInput().value).toBe("The cult");
 });
 
 it("leaves the title box empty for a note that has none of its own", async () => {
-  mocks.state = { campaignNotes: [note({ title: "Ambush at the ford", titleIsDerived: true })], adventureNotes: [] };
+  mocks.state = { campaignNotes: [note({ title: "Ambush at the ford", titleIsDerived: true })], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
   await act(async () => { root.render(<Harness />); });
 
   // The first line of the text is what the list shows, so it belongs in the placeholder: typing
@@ -156,4 +158,22 @@ it("says nothing to the server when nothing was changed", async () => {
 
   expect(mocks.api).not.toHaveBeenCalled();
   expect(close).toHaveBeenCalled();
+});
+
+it("offers the campaign Binder's records as mentions", async () => {
+  mocks.state.campaigns = [{ id: "camp-1", binderId: "b1" }];
+  mocks.fetchRecords.mockResolvedValue([{ id: "m1", binderId: "b1", type: "mortal", name: "Rylian Veilborne", route: "/binder/b1/mortals/m1", icon: null }]);
+  await act(async () => { root.render(<Harness />); });
+
+  expect(mocks.fetchRecords).toHaveBeenCalledWith("b1");
+  expect(host.querySelector('[role="combobox"]')).not.toBeNull();
+});
+
+it("keeps notes editable without mentions when the Binder cannot be read", async () => {
+  mocks.state.campaigns = [{ id: "camp-1", binderId: "b1" }];
+  mocks.fetchRecords.mockRejectedValue(new Error("Forbidden"));
+  await act(async () => { root.render(<Harness />); });
+
+  expect(host.querySelector('[role="combobox"]')).toBeNull();
+  expect(textBox()?.textContent).toContain("They meet at midnight.");
 });

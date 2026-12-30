@@ -197,8 +197,13 @@ function titleFromNoteText(text: string | null): string | null {
     const line = rawLine.trim();
     if (!line) continue;
     const heading = line.match(/^#{1,6}\s+(.+)$/);
-    const title = (heading?.[1] ?? line).trim();
-    return title || null;
+    // The title is shown as plain text, so drop a checklist box and keep only a link's label.
+    const title = (heading?.[1] ?? line)
+      .replace(/^[-*]\s+\[[ xX]\](?:\s+|$)/, "")
+      .replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1")
+      .trim();
+    if (!title) continue;
+    return title;
   }
   return null;
 }

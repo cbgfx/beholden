@@ -5,6 +5,8 @@ import { useTranslation } from "../i18n/react";
 import { ExpandableNoteItem } from "./ExpandableNoteItem";
 import { withAlpha } from "./colors";
 import { safeLinkHref } from "./markdownHtml";
+import { Checklist } from "./Checklist";
+import { splitNoteChecklist } from "./checklistMarkdown";
 import { IconPencil, IconTrash } from "../icons";
 
 const mentionLinkStyle: React.CSSProperties = {
@@ -27,12 +29,21 @@ const deletedMentionStyle: React.CSSProperties = {
   whiteSpace: "nowrap",
 };
 
+type RichTextOptions = {
+  validMentionIds?: Set<string>;
+  binderId?: string;
+  deletedRecordLabel: string;
+  /** Show links as plain labels, for text that already sits inside a button. */
+  linksAsText?: boolean;
+};
+
 function mentionIdFromHref(href: string): string | undefined {
   try { return decodeURIComponent(href.slice(href.lastIndexOf("/") + 1).split(/[?#]/)[0]!); }
   catch { return undefined; }
 }
 
-function renderInlineRichText(text: string, validMentionIds?: Set<string>, binderId?: string, deletedRecordLabel = "Deleted record"): React.ReactNode[] {
+function renderInlineRichText(text: string, options: RichTextOptions): React.ReactNode[] {
+  const { validMentionIds, binderId, deletedRecordLabel, linksAsText } = options;
   const nodes: React.ReactNode[] = [];
   const pattern = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*)/g;
   let lastIndex = 0;
@@ -59,6 +70,8 @@ function renderInlineRichText(text: string, validMentionIds?: Set<string>, binde
       nodes.push(href
         ? isDeletedMention
           ? <span key={`d-${key++}`} title={deletedRecordLabel} style={deletedMentionStyle}>{link[1]}</span>
+          : linksAsText
+            ? <span key={`t-${key++}`} style={isMention ? mentionLinkStyle : { textDecoration: "underline" }}>{link[1]}</span>
           : isMention
             ? <Link key={`m-${key++}`} to={href} data-binder-record-id={mentionId} style={mentionLinkStyle}>{link[1]}</Link>
             : <a key={`a-${key++}`} href={href} rel="noreferrer" style={{ color: "currentColor", textDecoration: "underline" }}>{link[1]}</a>
@@ -97,7 +110,7 @@ function isTableDivider(line: string): boolean {
   return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
 }
 
-function renderNoteRichText(text: string, validMentionIds?: Set<string>, binderId?: string, deletedRecordLabel = "Deleted record"): React.ReactNode {
+function renderNoteRichText(text: string, options: RichTextOptions): React.ReactNode {
   const lines = text.replace(/\r/g, "").split("\n");
   const out: React.ReactNode[] = [];
   let i = 0;
@@ -134,9 +147,9 @@ function renderNoteRichText(text: string, validMentionIds?: Set<string>, binderI
       out.push(
         <details key={`toggle-${i}`} open style={{ margin: "8px 0 12px" }}>
           <summary style={{ cursor: "pointer", fontWeight: 800, fontSize: "calc(var(--fs-subtitle) + 2px)", marginBottom: 8 }}>
-            {renderInlineRichText(toggle[1], validMentionIds, binderId, deletedRecordLabel)}
+            {renderInlineRichText(toggle[1], options)}
           </summary>
-          <div style={{ paddingLeft: 26 }}>{renderNoteRichText(lines.slice(i + 1, end).join("\n"), validMentionIds, binderId, deletedRecordLabel)}</div>
+          <div style={{ paddingLeft: 26 }}>{renderNoteRichText(lines.slice(i + 1, end).join("\n"), options)}</div>
         </details>
       );
       i = end < lines.length ? end + 1 : end;
@@ -161,7 +174,7 @@ function renderNoteRichText(text: string, validMentionIds?: Set<string>, binderI
               <tr>
                 {headers.map((cell, index) => (
                   <th key={`th-${i}-${index}`} style={{ padding: "7px 9px", textAlign: "left", borderBottom: "1px solid rgba(255,255,255,0.22)", color: "currentColor", fontWeight: 800 }}>
-                    {renderInlineRichText(cell, validMentionIds, binderId, deletedRecordLabel)}
+                    {renderInlineRichText(cell, options)}
                   </th>
                 ))}
               </tr>
@@ -171,7 +184,7 @@ function renderNoteRichText(text: string, validMentionIds?: Set<string>, binderI
                 <tr key={`tr-${i}-${rowIndex}`}>
                   {headers.map((_, cellIndex) => (
                     <td key={`td-${i}-${rowIndex}-${cellIndex}`} style={{ padding: "7px 9px", borderBottom: "1px solid rgba(255,255,255,0.09)", verticalAlign: "top" }}>
-                      {renderInlineRichText(row[cellIndex] ?? "", validMentionIds, binderId, deletedRecordLabel)}
+                      {renderInlineRichText(row[cellIndex] ?? "", options)}
                     </td>
                   ))}
                 </tr>
@@ -189,7 +202,7 @@ function renderNoteRichText(text: string, validMentionIds?: Set<string>, binderI
       const level = Math.min(6, heading[1].length);
       out.push(
         <div key={`h-${i}`} style={headingStyleByLevel[level]}>
-          {renderInlineRichText(heading[2], validMentionIds, binderId, deletedRecordLabel)}
+          {renderInlineRichText(heading[2], options)}
         </div>
       );
       i += 1;
@@ -203,7 +216,7 @@ function renderNoteRichText(text: string, validMentionIds?: Set<string>, binderI
         const raw = lines[j] ?? "";
         const t = raw.trim();
         if (!/^[-*]\s+/.test(t)) break;
-        items.push(<li key={`li-${j}`}>{renderInlineRichText(t.replace(/^[-*]\s+/, ""), validMentionIds, binderId, deletedRecordLabel)}</li>);
+        items.push(<li key={`li-${j}`}>{renderInlineRichText(t.replace(/^[-*]\s+/, ""), options)}</li>);
         j += 1;
       }
       out.push(
@@ -217,7 +230,7 @@ function renderNoteRichText(text: string, validMentionIds?: Set<string>, binderI
 
     out.push(
       <div key={`p-${i}`} style={{ margin: "0 0 6px" }}>
-        {renderInlineRichText(line, validMentionIds, binderId, deletedRecordLabel)}
+        {renderInlineRichText(line, options)}
       </div>
     );
     i += 1;
@@ -228,7 +241,47 @@ function renderNoteRichText(text: string, validMentionIds?: Set<string>, binderI
 
 export function MarkdownRichText({ text, validMentionIds, binderId }: { text: string; validMentionIds?: Set<string>; binderId?: string }) {
   const { t } = useTranslation("shared");
-  return <>{renderNoteRichText(text, validMentionIds, binderId, t("noteRow.deletedRecord"))}</>;
+  return <>{renderNoteRichText(text, { validMentionIds, binderId, deletedRecordLabel: t("noteRow.deletedRecord") })}</>;
+}
+
+/** One line of formatted text whose links are only labels. */
+export function InlineRichText({ text }: { text: string }) {
+  const { t } = useTranslation("shared");
+  return <>{renderInlineRichText(text, { deletedRecordLabel: t("noteRow.deletedRecord"), linksAsText: true })}</>;
+}
+
+/** A whole note as it is read: its text, then its checklist. */
+export function NoteContent({ text, errorColor, onToggleChecklistItem }: {
+  text: string;
+  errorColor: string;
+  /** Saves one ticked item. `line` counts from 0 in `text`. Rejecting shows an error under the note. */
+  onToggleChecklistItem?: (line: number, checked: boolean) => Promise<void>;
+}) {
+  const { t } = useTranslation("shared");
+  const deletedRecordLabel = t("noteRow.deletedRecord");
+  const [failed, setFailed] = React.useState(false);
+  const { body, rows } = React.useMemo(() => {
+    const note = splitNoteChecklist(text);
+    return {
+      body: note.body.trim() ? renderNoteRichText(note.body, { deletedRecordLabel }) : null,
+      rows: note.items.map((item) => ({ ...item, content: renderInlineRichText(item.text, { deletedRecordLabel }) })),
+    };
+  }, [text, deletedRecordLabel]);
+  return (
+    <>
+      {body}
+      {rows.length ? (
+        <Checklist
+          items={rows}
+          onToggle={onToggleChecklistItem ? (line, checked) => {
+            setFailed(false);
+            onToggleChecklistItem(line, checked).catch(() => setFailed(true));
+          } : undefined}
+        />
+      ) : null}
+      {failed ? <div role="alert" style={{ color: errorColor }}>{t("checklist.saveFailed")}</div> : null}
+    </>
+  );
 }
 
 export function NoteRow({
@@ -242,6 +295,7 @@ export function NoteRow({
   onToggle,
   onEdit,
   onDelete,
+  onToggleChecklistItem,
 }: {
   title: string;
   text?: string;
@@ -253,13 +307,9 @@ export function NoteRow({
   onToggle: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  onToggleChecklistItem?: (line: number, checked: boolean) => Promise<void>;
 }) {
   const { t } = useTranslation("shared");
-  const deletedRecordLabel = t("noteRow.deletedRecord");
-  const body = React.useMemo(
-    () => expanded && text ? renderNoteRichText(text, undefined, undefined, deletedRecordLabel) : null,
-    [expanded, text, deletedRecordLabel],
-  );
   return (
     <ExpandableNoteItem
       title={title}
@@ -303,7 +353,7 @@ export function NoteRow({
           </div>
         ) : undefined}
     >
-      {body}
+      {expanded && text ? <NoteContent text={text} errorColor={deleteColor} onToggleChecklistItem={onToggleChecklistItem} /> : null}
     </ExpandableNoteItem>
   );
 }

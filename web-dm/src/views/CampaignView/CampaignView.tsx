@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useStore } from "@/store";
 import type { AddMonsterOptions } from "@/domain/types/domain";
 import { fetchNoteById } from "@/services/collectionApi";
+import { useNoteChecklist } from "@/views/CampaignView/hooks/useNoteChecklist";
 import { useOpenEncounterMetrics } from "@/views/CampaignView/hooks/useOpenEncounterMetrics";
 import { buildCampaignLeftPanels } from "@/views/CampaignView/components/CampaignLeftSidebar";
 import { buildCampaignMainPanels } from "@/views/CampaignView/components/CampaignMainColumn";
@@ -113,6 +114,9 @@ export function CampaignView(props: {
     return () => { active = false; };
   }, [campaignNotes, adventureNotes, expandedNoteIds, dispatch]);
 
+  const allNotes = React.useMemo(() => [...campaignNotes, ...adventureNotes], [campaignNotes, adventureNotes]);
+  const toggleChecklistItem = useNoteChecklist(allNotes, dispatch);
+
   const handleToggleNote = React.useCallback(
     (noteId: string) => {
       dispatch({ type: "toggleNote", noteId });
@@ -204,6 +208,7 @@ export function CampaignView(props: {
           adventureNotes: adventureNotes,
           expandedNoteIds: expandedNoteIds,
           onToggleNote: handleToggleNote,
+          onToggleChecklistItem: toggleChecklistItem,
           players: players,
           campaignId: state.selectedCampaignId,
           campaignSharedNotes: campaignSharedNotes,

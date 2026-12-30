@@ -51,6 +51,17 @@ export function WysiwygNoteEditor(props: {
   theme: EditorTheme;
   style?: React.CSSProperties;
   mentions?: MentionOption[];
+  /** Makes this a one-line box without a toolbar, such as a checklist item. Text passed to these
+   * callbacks is what the box holds at that moment. */
+  singleLine?: {
+    label: string;
+    autoFocus?: boolean;
+    onEnter: (text: string) => void;
+    onLeave?: (text: string) => void;
+    onEscape?: () => void;
+    /** Several pasted lines. Without this they are joined into one. */
+    onPasteLines?: (lines: string[]) => void;
+  };
 }) {
   const { t } = useTranslation("shared");
   const { onChange, value } = props;
@@ -81,6 +92,24 @@ export function WysiwygNoteEditor(props: {
     setIsEmpty(!nextValue.trim());
     onChange(nextValue);
   }, [onChange]);
+
+  const singleLine = props.singleLine;
+  const lineText = () =>
+    editorRef.current
+      ? htmlToMarkdown(editorRef.current).replace(/\s*\n\s*/g, " ").trim()
+      : "";
+  const focusOnMount = React.useRef(singleLine?.autoFocus);
+  React.useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor || !focusOnMount.current) return;
+    editor.focus();
+    const range = document.createRange();
+    range.selectNodeContents(editor.lastElementChild ?? editor);
+    // An empty box holds only a <br>; the caret belongs before it.
+    range.collapse(!editor.textContent);
+    window.getSelection()?.removeAllRanges();
+    window.getSelection()?.addRange(range);
+  }, []);
 
   const mention = useMentionAutocomplete({
     editorRef,
@@ -207,7 +236,7 @@ export function WysiwygNoteEditor(props: {
         ...(props.style ?? {}),
       }}
     >
-      <div
+      {singleLine ? null : <div
         style={{
           display: "flex",
           alignItems: "center",
@@ -311,10 +340,11 @@ export function WysiwygNoteEditor(props: {
             ))}
           </Select>
         ) : null}
-      </div>
-      <style>{`.beholden-note-editor details > :not(summary) { margin-left: 26px; } .beholden-note-editor summary { cursor: pointer; }`}</style>
+      </div>}
+      <style>{`.beholden-note-editor details > :not(summary) { margin-left: 26px; } .beholden-note-editor summary { cursor: pointer; } .beholden-note-editor[aria-multiline="false"] p { margin: 0; }`}</style>
       <div style={{ position: "relative" }}>
-        {isEmpty && !isFocused ? (
+        {/* A one-line box is often focused before anything is typed, so its hint stays until then. */}
+        {isEmpty && (!isFocused || singleLine) ? (
           <div
             aria-hidden
             style={{
@@ -337,7 +367,8 @@ export function WysiwygNoteEditor(props: {
           contentEditable
           suppressContentEditableWarning
           role="textbox"
-          aria-multiline="true"
+          aria-multiline={!singleLine}
+          aria-label={singleLine?.label}
           aria-autocomplete={props.mentions?.length ? "list" : undefined}
           aria-controls={mention.mentionTrigger ? mentionListId : undefined}
           aria-activedescendant={
@@ -358,6 +389,9 @@ export function WysiwygNoteEditor(props: {
             setIsFocused(false);
             mention.clearMentionTrigger();
             emitChange();
+            // Switching to another window also blurs the box, but the DM is not done with it.
+            if (document.activeElement !== editorRef.current)
+              singleLine?.onLeave?.(lineText());
           }}
           onInput={(event) => {
             emitChange();
@@ -370,6 +404,21 @@ export function WysiwygNoteEditor(props: {
           }}
           onKeyDown={(event) => {
             mention.handleMentionKeyDown(event);
+            if (
+              singleLine &&
+              !event.defaultPrevented &&
+              !event.nativeEvent.isComposing
+            ) {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                singleLine.onEnter(lineText());
+              } else if (event.key === "Escape" && singleLine.onEscape) {
+                event.preventDefault();
+                event.stopPropagation();
+                singleLine.onEscape();
+              }
+              return;
+            }
             if (
               !event.defaultPrevented &&
               !event.nativeEvent.isComposing &&
@@ -399,7 +448,16 @@ export function WysiwygNoteEditor(props: {
           }}
           onPaste={(event) => {
             event.preventDefault();
-            const text = event.clipboardData.getData("text/plain");
+            let text = event.clipboardData.getData("text/plain");
+            if (singleLine) {
+              const lines = text.split(/\r?\n/).filter((line) => line.trim());
+              if (lines.length > 1 && singleLine.onPasteLines) {
+                const typed = lineText();
+                singleLine.onPasteLines(typed ? [typed, ...lines] : lines);
+                return;
+              }
+              text = lines.join(" ");
+            }
             if (editorRef.current)
               insertPlainTextAtSelection(editorRef.current, text);
             emitChange();

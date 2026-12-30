@@ -10,6 +10,7 @@ export function buildCampaignRightPanels(props: {
   adventureNotes: Note[];
   expandedNoteIds: string[];
   onToggleNote: (noteId: string) => void;
+  onToggleChecklistItem: (noteId: string, line: number, checked: boolean) => Promise<void>;
   players: CampaignCharacter[];
   campaignId: string;
   campaignSharedNotes: string;
@@ -38,6 +39,7 @@ export function buildCampaignRightPanels(props: {
           onEdit={props.onEditCampaignNote}
           onDelete={props.onDeleteCampaignNote}
           onReorder={props.onReorderCampaignNotes}
+          onToggleChecklistItem={props.onToggleChecklistItem}
         />
       ),
     },
@@ -56,6 +58,7 @@ export function buildCampaignRightPanels(props: {
           onEdit={props.onEditAdventureNote}
           onDelete={props.onDeleteAdventureNote}
           onReorder={props.onReorderAdventureNotes}
+          onToggleChecklistItem={props.onToggleChecklistItem}
         />
       ),
     },
