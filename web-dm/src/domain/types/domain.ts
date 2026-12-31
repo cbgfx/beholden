@@ -150,6 +150,7 @@ export interface INpc {
   campaignId: Id;
   monsterId: Id | null;
   binderMortalId?: Id | null;
+  imageUrl?: string | null;
   name: string;
   label?: string | null;
   friendly: boolean;

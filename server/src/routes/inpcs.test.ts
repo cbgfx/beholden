@@ -4,7 +4,7 @@ import net from "node:net";
 import test from "node:test";
 import Database from "better-sqlite3";
 import express from "express";
-import { SCHEMA_SQL } from "../lib/dbSchema.js";
+import { openDb } from "../lib/db.js";
 import { zodErrorMiddleware } from "../lib/validate.js";
 import type { ServerContext } from "../server/context.js";
 import { registerInpcRoutes } from "./inpcs.js";
@@ -13,8 +13,7 @@ const DM = { userId: "dm", username: "dm", isAdmin: false };
 const PLAYER = { userId: "player", username: "player", isAdmin: false };
 
 function seedDb(): Database.Database {
-  const db = new Database(":memory:");
-  db.exec(SCHEMA_SQL);
+  const db = openDb(":memory:");
   for (const actor of [DM, PLAYER]) {
     db.prepare("INSERT INTO users (id,username,passhash,name,created_at,updated_at) VALUES (?,?,'h',?,1,1)")
       .run(actor.userId, actor.username, actor.username);

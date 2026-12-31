@@ -3,7 +3,7 @@ import type { Express } from "express";
 import type { ServerContext } from "../server/context.js";
 import { requireParam } from "../lib/routeHelpers.js";
 import { parseBody } from "../lib/validate.js";
-import { rowToINpc, INPC_COLS } from "../lib/db.js";
+import { rowToINpc, INPC_VIEW_COLS } from "../lib/db.js";
 import { dmOrAdmin } from "../middleware/campaignAuth.js";
 import { removeInpcCombatants } from "../services/combat.removal.js";
 import { compendiumMonsterMechanics, resolveCompendiumMonster } from "../services/binders/mortals.js";
@@ -60,7 +60,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     const campaignId = requireParam(req, res, "campaignId");
     if (!campaignId) return;
     const rows = db
-      .prepare(`SELECT ${INPC_COLS} FROM inpcs WHERE campaign_id = ?`)
+      .prepare(`SELECT ${INPC_VIEW_COLS} FROM inpcs WHERE campaign_id = ?`)
       .all(campaignId) as Record<string, unknown>[];
     res.json(rows.map(rowToINpc));
   });
@@ -71,7 +71,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     const inpcId = requireParam(req, res, "inpcId");
     if (!campaignId || !inpcId) return;
     const row = db
-      .prepare(`SELECT ${INPC_COLS} FROM inpcs WHERE campaign_id = ? AND id = ?`)
+      .prepare(`SELECT ${INPC_VIEW_COLS} FROM inpcs WHERE campaign_id = ? AND id = ?`)
       .get(campaignId, inpcId) as Record<string, unknown> | undefined;
     if (!row) return res.status(404).json({ ok: false, message: "Not found" });
     res.json(rowToINpc(row));
@@ -180,7 +180,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
       `).run(id, campaignId, source.monster_id, mortalId, source.name, hpMax, hpCurrent, hpDetails, ac, acDetails, t, t);
     })();
     emitInpcChange({ campaignId, action: "upsert", inpcId: id });
-    const created = db.prepare(`SELECT ${INPC_COLS} FROM inpcs WHERE id = ?`).get(id) as Record<string, unknown>;
+    const created = db.prepare(`SELECT ${INPC_VIEW_COLS} FROM inpcs WHERE id = ?`).get(id) as Record<string, unknown>;
     res.status(201).json(rowToINpc(created));
   });
 
@@ -189,7 +189,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     const inpcId = requireParam(req, res, "inpcId");
     if (!inpcId) return;
     const existingRow = db
-      .prepare(`SELECT ${INPC_COLS} FROM inpcs WHERE id = ?`)
+      .prepare(`SELECT ${INPC_VIEW_COLS} FROM inpcs WHERE id = ?`)
       .get(inpcId) as Record<string, unknown> | undefined;
     if (!existingRow)
       return res.status(404).json({ ok: false, message: "Not found" });
@@ -270,7 +270,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
         .all(inpcId) as Array<{ encounter_id: string }>;
       for (const row of encounterIds) ctx.broadcast("encounter:combatantsDelta", { encounterId: row.encounter_id, action: "refresh" });
     }
-    const updated = db.prepare(`SELECT ${INPC_COLS} FROM inpcs WHERE id = ?`).get(inpcId) as Record<string, unknown>;
+    const updated = db.prepare(`SELECT ${INPC_VIEW_COLS} FROM inpcs WHERE id = ?`).get(inpcId) as Record<string, unknown>;
     res.json(rowToINpc(updated));
   });
 
@@ -279,7 +279,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     const inpcId = requireParam(req, res, "inpcId");
     if (!inpcId) return;
     const existingRow = db
-      .prepare(`SELECT ${INPC_COLS} FROM inpcs WHERE id = ?`)
+      .prepare(`SELECT ${INPC_VIEW_COLS} FROM inpcs WHERE id = ?`)
       .get(inpcId) as Record<string, unknown> | undefined;
     if (!existingRow)
       return res.status(404).json({ ok: false, message: "Not found" });

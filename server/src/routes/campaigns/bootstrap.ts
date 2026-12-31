@@ -5,7 +5,7 @@ import { requireCampaignExists, requireParam } from "../../lib/routeHelpers.js";
 import {
   ADVENTURE_COLS,
   CAMPAIGN_CHARACTER_COLS,
-  INPC_COLS,
+  INPC_VIEW_COLS,
   rowToAdventure,
   rowToCampaignCharacter,
   rowToINpc,
@@ -97,7 +97,7 @@ export function registerCampaignBootstrapRoute(app: Express, ctx: ServerContext)
       ORDER BY COALESCE(sort, 9999) ASC, updated_at DESC
     `).all(campaignId) as Array<Record<string, unknown>>;
     const inpcs = ctx.db.prepare(`
-      SELECT ${INPC_COLS}
+      SELECT ${INPC_VIEW_COLS}
       FROM inpcs
       WHERE campaign_id = ?
     `).all(campaignId) as Array<Record<string, unknown>>;

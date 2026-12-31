@@ -336,6 +336,7 @@ export interface StoredINpc extends Timestamps {
   campaignId: Id;
     monsterId: string | null;
     binderMortalId: string | null;
+    imageUrl?: string | null;
   name: string;
   label: string | null;
   friendly: boolean;

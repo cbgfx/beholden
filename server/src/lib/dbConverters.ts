@@ -439,6 +439,7 @@ export function rowToINpc(row: Record<string, unknown>): StoredINpc {
     campaignId: row.campaign_id as string,
     monsterId: (row.monster_id as string | null) ?? null,
     binderMortalId: (row.binder_mortal_id as string | null) ?? null,
+    imageUrl: (row.image_url as string | null) ?? null,
     name: row.name as string,
     label: (row.label as string | null) ?? null,
     friendly: Boolean(row.friendly),

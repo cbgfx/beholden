@@ -1,18 +1,13 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import test from "node:test";
-import Database from "better-sqlite3";
 import express from "express";
-import { SCHEMA_SQL } from "../../lib/dbSchema.js";
+import { openDb } from "../../lib/db.js";
 import type { ServerContext } from "../../server/context.js";
 import { registerCampaignBootstrapRoute } from "./bootstrap.js";
-import { displayNoteTitle } from "../../lib/dbConverters.js";
 
 test("campaign bootstrap enforces access and returns its stable collection shape", async (t) => {
-  const db = new Database(":memory:");
-  db.pragma("foreign_keys = ON");
-  db.exec(SCHEMA_SQL);
-  db.function("note_display_title", { deterministic: true }, displayNoteTitle);
+  const db = openDb(":memory:");
   const now = Date.now();
   db.prepare(`
     INSERT INTO campaigns (id, name, color, image_url, shared_notes, created_at, updated_at)
@@ -27,6 +22,17 @@ test("campaign bootstrap enforces access and returns its stable collection shape
   insertItem.run("5e", "Old edition", "{}");
   insertItem.run("5.5e", "New edition", "{}");
   db.exec("INSERT INTO treasure (id,campaign_id,source,item_id,name,text,qty,sort,created_at,updated_at) VALUES ('loot','campaign-1','compendium','dual','Saved name','',1,1,1,1)");
+  db.exec(`
+    INSERT INTO users (id,username,passhash,name,created_at,updated_at) VALUES ('owner','owner','x','Owner',1,1);
+    INSERT INTO binders (id,owner_user_id,name,name_key,created_at,updated_at) VALUES ('binder','owner','World','world',1,1);
+    UPDATE campaigns SET binder_id = 'binder' WHERE id = 'campaign-1';
+    INSERT INTO binder_records (id,binder_id,record_type,name,name_key,visibility,created_at,updated_at)
+      VALUES ('knight','binder','mortal','Knight','knight','dm',1,1);
+    INSERT INTO mortals (id,mortal_type,image_url,image_updated_at,created_at,updated_at)
+      VALUES ('knight','npc','/binder-mortal-images/knight.webp',42,1,1);
+    INSERT INTO inpcs (id,campaign_id,binder_mortal_id,name,friendly,hp_max,hp_current,ac,created_at,updated_at)
+      VALUES ('npc','campaign-1','knight','Knight',1,52,52,18,1,1);
+  `);
   t.after(() => db.close());
 
   const app = express();
@@ -55,6 +61,8 @@ test("campaign bootstrap enforces access and returns its stable collection shape
   const body = await allowed.json() as Record<string, unknown>;
   assert.deepEqual(Object.keys(body).sort(), ["adventures", "boardColumns", "inpcs", "notes", "players", "treasure"]);
   for (const value of Object.values(body)) assert(Array.isArray(value));
+  const [npc] = body.inpcs as Array<{ imageUrl: string }>;
+  assert.equal(npc?.imageUrl, "/binder-mortal-images/knight.webp?v=42");
   // Notes go out in the same nested shape everywhere, with the text left out of a list view.
   const note = (body.notes as Array<{ content: { title: string; text: string; titleIsDerived: boolean } }>)[0];
   assert.equal(note?.content.title, "Inferred title");

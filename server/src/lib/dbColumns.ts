@@ -27,6 +27,14 @@ export const INPC_COLS =
   "id, campaign_id, monster_id, binder_mortal_id, name, label, friendly, " +
   "hp_max, hp_current, hp_details, ac, ac_details, sort, created_at, updated_at";
 
+// Resolve the current portrait only within the campaign's linked Binder.
+export const INPC_VIEW_COLS = `${INPC_COLS},
+  (SELECT m.image_url || CASE WHEN m.image_updated_at IS NULL THEN '' ELSE '?v=' || m.image_updated_at END
+   FROM mortals m
+   JOIN binder_records br ON br.id = m.id
+   JOIN campaigns c ON c.binder_id = br.binder_id
+   WHERE c.id = inpcs.campaign_id AND m.id = inpcs.binder_mortal_id) AS image_url`;
+
 export const NOTE_COLS =
   "id, campaign_id, adventure_id, title, text, done, board_column_id, sort, created_at, updated_at";
 

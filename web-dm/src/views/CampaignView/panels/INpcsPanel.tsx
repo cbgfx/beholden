@@ -183,6 +183,7 @@ export function INpcsPanel(props: Props) {
                 p={{
                   id: i.id,
                   characterName: i.name,
+                  imageUrl: i.imageUrl ?? null,
                   level: 0,
                   class: "",
                   species: "",
@@ -191,15 +192,9 @@ export function INpcsPanel(props: Props) {
                   ac: i.ac,
                 }}
                 icon={
-                  i.friendly ? (
-                    <span style={{ color: theme.colors.green }}>
-                      <IconINPC />
-                    </span>
-                  ) : (
-                    <span style={{ color: theme.colors.red }}>
-                      <IconINPC />
-                    </span>
-                  )
+                  <span style={{ color: i.friendly ? theme.colors.green : theme.colors.red }}>
+                    <IconINPC />
+                  </span>
                 }
                 subtitle={subtitle}
                 primaryAction={
