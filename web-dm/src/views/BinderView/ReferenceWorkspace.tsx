@@ -96,6 +96,9 @@ export function ReferenceWorkspace(props: {
   const [parentOptions, setParentOptions] = useState<Array<{ id: string; name: string; type: string; icon: string | null }>>([]);
   const storageKey = `binder:${props.binderId}:reference:${props.type}:query`;
   const [query, setQuery] = useState(() => localStorage.getItem(storageKey) ?? "");
+  // The remembered search only filters the list. An open record must be found even when that search hides it.
+  const search = props.recordId ? "" : query;
+  const [loadedSearch, setLoadedSearch] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -122,19 +125,26 @@ export function ReferenceWorkspace(props: {
   const inlineSavePending = useRef(false);
   const portraitInputRef = useRef<HTMLInputElement>(null);
   const hasLoadedRef = useRef(false);
+  const loadRevision = useRef(0);
 
   const reload = useCallback(async () => {
+    const revision = ++loadRevision.current;
     if (!hasLoadedRef.current) setLoading(true);
     setError(null);
     try {
-      setRecords(await fetchBinderReferences(props.binderId, props.type, query));
+      const rows = await fetchBinderReferences(props.binderId, props.type, search);
+      // A slower, older answer must not replace a newer one.
+      if (revision !== loadRevision.current) return;
+      setRecords(rows);
+      setLoadedSearch(search);
       hasLoadedRef.current = true;
     } catch (cause) {
+      if (revision !== loadRevision.current) return;
       setError(cause instanceof Error ? cause.message : `Unable to load ${labels.plural}.`);
     } finally {
-      setLoading(false);
+      if (revision === loadRevision.current) setLoading(false);
     }
-  }, [labels.plural, props.binderId, props.type, query]);
+  }, [labels.plural, props.binderId, props.type, search]);
 
   useDebouncedEffect(reload, 180);
 
@@ -235,7 +245,10 @@ export function ReferenceWorkspace(props: {
     await props.onRecordsChanged();
   }
 
-  if (props.recordId && !loading && !selected) {
+  if (props.recordId && !selected && error) return <BinderListError message={error} />;
+
+  // Only the full list can tell that a record is missing.
+  if (props.recordId && !loading && !selected && loadedSearch === search) {
     return (
       <div style={{ padding: 28, border: `1px solid ${theme.colors.panelBorder}`, borderRadius: theme.radius.panel, color: theme.colors.muted }}>
         {labels.singular} {translateUi("not found.")}

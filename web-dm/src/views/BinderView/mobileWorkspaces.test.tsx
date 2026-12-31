@@ -19,6 +19,8 @@ vi.mock("@/services/binderLoreApi", () => ({ fetchBinderRecordOptions: async () 
 vi.mock("@/services/binderMortalApi", () => ({ fetchBinderMortals: async () => [{ id: "pc", name: "Adventurer", mortalType: "player_character", player: { id: "player" }, birthDate: null, deathDate: null, race: null, lifeStatus: "alive" }], fetchMortalOptions: async () => ({ players: [{ id: "player", className: "Wizard", campaignNames: ["Quest"], playerName: "Owner" }] }) }));
 vi.mock("@/services/binderApi", () => ({ fetchBinderHealth: mock.health }));
 vi.mock("./ReferenceRecordModal", () => ({ ReferenceRecordModal: () => null }));
+vi.mock("./BacklinksPanel", () => ({ BacklinksPanel: () => null }));
+vi.mock("./RelatedRecordsPanel", () => ({ RelatedRecordsPanel: () => null }));
 let host: HTMLDivElement; let root: Root;
 let media: { matches: boolean; addEventListener: ReturnType<typeof vi.fn>; removeEventListener: ReturnType<typeof vi.fn> };
 const base = { binderId: "binder", accent: "#fff", canEdit: false, onRecordsChanged: async () => {} };
@@ -50,6 +52,15 @@ it.each(["deities", "organizations", "races"] as const)("opens compact %s record
   expect(router.state.location.pathname).toBe(`/binder/binder/${type}/reference`);
   await resize(false);
   expect([...host.querySelectorAll("button")].some((b) => b.title)).toBe(true);
+});
+it("opens a linked record that the remembered search hides", async () => {
+  localStorage.setItem("binder:binder:reference:organizations:query", "something else");
+  mock.refs.mockImplementation(async (_binder: string, _type: string, query: string) => query ? [] : [{ id: "org", name: "Silver Talon", usageCount: 0, leader: null, description: null }]);
+  await render(<ReferenceWorkspace {...base} type="organizations" recordId="org" />);
+  expect(host.textContent).toContain("Silver Talon");
+  expect(host.textContent).not.toContain("not found.");
+  // The search itself is kept for the list.
+  expect(localStorage.getItem("binder:binder:reference:organizations:query")).toBe("something else");
 });
 it.each(["items", "events"] as const)("retains %s metadata and navigation in compact mode", async (type) => {
   const router = await render(<BinderLoreWorkspace {...base} type={type} campaigns={[]} />);
