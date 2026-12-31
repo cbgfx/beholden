@@ -9,6 +9,8 @@ import { createRequire } from 'node:module';
 const repo = path.resolve(import.meta.dirname, '../..');
 const outputArg = process.argv.indexOf('--output');
 const reportPath = path.resolve(outputArg < 0 ? path.join(repo, 'docs/testing/test-effectiveness-results.json') : process.argv[outputArg + 1]);
+// A run that stops halfway is written here, so that it never replaces the last complete report.
+const incompletePath = path.join(repo, '.cache/test-effectiveness-incomplete.json');
 let scratch;
 const links = [];
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -49,7 +51,7 @@ add('inventory-revision-guard', 'server/src/routes/characters/updateRoute.ts', '
 add('binder-domain-deselection', 'web-dm/src/views/BinderView/useReferenceCreation.ts', 'await removeDeityDomain(binderId, record.id, id);', 'await Promise.resolve();', 'binder');
 add('binder-leader-reset', 'web-dm/src/views/BinderView/useReferenceCreation.ts', 'else if (!characterId) draft.characterLeader = undefined;', 'else if (!characterId) {}', 'binder');
 add('binder-retry-updated-fields', 'web-dm/src/views/BinderView/useReferenceCreation.ts', 'if (retrying) record = await updateBinderReference(binderId, type, record.id, fields);', 'if (false && retrying) record = await updateBinderReference(binderId, type, record.id, fields);', 'binder');
-add('portrait-import-retry', 'web-player/src/views/home/PlayerHomeView.tsx', 'pendingImports.current.get(text) ??', 'undefined ??', 'portraits');
+add('portrait-import-retry', 'web-player/src/views/home/PlayerHomeView.tsx', 'pendingImports.current.get(cleanText) ??', 'undefined ??', 'portraits');
 add('portrait-content-validation', 'web-player/src/views/home/characterPortraitTransfer.ts', 'if (!file) return null;', 'if (!file) return null; return file;', 'portraits');
 add('portrait-image-dimensions', 'web-player/src/views/home/characterPortraitTransfer.ts', 'decoded.width * decoded.height > 50_000_000', 'false', 'portraits');
 add('exact-item-search-priority', 'web-dm/src/components/SearchableSelect.tsx', 'return name === cleanQuery ? 0 : name.startsWith(cleanQuery) ? 1 : 2;', 'return 2;', 'picker');
@@ -79,13 +81,27 @@ add('dm-fight-completion-write', 'web-dm/src/views/CombatView/hooks/actions/useC
 add('dm-mortal-direct-lookup', 'web-dm/src/views/BinderView/MortalWorkspace.tsx', 'props.recordId ? fetchBinderMortal(props.binderId, props.recordId).then((record) => [record]) : fetchBinderMortals(props.binderId, query)', 'fetchBinderMortals(props.binderId, query)', 'dmMortal');
 const workspaceIndex = process.argv.indexOf('--workspace');
 const workspace = workspaceIndex < 0 ? null : process.argv[workspaceIndex + 1];
-if (workspace && !['server', 'web-player', 'web-dm'].includes(workspace)) throw Error('Unknown workspace');
+if (workspace && !['shared', 'server', 'web-player', 'web-dm'].includes(workspace)) throw Error('Unknown workspace');
 const onlyIndex=process.argv.indexOf('--only');
 const requested=onlyIndex<0?null:process.argv[onlyIndex+1].split(',');
 if(requested?.some(id=>!mutations.some(m=>m.id===id)))throw Error('Unknown mutation ID');
 const selectedMutations=mutations.filter(m => (!requested || requested.includes(m.id)) && (!workspace || groups[m.group][0] === workspace));
 if (!selectedMutations.length) throw Error("No mutations selected");
 const previous=fs.existsSync(reportPath)?JSON.parse(fs.readFileSync(reportPath,'utf8')):{mutations:[],baselines:[]};
+
+// Every fault must still find the line it changes. Check them all before the first test runs, and
+// name every stale one at once.
+const stale = [];
+for (const mutation of mutations) {
+  const filename = path.join(repo, mutation.target);
+  let source = fs.existsSync(filename) ? fs.readFileSync(filename, 'utf8').replace(/\r\n/g, '\n') : '';
+  for (const [before, after] of [[mutation.before, mutation.after], ...(mutation.also ?? [])]) {
+    const found = source.split(before).length - 1;
+    if (found !== 1) stale.push(`${mutation.id}: found ${found} times in ${mutation.target}: ${before}`);
+    source = source.replace(before, () => after);
+  }
+}
+if (stale.length) throw Error('These faults no longer match the code. Update them here first:\n' + stale.join('\n'));
 
 function inventoryAssertions() {
   const require=createRequire(import.meta.url);
@@ -131,12 +147,12 @@ function inventoryAssertions() {
       visit(tree);
     }
   }
-  for(const name of workspace ? [workspace] : ['server','web-player','web-dm'])directory(path.join(repo,name,'src'));
+  for(const name of workspace ? [workspace] : ['shared','server','web-player','web-dm'])directory(path.join(repo,name,'src'));
   return result;
 }
 
 const originals = new Map([...new Set(selectedMutations.map(m => m.target))].map(target => [target, hash(fs.readFileSync(path.join(repo, target)))]));
-const report = { auditVersion: 1, nodeVersion: process.version, inventory: inventoryAssertions(), mutations: requested ? previous.mutations.filter(m=>!requested.includes(m.id)) : [], baselines: requested ? previous.baselines : [], originalSourcesUnchanged: false };
+const report = { auditVersion: 1, complete: false, nodeVersion: process.version, inventory: inventoryAssertions(), mutations: requested ? previous.mutations.filter(m=>!requested.includes(m.id)) : [], baselines: requested ? previous.baselines : [], originalSourcesUnchanged: false };
 scratch=fs.mkdtempSync(path.join(os.tmpdir(), 'beholden-test-audit-'));
 function link(target, destination) { fs.mkdirSync(path.dirname(destination), {recursive:true}); fs.symlinkSync(target, destination, 'junction'); links.push(destination); }
 function copySources() {
@@ -204,7 +220,11 @@ try {
 } finally {
   report.sourceHashes=Object.fromEntries(originals);
   report.originalSourcesUnchanged=[...originals].every(([filename,digest])=>hash(fs.readFileSync(path.join(repo,filename)))===digest);
-  fs.mkdirSync(path.dirname(reportPath),{recursive:true});fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');
+  // Complete means every fault of the whole list is in it, not only the ones asked for this time.
+  report.complete=mutations.every(m=>report.mutations.some(entry=>entry.id===m.id));
+  const target=report.complete||outputArg>=0?reportPath:incompletePath;
+  fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,JSON.stringify(report,null,2)+'\n');
+  if(target===incompletePath)console.log(`Not every fault was run. Written to ${target}; the last complete report is kept.`);
   for (const destination of links.reverse()) {try {fs.unlinkSync(destination);} catch {fs.rmdirSync(destination);}}
   if (path.dirname(scratch)!==os.tmpdir() || !path.basename(scratch).startsWith('beholden-test-audit-')) throw Error('Unsafe scratch cleanup path');
   fs.rmSync(scratch,{recursive:true,force:true});

@@ -1,4 +1,7 @@
+import type Database from "better-sqlite3";
 import { nativeEntryKey } from "@beholden/shared/domain/compendium/nativeCompendiumKey";
+import { existingNativeContent } from "./compendium/nativeCompendiumManifest.js";
+import { idOrGenerated, type NativeCompendiumBatch } from "./compendium/nativeCompendiumShared.js";
 import { normalizeKey } from "../lib/text.js";
 
 export type MonsterRuleset = "5e" | "5.5e";
@@ -9,6 +12,30 @@ export function adventureMonsterKey(id: string, ruleset: MonsterRuleset): string
   return nativeEntryKey("monsters", { id, ruleset });
 }
 
+/** What an adventure may bring along for a DM who is not an admin. */
+const DM_CATEGORIES = new Set(["monsters", "items", "spells"]);
+const ID_PREFIX: Record<string, string> = { monsters: "m_", items: "i_", spells: "s_" };
+
+/**
+ * The Compendium belongs to every campaign on the server and only an admin may change it. A DM's
+ * adventure may still bring monsters, items and spells the server does not have, or it could not be
+ * played; what the server has stays as it is. Throws when the file holds anything else, such as
+ * classes or feats, which no adventure needs.
+ */
+export function onlyMissingAdventureEntries(db: Database.Database, batches: NativeCompendiumBatch[]): NativeCompendiumBatch[] {
+  return batches.flatMap((batch) => {
+    if (batch.entries.length === 0) return [];
+    if (!DM_CATEGORIES.has(batch.category)) {
+      throw new Error(`This adventure also contains ${batch.category}. Only an admin can add those, in the Compendium.`);
+    }
+    const existing = existingNativeContent(db, batch.category);
+    const entries = batch.entries.filter((entry) => {
+      const id = idOrGenerated(entry, ID_PREFIX[batch.category] ?? "", String(entry.name ?? ""));
+      return !existing.has(nativeEntryKey(batch.category, { id, ruleset: entry.ruleset ? String(entry.ruleset) : undefined }));
+    });
+    return entries.length ? [{ ...batch, entries }] : [];
+  });
+}
 export function planAdventureMonsterImports(
   compendium: unknown[],
   existingMonsters: ExistingMonster[],

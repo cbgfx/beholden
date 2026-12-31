@@ -9,6 +9,7 @@ type CatalogFields =
   | "category"
   | "prerequisite"
   | "minimumLevel"
+  | "requiredClass"
   | "repeatable"
   | "aliasOf"
   | "abilities";
@@ -51,6 +52,8 @@ export type FeatCatalogRow = {
   category?: string | null;
   prerequisite?: string | null;
   minimumLevel?: number | null;
+  /** Only members of this class may take the feat. */
+  requiredClass?: string | null;
   repeatable?: boolean;
   /** Set when this record duplicates another feat; see selectableFeats. */
   aliasOf?: string | null;
@@ -75,6 +78,7 @@ export function fetchFeatCatalog(ruleset?: Ruleset, fields: readonly CatalogFiel
   "category",
   "prerequisite",
   "minimumLevel",
+  "requiredClass",
   "repeatable",
   "aliasOf",
   "abilities",
@@ -130,6 +134,7 @@ export function classGrandToPlayerView(entry: JsonRecord): JsonRecord {
     spellcastingList: spellcasting.list ?? null,
     slotsReset: spellcasting.slotRecovery === "short_rest" ? "S" : "L",
     cantripReplacement: spellcasting.cantripReplacement,
+    expandedLists: spellcasting.expandedLists,
     prepareNewSpells: spellcasting.prepareNewSpells,
     prepareFromSpellbook: spellcasting.prepareFromSpellbook,
     preparedSpellChanges: spellcasting.preparedSpellChanges ?? null,
@@ -263,6 +268,7 @@ export function backgroundGrandToPlayerView<T>(entry: JsonRecord, resolvedFeats:
       },
       choices: Array.isArray(parsed.choices) ? parsed.choices : [],
       uses: Array.isArray(parsed.uses) ? parsed.uses : [],
+      ...(parsed.spellsAlwaysPrepared === true ? { spellsAlwaysPrepared: true } : {}),
       preparedSpellProgression: Array.isArray(parsed.preparedSpellProgression)
         ? parsed.preparedSpellProgression
         : [],

@@ -618,3 +618,27 @@ test("Grand monster spell references use id for adventure dependencies", () => {
   }]);
   assert.deepEqual(Array.from(ids), ["s_fire_bolt", "s_shield"]);
 });
+
+for (const category of ["feats", "decks", "bastions"] as const) {
+  test(`${category}: the order of an entry's fields is not a change, one other value is`, () => {
+    const db = new Database(":memory:");
+    db.exec(SCHEMA_SQL);
+    const changed = (entry: Record<string, unknown>) => "name" in entry ? { ...entry, name: "Renamed" } : { ...entry, cardName: "Renamed" };
+    const turned = (value: unknown): unknown => Array.isArray(value) ? value.map(turned)
+      : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).reverse().map(([key, entry]) => [key, turned(entry)])) : value;
+    try {
+      importNativeCompendiumBatch(db, batch(category));
+      const exported = exportNativeCompendiumBatch(db, category);
+      const reordered = { ...exported, entries: exported.entries.map(turned) } as typeof exported;
+      assert.notEqual(JSON.stringify(reordered.entries), JSON.stringify(exported.entries));
+      assert.equal(previewNativeCompendiumDocument(db, reordered).changed, 0);
+      assert.equal(importNativeCompendiumBatch(db, reordered).imported, 0);
+
+      const edited = { ...reordered, entries: reordered.entries.map((entry, index) => index === 0 ? changed(entry) : entry) } as typeof exported;
+      assert.equal(previewNativeCompendiumDocument(db, edited).changed, 1);
+      assert.equal(importNativeCompendiumBatch(db, edited).imported, 1);
+    } finally {
+      db.close();
+    }
+  });
+}

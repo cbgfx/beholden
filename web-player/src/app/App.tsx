@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { WsProvider, useWsScope } from "@/services/ws";
 import { LoginView } from "@/views/auth/LoginView";
+import { MentionSettingsContext, type MentionSettings } from "@beholden/shared/ui/mentionSettings";
 import { AppShell } from "./AppShell";
 import { useUiTranslation } from "@beholden/shared/i18n";
 
@@ -54,6 +55,10 @@ function RouteLoading() {
     </div>
   );
 }
+
+/** Outside a character of the player's own there is no Binder to read from, so mentions are plain text.
+ *  The sheet and the Binder page set their own, see `PlayerMentions`. */
+const PLAIN_MENTIONS: MentionSettings = { reader: { canOpen: () => false, open: () => {} } };
 
 function RoutedViews() {
   const location = useLocation();
@@ -113,9 +118,11 @@ function AuthGate() {
   return (
     <WsProvider>
       <WsScopeBridge />
-      <AppShell>
-        <RoutedViews />
-      </AppShell>
+      <MentionSettingsContext.Provider value={PLAIN_MENTIONS}>
+        <AppShell>
+          <RoutedViews />
+        </AppShell>
+      </MentionSettingsContext.Provider>
     </WsProvider>
   );
 }

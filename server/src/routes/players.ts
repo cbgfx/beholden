@@ -15,11 +15,16 @@ import { absolutizePublicUrlForRequest } from "../lib/publicUrl.js";
 import { withAbsoluteImageUrl } from "../lib/routeImageUrl.js";
 import { toCampaignCharacterDto } from "../lib/apiActors.js";
 import {
+  broadcastPlayerCombatantChanges,
   campaignLiveDbColumns,
   campaignSheetDbColumns,
+  getAssignedPlayers,
   getLinkedCharacterIdForPlayer,
   writePlayerLiveState,
 } from "../services/characters.js";
+import { sweepPlayerConcentration } from "../services/combat.js";
+import { resolveConditionTransition } from "../services/combatTransitions.js";
+import { effectiveMaxHp } from "@beholden/shared/domain/actors";
 import { dmOrAdmin, memberOrAdmin } from "../middleware/campaignAuth.js";
 import { atomic, commitAware } from "../server/atomicRoute.js";
 
@@ -83,6 +88,7 @@ function resolvePlayerUpdateState(
   existing: ReturnType<typeof rowToCampaignCharacter>,
   update: z.input<typeof PlayerUpdateBody>,
   isLinkedProjection: boolean,
+  sentOverrides: ReadonlySet<string>,
 ) {
   const deathSaves = update.deathSaves ?? existing.deathSaves ?? DEFAULT_DEATH_SAVES;
   const conditions = (update.conditions ?? existing.conditions ?? []).map((condition) => {
@@ -91,18 +97,24 @@ function resolvePlayerUpdateState(
     else normalized.casterId = condition.casterId ?? null;
     return normalized as NonNullable<typeof existing.conditions>[number];
   });
-  const rawOverrides = update.overrides ?? existing.overrides ?? DEFAULT_OVERRIDES;
+  // Only the bonuses the request names are changed. Reading the body fills the others in with their
+  // defaults, and storing those would clear an AC bonus whenever temporary hit points are set.
+  const rawOverrides = {
+    ...DEFAULT_OVERRIDES,
+    ...existing.overrides,
+    ...Object.fromEntries(Object.entries(update.overrides ?? {}).filter(([key]) => sentOverrides.has(key))),
+  };
   const overrides = {
-    tempHp: rawOverrides.tempHp ?? DEFAULT_OVERRIDES.tempHp,
-    acBonus: rawOverrides.acBonus ?? DEFAULT_OVERRIDES.acBonus,
-    hpMaxBonus: rawOverrides.hpMaxBonus ?? DEFAULT_OVERRIDES.hpMaxBonus,
+    tempHp: rawOverrides.tempHp,
+    acBonus: rawOverrides.acBonus,
+    hpMaxBonus: rawOverrides.hpMaxBonus,
     ...(rawOverrides.inspiration !== undefined ? { inspiration: rawOverrides.inspiration } : {}),
     ...(rawOverrides.abilityScores ? { abilityScores: rawOverrides.abilityScores } : {}),
     ...(rawOverrides.permanent ? { permanent: rawOverrides.permanent } : {}),
   };
 
   const hpMax = isLinkedProjection ? existing.hpMax : (update.hpMax ?? existing.hpMax);
-  const effectiveMax = Math.max(1, hpMax + overrides.hpMaxBonus);
+  const hpCurrent = Math.min(update.hpCurrent ?? existing.hpCurrent, effectiveMaxHp(hpMax, overrides));
   return {
     sheet: {
       playerName: isLinkedProjection ? existing.playerName : (update.playerName ?? existing.playerName),
@@ -126,8 +138,9 @@ function resolvePlayerUpdateState(
       ...(existing.color !== undefined ? { color: existing.color } : {}),
     },
     live: {
-      hpCurrent: Math.min(update.hpCurrent ?? existing.hpCurrent, effectiveMax),
-      conditions,
+      hpCurrent,
+      // Falling to 0 hit points ends concentration here as it does in a fight.
+      conditions: resolveConditionTransition({ previousHpCurrent: existing.hpCurrent, hpCurrent, conditions }),
       overrides,
       deathSaves,
     },
@@ -142,7 +155,7 @@ function resolvePlayerUpdateState(
 function toPartyMember(req: Request, row: Record<string, unknown>, includeCharacterData: boolean) {
   const actor = rowToCampaignCharacter(row);
   const overrides = actor.overrides ?? DEFAULT_OVERRIDES;
-  const effectiveHpMax = Math.max(1, actor.hpMax + (overrides.hpMaxBonus ?? 0));
+  const effectiveHpMax = effectiveMaxHp(actor.hpMax, overrides);
   const hpPercent = Math.max(0, Math.min(100, Math.round((actor.hpCurrent / effectiveHpMax) * 100)));
   return {
     id: actor.id,
@@ -393,7 +406,7 @@ export function registerPlayerRoutes(app: Express, context: ServerContext) {
     const t = now();
     const linkedCharacterId = getLinkedCharacterIdForPlayer(db, playerId);
     const isLinkedProjection = Boolean(linkedCharacterId);
-    const next = resolvePlayerUpdateState(existing, p, isLinkedProjection);
+    const next = resolvePlayerUpdateState(existing, p, isLinkedProjection, new Set(Object.keys(req.body?.overrides ?? {})));
 
     const sheetCols = campaignSheetDbColumns(next.sheet);
     db.transaction(() => {
@@ -427,14 +440,22 @@ export function registerPlayerRoutes(app: Express, context: ServerContext) {
       // HP, death saves, bonuses and conditions go to the player's one home (the linked sheet,
       // or this row for a hand-made player).
       writePlayerLiveState(db, playerId, next.live, t);
+      const concentrating = (conditions: typeof next.live.conditions) => conditions.some((condition) => condition.key === "concentration");
+      if (linkedCharacterId && concentrating(existing.conditions ?? []) && !concentrating(next.live.conditions)) {
+        db.prepare("UPDATE user_characters SET character_data_json = json_set(COALESCE(character_data_json, '{}'), '$.concentrationSpell', NULL) WHERE id = ?")
+          .run(linkedCharacterId);
+      }
     })();
 
-    emitPlayerChange({
-      campaignId: existing.campaignId,
-      action: "upsert",
-      playerId,
-      characterId: existing.characterId ?? null,
-    });
+    // A linked character may play in other campaigns and stand in several fights: they all show it.
+    const shownAs = linkedCharacterId
+      ? getAssignedPlayers(db, linkedCharacterId)
+      : [{ player_id: playerId, campaign_id: existing.campaignId }];
+    for (const { player_id, campaign_id } of shownAs) {
+      emitPlayerChange({ campaignId: campaign_id, action: "upsert", playerId: player_id, characterId: linkedCharacterId });
+      broadcastPlayerCombatantChanges(db, ctx.broadcast, player_id);
+      sweepPlayerConcentration(db, ctx.broadcast, player_id, existing.conditions ?? [], next.live.conditions, t);
+    }
     const updated = getCampaignCharacterRow(db, playerId)!;
     res.json(withAbsoluteImageUrl(req, toCampaignCharacterDto(rowToCampaignCharacter(updated))));
   });
@@ -463,7 +484,7 @@ export function registerPlayerRoutes(app: Express, context: ServerContext) {
   app.post("/api/players/:playerId/image", dmOrAdmin(db), ctx.imageUpload.single("image"), async (req, res) => {
     const playerId = requireParam(req, res, "playerId");
     if (!playerId) return;
-    const row = db.prepare("SELECT campaign_id FROM player_rows WHERE id = ?").get(playerId) as { campaign_id: string } | undefined;
+    const row = db.prepare("SELECT campaign_id, character_id FROM player_rows WHERE id = ?").get(playerId) as { campaign_id: string; character_id: string | null } | undefined;
     if (!row) return res.status(404).json({ ok: false, message: "Not found" });
     const prepared = await prepareUploadedImage(req.file);
     if (!prepared.ok) return res.status(400).json({ ok: false, message: prepared.message });
@@ -479,7 +500,7 @@ export function registerPlayerRoutes(app: Express, context: ServerContext) {
     const imageUrl = `/player-images/${filename}`;
     const t = now();
     db.prepare("UPDATE players SET image_url = ?, image_updated_at = ?, updated_at = ? WHERE id = ?").run(imageUrl, t, t, playerId);
-    emitPlayerChange({ campaignId: row.campaign_id, action: "upsert", playerId, characterId: null });
+    emitPlayerChange({ campaignId: row.campaign_id, action: "upsert", playerId, characterId: row.character_id });
     res.json({ ok: true, imageUrl: absolutizePublicUrlForRequest(req, imageUrl) });
   });
 
@@ -489,7 +510,7 @@ export function registerPlayerRoutes(app: Express, context: ServerContext) {
   app.delete("/api/players/:playerId/image", dmOrAdmin(db), (req, res) => {
     const playerId = requireParam(req, res, "playerId");
     if (!playerId) return;
-    const row = db.prepare("SELECT campaign_id FROM player_rows WHERE id = ?").get(playerId) as { campaign_id: string } | undefined;
+    const row = db.prepare("SELECT campaign_id, character_id FROM player_rows WHERE id = ?").get(playerId) as { campaign_id: string; character_id: string | null } | undefined;
     if (!row) return res.status(404).json({ ok: false, message: "Not found" });
 
     const imagesDir = ctx.path.join(ctx.paths.dataDir, "player-images");
@@ -498,7 +519,7 @@ export function registerPlayerRoutes(app: Express, context: ServerContext) {
 
     const t = now();
     db.prepare("UPDATE players SET image_url = NULL, image_updated_at = ?, updated_at = ? WHERE id = ?").run(t, t, playerId);
-    emitPlayerChange({ campaignId: row.campaign_id, action: "upsert", playerId, characterId: null });
+    emitPlayerChange({ campaignId: row.campaign_id, action: "upsert", playerId, characterId: row.character_id });
     res.json({ ok: true });
   });
 }

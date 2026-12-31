@@ -8,6 +8,7 @@ function maneuverDefinition(): GrowthChoiceDefinition {
     category: "maneuver",
     title: "Maneuvers",
     sourceLabel: "Level 3: Combat Superiority (Battle Master)",
+    classLevel: 3,
     totalCount: 3,
     gainedAtLevel: 3,
     replacementSupported: false,
@@ -16,6 +17,16 @@ function maneuverDefinition(): GrowthChoiceDefinition {
 }
 
 describe("sanitizeGrowthChoiceSelections", () => {
+  it("drops an infusion that needs a higher class level, and keeps it once that level is reached", () => {
+    const at = (classLevel: number) => {
+      const definition = { ...maneuverDefinition(), category: "infusion" as const, classLevel };
+      return sanitizeGrowthChoiceSelections({ definitions: [definition], currentSelections: { [definition.key]: ["armor", "weapon"] },
+        optionEntriesByKey: { [definition.key]: [{ id: "armor", name: "Arcane Propulsion Armor", prerequisite: { level: 14 } }, { id: "weapon", name: "Enhanced Weapon" }] } })[definition.key];
+    };
+    expect(at(13)).toEqual(["weapon"]);
+    expect(at(14)).toEqual(["armor", "weapon"]);
+  });
+
   it("preserves a hydrated character's saved picks while their options are still loading", () => {
     // optionEntriesByKey has no entry for this definition's key at all -- the async talent
     // fetch that would populate it hasn't resolved yet. That must be read as "unknown", not

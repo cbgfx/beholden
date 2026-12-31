@@ -10,6 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import { buildProficiencyMap } from "./CharacterCreatorProficiencyUtils";
+import { getGrowthChoiceDefinitions } from "./GrowthChoiceUtils";
 import { getStep5ChoiceState } from "./CharacterCreatorStep5Utils";
 import type { ClassToolProficiencyLike } from "./CharacterCreatorStep5Utils";
 
@@ -377,4 +378,17 @@ describe("getStep5ChoiceState – class tool proficiency", () => {
     const state = getStep5ChoiceState(args);
     expect(state.classToolProficiency).toBe(BARD_TOOLS);
   });
+});
+
+it("puts the Metamagic, maneuvers and infusions picked in the creator among the proficiencies", () => {
+  for (const [kind, list] of [["metamagic", "metamagic"], ["maneuver", "maneuvers"], ["infusion", "infusions"]] as const) {
+    const classDetail = { ...makeClassDetail(undefined), id: "c_test", name: "Test", armor: "", weapons: "", savingThrows: "", proficiency: "", autolevels: [{ level: 1, features: [{ id: "f", name: "Pick", text: "", optional: false, talent: { kind, known: { "1": 1 } } }] }] } as never;
+    const [definition] = getGrowthChoiceDefinitions({ classId: "c_test", className: "Test", classDetail, level: 1, selectedSubclass: null });
+    const form = { ...makeBaseForm(), chosenFeatureChoices: { [definition!.key]: ["ct_one"] } };
+    // The creator hands these options over together with the item choices.
+    const map = buildProficiencyMap({ form, classDetail, raceDetail: null, bgDetail: null, classCantrips: [], classSpells: [], classInvocations: [],
+      bgOriginFeatDetail: null, raceFeatDetail: null, classFeatDetails: {}, levelUpFeatDetails: [],
+      itemChoiceOptionsByKey: { [definition!.key]: [{ id: "ct_one", name: "One" }, { id: "ct_two", name: "Two" }] } });
+    expect(map[list].map((entry) => entry.name)).toEqual(["One"]);
+  }
 });

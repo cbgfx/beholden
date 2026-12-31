@@ -4,6 +4,7 @@ import { normalizeSpellTrackingKey } from "@/views/character/CharacterSheetUtils
 import { getFeatChoiceOptions, normalizeChoiceKey } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import {
   getGrowthChoiceSelectedAbility,
+  growthOptionAllowed,
   sanitizeGrowthChoiceSelections,
   type GrowthChoiceDefinition,
 } from "@/views/character-creator/utils/GrowthChoiceUtils";
@@ -21,7 +22,7 @@ import type {
   LevelUpSpellSummary as SpellSummary,
 } from "@/views/level-up/LevelUpTypes";
 
-type GrowthOptionEntry = { id: string; name: string; rarity?: string | null; type?: string | null; magic?: boolean; attunement?: boolean };
+type GrowthOptionEntry = { id: string; name: string; prerequisite?: { level?: number } | null; rarity?: string | null; type?: string | null; magic?: boolean; attunement?: boolean };
 
 function resolveLockedSelectionIds(
   selectedIds: string[],
@@ -40,6 +41,7 @@ export function useLevelUpChoiceSelections(args: {
   targetClassKey?: string;
   invocationReplacementIndex?: number | null;
   cantripReplacementIndex?: number | null;
+  spellReplacementId?: string | null;
   nextLevel: number;
   chosenFeatDetail: FeatDetail | null;
   featChoiceEntries: Array<{ id: string; type: string; count: number }>;
@@ -245,14 +247,15 @@ export function useLevelUpChoiceSelections(args: {
   const lockedSpellSelectionIds = React.useMemo(
     () =>
       resolveLockedSelectionIds(
-        savedSelection.chosenSpells ?? [], classSpells, prepCount,
-        (_id, spell) => {
+        (savedSelection.chosenSpells ?? []).filter((id) => id !== args.spellReplacementId), classSpells, prepCount,
+        (id, spell) => {
+          if (id === args.spellReplacementId) return false;
           const spellLevel = Number(spell?.level ?? 0);
           return Boolean(spell) && spellLevel > 0 && spellLevel <= maxSpellLevel && !preparedSpellProgressionGrantedKeys.has(normalizeSpellTrackingKey(spell!.name));
         },
         existingClassSpellNames,
       ),
-    [savedSelection.chosenSpells, classSpells, existingClassSpellNames, maxSpellLevel, prepCount, preparedSpellProgressionGrantedKeys]
+    [savedSelection.chosenSpells, args.spellReplacementId, classSpells, existingClassSpellNames, maxSpellLevel, prepCount, preparedSpellProgressionGrantedKeys]
   );
   const lockedSpellIds = React.useMemo(() => new Set(lockedSpellSelectionIds), [lockedSpellSelectionIds]);
 
@@ -275,13 +278,17 @@ export function useLevelUpChoiceSelections(args: {
       growthChoiceDefinitions
         .filter((definition) => definition.category === "maneuver" || definition.category === "metamagic" || definition.category === "infusion")
         .map((definition) => {
+          const options = growthOptionEntriesByKey[definition.key] ?? [];
+          // A saved pick this level may not have does not count as known: its place is open again,
+          // so choosing something else for it does not use up the level's replacement.
           const existingIds = Array.isArray(char?.characterData?.chosenFeatureChoices?.[definition.key])
             ? (char?.characterData?.chosenFeatureChoices?.[definition.key] ?? []).map(String)
+              .filter((id) => growthOptionAllowed(definition, options.find((option) => String(option.id) === id)))
             : [];
           const existingCount = existingIds.length;
           const chosenEntries = resolveSelectedSpellOptionEntries(
             chosenFeatureChoices[definition.key] ?? [],
-            growthOptionEntriesByKey[definition.key] ?? []
+            options
           );
           return {
             definition,

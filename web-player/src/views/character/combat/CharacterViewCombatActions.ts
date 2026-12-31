@@ -1,6 +1,6 @@
 import { monsterRowPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { countOrdinaryPreparations } from "@beholden/shared/domain/progressionRequirements";
-import { sheetSpellChanges } from "./sheetSpellChanges";
+import { sheetSpellChanges, swapClassCantrip, type CantripSwap } from "./sheetSpellChanges";
 import type React from "react";
 import { api } from "@/services/api";
 import { patchMyCharacter, putMyCharacter } from "@/views/character/state/characterApi";
@@ -18,7 +18,7 @@ import type { CharacterData, ConditionInstance, ResourceCounter, TaggedItem } fr
 import { toggleConditionInstance } from "@/views/character/combat/CharacterConditions";
 import type { CompendiumMonsterRow } from "@beholden/shared/domain/compendium/monsterPicker";
 import { getLongRestOverrides, getLongRestRecovery } from "@/views/character/combat/CharacterRestRecovery";
-import { polymorphOriginalStats, resolvePolymorphRevert } from "@beholden/shared/domain/actors";
+import { effectiveMaxHp, polymorphOriginalStats, resolvePolymorphRevert } from "@beholden/shared/domain/actors";
 import { recoverItemCharges } from "@/views/character/inventory/CharacterInventory";
 import { parseFeatureEffects } from "@/domain/character/parseFeatureEffects";
 import type { MulticlassSpellSlotState } from "@/domain/character/multiclassSpellcasting";
@@ -83,6 +83,7 @@ function hasHeroicInspirationGrant(raceDetail: RaceFeatureDetail | null): boolea
   });
 }
 
+/** `saveCharacterData` reads the sheet again by itself when a save is refused as outdated. */
 export function buildCharacterRuntimeActions(args: {
   char: Character;
   setChar: React.Dispatch<React.SetStateAction<Character | null>>;
@@ -171,12 +172,7 @@ export function buildCharacterRuntimeActions(args: {
   };
 
   const saveUsedSpellSlots = async (next: Record<string, number>) => {
-    try {
-      await saveCharacterData({ usedSpellSlots: next }, { expectedSpellStateRev: spellStateRev });
-    } catch (error) {
-      if ((error as { code?: string } | null)?.code === "stale-spell-state") await fetchChar();
-      throw error;
-    }
+    await saveCharacterData({ usedSpellSlots: next }, { expectedSpellStateRev: spellStateRev });
   };
 
   // The spell list to store with exactly these spells prepared, within each class's limit.
@@ -199,22 +195,15 @@ export function buildCharacterRuntimeActions(args: {
 
   const savePreparedSpells = async (next: string[]) => {
     const spells = spellsPrepared(next, currentCharacterData.proficiencies?.spells ?? []);
-    try {
-      await saveCharacterData({ proficiencies: { ...baseProficiencies, spells } }, { expectedSpellStateRev: spellStateRev });
-    } catch (error) {
-      if ((error as { code?: string } | null)?.code === "stale-spell-state") await fetchChar();
-      throw error;
-    }
+    await saveCharacterData({ proficiencies: { ...baseProficiencies, spells } }, { expectedSpellStateRev: spellStateRev });
   };
 
-  const saveRestPreparedSpells = async (spells: TaggedItem[]) => {
-    try {
-      await saveCharacterData(sheetSpellChanges(currentCharacterData, spells),
-        { expectedSpellStateRev: spellStateRev, expectedCharacterRevision: char.updatedAt });
-    } catch (error) {
-      if ((error as { code?: string } | null)?.code === "stale-spell-state") await fetchChar();
-      throw error;
-    }
+  const saveRestPreparedSpells = async (spells: TaggedItem[], cantripSwaps: CantripSwap[] = []) => {
+    const changes = cantripSwaps.reduce(
+      (done, swap) => ({ ...done, ...swapClassCantrip({ ...currentCharacterData, ...done }, swap) }),
+      sheetSpellChanges(currentCharacterData, spells));
+    await saveCharacterData(changes,
+      { expectedSpellStateRev: spellStateRev, expectedCharacterRevision: char.updatedAt });
   };
 
   const baseProficiencies = currentCharacterData.proficiencies ?? {
@@ -271,12 +260,7 @@ export function buildCharacterRuntimeActions(args: {
 
   const handleItemChargeChange = async (itemId: string, charges: number) => {
     const nextInventory = (inventory ?? []).map((item) => item.id === itemId ? { ...item, charges } : item);
-    try {
-      await saveCharacterData({ inventory: nextInventory }, { expectedInventoryRev: inventoryRev });
-    } catch (error) {
-      if (["stale-inventory", "stale-spell-state"].includes((error as { code?: string } | null)?.code ?? "")) await fetchChar();
-      throw error;
-    }
+    await saveCharacterData({ inventory: nextInventory }, { expectedInventoryRev: inventoryRev });
   };
 
   const castCondition = async (key: string, spend?: { slots: Record<string, number> } | { itemId: string; charges: number }) => {
@@ -425,7 +409,7 @@ export function buildCharacterRuntimeActions(args: {
     );
     const restedHpMax = revert
       // Back in their own body, so the true maximum plus whatever bonus outlived the rest.
-      ? effectiveHpMaxWithoutOverrides + Math.max(0, Number(nextOverrides.hpMaxBonus ?? 0) || 0)
+      ? effectiveMaxHp(effectiveHpMaxWithoutOverrides, nextOverrides)
       : nextOverrides.permanent?.hpMaxBonus || nextOverrides.permanent?.abilityScores
         ? effectiveHpMax
         : effectiveHpMaxWithoutOverrides;

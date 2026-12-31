@@ -27,7 +27,7 @@ export function loadCharacterBuildDefinitions(db: Db, data: Data, ruleset: strin
     if (row) definitions.classes.push({ owner: entry.id, level: entry.level, detail: JSON.parse(row.data_json) });
   }
   const table = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='compendium_class_talents'").get();
-  definitions.talents = table ? (db.prepare("SELECT data_json FROM compendium_class_talents WHERE kind='invocation' AND ruleset=?").all(ruleset) as Array<{ data_json: string }>).flatMap((row) => {
+  definitions.talents = table ? (db.prepare("SELECT data_json FROM compendium_class_talents WHERE kind IN ('invocation','infusion') AND ruleset=?").all(ruleset) as Array<{ data_json: string }>).flatMap((row) => {
     try { return [JSON.parse(row.data_json)]; } catch { return []; }
   }) : [];
   return definitions;

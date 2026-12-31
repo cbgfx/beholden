@@ -60,6 +60,9 @@ function problemWith(body: unknown): string | null {
  */
 export function mergeOrder(current: string[], file: string[], isNew: (id: string) => boolean): string[] {
   const order = current.filter((id) => !isNew(id));
+  // Usually the file is in the board's own order already, and then there is nothing to move.
+  const position = new Map(order.map((id, index) => [id, index]));
+  if (file.every((id, index) => position.has(id) && (index === 0 || position.get(id)! > position.get(file[index - 1]!)!))) return order;
   file.forEach((id, index) => {
     const previous = file[index - 1];
     const at = order.indexOf(id);
@@ -191,8 +194,8 @@ export function registerPlotBoardFileRoutes(app: Express, ctx: ServerContext) {
       // All the campaign's notes share one order; each column shows its own cards in that order.
       let cardOrder = oldCards.map((card) => card.id);
       const addCards = (columnId: string | null, cards: z.infer<typeof Cards>) => {
-        const placed = [...new Set(cards.map((card) => placeCard(columnId, card)).filter((id): id is string => id !== null))];
-        cardOrder = mergeOrder(cardOrder, placed, (id) => placed.includes(id) && columnOfCard.get(id) !== columnId);
+        const placed = new Set(cards.map((card) => placeCard(columnId, card)).filter((id): id is string => id !== null));
+        cardOrder = mergeOrder(cardOrder, [...placed], (id) => placed.has(id) && columnOfCard.get(id) !== columnId);
       };
       addCards(null, board.cards);
       const placedColumns = board.columns.map((column) => {
@@ -202,10 +205,10 @@ export function registerPlotBoardFileRoutes(app: Express, ctx: ServerContext) {
       });
 
       const columnOrder = mergeOrder(oldColumns.map((column) => column.id), [...new Set(placedColumns)], (id) => !columnById.has(id));
-      const setColumnSort = db.prepare("UPDATE board_columns SET sort = ? WHERE id = ?");
-      columnOrder.forEach((id, index) => setColumnSort.run(index + 1, id));
-      const setCardSort = db.prepare("UPDATE notes SET sort = ? WHERE id = ?");
-      cardOrder.forEach((id, index) => setCardSort.run(index + 1, id));
+      const setColumnSort = db.prepare("UPDATE board_columns SET sort = ? WHERE id = ? AND sort IS NOT ?");
+      columnOrder.forEach((id, index) => setColumnSort.run(index + 1, id, index + 1));
+      const setCardSort = db.prepare("UPDATE notes SET sort = ? WHERE id = ? AND sort IS NOT ?");
+      cardOrder.forEach((id, index) => setCardSort.run(index + 1, id, index + 1));
     })();
 
     ctx.broadcast("notes:delta", { campaignId, adventureId: null, action: "refresh" });

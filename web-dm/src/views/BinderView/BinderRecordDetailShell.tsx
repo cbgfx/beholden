@@ -33,8 +33,9 @@ export function BinderRecordDetailShell(props: {
   name: DetailName;
   canEdit: boolean;
   recordLabel: string;
-  visibilityPublic: boolean;
-  onVisibilityChange: () => void;
+  visibilityPublic?: boolean;
+  /** Left out for records without a visibility of their own (races, positions, domains). */
+  onVisibilityChange?: () => void;
   visibilityBusy?: boolean;
   onEdit?: () => void;
   onDelete: () => void;
@@ -94,7 +95,7 @@ export function BinderRecordDetailShell(props: {
             </div>
             {props.canEdit ? (
               <div style={{ display: "flex", gap: 8 }}>
-                <Button
+                {props.onVisibilityChange ? <Button
                   type="button"
                   variant="ghost"
                   aria-label={props.visibilityPublic ? translateUi("Make {{value1}} private", { value1: props.recordLabel }) : translateUi("Make {{value1}} public", { value1: props.recordLabel })}
@@ -103,8 +104,8 @@ export function BinderRecordDetailShell(props: {
                   onClick={props.onVisibilityChange}
                   style={{ ...actionButtonStyle, border: `1px solid ${props.visibilityPublic ? withAlpha(props.accent, 0.65) : theme.colors.panelBorder}`, background: props.visibilityPublic ? withAlpha(props.accent, 0.16) : "transparent", color: props.visibilityPublic ? props.accent : theme.colors.muted, cursor: props.visibilityBusy ? "default" : "pointer" }}
                 >
-                  <VisibilityIcon visible={props.visibilityPublic} size={19} />
-                </Button>
+                  <VisibilityIcon visible={Boolean(props.visibilityPublic)} size={19} />
+                </Button> : null}
                 {props.onEdit ? <Button type="button" variant="ghost" aria-label={translateUi("Edit {{value1}}", { value1: props.recordLabel })} title={translateUi("Edit")} onClick={props.onEdit} style={{ ...actionButtonStyle, color: theme.colors.text }}>
                   <IconPencil size={17} />
                 </Button> : null}

@@ -32,6 +32,7 @@ export const ONE_TIME_MIGRATIONS = {
   spellFactCorrections: "spellFactCorrections.v1",
   costlySpellMaterials: "costlySpellMaterials.v1",
   monsterTreasureField: "monsterTreasureField.v1",
+  srdReplacedEntries: "srdReplacedEntries.v1",
 } as const;
 
 // Historical passes remain valid evidence even after a replacement pass supersedes them.

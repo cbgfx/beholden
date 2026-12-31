@@ -25,7 +25,7 @@ export function LevelUpChoicesStep({ char, model }: { char: LevelUpCharacter; mo
     nextLevel, targetClassKey, subclass, setSubclass, setChosenCantrips, setChosenSpells,
     setChosenInvocations, chosenExpertise, setChosenExpertise, chosenFeatureChoices, setChosenFeatureChoices,
     chosenFeatId, setChosenFeatId, classCantrips, classSpells, classInvocations, invocationReplacementIndex,
-    setInvocationReplacementIndex, cantripReplacementIndex, setCantripReplacementIndex, hpChoice,
+    setInvocationReplacementIndex, cantripReplacementIndex, setCantripReplacementIndex, hpChoice, canReplaceSpell, spellReplacementId, setSpellReplacementId,
     physicalDieResult, setPhysicalDieResult, manualHp, setManualHp, asiMode, setAsiMode, asiStats,
     chosenFeatDetail, featSearch, setFeatSearch, chosenFeatOptions, setChosenFeatOptions, hd, conMod,
     hpAverage, usesFlexiblePreparedSpellsModel, classChoiceGroups, isAsiLevel, subclassOptions,
@@ -214,15 +214,26 @@ export function LevelUpChoicesStep({ char, model }: { char: LevelUpCharacter; mo
         </label>
       </div>}
       {cantripReplacementCount > 0 && <label style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
-        Replace a cantrip (optional)
-        <Select aria-label="Replace a cantrip (optional)" style={{ minHeight: 44, width: "100%", maxWidth: 480 }} value={cantripReplacementIndex ?? ""} onChange={(event) => {
+        {translateUi("Replace a cantrip (optional)")}
+        <Select aria-label={translateUi("Replace a cantrip (optional)")} style={{ minHeight: 44, width: "100%", maxWidth: 480 }} value={cantripReplacementIndex ?? ""} onChange={(event) => {
           const index = event.target.value === "" ? null : Number(event.target.value);
           setCantripReplacementIndex(index);
           const saved = readClassSpellSelection(char.characterData, targetClassKey).chosenCantrips ?? [];
           setChosenCantrips(saved.filter((_, position) => position !== index));
         }}>
-          <option value="">Keep existing cantrips</option>
+          <option value="">{translateUi("Keep existing cantrips")}</option>
           {(readClassSpellSelection(char.characterData, targetClassKey).chosenCantrips ?? []).map((value, index) => <option key={index} value={index}>{classCantrips.find(entry => entry.id === value)?.name ?? value}</option>)}
+        </Select>
+      </label>}
+      {canReplaceSpell && (readClassSpellSelection(char.characterData, targetClassKey).chosenSpells ?? []).length > 0 && <label style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 }}>
+        {translateUi("Replace a spell (optional)")}
+        <Select aria-label={translateUi("Replace a spell (optional)")} style={{ minHeight: 44, width: "100%", maxWidth: 480 }} value={spellReplacementId ?? ""} onChange={(event) => {
+          const replaced = event.target.value || null;
+          setSpellReplacementId(replaced);
+          setChosenSpells((readClassSpellSelection(char.characterData, targetClassKey).chosenSpells ?? []).filter((id) => id !== replaced));
+        }}>
+          <option value="">{translateUi("Keep existing spells")}</option>
+          {(readClassSpellSelection(char.characterData, targetClassKey).chosenSpells ?? []).map((id) => <option key={id} value={id}>{classSpells.find((entry) => entry.id === id)?.name ?? id}</option>)}
         </Select>
       </label>}
       <LevelUpChoicesSection

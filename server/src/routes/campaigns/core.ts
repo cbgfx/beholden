@@ -6,9 +6,9 @@ import type { ServerContext } from "../../server/context.js";
 import { parseBody } from "../../lib/validate.js";
 import { requireCampaignExists, requireParam } from "../../lib/routeHelpers.js";
 import { rowToCampaign, rowToCampaignCharacter, CAMPAIGN_CHARACTER_COLS } from "../../lib/db.js";
-import { overridesAfterLongRest, resolvePolymorphRevert } from "@beholden/shared/domain/actors";
+import { effectiveMaxHp, overridesAfterLongRest, resolvePolymorphRevert } from "@beholden/shared/domain/actors";
 import { conditionsAfterRest } from "@beholden/shared/domain/conditions";
-import { getAssignedPlayers, updateCampaignCharacterLive } from "../../services/characters.js";
+import { broadcastPlayerCombatantChanges, getAssignedPlayers, updateCampaignCharacterLive } from "../../services/characters.js";
 import { longRestCharacterSheet } from "../../services/longRest.js";
 import { rowToEncounterActor } from "../../lib/db.js";
 import { ENCOUNTER_ACTOR_COLS } from "../../lib/db.js";
@@ -234,7 +234,7 @@ export function registerCampaignRoutes(app: Express, context: ServerContext) {
         const restedOverrides = overridesAfterLongRest(revert?.overrides ?? player.overrides);
         // Full HP means the maximum plus any bonus marked permanent, which outlives the night.
         const rested = {
-          hpCurrent: player.hpMax + Math.max(0, Number(restedOverrides.hpMaxBonus ?? 0) || 0),
+          hpCurrent: effectiveMaxHp(player.hpMax, restedOverrides),
           overrides: restedOverrides,
           conditions: conditionsAfterRest(revert?.conditions ?? player.conditions, "long"),
         };
@@ -279,7 +279,18 @@ export function registerCampaignRoutes(app: Express, context: ServerContext) {
 
     const updatedEncounterIds = [...new Set(combatantRows.filter((row) => restedPlayerIds.has(String(row.base_id))).map((row) => row.encounter_id as string))];
 
-    ctx.broadcast("players:delta", { campaignId, action: "refresh", longRestCharacterIds: [...restedCharacterIds] });
+    // A character that also plays in another campaign rested there too.
+    const restedCampaignIds = new Set([campaignId]);
+    for (const characterId of restedCharacterIds) {
+      for (const player of getAssignedPlayers(db, characterId)) {
+        if (player.campaign_id === campaignId) continue;
+        restedCampaignIds.add(player.campaign_id);
+        broadcastPlayerCombatantChanges(db, ctx.broadcast, player.player_id);
+      }
+    }
+    for (const id of restedCampaignIds) {
+      ctx.broadcast("players:delta", { campaignId: id, action: "refresh", longRestCharacterIds: [...restedCharacterIds] });
+    }
     for (const encounterId of updatedEncounterIds) {
       ctx.broadcast("encounter:combatantsDelta", { encounterId, action: "refresh" });
     }

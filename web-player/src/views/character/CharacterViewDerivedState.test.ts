@@ -104,6 +104,29 @@ describe("buildCharacterViewDerivedState", () => {
     expect(buildCharacterViewDerivedState(args).hasJackOfAllTrades).toBe(false);
   });
 
+  it("adds an item's flat bonuses to saves, checks, proficiency, initiative and spell attacks", () => {
+    const before = buildCharacterViewDerivedState(buildArgs());
+    const args = buildArgs();
+    const ring = {
+      id: "ring", name: "Ring", quantity: 1, equipped: true, equipState: "worn" as const, attunement: true, attuned: true,
+      modifiers: [
+        { target: "saving_throws", amount: 1 }, { target: "ability_checks", amount: 2 }, { target: "proficiency_bonus", amount: 1 },
+        { target: "initiative", amount: 3 }, { target: "spell_attack", amount: 1 },
+      ],
+    };
+    args.char.characterData!.inventory!.push(ring as never);
+    const worn = buildCharacterViewDerivedState(args);
+    expect(worn.pb).toBe(before.pb + 1);
+    expect(worn.saveBonuses.wis).toBe((before.saveBonuses.wis ?? 0) + 1);
+    expect(worn.skillBonuses.Stealth).toBe((before.skillBonuses.Stealth ?? 0) + 2);
+    expect(worn.passivePerc).toBeGreaterThanOrEqual(before.passivePerc + 2);
+    expect(worn.initiativeBonus).toBe(before.initiativeBonus + 5);
+    expect(worn.spellAttackBonus).toBe(before.spellAttackBonus + 1);
+    ring.attuned = false;
+    const unattuned = buildCharacterViewDerivedState(args);
+    expect([unattuned.pb, unattuned.spellAttackBonus, unattuned.initiativeBonus]).toEqual([before.pb, before.spellAttackBonus, before.initiativeBonus]);
+  });
+
   it("uses full proficiencies for the first class and reduced grants for later classes", () => {
     const proficiencies = mergeAllClassProficiencies(undefined, [
       {
@@ -419,6 +442,46 @@ describe("buildCharacterViewDerivedState", () => {
       max: 1,
     }));
     expect(state.spellLinkedResourceKeys).toContain(state.grantedSpellData.spells[0]?.resourceKey);
+  });
+
+  describe("feats whose spells are always prepared", () => {
+    const magicInitiate = (list: string) => ({ id: `f_magic_initiate_${list.toLowerCase()}`, name: `Magic Initiate (${list})`, text: "Feat text.",
+      parsed: { spellsAlwaysPrepared: true,
+        choices: [{ id: "cantrips", type: "spell", count: 2, level: 0 }, { id: "level_1", type: "spell", count: 1, level: 1 }],
+        uses: [{ count: 1, note: "free cast", grantsChoiceId: "level_1" }] } });
+    const withSpells = (options: Record<string, string[]>) => {
+      const args = buildArgs();
+      args.char.characterData!.proficiencies = { skills: [], expertise: [], saves: [], armor: [], weapons: [], weaponMasteries: [], tools: [], languages: [],
+        spells: [["s_bless", "Bless"], ["s_alarm", "Alarm"], ["s_light", "Light"], ["s_shield", "Shield"]].map(([id, name]) => ({ id, name, source: "test" })),
+        invocations: [], maneuvers: [], metamagic: [], infusions: [], plans: [] };
+      args.char.characterData!.chosenFeatOptions = options;
+      return args;
+    };
+    const names = (args: ReturnType<typeof buildArgs>, mode: string) => buildCharacterViewDerivedState(args).grantedSpellData.spells
+      .filter((spell) => spell.mode === mode).map((spell) => `${spell.sourceName}: ${spell.spellName}`);
+
+    it("prepares the chosen level 1 spell, not the cantrips or spells from elsewhere", () => {
+      const args = withSpells({ "bg:Magic Initiate (Wizard):level_1": ["s_alarm"], "bg:Magic Initiate (Wizard):cantrips": ["s_light"] });
+      args.bgOriginFeatDetail = magicInitiate("Wizard") as never;
+      expect(names(args, "always_prepared")).toEqual(["Magic Initiate (Wizard): Alarm"]);
+    });
+
+    it("keeps two Magic Initiates apart", () => {
+      const args = withSpells({ "bg:Magic Initiate (Wizard):level_1": ["s_alarm"], "extra:f_magic_initiate_cleric:level_1": ["s_bless"] });
+      args.bgOriginFeatDetail = magicInitiate("Wizard") as never;
+      args.extraFeatDetails = [magicInitiate("Cleric")] as never;
+      const expected = ["Magic Initiate (Wizard): Alarm", "Magic Initiate (Cleric): Bless"];
+      expect(names(args, "always_prepared")).toEqual(expected);
+      expect(names(args, "limited")).toEqual(expected);
+    });
+
+    it("prepares fixed spells too, and leaves feats without the flag alone", () => {
+      const args = withSpells({});
+      const parsed = { grants: { spells: ["Misty Step"] }, uses: [{ count: 1, note: "free cast", grantsSpell: "Magic Weapon" }] };
+      args.bgOriginFeatDetail = { id: "f_a", name: "Flagged", text: "Text.", parsed: { ...parsed, spellsAlwaysPrepared: true } } as never;
+      args.extraFeatDetails = [{ id: "f_b", name: "Plain", text: "Text.", parsed }] as never;
+      expect(names(args, "always_prepared")).toEqual(["Flagged: Misty Step", "Flagged: Magic Weapon"]);
+    });
   });
 
   it("marks unresolved choice-based free casts as spell-linked instead of generic Resources", () => {

@@ -106,6 +106,9 @@ describe("GET /api/class-talents/search", () => {
       assert.equal(status, 200);
       assert.ok(Array.isArray(body.levels));
       assert.equal(body.autolevels, undefined);
+      // Starting equipment is stored by item id; the reader gets the item's name with it.
+      const equipment = body.equipment as { options: Array<{ entries: Array<Record<string, unknown>> }> };
+      assert.equal(equipment.options[0]?.entries[0]?.name, "Amulet of Health");
     });
   });
 

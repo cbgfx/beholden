@@ -195,3 +195,13 @@ it("does not allow a late read from another workspace to replace the active layo
   expect(columnOf("players")).toBe("0");
   expect(host.textContent).not.toContain("Wrong");
 });
+it("offers the newer layout after a save was refused because of it", async () => {
+  await act(async () => root.render(<DmWorkspace workspace="campaign" panels={panels} defaultColumns={2} />));
+  mocks.api.mockRejectedValueOnce(Object.assign(new Error("stale"), { status: 409 }));
+  await click("Customize layout");
+  await click("Done");
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain("changed in another window");
+  mocks.api.mockResolvedValue({ revision: "newer" });
+  await click("Reload");
+  expect(host.querySelector('[role="alert"]')).toBeNull();
+});

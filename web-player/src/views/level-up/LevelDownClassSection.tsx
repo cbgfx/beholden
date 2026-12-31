@@ -1,3 +1,4 @@
+import { classTalentsUrl } from "@/services/classTalents";
 import { classGrantsInvocations } from "@/views/character-creator/utils/CharacterCreatorClassCoreUtils";
 import React from "react";
 import { buildClassLevelReduction } from "@beholden/shared/domain/progressionReduction";
@@ -32,7 +33,7 @@ export function LevelDownClassSection(props: {
     if (!needsInvocationDetails) return;
     let cancelled = false;
     setInvocationDetails(null); setInvocationError(null);
-    api<Array<{ id: string; prerequisite?: { level?: number; talent?: string } | null }>>(`/api/class-talents/search?kind=invocation&limit=150&includeText=1&ruleset=${encodeURIComponent(props.char.ruleset ?? "5.5e")}`)
+    api<Array<{ id: string; prerequisite?: { level?: number; talent?: string } | null }>>(classTalentsUrl("invocation", props.char.ruleset))
       .then((entries) => { if (!cancelled) setInvocationDetails(entries); })
       .catch(() => { if (!cancelled) setInvocationError("Could not check invocation requirements. Reopen level reduction to retry."); });
     return () => { cancelled = true; };

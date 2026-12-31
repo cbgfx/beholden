@@ -23,6 +23,8 @@ const CampaignNoteCreateBody = NoteCreateBody.extend({
 const NoteUpdateBody = z.object({
   title: z.string().trim().max(500).optional(),
   text: z.string().max(200_000).optional(),
+  /** The text this change was made to. When the note says something else by now, the save is refused. */
+  previousText: z.string().max(200_000).optional(),
   done: z.boolean().optional(),
 });
 
@@ -173,6 +175,9 @@ export function registerNoteRoutes(app: Express, ctx: ServerContext) {
     const n = rowToNote(noteRow);
 
     const body = parseBody(NoteUpdateBody, req);
+    if (body.text !== undefined && body.previousText !== undefined && body.previousText !== n.text && body.text !== n.text) {
+      return res.status(409).json({ ok: false, code: "note-conflict", message: "This note was changed on another device in the meantime." });
+    }
     // `n.title` may have been worked out from the text; writing that back would freeze the title so
     // it stops following the note. When the request says nothing about the title, the stored one
     // stays exactly as it is.

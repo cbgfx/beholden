@@ -197,7 +197,7 @@ export function registerExportImportRoutes(app: Express, ctx: ServerContext) {
       if (preview.existingName !== null && req.body?.replaceCampaignId !== preview.campaignId) {
         return res.status(409).json({ ok: false, message: "This campaign already exists. Preview it and explicitly choose Replace campaign." });
       }
-      campaignId = importCampaignDocument(db, doc, ctx.helpers.uid);
+      campaignId = importCampaignDocument(db, doc, ctx.helpers.uid, ctx.broadcast);
     } catch (error) {
       const message = errorMessage(error, "Import failed");
       return res.status(400).json({ ok: false, message });

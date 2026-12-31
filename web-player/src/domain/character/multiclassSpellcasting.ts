@@ -72,6 +72,16 @@ function ownSlotProgression(selection: MulticlassSpellcastingClass): number[] | 
   return [...rows].reverse().find((row) => row.level <= selection.entry.level)?.slots ?? null;
 }
 
+/**
+ * The slots to show for a level-up: the class's own table, or the combined one when another class
+ * also has Spellcasting. A Warlock's Pact Magic slots stay its own. Index 0 holds the cantrips.
+ */
+export function levelUpSpellSlots(own: number[] | null, target: MulticlassSpellcastingClass, others: MulticlassSpellcastingClass[]): number[] | null {
+  if (!own || others.length === 0 || progressionFor(target)?.progression === "pact") return own;
+  const { sharedSlots } = deriveMulticlassSpellSlots([target, ...others]);
+  return sharedSlots ? [own[0] ?? 0, ...sharedSlots.slice(1)] : own;
+}
+
 export function deriveMulticlassSpellSlots(selections: MulticlassSpellcastingClass[]): MulticlassSpellSlotState {
   let casterLevel = 0;
   const pactPools: PactSlotPool[] = [];

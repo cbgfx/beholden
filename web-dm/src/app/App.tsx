@@ -2,6 +2,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 
 import React, { useEffect, useRef } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useMatch, useParams } from "react-router-dom";
+import { MentionSettingsContext } from "@beholden/shared/ui/mentionSettings";
 import { ShellLayout } from "@/layout/ShellLayout";
 import { theme } from "@/theme/theme";
 import { StoreProvider, useStore } from "@/store";
@@ -182,7 +183,12 @@ function AppInner() {
     document.documentElement.style.setProperty("--campaign-accent", accent);
   }, [selectedCampaignColor]);
 
+  // Mentions in this campaign's notes open in its Binder, also when they were written in another copy.
+  const mentionBinderId = state.campaigns.find((c) => c.id === state.selectedCampaignId)?.binderId;
+  const mentionSettings = React.useMemo(() => (mentionBinderId ? { binderId: mentionBinderId } : {}), [mentionBinderId]);
+
   return (
+    <MentionSettingsContext.Provider value={mentionSettings}>
     <ShellLayout>
       <DrawerHost refreshAll={refreshAll} refreshCampaign={refreshCampaign} refreshAdventure={refreshAdventure} refreshEncounter={refreshEncounter} />
       <BinderNameModal
@@ -304,6 +310,7 @@ function AppInner() {
       </Routes>
       </React.Suspense>
     </ShellLayout>
+    </MentionSettingsContext.Provider>
   );
 }
 

@@ -95,7 +95,7 @@ test("INPC updates reject stale editors and synchronize active encounter copies"
       });
       assert.equal(saved.status, 200);
       const combatant = db.prepare("SELECT snapshot_json snapshot, live_json live FROM combatants WHERE id='actor'").get() as { snapshot: string; live: string };
-      assert.deepEqual(JSON.parse(combatant.snapshot), { name: "Sprocket", label: "Sprocket", friendly: 0, hpMax: 12, ac: 17, hpDetails: "2d6", acDetails: "leather" });
+      assert.deepEqual(JSON.parse(combatant.snapshot), { name: "Sprocket", label: "Sprocket", friendly: false, color: "red", hpMax: 12, ac: 17, hpDetails: "2d6", acDetails: "leather" });
       assert.equal(JSON.parse(combatant.live).hpCurrent, 5);
 
       const stale = await call(DM)("PUT", `/api/inpcs/${created.body.id}`, { expectedUpdatedAt: created.body.updatedAt, name: "Old copy" });

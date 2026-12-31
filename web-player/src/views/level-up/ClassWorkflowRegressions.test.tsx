@@ -78,7 +78,7 @@ it("Champion's additional style excludes a creator style while the original gran
     const [options, setOptions] = React.useState<Record<string, string[]>>({});
     const derived = useLevelUpDerivedState({ char: { className: "Fighter", level: 6, characterData: {
       chosenClassFeatIds: { "Fighting Style": "unarmed" }, classes: [{ id: "fighter", classId: fighter.id, className: "Fighter", level: 6, subclass: "Champion" }] } } as unknown as LevelUpCharacter,
-      classDetail: fighter, mergedAutolevels: fighter.autolevels, nextLevel: 7, nextClassLevel: 7, primaryClassEntry: { id: "fighter", classId: fighter.id, subclass: "Champion" },
+      classDetail: fighter, ownedClassDetails: {}, mergedAutolevels: fighter.autolevels, nextLevel: 7, nextClassLevel: 7, primaryClassEntry: { id: "fighter", classId: fighter.id, subclass: "Champion" },
       subclass: "Champion", chosenCantrips: [], chosenInvocations: [], chosenFeatOptions: options, chosenFeatureChoices: {}, chosenFeatDetail: null,
       featSummaries: [{ id: "unarmed", name: "Unarmed Fighting", category: "F" }, { id: "archery", name: "Archery", category: "F" }], classCantrips: [], classInvocations: [] });
     choices = derived.invocationFeatChoices;

@@ -31,3 +31,13 @@ export function selectableFeats<T extends CatalogFeat>(
 ): T[] {
   return feats.filter((feat) => !feat.aliasOf || selectedIds.includes(feat.id));
 }
+
+/** Leaves out feats that belong to another class, such as the Paladin's Blessed Warrior for a Fighter. */
+export function featsForClass<T extends CatalogFeat & { requiredClass?: string | null }>(
+  feats: readonly T[],
+  className: string | null | undefined,
+  selectedIds: ReadonlyArray<string | null | undefined> = [],
+): T[] {
+  const name = String(className ?? "").trim().toLowerCase();
+  return feats.filter((feat) => !feat.requiredClass || feat.requiredClass.trim().toLowerCase() === name || selectedIds.includes(feat.id));
+}

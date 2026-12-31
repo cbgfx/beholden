@@ -55,3 +55,22 @@ it.each([false, true])("previews and saves one replacement while preserving othe
   for (const name of ["Oath", "Light", "Shield"]) expect(result.find((spell) => spell.name === name)).toEqual(spells.find((spell) => spell.name === name));
   expect(close).toHaveBeenCalledOnce();
 });
+
+it("lets a Wizard trade one cantrip as part of the same prompt", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const save = vi.fn(async (_spells: unknown[], _swaps?: unknown[]) => {});
+  const selection = { entry: { id: "wizard", level: 1 }, detail: { name: "Wizard", preparedSpellChanges: "long_rest", cantripReplacement: { fromLevel: 1, count: 1, on: "long_rest" }, autolevels: [{ level: 1, slots: [0, 2] }] } } as unknown as CharacterClassDetailSelection;
+  await act(async () => root.render(<LongRestSpellPreparation selections={[selection]} classStates={[{ classEntryId: "wizard", preparedLimit: 1, preparedSpells: ["alpha"], chosenCantrips: ["b"] }]}
+    spells={[{ name: "Alpha", source: "Wizard", prepared: true }, { id: "b", name: "Beta", source: "Wizard" }]} forcedKeys={new Set()} ruleset="5.5e" onSave={save} onClose={vi.fn()} />));
+  const pick = async (label: string, value: string) => act(async () => {
+    const select = host.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, value);
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await pick("Replace a cantrip (optional)", "b");
+  // Spells the character already has are not offered again.
+  expect([...host.querySelectorAll('select[aria-label="New cantrip"] option')].map((option) => option.textContent)).not.toContain("Alpha");
+  await pick("New cantrip", "c");
+  await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Save prepared spells")!.click());
+  expect(save.mock.calls[0]![1]).toEqual([{ classEntryId: "wizard", from: "b", to: { id: "c", name: "Gamma" } }]);
+});

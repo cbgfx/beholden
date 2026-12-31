@@ -23,6 +23,8 @@ import { getExhaustionD20Penalty } from "@/views/character/combat/CharacterExhau
 import { useCharacterLiveUpdates } from "@/views/character/state/useCharacterLiveUpdates";
 import { useCharacterViewUiState, useCharacterViewUiSync } from "@/views/character/useCharacterViewUiState";
 import { useCharacterViewNotes } from "@/views/character/notes/useCharacterViewNotes";
+import { PlayerMentions } from "@/views/binder/PlayerMentions";
+import { usePlayerBinder } from "@/views/binder/usePlayerBinder";
 import { CharacterViewLayout } from "@/views/character/CharacterViewLayout";
 
 export function CharacterView() {
@@ -37,6 +39,8 @@ export function CharacterView() {
   } = data;
   const handlePortraitSelected = useCharacterViewUiSync({ id, char, characterData, setChar, ui });
   const live = useCharacterLiveUpdates(id, fetchChar, ui.setConcentrationAlert);
+  // What the mentions in this sheet's notes may open. Without a Binder there is nothing to read.
+  const { data: mentionBinder } = usePlayerBinder(char?.binderIdentity ? char.id : null);
   const polymorphControls = useCharacterPolymorphControls(ui.polymorphDrawerOpen);
   const polymorphCondition = getPolymorphConditionData(char?.conditions);
   const polymorphMonsterState = useCompendiumMonster(
@@ -93,6 +97,7 @@ export function CharacterView() {
     setChar,
     currentCharacterData: currentDataForActions,
     ui,
+    reload: fetchChar,
   });
   useCreatureStatSync({ char, derived: detailsReady ? derived : null, save: notes.saveCharacterData });
 
@@ -176,6 +181,7 @@ export function CharacterView() {
     speed: derived.transformedCombatStats?.speed ?? derived.effectiveSpeed,
     movementModes: derived.transformedCombatStats?.movementModes ?? derived.movementModes,
     level: char.level,
+    initiativeAdvantage: derived.initiativeAdvantage,
     initiativeBonus: (derived.transformedCombatStats?.initiativeBonus ?? derived.initiativeBonus)
       - getExhaustionD20Penalty(char.ruleset, exhaustion),
     strScore: derived.transformedCombatStats?.strScore ?? derived.scores.str,
@@ -205,6 +211,7 @@ export function CharacterView() {
   } satisfies CharacterCombatPanelsProps;
 
   return (
+    <PlayerMentions binder={mentionBinder}>
     <CharacterViewLayout model={{
       char,
       data,
@@ -223,5 +230,6 @@ export function CharacterView() {
       handleRemoveExtraFeat,
       applyPolymorphSelf: runtime.applyPolymorphSelf,
     }} />
+    </PlayerMentions>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  fillsSpellbookAtCreation,
   getCantripCount,
   getClassFeatureTable,
   getMaxSlotLevel,
@@ -8,6 +9,17 @@ import {
   getSpellcastingClassName,
   getSpellSlotsAtLevel,
 } from "./CharacterCreatorSpellcastingUtils";
+
+describe("fillsSpellbookAtCreation", () => {
+  const wizard = (choices: unknown[]) => ({ prepareFromSpellbook: true, preparedSpellChanges: "long_rest",
+    autolevels: [{ level: 1, features: [{ name: "Spellbook", choices }] }] }) as never;
+  it("leaves preparing to the sheet only when the spellbook is picked in the creator", () => {
+    expect(fillsSpellbookAtCreation(wizard([{ kind: "spell", mode: "spellbook" }]), 1)).toBe(true);
+    // Class data without spellbook picks would otherwise leave a new Wizard with no spells at all.
+    expect(fillsSpellbookAtCreation(wizard([]), 1)).toBe(false);
+    expect(fillsSpellbookAtCreation(null, 1)).toBe(false);
+  });
+});
 
 describe("class talent progression", () => {
   it("finds the 5e Warlock invocation table for a Hexblade once level 2 is reached", () => {
@@ -118,7 +130,9 @@ describe("getSlotLevelTriggeredSpellChoices", () => {
     };
 
     expect(getSlotLevelTriggeredSpellChoices(cls as never, 6, 7, "Illusionist")).toEqual([
-      expect.objectContaining({ level: 4, listNames: ["sl_wizard"], schools: ["Illusion"] }),
+      expect.objectContaining({ count: 1, maxLevel: 4, listNames: ["sl_wizard"], schools: ["Illusion"] }),
     ]);
+    // The level that grants the feature has its own two picks and no extra one.
+    expect(getSlotLevelTriggeredSpellChoices(cls as never, 2, 3, "Illusionist")).toEqual([]);
   });
 });

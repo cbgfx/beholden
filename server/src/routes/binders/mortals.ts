@@ -24,6 +24,7 @@ import {
 } from "../../services/binders/linkedCharacterSync.js";
 import { announceMortalChange, mortalUses } from "../../services/binders/announceMortal.js";
 import { absolutizePublicUrlForRequest } from "../../lib/publicUrl.js";
+import { syncMentionField } from "../../services/binders/lore.js";
 import { EntityNameSchema } from "../../lib/schemas.js";
 import { SELECT_MORTAL, toMortalDto as dto, type MortalRow } from "../../services/binders/mortalProjection.js";
 
@@ -218,6 +219,8 @@ export function registerBinderMortalRoutes(app: Express, ctx: ServerContext) {
           residence_record_id = ?, updated_at = ? WHERE id = ?
       `).run(body.birthDate ?? null, body.deathDate ?? null, body.deathDate ? "dead" : "alive", body.positionId ?? null, body.className ?? null, body.locationId ?? null, now, id);
       replaceMemberships(db, id, organizationIds, now);
+      syncMentionField(ctx, binderId, id, "description", body.notes);
+      syncMentionField(ctx, binderId, id, "dm_notes", body.dmNotes);
       if (body.mortalType === "player_character") {
         db.prepare(`
           UPDATE binder_player_characters SET player_id = ?, character_id = ?, updated_at = ?
@@ -290,14 +293,18 @@ export function registerBinderMortalRoutes(app: Express, ctx: ServerContext) {
       return res.status(400).json({ ok: false, message: "Statblock must exist in the Compendium" });
     }
     const now = ctx.helpers.now();
-    updateMortal(db, binderId, mortalId, existing, body, {
-      nextOrganizationIds,
-      nextPositionId,
-      nextType,
-      linkedPlayer,
-      nextMonsterId,
-      linkChanged,
-    }, now);
+    db.transaction(() => {
+      updateMortal(db, binderId, mortalId, existing, body, {
+        nextOrganizationIds,
+        nextPositionId,
+        nextType,
+        linkedPlayer,
+        nextMonsterId,
+        linkChanged,
+      }, now);
+      if (body.notes !== undefined) syncMentionField(ctx, binderId, mortalId, "description", body.notes);
+      if (body.dmNotes !== undefined) syncMentionField(ctx, binderId, mortalId, "dm_notes", body.dmNotes);
+    })();
     announceMortalChange(db, ctx.broadcast, mortalUses(db, mortalId));
     const row = db.prepare(`${SELECT_MORTAL} WHERE m.id = ?`).get(mortalId) as MortalRow;
     res.json(dto(row, db));
@@ -339,7 +346,10 @@ export function registerBinderMortalRoutes(app: Express, ctx: ServerContext) {
       WHERE id = ? AND binder_id = ? AND record_type = 'mortal'
     `).run(mortalId, binderId);
     if (!result.changes) return res.status(404).json({ ok: false, message: "Mortal not found" });
-    deleteImageFiles(ctx, ctx.path.join(ctx.paths.dataDir, "binder-mortal-images"), mortalId);
+    // A linked character may be showing the same picture, and it outlives the Binder entry.
+    const inUse = db.prepare("SELECT 1 FROM user_characters WHERE image_url LIKE ? UNION ALL SELECT 1 FROM players WHERE image_url LIKE ?");
+    const picture = `/binder-mortal-images/${mortalId}.webp%`;
+    if (!inUse.get(picture, picture)) deleteImageFiles(ctx, ctx.path.join(ctx.paths.dataDir, "binder-mortal-images"), mortalId);
     announceMortalChange(db, ctx.broadcast, uses);
     res.json({ ok: true });
   });

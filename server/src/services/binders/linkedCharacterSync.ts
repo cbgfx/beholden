@@ -121,6 +121,24 @@ export function syncLinkedMortalNameFromCharacter(
   `).run(name, nameKey, updatedAt, characterId);
 }
 
+// MARK: - Sync Linked Mortal Class From Character
+export function syncLinkedMortalClassFromCharacter(
+  db: Db,
+  characterId: string,
+  className: string | null | undefined,
+  updatedAt: number,
+): void {
+  const normalized = typeof className === "string" && className.trim() ? className.trim() : null;
+  if (!normalized) return;
+  db.prepare(`
+    UPDATE mortals
+    SET class_name = ?, updated_at = ?
+    WHERE id IN (
+      SELECT mortal_id FROM binder_player_characters WHERE character_id = ?
+    )
+  `).run(normalized, updatedAt, characterId);
+}
+
 /** A Binder rename of a linked PC updates the canonical sheet and all campaign projections. */
 
 // MARK: - Sync Linked Character Name From Mortal
@@ -155,12 +173,25 @@ export function syncLinkedCharacterPortraitFromMortal(
 
 // MARK: - Hydrate Linked Mortal From Character
 export function hydrateLinkedMortalFromCharacter(db: Db, mortalId: string, updatedAt: number): void {
+  const playerClass = db.prepare(`
+    SELECT NULLIF(TRIM(p.class_name), '') AS class_name
+    FROM binder_player_characters bpc
+    JOIN player_rows p ON p.id = bpc.player_id
+    WHERE bpc.mortal_id = ?
+  `).pluck().get(mortalId) as string | null | undefined;
   const linked = linkedRowForMortal(db, mortalId);
-  if (!linked) return;
+  if (!linked) {
+    if (playerClass) {
+      db.prepare("UPDATE mortals SET class_name = ?, updated_at = ? WHERE id = ?")
+        .run(playerClass, updatedAt, mortalId);
+    }
+    return;
+  }
   const character = db.prepare(`
-    SELECT character_data_json, image_url, image_updated_at
+    SELECT NULLIF(TRIM(class_name), '') AS class_name, character_data_json, image_url, image_updated_at
     FROM user_characters WHERE id = ?
   `).get(linked.character_id) as {
+    class_name: string | null;
     character_data_json: string | null;
     image_url: string | null;
     image_updated_at: number | null;
@@ -170,14 +201,37 @@ export function hydrateLinkedMortalFromCharacter(db: Db, mortalId: string, updat
   try { data = JSON.parse(character.character_data_json ?? "{}") as Record<string, unknown>; }
   catch { /* malformed optional data contributes no age */ }
   syncLinkedMortalAgeFromCharacter(db, linked.character_id, data, updatedAt);
-  db.prepare("UPDATE mortals SET image_url = ?, image_updated_at = ?, updated_at = ? WHERE id = ?")
-    .run(character.image_url, character.image_updated_at ?? updatedAt, updatedAt, mortalId);
+  const resolvedClass = character.class_name ?? playerClass ?? null;
+  db.prepare(`
+    UPDATE mortals
+    SET image_url = ?, image_updated_at = ?, class_name = COALESCE(?, class_name), updated_at = ?
+    WHERE id = ?
+  `).run(character.image_url, character.image_updated_at ?? updatedAt, resolvedClass, updatedAt, mortalId);
 }
 
 /** Reconcile links created before live two-way synchronization existed. */
 
 // MARK: - Reconcile Linked Character Identities
 export function reconcileLinkedCharacterIdentities(db: Db): void {
+  db.prepare(`
+    UPDATE mortals
+    SET class_name = (
+      SELECT COALESCE(NULLIF(TRIM(uc.class_name), ''), NULLIF(TRIM(p.class_name), ''))
+      FROM binder_player_characters bpc
+      LEFT JOIN user_characters uc ON uc.id = bpc.character_id
+      LEFT JOIN player_rows p ON p.id = bpc.player_id
+      WHERE bpc.mortal_id = mortals.id
+    )
+    WHERE mortal_type = 'player_character'
+      AND EXISTS (
+        SELECT 1
+        FROM binder_player_characters bpc
+        LEFT JOIN user_characters uc ON uc.id = bpc.character_id
+        LEFT JOIN player_rows p ON p.id = bpc.player_id
+        WHERE bpc.mortal_id = mortals.id
+          AND COALESCE(NULLIF(TRIM(uc.class_name), ''), NULLIF(TRIM(p.class_name), '')) IS NOT NULL
+      )
+  `).run();
   const rows = db.prepare(`
     SELECT bpc.mortal_id, bpc.character_id, m.updated_at AS mortal_updated_at,
            m.image_url AS mortal_image_url, m.image_updated_at AS mortal_image_updated_at,

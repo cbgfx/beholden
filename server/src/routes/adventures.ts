@@ -30,9 +30,12 @@ import {
 import { DEFAULT_OVERRIDES, DEFAULT_DEATH_SAVES } from "../lib/defaults.js";
 import {
   exportNativeCompendiumBatch,
-  importNativeCompendiumBatch,
+  importValidatedNativeCompendiumBatches,
+  parseNativeCompendiumBatch,
   type NativeCompendiumBatch,
 } from "../services/compendium/nativeCompendium.js";
+import { assertNativeCompendiumGuardrails } from "../services/compendium/nativeCompendiumGuardrails.js";
+import { onlyMissingAdventureEntries } from "../services/adventureMonsterImport.js";
 import { collectGrandMonsterSpellIds } from "../services/compendium/grandCompendium.js";
 import { adventureMonsterKey, planAdventureMonsterImports, type MonsterRuleset } from "../services/adventureMonsterImport.js";
 import { parseMonsterStats } from "../services/combat.addMonster.js";
@@ -418,6 +421,14 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
     const campaignRuleset: MonsterRuleset = campaign.ruleset === "5e" ? "5e" : "5.5e";
     const existingMonsters = db.prepare("SELECT id, ruleset, name_key FROM compendium_monsters").all() as Array<{ id: string; ruleset: MonsterRuleset; name_key: string }>;
     const importPlan = planAdventureMonsterImports(parsed.data.compendium, existingMonsters);
+    let newEntries: NativeCompendiumBatch[];
+    try {
+      const batches = importPlan.compendium.map((batch) => parseNativeCompendiumBatch(batch));
+      newEntries = req.user?.isAdmin ? batches : onlyMissingAdventureEntries(db, batches);
+      if (newEntries.length) assertNativeCompendiumGuardrails(db, newEntries);
+    } catch (error) {
+      return res.status(400).json({ ok: false, message: error instanceof Error ? error.message : "Adventure import failed." });
+    }
     const importedMonsters = parsed.data.compendium.flatMap((batch) => {
       if (!batch || typeof batch !== "object" || Array.isArray(batch)) return [];
       const row = batch as { category?: unknown; entries?: unknown };
@@ -481,9 +492,7 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
 
     try {
       db.transaction(() => {
-      for (const batch of importPlan.compendium) {
-        importNativeCompendiumBatch(db, batch);
-      }
+      importValidatedNativeCompendiumBatches(db, newEntries);
 
       db.prepare(
         "INSERT INTO adventures (id, campaign_id, name, status, sort, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
@@ -597,14 +606,10 @@ export function registerAdventureRoutes(app: Express, ctx: ServerContext) {
       return res.status(400).json({ ok: false, message: error instanceof Error ? error.message : "Adventure import failed." });
     }
 
-    if (importPlan.compendium.length > 0) {
+    if (newEntries.length > 0) {
       ctx.broadcast("compendium:changed", {
-        imported: importPlan.compendium.reduce<number>((total, batch) => {
-          if (!batch || typeof batch !== "object" || Array.isArray(batch)) return total;
-          const entries = (batch as Record<string, unknown>).entries;
-          return total + (Array.isArray(entries) ? entries.length : 0);
-        }, 0),
-        total: importPlan.compendium.length,
+        imported: newEntries.reduce((total, batch) => total + batch.entries.length, 0),
+        total: newEntries.length,
       });
     }
     emitAdventureChange({ campaignId, action: "upsert", adventureId: advId });

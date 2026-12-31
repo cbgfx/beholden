@@ -251,6 +251,7 @@ export const CANONICAL_CLASS = {
     "A warrior skilled in all forms of combat."
   ],
   "hitDie": 10,
+  "equipment": { "options": [{ "id": "A", "entries": [{ "kind": "item", "itemId": "i_compat_amulet_health", "quantity": 1 }] }] },
   "spellLists": {
     "sl_sorcerer": "Sorcerer",
     "sl_wizard": "Wizard"

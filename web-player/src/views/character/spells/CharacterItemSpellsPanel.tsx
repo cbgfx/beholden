@@ -39,6 +39,7 @@ export function ItemSpellsPanel({
   onChargeChange,
   spellcastingBlocked = false,
   spellSaveDcBonus = 0,
+  spellAttackBonus = 0,
   conditions = [],
   onCastCondition,
 }: {
@@ -52,6 +53,7 @@ export function ItemSpellsPanel({
   onChargeChange: (itemId: string, charges: number) => Promise<void> | void;
   spellcastingBlocked?: boolean;
   spellSaveDcBonus?: number;
+  spellAttackBonus?: number;
   conditions?: ConditionInstance[];
   onCastCondition?: (key: string, spend?: { itemId: string; charges: number }) => Promise<void> | void;
 }) {
@@ -128,7 +130,7 @@ export function ItemSpellsPanel({
     Math.floor(((chaScore ?? 10) - 10) / 2),
   );
   const saveDc = 8 + pb + spellMod + spellSaveDcBonus;
-  const spellAtk = pb + spellMod;
+  const spellAtk = pb + spellMod + spellAttackBonus;
 
   return (
     <>

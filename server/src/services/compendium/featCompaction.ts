@@ -168,6 +168,7 @@ export function expandFeatMechanics(
     },
     choices: list(mechanics.choices),
     uses: list(mechanics.uses),
+    ...(mechanics.spellsAlwaysPrepared === true ? { spellsAlwaysPrepared: true } : {}),
     preparedSpellProgression: list(mechanics.preparedSpellProgression),
     notes: list(mechanics.notes).map(String),
     modifierDetails: list(mechanics.modifierDetails),

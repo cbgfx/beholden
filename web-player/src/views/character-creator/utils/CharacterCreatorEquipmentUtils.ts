@@ -1,6 +1,7 @@
 import type { ParsedFeatChoiceLike } from "@/lib/characterRules";
 import { parseStartingEquipmentOptions } from "./CharacterCreatorUtils";
 import { normalizeInventoryItemLookupName } from "@/views/character/inventory/CharacterInventory";
+import { chosenEquipmentEntries } from "./CharacterCreatorEquipmentParseUtils";
 import type { StructuredStartingEquipmentOption } from "./CharacterCreatorClassCoreUtils";
 
 export interface ItemSummaryLike {
@@ -117,7 +118,8 @@ export function collectEquipmentLookupIds(
 ): string[] {
   const selected = structuredOptions?.find((option) => option.id === optionId);
   if (!selected) return [];
-  return Array.from(new Set(selected.entries.flatMap((entry) =>
+  const entries = selected.entries.flatMap((entry) => entry.kind === "packageChoice" ? entry.packages.flatMap((bundle) => bundle.entries) : [entry]);
+  return Array.from(new Set(entries.flatMap((entry) =>
     entry.kind === "item" && entry.itemId ? [entry.itemId]
       : entry.kind === "itemChoice" ? entry.itemIds
       : []
@@ -236,7 +238,7 @@ export function buildEquipmentItems(
     });
   }
 
-  for (const entry of selected.structuredEntries ?? []) {
+  for (const entry of chosenEquipmentEntries(selected.structuredEntries ?? [], chosenEquipmentChoices)) {
       if (entry.kind === "currency") {
         pushCurrency(entry.denomination, entry.amount);
       } else if (entry.kind === "item") {

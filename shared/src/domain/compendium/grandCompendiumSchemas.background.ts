@@ -14,14 +14,26 @@ const compactChoice = z.union([
   }).strict(),
 ]);
 
+const equipmentItem = z.object({ kind: z.literal("item"), itemId: z.string().regex(/^[a-z0-9_]+$/), quantity: z.number().int().positive(), sourceLabel: z.string().min(1).optional() }).strict();
+const equipmentItemChoice = z.object({ kind: z.literal("itemChoice"), choiceKey: z.string().min(1), itemIds: z.array(z.string().regex(/^[a-z0-9_]+$/)).min(2), quantity: z.number().int().positive(), sourceLabel: z.string().min(1) }).strict();
+
 export const EquipmentSchema = z.object({
   description: z.string().min(1).optional(),
   options: z.array(z.object({
     id: z.string().min(1),
     entries: z.array(z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("item"), itemId: z.string().regex(/^[a-z0-9_]+$/), quantity: z.number().int().positive(), sourceLabel: z.string().min(1).optional() }).strict(),
+      equipmentItem,
       z.object({ kind: z.literal("choiceRef"), choiceKey: z.enum(["background.tools", "class.tools"]), quantity: z.number().int().positive(), sourceLabel: z.string().min(1) }).strict(),
-      z.object({ kind: z.literal("itemChoice"), choiceKey: z.string().min(1), itemIds: z.array(z.string().regex(/^[a-z0-9_]+$/)).min(2), quantity: z.number().int().positive(), sourceLabel: z.string().min(1) }).strict(),
+      equipmentItemChoice,
+      // "(a) a light crossbow and 20 bolts or (b) any simple weapon": one of several bundles.
+      z.object({
+        kind: z.literal("packageChoice"),
+        choiceKey: z.string().min(1),
+        packages: z.array(z.object({
+          id: z.string().min(1),
+          entries: z.array(z.discriminatedUnion("kind", [equipmentItem, equipmentItemChoice])).min(1),
+        }).strict()).min(2),
+      }).strict(),
       z.object({ kind: z.literal("currency"), denomination: z.enum(["PP", "GP", "EP", "SP", "CP"]), amount: nonnegInt }).strict(),
     ])).min(1),
   }).strict()).min(1).optional(),

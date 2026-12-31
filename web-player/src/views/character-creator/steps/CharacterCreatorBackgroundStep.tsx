@@ -7,6 +7,7 @@ import type { PreparedSpellProgressionTable } from "@/types/preparedSpellProgres
 import { PreparedSpellProgressionBlock } from "@/views/character/CharacterViewParts";
 import { ABILITY_NAME_TO_KEY, ALL_LANGUAGES, ALL_SKILLS, ALL_TOOLS } from "../constants/CharacterCreatorConstants";
 import { NavButtons } from "../shared/CharacterCreatorParts";
+import { choiceButtonStyle, EquipmentItemChoices } from "../shared/EquipmentItemChoices";
 import { detailBoxStyle, headingStyle, inputStyle, labelStyle, profChipStyle, sourceTagStyle } from "../shared/CharacterCreatorStyles";
 import { abilityNamesToKeys, parseStartingEquipmentOptions } from "../utils/CharacterCreatorUtils";
 import { normalizeChoiceKey, type StartingEquipmentOption } from "../utils/CharacterCreatorClassCoreUtils";
@@ -70,19 +71,6 @@ interface BackgroundFormLike {
   chosenFeatureChoices: Record<string, string[]>;
   bgAbilityMode: "split" | "even";
   bgAbilityBonuses: Record<string, number>;
-}
-
-function choiceButtonStyle(selected: boolean, locked = false): React.CSSProperties {
-  return {
-    padding: "6px 14px",
-    borderRadius: 6,
-    fontSize: "var(--fs-subtitle)",
-    cursor: locked ? "default" : "pointer",
-    border: `1px solid ${selected ? C.accentHl : C.panelBorder}`,
-    background: selected ? withAlpha(C.accentHl, 0.18) : C.panelBg,
-    color: selected ? C.accentHl : locked ? withAlpha(C.muted, 0.35) : C.text,
-    fontWeight: selected ? 700 : 400,
-  };
 }
 
 function SourceTag({ value }: { value: string | null | undefined }) {
@@ -490,32 +478,14 @@ function renderBackgroundStep<TForm extends BackgroundFormLike>(args: {
                             </div>
                           ))}
                         </div>
-                        {selected && option.structuredEntries?.filter((entry) => entry.kind === "itemChoice").map((entry) => (
-                          <div key={entry.choiceKey} style={{ marginTop: 10 }}>
-                            <div style={{ color: C.text, fontSize: "var(--fs-small)", fontWeight: 700, marginBottom: 6 }}>
-                              {<UiText text={"Choose"} namespace="playerUi" />} {entry.sourceLabel}
-                            </div>
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                              {entry.itemIds.map((itemId) => {
-                                const isSelected = form.chosenFeatureChoices[entry.choiceKey]?.[0] === itemId;
-                                const label = itemId.replace(/^i_/, "").split("_").map((word) => `${word.charAt(0).toUpperCase()}${word.slice(1)}`).join(" ");
-                                return (
-                                  <button
-                                    key={itemId}
-                                    type="button"
-                                    onClick={() => setForm((prev) => ({
-                                      ...prev,
-                                      chosenFeatureChoices: { ...prev.chosenFeatureChoices, [entry.choiceKey]: [itemId] },
-                                    }))}
-                                    style={choiceButtonStyle(isSelected)}
-                                  >
-                                    {label}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        ))}
+                        {selected && <EquipmentItemChoices
+                          option={option}
+                          chosen={form.chosenFeatureChoices}
+                          choose={(key, itemId) => setForm((prev) => ({
+                            ...prev,
+                            chosenFeatureChoices: { ...prev.chosenFeatureChoices, [key]: [itemId] },
+                          }))}
+                        />}
                       </div>
                     );
                   })}

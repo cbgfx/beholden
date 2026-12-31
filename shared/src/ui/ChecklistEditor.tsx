@@ -19,17 +19,26 @@ export function ChecklistEditor(props: {
   theme: { radius: string | number; panelBorder: string; inputBg: string; text: string };
 }) {
   const { t } = useTranslation("shared");
-  const { items, onChange } = props;
+  const { items } = props;
+  // Items have no id of their own. Rows need one, though: known by their place, the next row slipped
+  // under the pointer when an emptied one vanished, and the same click removed that one as well.
+  const nextId = React.useRef(0);
+  const ids = React.useRef<string[]>([]);
+  ids.current = items.map((_, index) => ids.current[index] ?? String(nextId.current++));
+  const change = (rows: Array<{ id?: string } & ChecklistItem>) => {
+    ids.current = rows.map((row) => row.id ?? String(nextId.current++));
+    props.onChange(rows.map(({ checked, text }) => ({ checked, text })));
+  };
   const [hideChecked, setHideChecked] = React.useState(false);
-  const [editing, setEditing] = React.useState<number | null>(null);
+  const [editing, setEditing] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState("");
   // The box keeps its own text while focused, so it is emptied by replacing it with a fresh one.
   const [addBox, setAddBox] = React.useState({ id: 0, focus: false });
 
-  const rows = items.map((item, index) => ({ ...item, id: String(index), index }));
+  const rows = items.map((item, index) => ({ ...item, id: ids.current[index]! }));
   const drag = usePointerDragReorder({
     items: rows,
-    onReorder: (ids) => onChange(ids.map((id) => items[Number(id)]!)),
+    onReorder: (ids) => change(ids.map((id) => rows.find((row) => row.id === id)!)),
   });
   const visible = drag.displayItems.filter((item) => !hideChecked || !item.checked);
   // Hidden items have no place on screen to drag past.
@@ -39,15 +48,15 @@ export function ChecklistEditor(props: {
     const added = lines
       .map((line) => parseChecklistLine(line) ?? { checked: false, text: line.trim().replace(/^[-*•]\s+/, "") })
       .filter((item) => item.text);
-    if (added.length) onChange([...items, ...added]);
+    if (added.length) change([...rows, ...added]);
     setDraft("");
     setAddBox((box) => ({ id: box.id + 1, focus: keepTyping }));
   }
 
-  function finishEditing(index: number, text: string) {
+  function finishEditing(id: string, text: string) {
     setEditing(null);
-    if (!text) onChange(items.filter((_, other) => other !== index));
-    else if (text !== items[index]?.text) onChange(items.map((item, other) => (other === index ? { ...item, text } : item)));
+    if (!text) change(rows.filter((row) => row.id !== id));
+    else change(rows.map((row) => (row.id === id ? { ...row, text } : row)));
   }
 
   const smallButton: React.CSSProperties = {
@@ -76,7 +85,7 @@ export function ChecklistEditor(props: {
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
         <span style={props.labelStyle}>{t("checklist.title")}</span>
         {items.length ? (
-          <button type="button" onClick={() => { setEditing(null); onChange([]); }} style={{ ...smallButton, padding: "2px 8px" }}>
+          <button type="button" onClick={() => { setEditing(null); change([]); }} style={{ ...smallButton, padding: "2px 8px" }}>
             {t("checklist.deleteAll")}
           </button>
         ) : null}
@@ -109,7 +118,7 @@ export function ChecklistEditor(props: {
                 <DragHandleGrip color={props.mutedColor} />
               </button>
             ) : null}
-            {editing === item.index ? (
+            {editing === item.id ? (
               <WysiwygNoteEditor
                 value={item.text}
                 onChange={() => {}}
@@ -120,8 +129,8 @@ export function ChecklistEditor(props: {
                 singleLine={{
                   label: t("checklist.editItem"),
                   autoFocus: true,
-                  onEnter: (text) => finishEditing(item.index, text),
-                  onLeave: (text) => finishEditing(item.index, text),
+                  onEnter: (text) => finishEditing(item.id, text),
+                  onLeave: (text) => finishEditing(item.id, text),
                   onEscape: () => setEditing(null),
                 }}
               />
@@ -130,7 +139,7 @@ export function ChecklistEditor(props: {
                 <ChecklistToggle
                   label={item.text}
                   checked={item.checked}
-                  onToggle={(checked) => onChange(items.map((other, index) => (index === item.index ? { ...other, checked } : other)))}
+                  onToggle={(checked) => change(rows.map((row) => (row.id === item.id ? { ...row, checked } : row)))}
                 >
                   <InlineRichText text={item.text} />
                 </ChecklistToggle>
@@ -138,7 +147,7 @@ export function ChecklistEditor(props: {
                   type="button"
                   title={t("checklist.editItem")}
                   aria-label={t("checklist.editItem")}
-                  onClick={() => setEditing(item.index)}
+                  onClick={() => setEditing(item.id)}
                   style={iconButton}
                 >
                   <IconPencil size={13} />
@@ -149,7 +158,9 @@ export function ChecklistEditor(props: {
               type="button"
               title={t("checklist.removeItem")}
               aria-label={t("checklist.removeItem")}
-              onClick={() => { setEditing(null); onChange(items.filter((_, index) => index !== item.index)); }}
+              // Keep the box focused, so an emptied item is removed once by the click and not also by leaving it.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => { setEditing(null); change(rows.filter((row) => row.id !== item.id)); }}
               style={iconButton}
             >
               <IconTrash size={13} />

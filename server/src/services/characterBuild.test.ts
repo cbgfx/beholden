@@ -137,6 +137,15 @@ test("class growth choices and expertise keep the feature and level that grant t
   assert.deepEqual(changed.proficiencies.maneuvers,[]);
 });
 
+test("maneuvers stay with a subclass that the compendium refers to by ID", () => {
+  const detail = { id:"fighter",name:"Fighter",subclasses:{level:3,options:{sc_bm:"Battle Master"}},levels:[{level:3,features:[{id:"superiority",name:"Combat Superiority",subclass:"sc_bm",talent:{kind:"maneuver",known:{3:3}}}]}] };
+  const key="class:fighter:subclass:battle-master:feature:combat-superiority:maneuvers";
+  const data=withCharacterBuild({classes:[{id:"fighter",classId:"fighter",level:3,subclass:"Battle Master"}],chosenFeatureChoices:{[key]:["trip"]},
+    proficiencies:{maneuvers:[{id:"trip",name:"Trip",source:"Combat Superiority",classEntryId:"fighter",sourceKey:key}]}},{classes:[{owner:"fighter",detail,level:3}]});
+  assert.equal(data.characterBuild.records.find((entry:any)=>entry.slot?.key===key).source.featureId,"superiority");
+  assert.deepEqual(projectCharacterBuild({characterBuild:data.characterBuild}).proficiencies.maneuvers.map((entry:any)=>entry.name),["Trip"]);
+});
+
 test("an explicit optional feature and its grants disappear together when deselected", () => {
   const detail={id:"fighter",levels:[{level:2,features:[{id:"optional",name:"Optional Training",optional:true}]}]};
   const definitions={classes:[{owner:"fighter",detail,level:3}]};
@@ -250,4 +259,17 @@ test("reducing across a cantrip capacity increase also undoes that level's optio
   const advanced = withCharacterBuild({ ...projectCharacterBuild(initial), classes: [{ id: "warlock", classId: "warlock", level: 4 }], classSpellSelections: { warlock: { chosenCantrips: ["blast", "illusion", "light"] } } }, { classes: [{ owner: "warlock", detail, level: 4 }] });
   const back = projectCharacterBuild({ characterBuild: applyCharacterBuildCommand(advanced.characterBuild, { type: "reduce-class", classEntryId: "warlock" }) });
   assert.deepEqual(back.classSpellSelections.warlock.chosenCantrips.slice().sort(), ["blast", "hand"]);
+});
+
+test("reducing a level trims infusions to the number known and to those the level allows", () => {
+  const detail = { id:"artificer",name:"Artificer",levels:[{level:2,features:[{id:"infuse",name:"Infuse Item",talent:{kind:"infusion",known:{2:2,14:3}}}]}] };
+  const key="class:artificer:subclass:artificer:feature:infuse-item:infusions", picks=["propulsion","weapon","shot"];
+  const data=withCharacterBuild({classes:[{id:"artificer",classId:"artificer",level:14}],chosenFeatureChoices:{[key]:picks},
+    proficiencies:{infusions:picks.map(id=>({id,name:id,source:"Infuse Item",classEntryId:"artificer",sourceKey:key}))}},
+    {classes:[{owner:"artificer",detail,level:14}],talents:[{id:"propulsion",prerequisite:{level:14}}]});
+  assert.equal(data.proficiencies.infusions.length,3);
+  const reduce=(build:any)=>applyCharacterBuildCommand(build,{type:"reduce-class",classEntryId:"artificer"});
+  const back=projectCharacterBuild({characterBuild:reduce(data.characterBuild)});
+  assert.deepEqual(back.chosenFeatureChoices[key],["weapon","shot"]);
+  assert.deepEqual(back.proficiencies.infusions.map((entry:any)=>entry.id),["weapon","shot"]);
 });

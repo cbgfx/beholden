@@ -34,6 +34,15 @@ describe("required choices that step buttons could skip", () => {
     expect(ids(backgroundProblems({ ...form, bgAbilityMode: "even" }, soldier))).toEqual(["background-abilities"]);
   });
 
+  it("asks for an open pick in the class equipment, but only while creating", () => {
+    const classDetail = { equipmentOptions: [{ id: "A", entries: [{ kind: "itemChoice" as const, choiceKey: "class.equipment.A.0", itemIds: ["i_amulet", "i_emblem"], quantity: 1, sourceLabel: "Holy Symbol" }] }] };
+    const check = (chosen: Record<string, string[]>, original: { raceId: string; bgId: string } | null = null) =>
+      ids(creatorStepProblems({ form: { ...blank(), chosenClassEquipmentOption: "A", chosenFeatureChoices: chosen }, raceDetail: null, bgDetail: null, classDetail, skillOverlaps: [], original }));
+    expect(check({})).toContain("class-equipment");
+    expect(check({ "class.equipment.A.0": ["i_emblem"] })).not.toContain("class-equipment");
+    expect(check({}, { raceId: "human", bgId: "soldier" })).not.toContain("class-equipment");
+  });
+
   it("only requires a full assignment for the standard array", () => {
     expect(abilityScoreProblems({ ...blank(), abilityMethod: "pointbuy" })).toEqual([]);
     expect(abilityScoreProblems({ ...blank(), abilityMethod: "rolled" })).toEqual([]);

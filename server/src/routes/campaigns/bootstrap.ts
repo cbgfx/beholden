@@ -11,6 +11,7 @@ import {
   rowToINpc,
 } from "../../lib/db.js";
 import { readBoardColumns } from "../campaignNotes.js";
+import { readTreasureList } from "../treasure/list.js";
 import { toCampaignCharacterDto } from "../../lib/apiActors.js";
 import { withAbsoluteImageUrl } from "../../lib/routeImageUrl.js";
 import { dmOrAdmin } from "../../middleware/campaignAuth.js";
@@ -47,43 +48,6 @@ function readNoteSummaries(ctx: ServerContext, campaignId: string) {
   return rows.map(toNoteSummaryDto);
 }
 
-function readTreasureSummaries(ctx: ServerContext, campaignId: string) {
-  const rows = ctx.db.prepare(`
-    SELECT
-      t.id, t.campaign_id, t.adventure_id, t.encounter_id, t.item_id,
-      CASE
-        WHEN TRIM(COALESCE(t.name, '')) = '' OR t.name = 'New Item'
-          THEN COALESCE(NULLIF(TRIM(ci.name), ''), t.name)
-        ELSE t.name
-      END AS resolved_name,
-      COALESCE(ci.rarity, t.rarity) AS resolved_rarity,
-      COALESCE(ci.type, t.type) AS resolved_type,
-      CASE WHEN ci.id IS NULL THEN t.attunement ELSE ci.attunement END AS resolved_attunement,
-      CASE WHEN ci.id IS NULL THEN t.magic ELSE ci.magic END AS resolved_magic,
-      t.qty, t.sort, t.updated_at
-    FROM treasure t
-    LEFT JOIN compendium_items ci ON ci.id = t.item_id
-      AND ci.ruleset = (SELECT ruleset FROM campaigns WHERE id = t.campaign_id)
-    WHERE t.campaign_id = ? AND t.adventure_id IS NULL
-    ORDER BY COALESCE(t.sort, 9999) ASC, t.updated_at DESC
-  `).all(campaignId) as Array<Record<string, unknown>>;
-  return rows.map((row) => ({
-    id: row.id,
-    campaignId: row.campaign_id,
-    adventureId: row.adventure_id,
-    encounterId: row.encounter_id,
-    itemId: row.item_id,
-    name: row.resolved_name,
-    qty: row.qty,
-    rarity: row.resolved_rarity,
-    type: row.resolved_type,
-    attunement: Boolean(row.resolved_attunement),
-    magic: Boolean(row.resolved_magic),
-    sort: row.sort,
-    updatedAt: row.updated_at,
-  }));
-}
-
 export function registerCampaignBootstrapRoute(app: Express, ctx: ServerContext) {
   app.get("/api/campaigns/:campaignId/bootstrap", dmOrAdmin(ctx.db), (req, res) => {
     const campaignId = requireParam(req, res, "campaignId");
@@ -108,7 +72,7 @@ export function registerCampaignBootstrapRoute(app: Express, ctx: ServerContext)
       inpcs: inpcs.map(rowToINpc),
       notes: readNoteSummaries(ctx, campaignId),
       boardColumns: readBoardColumns(ctx.db, campaignId),
-      treasure: readTreasureSummaries(ctx, campaignId),
+      treasure: readTreasureList(ctx.db, "campaign", campaignId),
     });
   });
 }

@@ -8,6 +8,12 @@ export interface InventoryValidationProblem {
 const record = (value: unknown): InventoryRecord | null =>
   value != null && typeof value === "object" && !Array.isArray(value) ? value as InventoryRecord : null;
 
+/**
+ * Most characters can attune to three items, an Artificer to as many as six (level 18). The
+ * sheet knows the class features and applies the character's own limit; this is the outer bound.
+ */
+const MOST_ATTUNED = 6;
+
 const validId = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0 && value.length <= 128;
 
@@ -70,7 +76,7 @@ export function inventoryValidationProblem(characterData: Record<string, unknown
       occupiedHands.add(String(equipState));
     }
   }
-  if (attunedCount > 3) return { code: "invalid-inventory", message: "A character cannot be attuned to more than three items." };
+  if (attunedCount > MOST_ATTUNED) return { code: "invalid-inventory", message: "A character cannot be attuned to more than six items." };
   if (occupiedHands.has("mainhand-2h") && (occupiedHands.has("mainhand-1h") || occupiedHands.has("offhand"))) {
     return { code: "invalid-inventory", message: "A two-handed weapon cannot be equipped with another held item." };
   }

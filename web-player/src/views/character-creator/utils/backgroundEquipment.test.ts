@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hasOpenEquipmentChoice } from "../shared/EquipmentItemChoices";
 import { buildEquipmentItems, collectEquipmentLookupIds, collectEquipmentLookupNames, mergeCurrencyItems } from "./CharacterCreatorEquipmentUtils";
 import { parseStartingEquipmentOptions } from "./CharacterCreatorEquipmentParseUtils";
 
@@ -14,6 +15,35 @@ const structured = [
   },
   { id: "B", entries: [{ kind: "currency" as const, denomination: "GP" as const, amount: 50 }] },
 ];
+
+describe("a pick between bundles", () => {
+  const options = [{ id: "A", entries: [
+    { kind: "packageChoice" as const, choiceKey: "k", packages: [
+      { id: "a", entries: [{ kind: "item" as const, itemId: "i_light_crossbow", name: "Light Crossbow", quantity: 1 }, { kind: "item" as const, itemId: "i_bolt", quantity: 20, sourceLabel: "Bolts" }] },
+      { id: "b", entries: [{ kind: "itemChoice" as const, choiceKey: "k.b.0", itemIds: ["i_club", "i_mace"], quantity: 1, sourceLabel: "Any Simple Weapon" }] },
+    ] },
+    { kind: "item" as const, itemId: "i_shield", name: "Shield", quantity: 1 },
+  ] }];
+  const items = [["i_light_crossbow", "Light Crossbow"], ["i_bolt", "Bolt"], ["i_club", "Club"], ["i_mace", "Mace"], ["i_shield", "Shield"]].map(([id, name]) => ({ id, name, type: null }));
+  const inventory = (chosen: Record<string, string[]>) => buildEquipmentItems("A", "class", [], items, options, chosen).map((item) => `${item.quantity} ${item.name}`);
+  const open = (chosen: Record<string, string[]>) => hasOpenEquipmentChoice(parseStartingEquipmentOptions(options), "A", chosen);
+
+  it("shows every bundle and looks up all their items", () => {
+    expect(parseStartingEquipmentOptions(options)[0]!.entries).toEqual(["Light Crossbow, 20× Bolts / Any Simple Weapon", "Shield"]);
+    expect(collectEquipmentLookupIds("A", options)).toEqual(["i_light_crossbow", "i_bolt", "i_club", "i_mace", "i_shield"]);
+  });
+
+  it("gives only the picked bundle", () => {
+    expect(inventory({ k: ["a"] })).toEqual(["1 Light Crossbow", "20 Bolt", "1 Shield"]);
+    // A weapon picked before switching back to the crossbow does not come along.
+    expect(inventory({ k: ["a"], "k.b.0": ["i_mace"] })).toEqual(["1 Light Crossbow", "20 Bolt", "1 Shield"]);
+    expect(inventory({ k: ["b"], "k.b.0": ["i_mace"] })).toEqual(["1 Mace", "1 Shield"]);
+  });
+
+  it("stays open until the bundle and the picks inside it are made", () => {
+    expect([open({}), open({ k: ["a"] }), open({ k: ["b"] }), open({ k: ["b"], "k.b.0": ["i_club"] })]).toEqual([true, false, true, false]);
+  });
+});
 
 describe("structured background equipment", () => {
   it("projects canonical equipment options for display", () => {

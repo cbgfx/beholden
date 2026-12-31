@@ -85,6 +85,28 @@ it("retains player class/campaign/owner metadata and record navigation through r
   await act(async () => button("Adventurer").click());
   expect(router.state.location.pathname).toBe("/binder/binder/mortals/pc");
 });
+it("remembers folded health groups independently and keeps the issue count visible", async () => {
+  mock.health.mockResolvedValue({
+    healthy: false, issueCount: 1,
+    groups: [
+      { code: "review", title: "Review", severity: "warning", issues: [{ id: "npc", name: "Knight", detail: "Missing mechanics", route: "/npc" }] },
+      { code: "names", title: "Duplicate names", issues: [] },
+    ],
+  });
+  const view = <BinderHealthWorkspace binderId="binder" accent="#fff" />;
+  await render(view);
+  const toggle = () => act(async () => { host.querySelector<HTMLElement>("div.dm-panel-actions")!.parentElement!.click(); });
+  await toggle();
+  expect(host.querySelector("a")).toBeNull();
+  expect(host.querySelector(".dm-panel-actions")?.textContent).toBe("1");
+  expect(host.textContent).toContain("No issues found.");
+  await act(async () => root.render(null));
+  await render(view);
+  expect(host.querySelector("a")).toBeNull();
+  await toggle();
+  expect(host.querySelector("a")?.textContent).toContain("Knight");
+});
+
 it("stacks health issues without changing their correction links", async () => {
   const router = await render(<BinderHealthWorkspace binderId="binder" accent="#fff" />);
   const link = host.querySelector("a")!;

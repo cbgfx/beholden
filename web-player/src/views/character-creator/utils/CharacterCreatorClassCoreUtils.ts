@@ -25,6 +25,8 @@ export interface CreatorFeatureLike {
   effects?: unknown[];
   requiresSelection?: { choiceId: string; option: string } | null;
   noteTemplate?: { id: string; title: string; text: string } | null;
+  /** Kept off the feature lists; its choices and effects still apply. */
+  hidden?: boolean;
   preparedSpellProgression?: PreparedSpellProgressionTable[];
   talent?: { kind: "invocation" | "maneuver" | "metamagic" | "infusion"; known: Record<string, number>; replace?: true; ability?: string[] } | null;
   choices?: Array<
@@ -46,8 +48,15 @@ export interface CreatorAutolevelLike {
   counters?: Array<{ name: string; value: number | "unlimited"; reset: string; subclass?: string | null }>;
 }
 
+/** Swapping known cantrips: on gaining a class level, or with `on` after every Long Rest. */
+export interface CantripReplacementRule { fromLevel: number; count: number; on?: "long_rest" }
+
 export interface CreatorClassDetailLike {
+  name?: string;
   autolevels: CreatorAutolevelLike[];
+  cantripReplacement?: CantripReplacementRule;
+  /** Other classes' lists that also count for level 1+ spells, from a class level on. */
+  expandedLists?: { fromLevel: number; lists: string[] };
   preparedSpellChanges?: "short_rest" | "long_rest" | null;
   preparedSpellFormula?: { classLevelDivisor?: 1 | 2; rounding?: "down" | "up"; minimum?: number } | null;
   spellcastingList?: string | null;
@@ -58,6 +67,7 @@ export interface CreatorClassDetailLike {
     spellcasting?: {
       ability: string;
       list: string;
+      cantripReplacement?: CantripReplacementRule;
       progression?: Array<{ level: number; cantrips?: number; prepared?: number; slots?: number[] }>;
     };
   }>;
@@ -81,10 +91,16 @@ export interface StartingEquipmentOption {
   structuredEntries?: StructuredStartingEquipmentEntry[];
 }
 
-type StructuredStartingEquipmentEntry =
+/** What a bundle can hold: a fixed item, or a pick such as "any simple weapon". */
+export type StartingEquipmentItemEntry =
   | { kind: "item"; itemId?: string; name?: string; quantity: number; sourceLabel?: string }
+  | { kind: "itemChoice"; choiceKey: string; itemIds: string[]; itemNames?: Record<string, string>; quantity: number; sourceLabel: string };
+
+export type StructuredStartingEquipmentEntry =
+  | StartingEquipmentItemEntry
+  /** One of several bundles: "(a) a light crossbow and 20 bolts or (b) any simple weapon". */
+  | { kind: "packageChoice"; choiceKey: string; packages: Array<{ id: string; entries: StartingEquipmentItemEntry[] }> }
   | { kind: "choiceRef"; choiceKey: "background.tools" | "class.tools"; quantity: number; sourceLabel: string }
-  | { kind: "itemChoice"; choiceKey: string; itemIds: string[]; quantity: number; sourceLabel: string }
   | { kind: "currency"; denomination: "PP" | "GP" | "EP" | "SP" | "CP"; amount: number };
 
 export interface StructuredStartingEquipmentOption {

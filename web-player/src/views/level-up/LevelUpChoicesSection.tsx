@@ -2,6 +2,7 @@ import { GrantedFeatChoicesSection } from "./GrantedFeatChoicesSection";
 import { renderChoiceChipGroup } from "@/views/character-creator/steps/CharacterCreatorPanelHelpers";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
+import { growthOptionAllowed } from "@/views/character-creator/utils/GrowthChoiceUtils";
 import { titleCase } from "@beholden/shared/domain/text/titleCase";
 import { C } from "@/lib/theme";
 import { normalizeChoiceKey } from "@/views/character-creator/utils/CharacterCreatorUtils";
@@ -36,6 +37,7 @@ type ManeuverChoiceEntry = {
   definition: {
     key: string;
     title: string;
+    classLevel: number;
     totalCount: number;
     replacementLimit: number;
     sourceLabel?: string | null;
@@ -363,6 +365,7 @@ export function LevelUpChoicesSection(props: {
               spells={(props.growthOptionEntriesByKey[entry.definition.key] ?? []).map((spell) => ({ ...spell, id: String(spell.id), level: null }))}
               chosen={entry.chosen}
               max={entry.definition.totalCount}
+              isAllowed={(option) => growthOptionAllowed(entry.definition, option)}
               onToggle={(id) => {
                 props.setChosenFeatureChoices((prev) => {
                   const current = prev[entry.definition.key] ?? [];

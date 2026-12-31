@@ -41,6 +41,7 @@ interface Step5FormLike {
   chosenClassTools: string[];
   chosenClassFeatIds: Record<string, string>;
   chosenFeatOptions: Record<string, string[]>;
+  chosenFeatureChoices?: Record<string, string[]>;
   chosenWeaponMasteries: string[];
 }
 
@@ -253,6 +254,7 @@ export function getStep5ChoiceState(args: Step5ChoiceStateArgs): Step5ChoiceStat
       ...form.chosenBgTools,
       ...(classToolProficiency?.fixed ?? []),
       ...form.chosenClassTools,
+      ...Object.entries(form.chosenFeatureChoices ?? {}).flatMap(([key, picks]) => key.startsWith("classfeature:") ? picks : []),
       ...chosenBgFeatTools,
       ...chosenRaceFeatTools,
       ...chosenClassFeatTools,

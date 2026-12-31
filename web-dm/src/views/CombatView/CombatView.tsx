@@ -31,6 +31,7 @@ import { useCombatNavigation } from "@/views/CombatView/hooks/useCombatNavigatio
 import { useCombatActions } from "@/views/CombatView/hooks/useCombatActions";
 import { useCombatantDetailsCtx } from "@/views/CombatView/hooks/useCombatantDetailsCtx";
 import { useEncounterCombatants } from "@/views/CombatView/hooks/useEncounterCombatants";
+import { useLoadedEncounter } from "@/views/CombatView/hooks/useLoadedEncounter";
 import { useCombatViewModel } from "@/views/CombatView/hooks/useCombatViewModel";
 import { useBulkDamageMode } from "@/views/CombatView/hooks/useBulkDamageMode";
 import { applyMonsterAttackOverrides } from "@/views/CombatView/utils/monsterOverrides";
@@ -59,8 +60,8 @@ export function CombatView() {
   const [rewardsOpen, setRewardsOpen] = React.useState(false);
   const [monsterPickerOpen, setMonsterPickerOpen] = React.useState(false);
 
+  const encounter = useLoadedEncounter(encounterId);
   const {
-    encounter,
     combatants,
     orderedCombatants,
     canNavigate: hasInitiative,

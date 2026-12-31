@@ -63,7 +63,7 @@ export function collectCreatorRequirements({
       })),
     ],
     optionsLoaded: classSpellOptionsLoaded, step5: step5ChoiceState,
-    stepProblems: creatorStepProblems({ form, raceDetail, bgDetail, skillOverlaps, original: isEditing ? editSummaryFallback?.original ?? { raceId: form.raceId, bgId: form.bgId } : null }),
+    stepProblems: creatorStepProblems({ form, raceDetail, bgDetail, classDetail, skillOverlaps, original: isEditing ? editSummaryFallback?.original ?? { raceId: form.raceId, bgId: form.bgId } : null }),
     skillsCount: step5NumSkills, skillOptions: step5SkillList,
     invocCount, invocationIds: [...eligibleInvocationIds],
     invocationFeatChoices, invocationGrantedFeatChoicesValid,

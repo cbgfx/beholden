@@ -111,6 +111,7 @@ const labels: Record<string, string> = {
   encounters: "Encounters",
   players: "Players",
   inpcs: "Party NPCs",
+  boardColumns: "Board columns",
   notes: "Notes",
   partyInventory: "Party inventory",
   treasure: "Treasure",

@@ -1,5 +1,6 @@
 import { classProgressionRequirements } from "@beholden/shared/domain/classProgressionRequirements";
 import { hpProgressionHistoryProblem } from "@beholden/shared/domain/progressionHp";
+import { effectiveMaxHp } from "@beholden/shared/domain/actors";
 import type { Express } from "express";
 import type { ServerContext } from "../../server/context.js";
 import { parseBody } from "../../lib/validate.js";
@@ -9,7 +10,11 @@ import { toCharacterCampaignAssignmentDto, toCharacterSheetDto } from "../../lib
 import { getAssignments, assignmentsToJson, characterSheetDbColumns, syncAssignedPlayerRows } from "../../services/characters.js";
 import { rollMissingItemCharges } from "../../lib/itemCharges.js";
 import { withAbsoluteImageUrl } from "../../lib/routeImageUrl.js";
-import { syncLinkedMortalAgeFromCharacter, syncLinkedMortalNameFromCharacter } from "../../services/binders/linkedCharacterSync.js";
+import {
+  syncLinkedMortalAgeFromCharacter,
+  syncLinkedMortalClassFromCharacter,
+  syncLinkedMortalNameFromCharacter,
+} from "../../services/binders/linkedCharacterSync.js";
 import { CharacterCreateBody, toCharacterSheetDtoInput, accountNameFor, identityRequirementError } from "./helpers.js";
 import { characterProgressionEligibilityProblem } from "../../services/characterProgressionEligibility.js";
 import { characterBuildDefinitionProblem, createCharacterBuildData, resolveCharacterBuildWrite } from "../../services/characterBuildService.js";
@@ -109,6 +114,18 @@ export function registerCharacterCreateRoute(app: Express, ctx: ServerContext) {
     });
     if (eligibilityError) return res.status(400).json({ ok: false, code: "invalid-progression-eligibility", message: eligibilityError });
     const sheetCols = characterSheetDbColumns(normalized.sheet);
+    const liveJson = mergeLiveJson(
+      mergeLiveJson("{}", createColumns?.values.live),
+      p.overrides || p.conditions
+        ? { ...(p.overrides ? { overrides: p.overrides } : {}), ...(p.conditions ? { conditions: p.conditions } : {}) }
+        : undefined,
+    );
+    // Without a worked-out maximum in the file, the player's app settles this when it first opens the sheet.
+    const derivedHpMax = createColumns?.values.derivedHpMax;
+    if (derivedHpMax != null) {
+      const overrides = (JSON.parse(liveJson) as { overrides?: { hpMaxBonus?: number } }).overrides;
+      sheetCols.hpCurrent = Math.min(sheetCols.hpCurrent, effectiveMaxHp(derivedHpMax, overrides));
+    }
 
     db.prepare(`
       INSERT INTO user_characters
@@ -132,13 +149,8 @@ export function registerCharacterCreateRoute(app: Express, ctx: ServerContext) {
       sheetCols.strScore, sheetCols.dexScore, sheetCols.conScore, sheetCols.intScore, sheetCols.wisScore, sheetCols.chaScore,
       sheetCols.color, sheetCols.deathSavesSuccess, sheetCols.deathSavesFail,
       normalized.characterData ? JSON.stringify(stripCharacterBuildViews(normalized.characterData)) : null,
-      mergeLiveJson(
-        mergeLiveJson("{}", createColumns?.values.live),
-        p.overrides || p.conditions
-          ? { ...(p.overrides ? { overrides: p.overrides } : {}), ...(p.conditions ? { conditions: p.conditions } : {}) }
-          : undefined,
-      ),
-      createColumns?.values.derivedHpMax ?? null,
+      liveJson,
+      derivedHpMax ?? null,
       createColumns?.values.derivedSpeed ?? null,
       p.sharedNotes ?? "",
       p.isActive === false ? 0 : 1,
@@ -150,6 +162,7 @@ export function registerCharacterCreateRoute(app: Express, ctx: ServerContext) {
     if (!prior) return res.json(withAbsoluteImageUrl(req, toCharacterSheetDto({ ...sheet, campaigns: [] })));
     // The earlier attempt may already have joined campaigns, so tell them about the new details.
     syncLinkedMortalNameFromCharacter(db, id, sheetCols.name, ctx.helpers.normalizeKey(sheetCols.name), t);
+    syncLinkedMortalClassFromCharacter(db, id, sheetCols.className, t);
     syncLinkedMortalAgeFromCharacter(db, id, normalized.characterData, t);
     syncAssignedPlayerRows(db, ctx.broadcast, id);
     res.json(withAbsoluteImageUrl(req, toCharacterSheetDto(

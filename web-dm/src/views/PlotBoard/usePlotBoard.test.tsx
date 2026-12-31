@@ -89,3 +89,27 @@ it("reorders columns at once and saves the whole order", async () => {
   expect(board.board?.columns.map((column) => column.id)).toEqual(["y", "x"]);
   expect(mocks.api).toHaveBeenCalledWith("/api/campaigns/c1/board/columns/reorder", { method: "POST", body: { ids: ["y", "x"] } });
 });
+
+it("adds pasted cards in one request, and keeps quiet at the top when that fails", async () => {
+  const entries = [{ id: "one", name: "First" }, { id: "two", name: "Second" }];
+  await act(async () => { await board.addCards("x", entries); });
+  expect(mocks.api).toHaveBeenLastCalledWith("/api/campaigns/c1/board/cards", { method: "POST", body: { columnId: "x", entries } });
+  await act(async () => { await board.addCards("campaign", entries); });
+  expect(mocks.api).toHaveBeenLastCalledWith("/api/campaigns/c1/board/cards", { method: "POST", body: { columnId: null, entries } });
+  mocks.api.mockRejectedValue(new Error("offline"));
+  await act(async () => { await expect(board.addColumns(entries)).rejects.toThrow("offline"); });
+  expect(board.error).toBeNull();
+});
+
+it("hides and shows a column, and a slow rename does not undo that", async () => {
+  const renamed = deferred<null>();
+  mocks.api.mockReturnValueOnce(renamed.promise);
+  let rename!: Promise<void>;
+  await act(async () => { rename = board.renameColumn("x", "Prologue"); });
+  await act(async () => board.setColumnHidden("x", true));
+  expect(mocks.api).toHaveBeenLastCalledWith("/api/campaigns/c1/board/columns/x", { method: "PUT", body: { hidden: true } });
+  await act(async () => { renamed.resolve(null); await rename; });
+  expect(board.board?.columns[0]).toEqual({ id: "x", name: "Prologue", hidden: true });
+  await act(async () => board.setColumnHidden("x", false));
+  expect(mocks.api).toHaveBeenLastCalledWith("/api/campaigns/c1/board/columns/x", { method: "PUT", body: { hidden: false } });
+});

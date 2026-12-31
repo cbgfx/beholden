@@ -2,6 +2,7 @@ import { characterLevelFromClasses } from "@beholden/shared/domain/characterClas
 import { classProgressionRequirements } from "@beholden/shared/domain/classProgressionRequirements";
 import { hpProgressionHistoryProblem } from "@beholden/shared/domain/progressionHp";
 import { progressionOwnershipProblem } from "@beholden/shared/domain/progressionOwnership";
+import { effectiveMaxHp } from "@beholden/shared/domain/actors";
 import type { Express } from "express";
 import type { StoredConditionInstance } from "../../server/userData.js";
 import type { ServerContext } from "../../server/context.js";
@@ -16,7 +17,11 @@ import { rollMissingItemCharges } from "../../lib/itemCharges.js";
 import { sameConditions } from "../../lib/schemas.js";
 import { resolveConditionTransition, shouldClearTrackedConcentration } from "../../services/combatTransitions.js";
 import { sweepDependentConditions, sweepPlayerConcentration } from "../../services/combat.js";
-import { syncLinkedMortalAgeFromCharacter, syncLinkedMortalNameFromCharacter } from "../../services/binders/linkedCharacterSync.js";
+import {
+  syncLinkedMortalAgeFromCharacter,
+  syncLinkedMortalClassFromCharacter,
+  syncLinkedMortalNameFromCharacter,
+} from "../../services/binders/linkedCharacterSync.js";
 import { preserveForeignClassProficiencies, preserveProficienciesOnLevelUp } from "../../lib/levelUpProficiencies.js";
 import { CharacterUpdateBody, inventoryRevOf, spellStateRevOf, accountNameFor, identityRequirementError } from "./helpers.js";
 import { characterProgressionEligibilityProblem } from "../../services/characterProgressionEligibility.js";
@@ -249,7 +254,19 @@ export function registerCharacterUpdateRoute(app: Express, ctx: ServerContext) {
 
     // The HP maximum and speed the player's app worked out, and any live state an older tab sent in
     // the data, go to their columns; unchanged when this save did not carry them.
-    const existingLive = db.prepare("SELECT live_json FROM user_characters WHERE id = ?").pluck().get(charId) as string | null;
+    const stored = db.prepare("SELECT live_json, derived_hp_max FROM user_characters WHERE id = ?").get(charId) as { live_json: string | null; derived_hp_max: number | null };
+    const existingLive = stored.live_json;
+    const nextLiveJson = liveConditions && p.liveState
+      ? mergeLiveJson(existingLive, { conditions: liveConditions, ...(p.liveState.overrides ? { overrides: { abilityScores: {}, permanent: {}, ...p.liveState.overrides } } : {}) })
+      : columnKeys?.values.live ? mergeLiveJson(existingLive, columnKeys.values.live) : (existingLive ?? "{}");
+    // Current hit points stop at the maximum. A save that changes what the maximum is built from
+    // (a level, a feat, an item) is left alone: the app sends the new maximum straight afterwards.
+    const maxIsKnown = appDerivedHpMax != null || (p.characterData === undefined && p.hpMax === undefined && p.level === undefined);
+    const hpMaxNow = appDerivedHpMax ?? stored.derived_hp_max ?? sheetCols.hpMax;
+    if (maxIsKnown && hpMaxNow > 0) {
+      const overrides = (JSON.parse(nextLiveJson) as { overrides?: { hpMaxBonus?: number } }).overrides;
+      sheetCols.hpCurrent = Math.min(sheetCols.hpCurrent, effectiveMaxHp(hpMaxNow, overrides));
+    }
     db.prepare(`
       UPDATE user_characters SET
         name=?, player_name=?, class_name=?, species=?, level=?, hp_max=?, hp_current=?, ac=?, speed=?,
@@ -266,9 +283,7 @@ export function registerCharacterUpdateRoute(app: Express, ctx: ServerContext) {
       characterDataForStorage ? JSON.stringify(stripCharacterBuildViews(characterDataForStorage)) : null,
       appDerivedHpMax !== undefined ? 1 : 0, appDerivedHpMax ?? null,
       appDerivedSpeed !== undefined ? 1 : 0, appDerivedSpeed ?? null,
-      liveConditions && p.liveState
-        ? mergeLiveJson(existingLive, { conditions: liveConditions, ...(p.liveState.overrides ? { overrides: { abilityScores: {}, permanent: {}, ...p.liveState.overrides } } : {}) })
-        : columnKeys?.values.live ? mergeLiveJson(existingLive, columnKeys.values.live) : (existingLive ?? "{}"),
+      nextLiveJson,
       t, charId, userId
     );
     if (p.characterData
@@ -285,6 +300,7 @@ export function registerCharacterUpdateRoute(app: Express, ctx: ServerContext) {
     if (p.name !== undefined) {
       syncLinkedMortalNameFromCharacter(db, charId, sheetCols.name, ctx.helpers.normalizeKey(sheetCols.name), t);
     }
+    syncLinkedMortalClassFromCharacter(db, charId, finalNormalized.sheet.className, t);
 
     if (liveConditions) {
       for (const { player_id } of getAssignedPlayers(db, charId)) {

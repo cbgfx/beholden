@@ -25,3 +25,40 @@ export function sheetSpellChanges(data: Data, spells: Data[]): Data {
   const view = projectCharacterBuild({ characterBuild: build });
   return { characterBuild:build, proficiencies:view.proficiencies, classSpellSelections:view.classSpellSelections };
 }
+
+export interface CantripSwap { classEntryId: string; from: string; to: Data }
+
+/**
+ * Trades one class cantrip for another, as a Wizard may after a Long Rest. The new cantrip takes
+ * the place of the old pick, so level-up still counts the right number of known cantrips.
+ */
+export function swapClassCantrip(data: Data, { classEntryId, from, to }: CantripSwap): Data {
+  const renamed = (entry: Data) => entry.id === from ? { ...entry, id: to.id, name: to.name } : entry;
+  const build = data.characterBuild as CharacterBuild | undefined;
+  if (!build) {
+    const selection = data.classSpellSelections?.[classEntryId] ?? {};
+    return {
+      classSpellSelections: { ...data.classSpellSelections, [classEntryId]: {
+        ...selection, chosenCantrips: (selection.chosenCantrips ?? []).map((id: string) => id === from ? to.id : id),
+      } },
+      proficiencies: { ...data.proficiencies, spells: (data.proficiencies?.spells ?? []).map((entry: Data) =>
+        !entry.classEntryId || entry.classEntryId === classEntryId ? renamed(entry) : entry) },
+    };
+  }
+  const pick = build.records.find((record) => record.kind === "cantrip" && record.source.ownerId === classEntryId && record.value === from);
+  if (!pick) throw new Error("This cantrip is not one of the class's own picks.");
+  // Record ids contain the spell, the same way the character editor makes them.
+  const id = buildRecordId("cantrip", classEntryId, to.id, 0);
+  const next: CharacterBuild = {
+    ...build,
+    records: build.records.map((record) => {
+      if (record.id === pick.id) return { ...record, id, value: to.id };
+      if (record.parentId !== pick.id) return record;
+      const value = record.value as Data;
+      return { ...record, parentId: id, value: value.category === "spells" ? { ...value, entry: renamed(value.entry) } : value };
+    }),
+    changes: build.changes.map((change) => ({ ...change, afterIds: change.afterIds.map((afterId) => afterId === pick.id ? id : afterId) })),
+  };
+  const view = projectCharacterBuild({ characterBuild: next });
+  return { characterBuild: next, proficiencies: view.proficiencies, classSpellSelections: view.classSpellSelections };
+}

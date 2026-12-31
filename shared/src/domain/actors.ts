@@ -198,14 +198,22 @@ export function resolveActorDamage(actor: SharedDamageableActor, amount: number)
   };
 }
 
+/**
+ * The most hit points an actor can have right now: its maximum with the hit point bonus on top. The
+ * bonus may be negative (a life drain); the maximum never drops below one. Every write of current
+ * hit points stops here, so a bonus that ends cannot leave someone above their maximum.
+ */
+export function effectiveMaxHp(hpMax: number, overrides?: { hpMaxBonus?: number | undefined } | null): number {
+  const bonus = Number(overrides?.hpMaxBonus ?? 0);
+  return Math.max(1, Number(hpMax) + (Number.isFinite(bonus) ? bonus : 0));
+}
+
 /** Authoritative healing resolution: clamps to (base max + any hpMaxBonus override). */
 export function resolveActorHealing(actor: SharedHealableActor, amount: number): ResolvedHpChange | null {
   if (actor.hpCurrent == null || amount <= 0) return null;
 
   const overrides = actor.overrides ?? { tempHp: 0, acBonus: 0, hpMaxBonus: 0 };
-  const hpMaxBonus = Number(overrides.hpMaxBonus ?? 0);
-  const normalizedBonus = Number.isFinite(hpMaxBonus) ? hpMaxBonus : 0;
-  const max = actor.hpMax == null ? null : Math.max(1, Number(actor.hpMax) + normalizedBonus);
+  const max = actor.hpMax == null ? null : effectiveMaxHp(actor.hpMax, overrides);
   const hpCurrent = max == null
     ? actor.hpCurrent + amount
     : Math.min(max, actor.hpCurrent + amount);

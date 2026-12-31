@@ -192,6 +192,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
       onChargeChange: runtime.handleItemChargeChange,
       spellcastingBlocked: derived.nonProficientArmorPenalty,
       spellSaveDcBonus: derived.spellSaveDcBonus,
+      spellAttackBonus: derived.spellAttackBonus,
       conditions: char.conditions ?? [],
       onCastCondition: runtime.castCondition,
     },
@@ -220,6 +221,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
       spellcastingBlocked: derived.nonProficientArmorPenalty,
       spellDamageBonuses: derived.spellDamageAbilityBonuses,
       spellSaveDcBonus: derived.spellSaveDcBonus,
+      spellAttackBonus: derived.spellAttackBonus,
       conditions: char.conditions ?? [],
       onCastCondition: runtime.castCondition,
     },
@@ -283,6 +285,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
       onToggleNoteExpanded: notes.toggleNoteExpanded,
       onOpenPlayerNoteEdit: (note) => ui.setNoteDrawer({ scope: "player", note }),
       onDeletePlayerNote: (id) => notes.handleNoteDelete("player", id),
+      onSaveNoteText: notes.savePlayerNoteText,
       onSavePlayerNotesOrder: (list) => { void notes.savePlayerNotesList(list); },
     },
     sharedNotesProps: hasCampaign ? {
@@ -294,6 +297,10 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
       onToggleNoteExpanded: notes.toggleNoteExpanded,
       onOpenSharedNoteEdit: (note) => ui.setNoteDrawer({ scope: "shared", note }),
       onDeleteSharedNote: (id) => notes.handleNoteDelete("shared", id),
+      onSaveNoteText: async (id, text) => {
+        const note = notes.allSharedNotes.find((entry) => entry.id === id);
+        if (note) await notes.upsertSharedNote({ ...note, text });
+      },
       onSaveSharedNotesOrder: notes.reorderSharedNotes,
     } : null,
     classFeaturesProps: {
@@ -619,7 +626,8 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
                         hpMaxBonus: derived.overrides.hpMaxBonus ?? 0,
                         concentrationSpell: currentData.concentrationSpell ?? null,
                         onConcentrationSpellChange: (spell) => {
-                          void notes.saveCharacterData({ concentrationSpell: spell }, { expectedSpellStateRev: char.spellStateRev });
+                          notes.saveCharacterData({ concentrationSpell: spell }, { expectedSpellStateRev: char.spellStateRev })
+                            .catch((cause: unknown) => ui.setHpError(cause instanceof Error ? cause.message : translateUi("Unable to save item.")));
                         },
                         concentrationSpellNames: Array.from(
                           new Set([

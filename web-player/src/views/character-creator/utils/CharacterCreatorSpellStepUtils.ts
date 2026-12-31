@@ -12,7 +12,7 @@ import type {
   CreatorSpellListChoiceEntry,
 } from "@/views/character-creator/utils/CharacterCreatorTypes";
 import type { FormState } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
-import type { GrowthChoiceDefinition } from "@/views/character-creator/utils/GrowthChoiceUtils";
+import { growthOptionAllowed, type GrowthChoiceDefinition } from "@/views/character-creator/utils/GrowthChoiceUtils";
 import type { ChoiceOption } from "@/views/character-creator/useChoiceDataLoaders";
 import type { AbilKey as AbilityKey } from "@/views/character/CharacterSheetTypes";
 
@@ -102,6 +102,7 @@ export function buildSpellStepChoiceState(args: {
       chosen: resolveSelectedSpellOptionEntries(form.chosenFeatureChoices[definition.key] ?? [], growthOptionEntriesByKey[definition.key] ?? []).map((spell) => String(spell.id)),
       chosenNames: resolveSelectedSpellOptionEntries(form.chosenFeatureChoices[definition.key] ?? [], growthOptionEntriesByKey[definition.key] ?? []).map((spell) => spell.name),
       max: definition.totalCount,
+      isAllowed: (option: { prerequisite?: { level?: number } | null }) => growthOptionAllowed(definition, option),
       note: definition.note,
       emptyMsg: t("No {{category}} options found in compendium.", { category: definition.title.toLowerCase() }),
       onToggle: (id: string) => setForm((f) => {

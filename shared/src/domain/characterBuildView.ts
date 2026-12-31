@@ -28,6 +28,7 @@ export function characterBuildFromView(data: Data, definitions: BuildDefinitions
   const features = new Map<string, { source: BuildSource; value: Data; parentId?: string; parentValue?: string }>();
   const slots = new Map<string, { id: string; source: BuildSource }>();
   const inactiveSlots = new Set<string>();
+  const slotLimits = new Map<string, Data>();
   const slotParents = new Map<string, string>();
   const featureChoices = object(data.chosenFeatureChoices), featOptions = { ...object(data.chosenFeatOptions) };
   const slug = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -111,13 +112,16 @@ export function characterBuildFromView(data: Data, definitions: BuildDefinitions
         }
       }
       if (["maneuver", "metamagic", "infusion"].includes(feature.talent?.kind)) {
-        const subclass = text(feature.subclass) || owner.subclassName || text(context.detail.name);
+        // Compendium features name their subclass by ID; the form's keys are made from its name.
+        const named = subclassOptions[text(feature.subclass)];
+        const subclass = text(named) || text(object(named).name) || text(feature.subclass) || owner.subclassName || text(context.detail.name);
         const key = `class:${slug(context.detail.id)}:subclass:${slug(subclass) || "class"}:feature:${slug(feature.name)}:${feature.talent.kind === "metamagic" ? "metamagic" : `${feature.talent.kind}s`}`;
         for (const slotKey of [key, `${key}:ability`]) {
           if (!records.some((entry) => entry.id === featureParent)) { inactiveSlots.add(slotKey); continue; }
           slots.set(slotKey, { id: buildRecordId("selection", owner.id, slotKey), source: classSource(owner.id, row.level, feature.id) });
           slotParents.set(slotKey, featureParent);
         }
+        slotLimits.set(key, object(feature.talent.known));
       }
     }
     classFeatDefinitions.push(...classFeatChoiceDefinitions(context.detail, owner.id, owner.subclass).filter((entry) => entry.classLevel <= owner.level));
@@ -167,7 +171,13 @@ export function characterBuildFromView(data: Data, definitions: BuildDefinitions
           : key.startsWith("race:") || key.startsWith("racetrait:") ? species : key.startsWith("bg:") || key.startsWith("background:") ? background : sheet);
       const id = tagged?.id ?? buildRecordId("selection", source.ownerId, field, key);
       const featureParentId = classFeat ? records.find((entry) => entry.kind === "feature" && entry.source.ownerId === classFeat.classEntryId && (entry.value as Data).id === classFeat.featureId)?.id : slotParents.get(key);
-      add({ id, kind: "selection", source, slot: { field, key }, value: list(values), ...(featureParentId ? { parentId: featureParentId } : {}) });
+      const known = tagged && slotLimits.get(key);
+      const levels = Object.fromEntries(list(values).flatMap((value) => {
+        const level = Number(definitions.talents?.find((entry) => entry.id === value)?.prerequisite?.level ?? 0);
+        return level > 1 ? [[value, level]] : [];
+      }));
+      add({ id, kind: "selection", source, slot: { field, key }, value: list(values), ...(featureParentId ? { parentId: featureParentId } : {}),
+        ...(known ? { limits: { known, ...(Object.keys(levels).length ? { levels } : {}) } } : {}) });
       slots.set(key, { id, source });
       if (classFeat) for (const [index, featId] of list(values).entries()) {
         const child = buildRecordId("feat", id, featId, index);

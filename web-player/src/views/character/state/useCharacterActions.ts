@@ -24,6 +24,8 @@ export function useCharacterActions(args: {
   colorDraft: string;
   setInfoDrawerOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setOverridesSaving: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Reads the sheet again, after a save was refused because the sheet had changed elsewhere. */
+  reload?: () => Promise<void>;
 }) {
   const {
     char,
@@ -39,6 +41,7 @@ export function useCharacterActions(args: {
     colorDraft,
     setInfoDrawerOpen,
     setOverridesSaving,
+    reload,
   } = args;
 
   // Sends only the fields present in `updatedData` — never a full-document snapshot.
@@ -64,6 +67,12 @@ export function useCharacterActions(args: {
       ...(opts?.expectedInventoryRev !== undefined ? { expectedInventoryRev: opts.expectedInventoryRev } : {}),
       ...(opts?.expectedSpellStateRev !== undefined ? { expectedSpellStateRev: opts.expectedSpellStateRev } : {}),
       ...(opts?.expectedCharacterRevision !== undefined ? { expectedCharacterRevision: opts.expectedCharacterRevision } : {}),
+    }).catch(async (error: unknown) => {
+      // Without the newer sheet every further save would be refused as well. The change itself is
+      // not repeated: what it was based on is gone, so the player looks and does it again.
+      const refused = error as { status?: number; code?: string } | null;
+      if (refused?.status === 409 || refused?.code?.startsWith("stale-")) await reload?.().catch(() => {});
+      throw error;
     });
     setChar((prev) =>
       prev?.id === characterId
@@ -81,11 +90,20 @@ export function useCharacterActions(args: {
         : prev,
     );
     return updated as Character;
-  }, [char, setChar]);
+  }, [char, reload, setChar]);
 
   const savePlayerNotesList = React.useCallback(async (list: PlayerNote[]) => {
     await saveCharacterData({ playerNotesList: list });
   }, [saveCharacterData]);
+
+  // Two notes can be ticked before either save is back. Each save sends the whole list, so the second
+  // has to start from the list with the first tick already in it.
+  const latestPlayerNotes = React.useRef(playerNotesList);
+  latestPlayerNotes.current = playerNotesList;
+  const savePlayerNoteText = React.useCallback(async (id: string, text: string) => {
+    latestPlayerNotes.current = latestPlayerNotes.current.map((note) => (note.id === id ? { ...note, text } : note));
+    await savePlayerNotesList(latestPlayerNotes.current);
+  }, [savePlayerNotesList]);
 
   const saveCustomResistances = React.useCallback(async (values: string[]) => {
     await saveCharacterData({ customResistances: values });
@@ -243,6 +261,7 @@ export function useCharacterActions(args: {
     saveCharacterData,
     saveThemeColor,
     savePlayerNotesList,
+    savePlayerNoteText,
     saveCustomResistances,
     saveCustomImmunities,
     saveCustomTools,

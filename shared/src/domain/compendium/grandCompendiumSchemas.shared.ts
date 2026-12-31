@@ -202,6 +202,9 @@ export const FeatMechanicsSchema = z
        * `choices[].id` (a `type: "spell"` choice). Mutually exclusive with `grantsSpell`. */
       grantsChoiceId: z.string().min(1).optional(),
     }).strict().refine((value) => !(value.grantsSpell && value.grantsChoiceId), "grantsSpell and grantsChoiceId are mutually exclusive")).optional(),
+    /** "You always have that spell prepared": every spell of level 1+ this feat grants, fixed or
+     * chosen, is prepared and does not count against the number a class can prepare. */
+    spellsAlwaysPrepared: z.literal(true).optional(),
     preparedSpellProgression: z.array(PreparedSpellProgressionSchema).optional(),
     rolls: z.array(RollSchema).min(1).optional(),
     spellcastingAbility: ABILITY.optional(),

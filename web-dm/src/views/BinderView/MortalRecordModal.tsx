@@ -1,3 +1,4 @@
+import { newId } from "@beholden/shared/ui/newId";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Drawer } from "@/components/overlay/Drawer";
@@ -107,7 +108,12 @@ export function MortalRecordModal(props: {
     const recordKey = props.record?.id ?? "new";
     if (syncedRecordKeyRef.current === recordKey) return;
     syncedRecordKeyRef.current = recordKey;
-    const linkedPlayer = props.options.players.find((player) => player.id === props.record?.player?.id);
+    const linkedPlayer = (props.record?.player?.id
+      ? props.options.players.find((player) => player.id === props.record?.player?.id)
+      : undefined)
+      ?? (props.record?.characterId
+        ? props.options.players.find((player) => player.characterId === props.record?.characterId)
+        : undefined);
     const matchingRace = linkedPlayer
       ? grouped.races.find((race) => race.name.toLocaleLowerCase() === linkedPlayer.species?.trim().toLocaleLowerCase())
       : undefined;
@@ -184,6 +190,11 @@ export function MortalRecordModal(props: {
           ...(attack.damageType.trim() ? { damageType: attack.damageType.trim() } : {}),
         };
       }
+      const selectedLinkedClassName = playerId
+        ? props.options.players.find((player) => player.id === playerId)?.className
+        : (props.record?.characterId && !props.record.player
+          ? props.options.players.find((player) => player.characterId === props.record?.characterId)?.className
+          : null);
       await props.onSave({
         name: name.trim(),
         ...(!props.record ? { visibility } : {}),
@@ -195,7 +206,7 @@ export function MortalRecordModal(props: {
         locationId: locationId || null,
         organizationIds,
         positionId: positionId || null,
-        className: mortalType === "player_character" ? className.trim() || null : null,
+        className: mortalType === "player_character" ? (selectedLinkedClassName || className).trim() || null : null,
         notes: notes.trim() || null,
         dmNotes: dmNotes.trim() || null,
         playerId: mortalType === "player_character" ? playerId || null : null,
@@ -416,7 +427,7 @@ export function MortalRecordModal(props: {
                     variant="ghost"
                     disabled={saving}
                     onClick={() => {
-                      setAttackOverrides((rows) => [...rows, { id: crypto.randomUUID(), name: "", toHit: "", damage: "", damageType: "" }]);
+                      setAttackOverrides((rows) => [...rows, { id: newId(), name: "", toHit: "", damage: "", damageType: "" }]);
                       setMechanicsDirty(true);
                     }}
                   >
@@ -511,7 +522,11 @@ export function MortalRecordModal(props: {
         ) : null}
         {mortalType === "player_character" &&
           (() => {
-            const linkedClassName = playerId ? props.options.players.find((player) => player.id === playerId)?.className : null;
+            const linkedClassName = playerId
+              ? props.options.players.find((player) => player.id === playerId)?.className
+              : (props.record?.characterId && !props.record.player
+                ? props.options.players.find((player) => player.characterId === props.record?.characterId)?.className
+                : null);
             return property(
               "Class",
               linkedClassName ? (

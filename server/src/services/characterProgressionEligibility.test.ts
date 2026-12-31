@@ -172,3 +172,16 @@ test("a choice added to an already reached level does not block the next level-u
     assert.match(problem(3, at(4, ["Dragon"])) ?? "", /outside its canonical options/);
   } finally { db.close(); }
 });
+
+test("a new infusion needs its class level, but one already saved does not block other changes", () => {
+  const db = fixture();
+  try {
+    db.prepare("INSERT INTO compendium_class_talents VALUES ('propulsion','5.5e','Arcane Propulsion Armor','infusion',?)").run(JSON.stringify({ prerequisite: { level: 14 } }));
+    // Character level 15, but only the Artificer levels count.
+    const data = (level: number) => ({ classes: [{ id: "artificer", level }, { id: "fighter", level: 15 - level }], proficiencies: { infusions: [{ id: "propulsion", name: "Arcane Propulsion Armor", classEntryId: "artificer" }] } });
+    assert.match(characterProgressionEligibilityProblem(db, args(data(13), 15)) ?? "", /requires class level 14/);
+    assert.equal(characterProgressionEligibilityProblem(db, args(data(14), 15)), null);
+    assert.equal(characterProgressionEligibilityProblem(db, { ...args(data(13), 15), previousCharacterData: data(13) }), null);
+    assert.equal(characterProgressionEligibilityProblem(db, { ...args(data(13), 15), restoringFromExport: true }), null);
+  } finally { db.close(); }
+});

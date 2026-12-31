@@ -121,6 +121,8 @@ export function splitWeaponProficiencyNames(name: string): string[] {
 
   const add = (value: string) => results.add(normalizeWeaponProficiencyName(value));
 
+  // "Martial Ranged Weapons" is one kind of weapon, not every martial and every ranged one.
+  if (/^(?:simple|martial) (?:ranged|melee) weapons$/.test(lower)) return [normalizeWeaponProficiencyName(normalized)];
   if (/\bsimple\b/.test(lower)) add("Simple");
   if (/\bmartial\b/.test(lower)) add("Martial");
   if (/\blight\b/.test(lower)) add("Light");
@@ -209,16 +211,16 @@ export function normalizeResourceKey(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** Renders a ClassTalent's typed prerequisite for display. Only invocations carry
- * prerequisites, and invocations are Warlock-only by acquisition, so the class label is
- * fixed. `resolveTalentName` maps a `ct_` dependency id to its display name. */
+/** Renders a ClassTalent's typed prerequisite for display. Invocations belong to the Warlock
+ * and infusions to the Artificer, so the kind of talent decides which class the level is of. `resolveTalentName` maps a `ct_` dependency id to its display name. */
 export function classTalentPrerequisiteLabel(
   prerequisite: ClassTalentPrerequisite | null | undefined,
   resolveTalentName?: (id: string) => string | null | undefined,
+  kind?: string | null,
 ): string | null {
   if (!prerequisite) return null;
   const parts: string[] = [];
-  if (prerequisite.level) parts.push(`Level ${prerequisite.level}+ Warlock`);
+  if (prerequisite.level) parts.push(`Level ${prerequisite.level}+ ${kind === "infusion" ? "Artificer" : "Warlock"}`);
   if (prerequisite.talent) {
     const name = resolveTalentName?.(prerequisite.talent);
     parts.push(name ? `${name.replace(/^Invocation:\s*/i, "")} Invocation` : prerequisite.talent);

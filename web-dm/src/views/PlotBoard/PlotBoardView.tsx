@@ -14,10 +14,11 @@ import { IconButton } from "@/ui/IconButton";
 import { useStore } from "@/store";
 import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Input";
-import { BoardColumn, NameBox } from "./BoardColumn";
-import { CAMPAIGN_COLUMN, columnOf, matchesSearch } from "./boardModel";
+import { AddBox } from "./AddBox";
+import { BoardColumn } from "./BoardColumn";
+import { CAMPAIGN_COLUMN, groupByColumn, matchesSearch } from "./boardModel";
 import { useBoardDrag } from "./useBoardDrag";
-import { usePlotBoard } from "./usePlotBoard";
+import { usePlotBoard, type NewEntry } from "./usePlotBoard";
 import "./plotBoard.css";
 
 type BoardPreferences = { collapsed: Record<string, boolean>; hideDone: boolean };
@@ -80,23 +81,14 @@ function Board({ campaignId, board, columns, notes }: { campaignId: string; boar
   const [search, setSearch] = React.useState("");
   const [addingColumn, setAddingColumn] = React.useState(false);
   const boardRef = React.useRef<HTMLDivElement>(null);
-  const byColumn = React.useMemo(() => {
-    const groups = new Map<string, PlotBoard["notes"]>();
-    for (const note of notes) {
-      const id = columnOf(note);
-      const group = groups.get(id);
-      if (group) group.push(note);
-      else groups.set(id, [note]);
-    }
-    return groups;
-  }, [notes]);
+  const byColumn = React.useMemo(() => groupByColumn(notes, columns), [notes, columns]);
 
   // Finished columns start folded away. Only at the start: ticking the last card must not make the
   // column vanish under the DM's cursor.
   const [finished] = React.useState(() => {
     const ids = new Set<string>();
     for (const [id, cards] of byColumn) {
-      if (cards.every((card) => card.done)) ids.add(id);
+      if (cards.length && cards.every((card) => card.done)) ids.add(id);
     }
     return ids;
   });
@@ -176,7 +168,7 @@ function Board({ campaignId, board, columns, notes }: { campaignId: string; boar
       drop: drag?.kind === "card" ? drop : null,
       onDragCard: (event: React.PointerEvent, note: Note) => start(event, "card", note.id, note.title),
       onCollapse: (collapsed: boolean) => changePreferences({ ...preferences, collapsed: { ...preferences.collapsed, [id]: collapsed } }),
-      onAdd: (titles: string[]) => board.addCards(id, titles),
+      onAdd: (entries: NewEntry[]) => board.addCards(id, entries),
       onOpen: (note: Note) => dispatch({
         type: "openDrawer",
         drawer: { type: "editNote", noteId: note.id },
@@ -236,7 +228,7 @@ function Board({ campaignId, board, columns, notes }: { campaignId: string; boar
         {columnLine(null)}
         <div className="plot-new-column">
           {addingColumn ? (
-            <NameBox
+            <AddBox
               label={translateUi("Column name")}
               onSave={board.addColumns}
               onClose={() => setAddingColumn(false)}

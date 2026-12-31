@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { openDb, type Db } from "../../lib/db.js";
 import {
+  hydrateLinkedMortalFromCharacter,
+  reconcileLinkedCharacterIdentities,
   syncLinkedCharacterAgeFromMortal,
   syncLinkedCharacterNameFromMortal,
   syncLinkedCharacterPortraitFromMortal,
   syncLinkedMortalAgeFromCharacter,
+  syncLinkedMortalClassFromCharacter,
   syncLinkedMortalNameFromCharacter,
   syncLinkedMortalPortraitFromCharacter,
 } from "./linkedCharacterSync.js";
@@ -123,6 +126,21 @@ test("auto-link adopts an existing Campaign Player Mortal and infers gender and 
     gender: "male", race_id: "race-elf", class_name: "Wizard",
     birth_date_sort: 2375, character_id: "ch",
   });
+});
+
+test("hydrates, syncs, and startup-reconciles class_name onto linked PC Mortals", () => {
+  const database = fixture();
+  database.prepare("UPDATE user_characters SET class_name='Sorcerer' WHERE id='ch'").run();
+  hydrateLinkedMortalFromCharacter(database, "m", 25);
+  assert.equal(database.prepare("SELECT class_name FROM mortals WHERE id='m'").pluck().get(), "Sorcerer");
+
+  database.prepare("UPDATE user_characters SET class_name='Sorcerer / Warlock' WHERE id='ch'").run();
+  syncLinkedMortalClassFromCharacter(database, "ch", "Sorcerer / Warlock", 26);
+  assert.equal(database.prepare("SELECT class_name FROM mortals WHERE id='m'").pluck().get(), "Sorcerer / Warlock");
+
+  database.prepare("UPDATE mortals SET class_name=NULL WHERE id='m'").run();
+  reconcileLinkedCharacterIdentities(database);
+  assert.equal(database.prepare("SELECT class_name FROM mortals WHERE id='m'").pluck().get(), "Sorcerer / Warlock");
 });
 
 test("blank ages and birth dates stay unknown rather than becoming year zero", () => {

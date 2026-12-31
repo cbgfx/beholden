@@ -7,6 +7,8 @@ import { api, jsonInit } from "@/services/api";
 import { fetchBinders, createBinder, type BinderSummary } from "@/services/binderApi";
 import { useStore, type DrawerState } from "@/store";
 import type { DrawerContent } from "@/drawers/types";
+import { useFillOnce } from "@/drawers/useFillOnce";
+import { useSaveOnce } from "@/drawers/useSaveOnce";
 import { ENTITY_COLOR_PRESETS } from "@/theme/colorPresets";
 
 const NEW_BINDER_VALUE = "__new_binder__";
@@ -36,30 +38,20 @@ export function CampaignNameDrawer(props: {
   const [newBinderBusy, setNewBinderBusy] = React.useState(false);
   const [newBinderError, setNewBinderError] = React.useState<string | null>(null);
 
-  React.useEffect(() => {
-    const d = props.drawer;
-    setName("");
-    setColor("#f59e0b");
-    setRuleset("5.5e");
-    setBinderId("");
-    setCurrentDateText("");
-    setIsActive(true);
-    setCreatingNewBinder(false);
-    setNewBinderName("");
-    setNewBinderDate("");
-    setNewBinderError(null);
-    if (d.type === "editCampaign") {
-      const c = state.campaigns.find((x) => x.id === d.campaignId);
-      if (c) {
-        setName(c.name);
-        setColor(c.color ?? null);
-        setRuleset(c.ruleset ?? "5.5e");
-        setBinderId(c.binderId ?? "");
-        setCurrentDateText(c.currentDate?.text ?? "");
-        setIsActive(c.isActive);
-      }
-    }
-  }, [props.drawer, state.campaigns]);
+  const { saving, once } = useSaveOnce();
+  // A new campaign that was saved, but not its Binder. Saving again finishes that one.
+  const createdId = React.useRef<string | null>(null);
+
+  const editedId = props.drawer.type === "editCampaign" ? props.drawer.campaignId : null;
+  const campaign = state.campaigns.find((x) => x.id === editedId);
+  useFillOnce(props.drawer, campaign, (c) => {
+    setName(c.name);
+    setColor(c.color ?? null);
+    setRuleset(c.ruleset ?? "5.5e");
+    setBinderId(c.binderId ?? "");
+    setCurrentDateText(c.currentDate?.text ?? "");
+    setIsActive(c.isActive);
+  });
 
   React.useEffect(() => {
     let cancelled = false;
@@ -99,7 +91,7 @@ export function CampaignNameDrawer(props: {
     }
   }, [newBinderName, newBinderDate]);
 
-  const submit = React.useCallback(async () => {
+  const submit = () => once(async () => {
     const d = props.drawer;
     const safeName = (fallback: string) => {
       const s = name.trim();
@@ -107,9 +99,11 @@ export function CampaignNameDrawer(props: {
     };
 
     if (d.type === "createCampaign") {
-      const created = await api<{ id: string }>(`/api/campaigns`, jsonInit("POST", { name: safeName("New Campaign"), color, ruleset }));
+      const fields = { name: safeName("New Campaign"), color, ruleset };
+      if (createdId.current) await api(`/api/campaigns/${createdId.current}`, jsonInit("PUT", fields));
+      else createdId.current = (await api<{ id: string }>(`/api/campaigns`, jsonInit("POST", fields))).id;
       if (binderId) {
-        await api(`/api/campaigns/${created.id}/binder`, jsonInit("PUT", { binderId, currentDateText: null, currentDateSort: null }));
+        await api(`/api/campaigns/${createdId.current}/binder`, jsonInit("PUT", { binderId, currentDateText: null, currentDateSort: null }));
       }
       await props.refreshAll();
       props.close();
@@ -123,7 +117,7 @@ export function CampaignNameDrawer(props: {
     }));
     await props.refreshAll();
     props.close();
-  }, [name, color, ruleset, binderId, currentDateText, isActive, props]);
+  });
 
   return {
     body: (
@@ -139,7 +133,7 @@ export function CampaignNameDrawer(props: {
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                submit();
+                void submit();
               }
             }}
             placeholder={translateUi("Name")}
@@ -312,7 +306,7 @@ export function CampaignNameDrawer(props: {
         <Button variant="ghost" onClick={props.close}>
           {translateUi("Cancel")}
         </Button>
-        <Button onClick={submit}>{translateUi("Save")}</Button>
+        <Button onClick={submit} disabled={saving}>{translateUi("Save")}</Button>
       </div>
     )
   };

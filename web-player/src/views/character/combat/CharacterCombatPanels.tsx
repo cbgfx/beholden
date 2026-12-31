@@ -15,6 +15,7 @@ import {
 } from "@/domain/character/parseFeatureEffects";
 import { IconInitiative, IconShield, IconSpeed } from "@/icons";
 import { CollapsiblePanel, Tooltip } from "@/views/character/CharacterViewParts";
+import { StateBadge } from "@/views/character/CharacterAbilitiesPanelHelpers";
 import { PANEL_IDS } from "@/views/character/layout/panelRegistry";
 import { abilityMod, formatModifier } from "@/views/character/CharacterSheetUtils";
 import { getExhaustedSpeed, getExhaustionD20Penalty, hasExhaustionAttackAndSaveDisadvantage } from "@/views/character/combat/CharacterExhaustion";
@@ -51,6 +52,7 @@ export interface CharacterCombatPanelsProps {
   movementModes?: Array<{ mode: "fly" | "swim" | "climb" | "burrow"; speed: number | null }>;
   level: number;
   initiativeBonus: number;
+  initiativeAdvantage?: boolean;
   strScore: number | null;
   dexScore: number | null;
   chaScore: number | null;
@@ -169,6 +171,7 @@ export function CharacterCombatPanels({
   movementModes = [],
   level,
   initiativeBonus,
+  initiativeAdvantage = false,
   strScore,
   dexScore,
   chaScore,
@@ -264,15 +267,16 @@ export function CharacterCombatPanels({
           {([
             { label: translateUi("Armor Class"), value: String(effectiveAc), icon: <IconShield size={13} />, accent: accentColor },
             { label: translateUi("Speed"),       value: `${displaySpeed} ft`,          icon: <IconSpeed size={13} />, accent: speedAccent },
-            { label: translateUi("Initiative"),  value: formatModifier(initiativeBonus), icon: <IconInitiative size={13} />, accent: accentColor },
+            { label: translateUi("Initiative"),  value: formatModifier(initiativeBonus), icon: <IconInitiative size={13} />, accent: accentColor, advantage: initiativeAdvantage },
             { label: translateUi("Proficiency"), value: `+${pb}`,               accent: accentColor },
             { label: translateUi("Passive Perc."), value: String(passivePerc) },
-          ] as Array<{ label: string; value: string; icon?: React.ReactNode; accent?: string }>).map(({ label, value, icon, accent }, i, arr) => (
+          ] as Array<{ label: string; value: string; icon?: React.ReactNode; accent?: string; advantage?: boolean }>).map(({ label, value, icon, accent, advantage }, i, arr) => (
             <div key={i} style={{ flex: 1, textAlign: "center", padding: "8px 6px", borderRight: i < arr.length - 1 ? "1px solid rgba(255,255,255,0.07)" : undefined }}>
               <div style={{ fontSize: "var(--fs-tiny)", fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: 4 }}>{label}</div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-body)", fontWeight: 800, color: accent ?? C.text }}>
                 {icon}
                 {value}
+                {advantage && <StateBadge state="advantage" accentColor={accentColor} title={translateUi("Advantage on Initiative rolls")} />}
               </div>
             </div>
           ))}

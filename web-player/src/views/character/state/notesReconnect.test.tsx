@@ -28,7 +28,7 @@ function Sheet() {
   return <>
     <PlayerNotesPanel accentColor="#abcdef" playerNotesList={notes.playerNotesList} expandedNoteIds={ui.expandedNoteIds}
       onOpenPlayerNoteCreate={() => ui.setNoteDrawer({ scope: "player", note: null })} onToggleNoteExpanded={notes.toggleNoteExpanded}
-      onOpenPlayerNoteEdit={note => ui.setNoteDrawer({ scope: "player", note })} onDeletePlayerNote={() => {}} onSavePlayerNotesOrder={() => {}} />
+      onOpenPlayerNoteEdit={note => ui.setNoteDrawer({ scope: "player", note })} onDeletePlayerNote={() => {}} onSaveNoteText={async () => {}} onSavePlayerNotesOrder={() => {}} />
     {ui.noteDrawer && <NoteEditDrawer {...ui.noteDrawer} accentColor="#abcdef" onSave={() => {}} onClose={() => ui.setNoteDrawer(null)} />}
   </>;
 }

@@ -29,10 +29,11 @@ export interface LevelUpClassDetail {
   };
   spellAbility?: string | null;
   slotsReset?: string | null;
-  cantripReplacement?: { fromLevel: number; count: number };
+  cantripReplacement?: { fromLevel: number; count: number; on?: "long_rest" };
+  expandedLists?: { fromLevel: number; lists: string[] };
   prepareNewSpells?: boolean;
   preparedSpellFormula?: { classLevelDivisor?: 1 | 2; rounding?: "down" | "up"; minimum?: number } | null;
-  subclassDetails?: Record<string, string | { name: string; spellcasting?: { ability: string; list: string; progression?: Array<{ level: number; cantrips?: number; prepared?: number; slots?: number[] }> } }>;
+  subclassDetails?: Record<string, string | { name: string; spellcasting?: { ability: string; list: string; cantripReplacement?: { fromLevel: number; count: number; on?: "long_rest" }; progression?: Array<{ level: number; cantrips?: number; prepared?: number; slots?: number[] }> } }>;
 }
 
 export interface LevelUpSpellSummary {
@@ -43,6 +44,8 @@ export interface LevelUpSpellSummary {
   check?: string | null;
   rolls?: Array<{ effect?: string | string[] | null }>;
   prerequisite?: import("@/views/character/CharacterSheetUtils").ClassTalentPrerequisite | null;
+  /** Which talent list it is from (invocation, infusion, ...); absent for spells. */
+  kind?: string | null;
   repeatable?: boolean;
 }
 
@@ -119,6 +122,7 @@ export interface LevelUpResolvedSpellChoiceEntry {
   linkedTo?: string | null;
   listNames: string[];
   schools?: string[];
+  includeCantrips?: boolean;
   ritualOnly?: boolean;
   damageOnly?: boolean;
   attackOnly?: boolean;

@@ -15,6 +15,7 @@ import {
   type StartingEquipmentOption,
 } from "../utils/CharacterCreatorUtils";
 import { NavButtons } from "../shared/CharacterCreatorParts";
+import { EquipmentItemChoices, hasOpenEquipmentChoice } from "../shared/EquipmentItemChoices";
 import {
   detailBoxStyle,
   headingStyle,
@@ -50,6 +51,9 @@ function renderLevelStep({
   toggleOptional,
   classEquipmentOptions,
   chosenClassEquipmentOption,
+  chosenEquipmentItems,
+  chooseEquipmentItem,
+  needsStartingEquipment,
   chooseClassEquipmentOption,
   className,
   features,
@@ -75,6 +79,9 @@ function renderLevelStep({
   toggleOptional: (selectionNames: string[], exclusive: boolean, groupFeatures: string[]) => void;
   classEquipmentOptions: StartingEquipmentOption[];
   chosenClassEquipmentOption: string | null;
+  chosenEquipmentItems: Record<string, string[]>;
+  chooseEquipmentItem: (choiceKey: string, itemId: string) => void;
+  needsStartingEquipment: boolean;
   chooseClassEquipmentOption: (id: string) => void;
   className: string | null;
   features: Array<{ level: number; name: string; text: string; preparedSpellProgression?: PreparedSpellProgressionTable[] }>;
@@ -321,6 +328,9 @@ function renderLevelStep({
                       </div>
                     ))}
                   </div>
+                  {chosenClassEquipmentOption === option.id && (
+                    <EquipmentItemChoices option={option} chosen={chosenEquipmentItems} choose={chooseEquipmentItem} />
+                  )}
                 </div>
               ))}
           </div>
@@ -336,6 +346,7 @@ function renderLevelStep({
         nextDisabled={
           (Boolean(showSubclass) && !subclass)
           || (classEquipmentOptions.length > 0 && !chosenClassEquipmentOption)
+          || (needsStartingEquipment && hasOpenEquipmentChoice(classEquipmentOptions, chosenClassEquipmentOption, chosenEquipmentItems))
           || levelUpFeatChoices.some((choice) => (
             !choice.mode
             || (choice.mode === "feat" && !choice.selectedFeatId)
@@ -372,7 +383,7 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
   const subclassList = ctx.classDetail ? getSubclassList(ctx.classDetail) : [];
   const scNeeded = ctx.classDetail ? (getSubclassLevel(ctx.classDetail) ?? 99) : 99;
   const showSubclass = Boolean(ctx.classDetail && ctx.form.level >= scNeeded && subclassList.length > 0);
-  const features = (ctx.classDetail ? featuresUpToLevelForSubclass(ctx.classDetail, ctx.form.level, ctx.form.subclass) : []).map((f) => ({ ...f, text: f.text ?? "" }));
+  const features = (ctx.classDetail ? featuresUpToLevelForSubclass(ctx.classDetail, ctx.form.level, ctx.form.subclass) : []).filter((f) => !f.hidden).map((f) => ({ ...f, text: f.text ?? "" }));
   const optGroups = ctx.classDetail
     ? getOptionalGroups(ctx.classDetail, ctx.form.level)
     : [];
@@ -410,6 +421,10 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
     toggleOptional,
     classEquipmentOptions,
     chosenClassEquipmentOption: ctx.form.chosenClassEquipmentOption,
+    chosenEquipmentItems: ctx.form.chosenFeatureChoices,
+    chooseEquipmentItem: (key, itemId) => ctx.setForm((f) => ({ ...f, chosenFeatureChoices: { ...f.chosenFeatureChoices, [key]: [itemId] } })),
+    // An existing character keeps its inventory, so an old one is not asked for this again.
+    needsStartingEquipment: !ctx.isEditing,
     chooseClassEquipmentOption: (id) => ctx.setForm((f) => ({ ...f, chosenClassEquipmentOption: id })),
     className: ctx.classDetail?.name ?? null,
     features,

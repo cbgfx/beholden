@@ -68,6 +68,8 @@ export function PlayerDrawer(props: {
   const editedPlayerIsGone = drawer.type === "editPlayer" && !editPlayer;
   React.useEffect(() => { if (editedPlayerIsGone) close(); }, [editedPlayerIsGone, close]);
 
+  // A new player that was saved, but not the portrait. Saving again finishes that one.
+  const createdId = React.useRef<string | null>(null);
   // What the boxes were filled with, so a save can tell which of them the DM changed.
   const loaded = React.useRef<PlayerFormState | null>(null);
   useFillOnce(props.drawer, editPlayer, (p) => {
@@ -141,9 +143,7 @@ export function PlayerDrawer(props: {
       const pName = form.playerName.trim() || "Player";
       const cName = form.characterName.trim() || "Character";
       const hp = Number(form.hpMax) || 1;
-      const newPlayer = await api<{ id: string }>(
-        `/api/campaigns/${d.campaignId}/players`,
-        jsonInit("POST", {
+      const fields = {
           playerName: pName,
           characterName: cName,
           class: form.clazz.trim(),
@@ -159,11 +159,12 @@ export function PlayerDrawer(props: {
           int: Number(form.pInt) || 10,
           wis: Number(form.pWis) || 10,
           cha: Number(form.pCha) || 10
-        })
-      );
+      };
+      if (createdId.current) await api(`/api/players/${createdId.current}`, jsonInit("PUT", fields));
+      else createdId.current = (await api<{ id: string }>(`/api/campaigns/${d.campaignId}/players`, jsonInit("POST", fields))).id;
       if (pendingImage) {
         const fd = await imageUploadForm(pendingImage.file);
-        await api<unknown>(`/api/players/${newPlayer.id}/image`, { method: "POST", body: fd });
+        await api<unknown>(`/api/players/${createdId.current}/image`, { method: "POST", body: fd });
         URL.revokeObjectURL(pendingImage.previewUrl);
       }
       props.close();

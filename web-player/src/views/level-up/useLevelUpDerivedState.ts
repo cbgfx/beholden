@@ -1,6 +1,7 @@
 import { getWeaponMasteryChoice } from "@/views/character-creator/utils/CharacterCreatorClassFeatureUtils";
 import { classOptionGroups } from "@beholden/shared/domain/classFeatureChoices";
 import React from "react";
+import { featsForClass } from "@/domain/character/featCatalog";
 import { classFeatureChoiceDefinitions, featureSelectionState } from "@beholden/shared/domain/classFeatureChoices";
 import { getClassFeatureFeatChoices, getInvocationFeatChoices } from "@/domain/character/invocationFeatChoices";
 import { abilityMod } from "@/views/character/CharacterSheetUtils";
@@ -14,6 +15,7 @@ import {
   getMaxSlotLevel,
   getPreparedSpellCount,
   getSpellSlotsAtLevel,
+  getLevelUpCantripReplacements,
   getSlotLevelTriggeredSpellChoices,
   getSubclassLevel,
   getSubclassList,
@@ -22,7 +24,8 @@ import {
   tableValueAtLevel,
   usesFlexiblePreparedSpells,
 } from "@/views/character-creator/utils/CharacterCreatorUtils";
-import { parseFeatureEffects, collectSpellChoicesFromEffects, collectProficiencyChoiceEffectsFromEffects } from "@/domain/character/parseFeatureEffects";
+import { levelUpSpellSlots, type MulticlassSpellcastingClass } from "@/domain/character/multiclassSpellcasting";
+import { parseFeatureEffects, collectSpellChoicesFromEffects, collectProficiencyChoiceEffectsFromEffects, isProficiencyChoiceOffered, withoutGrantedOptions } from "@/domain/character/parseFeatureEffects";
 import { buildResolvedSpellChoiceEntry, buildSpellListChoiceEntry } from "@/views/character-creator/utils/SpellChoiceUtils";
 import { getFeatSpellcastingAbilityChoice } from "@/views/character-creator/utils/FeatSpellcastingUtils";
 import { deriveAllowedInvocationIds } from "@/views/level-up/LevelUpUtils";
@@ -63,6 +66,7 @@ export function buildProficiencyKeySet(
 export function useLevelUpDerivedState(args: {
   char: Character | null;
   classDetail: ClassDetail | null;
+  ownedClassDetails: Record<string, ClassDetail>;
   mergedAutolevels: ClassDetail["autolevels"];
   nextLevel: number;
   nextClassLevel: number;
@@ -80,6 +84,7 @@ export function useLevelUpDerivedState(args: {
   const {
     char,
     classDetail,
+    ownedClassDetails,
     mergedAutolevels,
     nextLevel,
     nextClassLevel,
@@ -126,7 +131,14 @@ export function useLevelUpDerivedState(args: {
     [autoLevel, chosenFeatureChoices, selectedClassChoiceFeatureIds, subclass]
   );
   const isAsiLevel = autoLevel?.scoreImprovement === true;
-  const newSlots = classDetail ? getSpellSlotsAtLevel(classDetail, nextClassLevel, subclass) : null;
+  const newSlots = classDetail ? levelUpSpellSlots(
+    getSpellSlotsAtLevel(classDetail, nextClassLevel, subclass),
+    { entry: { id: targetClassEntryId, level: nextClassLevel, subclass }, detail: classDetail as MulticlassSpellcastingClass["detail"] },
+    (char?.characterData?.classes ?? []).flatMap((entry) => {
+      const detail = entry.id === targetClassEntryId ? undefined : ownedClassDetails[entry.id];
+      return detail ? [{ entry, detail: detail as MulticlassSpellcastingClass["detail"] }] : [];
+    }),
+  ) : null;
   const subclassLevel = classDetail ? getSubclassLevel(classDetail) : null;
   const subclassOptions = classDetail ? getSubclassList(classDetail) : [];
   const showSubclassChoice = Boolean(subclassLevel && nextClassLevel >= subclassLevel && subclassOptions.length > 0 && (nextClassLevel === subclassLevel || !primaryClassEntry?.subclass));
@@ -272,7 +284,8 @@ export function useLevelUpDerivedState(args: {
         title: choice.title,
         sourceLabel: choice.sourceLabel,
         count: choice.count,
-        level: choice.level,
+        level: null,
+        maxLevel: choice.maxLevel,
         note: choice.note ?? null,
         linkedTo: null,
         listNames: choice.listNames,
@@ -322,6 +335,7 @@ export function useLevelUpDerivedState(args: {
           linkedTo: null,
           listNames: choice.spellLists,
           schools: choice.schools,
+          includeCantrips: choice.includeCantrips,
           ritualOnly: false,
         })),
       ...slotLevelTriggeredSpellChoices,
@@ -330,19 +344,23 @@ export function useLevelUpDerivedState(args: {
     [existingClassSpellNames, maxSpellLevel, newFeatureSpellChoiceEffects, slotLevelTriggeredSpellChoices, spellChoiceReplacements]
   );
   const cantripReplacementCount = React.useMemo(
-    () => Math.max(classDetail?.cantripReplacement && nextClassLevel >= classDetail.cantripReplacement.fromLevel ? classDetail.cantripReplacement.count : 0, newFeatureSpellChoiceEffects
+    () => Math.max(getLevelUpCantripReplacements(classDetail, nextClassLevel, subclass), newFeatureSpellChoiceEffects
       .filter((choice) => choice.canReplace && choice.level === 0 && choice.mode === "learn")
       .reduce((total, choice) => total + (choice.count.kind === "fixed" ? choice.count.value : 0), 0)),
-    [newFeatureSpellChoiceEffects, classDetail?.cantripReplacement, nextClassLevel],
+    [newFeatureSpellChoiceEffects, classDetail, nextClassLevel, subclass],
   );
+  // A class whose spells only change on gaining a level (Bard, Sorcerer, Warlock and the third
+  // casters) may trade one of them then. Classes that change theirs after a rest do that on the sheet.
+  const canReplaceSpell = spellcaster && prepCount > 0 && !usesFlexiblePreparedSpellsModel && nextClassLevel > 1;
   const classFeatureProficiencyChoices = React.useMemo(
     () => collectProficiencyChoiceEffectsFromEffects(parsedNewFeatureEffects)
       .filter((choice) =>
         !choice.expertise
         && choice.choice?.count.kind === "fixed"
         && ["skill", "tool", "language", "saving_throw", "selection"].includes(choice.choice?.optionCategory ?? "")
-        && (!choice.choice?.ifProficient || proficientSaves.map(normalizeChoiceKey).includes(normalizeChoiceKey(choice.choice.ifProficient)))
+        && isProficiencyChoiceOffered(choice, [...proficientSaves, ...proficientTools])
       )
+      .map((choice) => withoutGrantedOptions(choice, parsedNewFeatureEffects))
       .map((choice) => ({
         key: `classfeature:${choice.choiceId ?? choice.id}`,
         sourceLabel: choice.source.name,
@@ -362,7 +380,7 @@ export function useLevelUpDerivedState(args: {
         count: getWeaponMasteryChoice(classDetail,nextClassLevel)!.count,
         options: classDetail.weaponMasteryOptions ?? [],
       }] : []),
-    [parsedNewFeatureEffects, proficientSaves, classDetail, targetClassEntryId, nextClassLevel, char?.characterData?.chosenFeatureChoices]
+    [parsedNewFeatureEffects, proficientSaves, proficientTools, classDetail, targetClassEntryId, nextClassLevel, char?.characterData?.chosenFeatureChoices]
   );
   // Expertise can go to a skill this same level-up grants (Blessings of Knowledge).
   const expertiseSkills = React.useMemo(
@@ -497,7 +515,8 @@ export function useLevelUpDerivedState(args: {
   const classGrantedFeatChoices = React.useMemo(() =>
     getClassFeatureFeatChoices(mergedAutolevels.map((level) => ({ ...level, features: level.features.filter((feature) =>
       featureMatchesSubclass(feature, subclass || primaryClassEntry?.subclass || null)
-      && (!feature.optional || chosenOptionals.includes(feature.name) || Boolean(feature.id && selectedClassChoiceFeatureIds.has(feature.id)))) })), targetClassEntryId, nextClassLevel, featSummaries,
+      && (!feature.optional || chosenOptionals.includes(feature.name) || Boolean(feature.id && selectedClassChoiceFeatureIds.has(feature.id)))) })), targetClassEntryId, nextClassLevel,
+      featsForClass(featSummaries, classDetail?.name, char?.characterData?.extraFeatIds ?? []),
       [
         ...Object.values(char?.characterData?.chosenClassFeatIds ?? {}) as string[],
         ...(char?.characterData?.chosenLevelUpFeats ?? []).flatMap((entry) => entry.featId ? [entry.featId] : []),
@@ -505,7 +524,7 @@ export function useLevelUpDerivedState(args: {
           .some(([key, values]) => key.startsWith("classfeatgrant:") && values.includes(id))),
         ...[char?.characterData?.chosenRaceFeatId, char?.characterData?.chosenBgOriginFeatId].filter((id): id is string => Boolean(id)),
       ], chosenFeatOptions),
-    [mergedAutolevels, targetClassEntryId, nextClassLevel, featSummaries, subclass, primaryClassEntry?.subclass, chosenOptionals, selectedClassChoiceFeatureIds, char?.characterData, chosenFeatOptions]);
+    [mergedAutolevels, targetClassEntryId, nextClassLevel, featSummaries, classDetail?.name, subclass, primaryClassEntry?.subclass, chosenOptionals, selectedClassChoiceFeatureIds, char?.characterData, chosenFeatOptions]);
   const invocationFeatChoices = React.useMemo(
     () => [...getInvocationFeatChoices(classInvocations, chosenInvocations, featSummaries),
       ...classGrantedFeatChoices.filter((choice) => choice.classLevel === nextClassLevel || Boolean(chosenFeatOptions[choice.key]?.length) || Boolean(char?.characterData?.chosenFeatOptions?.[choice.key]?.length))],
@@ -567,6 +586,7 @@ export function useLevelUpDerivedState(args: {
     featResolvedSpellChoices,
     classFeatureResolvedSpellChoices,
     cantripReplacementCount,
+    canReplaceSpell,
     classFeatureProficiencyChoices,
     classFeatureSkillKeys,
     classFeatureToolKeys,

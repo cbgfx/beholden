@@ -1,3 +1,4 @@
+import { classTalentsUrl } from "@/services/classTalents";
 import { classGrantsInvocations } from "@/views/character-creator/utils/CharacterCreatorClassCoreUtils";
 import React, { useEffect, useState } from "react";
 import { api } from "@/services/api";
@@ -5,7 +6,7 @@ import { fetchLevelUpSpellOptions } from "./fetchLevelUpSpellOptions";
 import { fetchMyCharacter } from "@/services/actorApi";
 import { fetchClassCatalog, fetchGrandClassDetail, fetchFeatCatalog, type ClassCatalogRow } from "@/services/compendiumApi";
 import { fetchSpellsByName, mergeSpellsById } from "@/services/spellLookup";
-import { getExpandedSpellListNames, getSpellcastingClassName } from "@/views/character-creator/utils/CharacterCreatorUtils";
+import { getExpandedSpellListNames, getLeveledSpellAccess, getSpellcastingClassName } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import { mergeAutoLevels } from "@/views/level-up/LevelUpHelpers";
 import { readClassSpellSelection } from "@/domain/character/classSpellSelections";
 import type {
@@ -149,12 +150,12 @@ export function useLevelUpInitialData(id: string | undefined) {
       .then((rows) => { if (alive) setClassCantrips(rows); });
     const expandedSpellNames = getExpandedSpellListNames(classDetail, nextClassLevel, subclass);
     const spellsDone = Promise.all([
-      fetchLevelUpSpellOptions(`classes=${encodedClass}&minLevel=1&maxLevel=9&includeText=1&lite=1&excludeSpecial=1${rulesetParam}`),
+      fetchLevelUpSpellOptions(`classes=${encodeURIComponent(getLeveledSpellAccess(classDetail, nextClassLevel, subclass))}&minLevel=1&maxLevel=9&includeText=1&lite=1&excludeSpecial=1${rulesetParam}`),
       fetchSpellsByName(expandedSpellNames, ruleset),
     ])
       .then(([baseSpells, expandedSpells]) => { if (alive) setClassSpells(mergeSpellsById(baseSpells, expandedSpells)); });
     const invocationsDone = classGrantsInvocations(classDetail)
-      ? api<SpellSummary[]>(`/api/class-talents/search?kind=invocation&limit=150&includeText=1${rulesetParam}`)
+      ? api<SpellSummary[]>(classTalentsUrl("invocation", ruleset))
         .then((rows) => { if (alive) setClassInvocations(rows); })
       : Promise.resolve(setClassInvocations([]));
     Promise.all([cantripsDone, spellsDone, invocationsDone])

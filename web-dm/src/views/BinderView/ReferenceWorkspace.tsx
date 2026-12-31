@@ -39,6 +39,7 @@ import { useValidMentionIds } from "./useValidMentionIds";
 import { useDebouncedEffect } from "@/hooks/useDebouncedEffect";
 import { RelatedRecordsPanel } from "./RelatedRecordsPanel";
 import { BinderRecordDetailShell } from "./BinderRecordDetailShell";
+import { hasOwnVisibility } from "./referenceVisibility";
 import { DeityDomainsSection } from "./DeityDomainsSection";
 import { OrganizationLeaderSection } from "./OrganizationLeaderSection";
 import { OrganizationMembersSection } from "./OrganizationMembersSection";
@@ -328,7 +329,9 @@ export function ReferenceWorkspace(props: {
           canEdit={props.canEdit}
           recordLabel={labels.singular}
           visibilityPublic={selected.visibility === "public"}
-          onVisibilityChange={() => void saveInline({ visibility: selected.visibility === "public" ? "dm" : "public" }).catch(() => {})}
+          onVisibilityChange={hasOwnVisibility(props.type)
+            ? () => void saveInline({ visibility: selected.visibility === "public" ? "dm" : "public" }).catch(() => {})
+            : undefined}
           visibilityBusy={inlineSaving}
           onDelete={() => void remove(selected)}
         >

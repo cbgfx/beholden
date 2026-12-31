@@ -17,6 +17,10 @@ test("campaign bootstrap enforces access and returns its stable collection shape
     INSERT INTO notes (id, campaign_id, adventure_id, title, text, sort, created_at, updated_at)
     VALUES ('note-1', 'campaign-1', NULL, 'Note', '\n# Inferred title\nBody', 1, ?, ?)
   `).run(now, now);
+  db.exec(`
+    INSERT INTO board_columns (id,campaign_id,name,hidden,sort,created_at) VALUES ('second','campaign-1','Chapter 2',1,2,1),('first','campaign-1','Chapter 1',0,1,1);
+    UPDATE notes SET board_column_id = 'second' WHERE id = 'note-1';
+  `);
   db.prepare("UPDATE campaigns SET ruleset = '5e' WHERE id = 'campaign-1'").run();
   const insertItem = db.prepare("INSERT INTO compendium_items (id,ruleset,name,data_json) VALUES ('dual',?,?,?)");
   insertItem.run("5e", "Old edition", "{}");
@@ -69,7 +73,12 @@ test("campaign bootstrap enforces access and returns its stable collection shape
   assert.equal(note?.content.text, "");
   assert.equal(note?.content.titleIsDerived, true);
 
-  assert.equal((body.treasure as unknown[]).length, 1);
+  // The page groups its notes by these, so both the columns and the link to them have to be there.
+  assert.deepEqual(body.boardColumns, [{ id: "first", name: "Chapter 1", hidden: false }, { id: "second", name: "Chapter 2", hidden: true }]);
+  assert.equal((note?.content as { boardColumnId?: string } | undefined)?.boardColumnId, "second");
+
+  const treasure = body.treasure as Array<{ name: string }>;
+  assert.deepEqual(treasure.map((entry) => entry.name), ["Saved name"]);
 
   const missing = await fetch(url.replace("campaign-1", "missing"), { headers: { "x-test-user": "admin" } });
   assert.equal(missing.status, 404);

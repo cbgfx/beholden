@@ -20,6 +20,8 @@ export {
   getCantripCount,
   getClassFeatureTable,
   getExpandedSpellListNames,
+  getLeveledSpellAccess,
+  getLevelUpCantripReplacements,
   getMaxSlotLevel,
   getPreparedSpellCount,
   getSpellSlotsAtLevel,
@@ -28,6 +30,7 @@ export {
   getSpellcastingClassName,
   isSpellcaster,
   tableValueAtLevel,
+  fillsSpellbookAtCreation,
   usesFlexiblePreparedSpells,
 } from "./CharacterCreatorSpellcastingUtils";
 

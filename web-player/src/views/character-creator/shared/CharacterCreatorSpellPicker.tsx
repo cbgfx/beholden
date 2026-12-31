@@ -6,7 +6,7 @@ import { IconButton } from "@/ui/IconButton";
 import { inputStyle, labelStyle } from "./CharacterCreatorStyles";
 import { classTalentPrerequisiteLabel, type ClassTalentPrerequisite } from "@/views/character/CharacterSheetUtils";
 
-export function SpellPicker<T extends { id: string; name: string; level: number | null; text?: string | null; prerequisite?: ClassTalentPrerequisite | null; repeatable?: boolean }>({
+export function SpellPicker<T extends { id: string; name: string; level: number | null; text?: string | null; prerequisite?: ClassTalentPrerequisite | null; kind?: string | null; repeatable?: boolean }>({
   title,
   sourceLabel,
   spells,
@@ -38,7 +38,7 @@ export function SpellPicker<T extends { id: string; name: string; level: number 
   // name from the option list itself (every dependency is another entry in this picker).
   const talentNameById = React.useMemo(() => new Map(spells.map((spell) => [spell.id, spell.name])), [spells]);
   const prerequisiteFor = React.useCallback(
-    (spell: T) => classTalentPrerequisiteLabel(spell.prerequisite, (id) => talentNameById.get(id)),
+    (spell: T) => classTalentPrerequisiteLabel(spell.prerequisite, (id) => talentNameById.get(id), spell.kind),
     [talentNameById],
   );
   const disabledIdSet = React.useMemo(() => new Set(disabledIds ?? []), [disabledIds]);

@@ -4,11 +4,18 @@ import type { Express } from "express";
 import type { ServerContext } from "../server/context.js";
 import { parseBody } from "../lib/validate.js";
 import { requireParam } from "../lib/routeHelpers.js";
-import { rowToNote, NOTE_COLS } from "../lib/db.js";
+import { rowToNote, nextSortFor, NOTE_COLS } from "../lib/db.js";
 import { toNoteDto } from "../lib/apiCollections.js";
 import { dmOrAdmin } from "../middleware/campaignAuth.js";
 
-const ColumnBody = z.object({ name: z.string().trim().min(1).max(200) });
+/**
+ * Several new cards or columns at once: all are added, or none. The browser makes up the ids, so
+ * sending the same list again after a lost reply adds nothing twice.
+ */
+const AddBody = z.object({
+  entries: z.array(z.object({ id: z.string().regex(/^[\w-]{16,64}$/), name: z.string().trim().min(1).max(200) })).min(1).max(500),
+});
+const AddCardsBody = AddBody.extend({ columnId: z.string().min(1).nullable() });
 const ColumnUpdateBody = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   /** Keeps the column's notes off the campaign page. */
@@ -30,7 +37,7 @@ const MoveBody = z.object({
  */
 export function registerPlotBoardRoutes(app: Express, ctx: ServerContext) {
   const { db } = ctx;
-  const { uid, now } = ctx.helpers;
+  const { now } = ctx.helpers;
   // Columns and cards are read together, so one signal covers a change to either.
   const boardChanged = (campaignId: string) =>
     ctx.broadcast("notes:delta", { campaignId, adventureId: null, action: "refresh" });
@@ -55,14 +62,37 @@ export function registerPlotBoardRoutes(app: Express, ctx: ServerContext) {
   app.post("/api/campaigns/:campaignId/board/columns", dmOrAdmin(db), (req, res) => {
     const campaignId = requireParam(req, res, "campaignId");
     if (!campaignId) return;
-    const { name } = parseBody(ColumnBody, req);
-    const id = uid();
-    db.prepare(`
+    const { entries } = parseBody(AddBody, req);
+    const insert = db.prepare(`
       INSERT INTO board_columns (id, campaign_id, name, sort, created_at)
       VALUES (?, ?, ?, (SELECT COALESCE(MAX(sort), 0) + 1 FROM board_columns WHERE campaign_id = ?), ?)
-    `).run(id, campaignId, name, campaignId, now());
+      ON CONFLICT(id) DO NOTHING
+    `);
+    db.transaction(() => {
+      for (const { id, name } of entries) insert.run(id, campaignId, name, campaignId, now());
+    })();
     boardChanged(campaignId);
-    res.json({ id, name });
+    res.json({ ok: true });
+  });
+
+  // MARK: - POST /api/campaigns/:campaignId/board/cards
+  app.post("/api/campaigns/:campaignId/board/cards", dmOrAdmin(db), (req, res) => {
+    const campaignId = requireParam(req, res, "campaignId");
+    if (!campaignId) return;
+    const { entries, columnId } = parseBody(AddCardsBody, req);
+    if (columnId !== null && !columnIn(columnId, campaignId))
+      return res.status(400).json({ ok: false, message: "That column is not on this board." });
+    const insert = db.prepare(`
+      INSERT INTO notes (id, campaign_id, adventure_id, title, text, board_column_id, sort, created_at, updated_at)
+      VALUES (?, ?, NULL, ?, '', ?, ?, ?, ?)
+      ON CONFLICT(id) DO NOTHING
+    `);
+    const t = now();
+    db.transaction(() => {
+      for (const { id, name } of entries) insert.run(id, campaignId, name, columnId, nextSortFor(db, "notes", "campaign_id", campaignId), t, t);
+    })();
+    boardChanged(campaignId);
+    res.json({ ok: true });
   });
 
   // MARK: - POST /api/campaigns/:campaignId/board/columns/reorder

@@ -1,3 +1,4 @@
+import { newId } from "@beholden/shared/ui/newId";
 import { useColumnNavigation } from "@beholden/shared/ui/useColumnNavigation";
 import { workspaceColumnIcon } from "./workspaceColumnPresentation";
 import React from "react";
@@ -96,6 +97,7 @@ function WorkspaceEditor({
     x: number;
     y: number;
   } | null>(null);
+  const [stale, setStale] = React.useState(false);
   const [retry, setRetry] = React.useState(0);
   const [revision, setRevision] = React.useState<string | null>(null);
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -174,6 +176,7 @@ function WorkspaceEditor({
         );
         setPreferences(next);
         setLoaded(true);
+        setStale(false);
         setError(null);
       })
       .catch(() => {
@@ -205,9 +208,14 @@ function WorkspaceEditor({
       setPreferences(next);
       setEditing(false);
       setShowColors(false);
-    } catch {
+    } catch (cause) {
+      // Changed in another window: trying again would be refused forever, so offer to load that one.
+      const changedElsewhere = (cause as { status?: number } | null)?.status === 409;
+      setStale(changedElsewhere);
       setError(
-        "Could not save layouts. Your changes are still here; try again.",
+        changedElsewhere
+          ? "This layout was changed in another window. Load it to continue; your unsaved changes here are dropped."
+          : "Could not save layouts. Your changes are still here; try again.",
       );
       setEditing(true);
     } finally {
@@ -407,7 +415,7 @@ function WorkspaceEditor({
                 if (normalized.views.length >= 12) return;
                 const copy = {
                   ...view,
-                  id: crypto.randomUUID(),
+                  id: newId(),
                   name: `${view.name} (${t("copy")})`.slice(0, 60),
                 };
                 setPreferences({
@@ -451,12 +459,12 @@ function WorkspaceEditor({
       {error && (
         <div role="alert" style={{ color: "#ff5d5d" }}>
           {t(error)}{" "}
-          {!loaded && (
+          {(!loaded || stale) && (
             <Button
               variant="ghost"
               onClick={() => setRetry((value) => value + 1)}
             >
-              {t("Retry")}
+              {t(stale ? "Reload" : "Retry")}
             </Button>
           )}
         </div>

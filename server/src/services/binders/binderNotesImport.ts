@@ -98,6 +98,7 @@ export function importBinderNotes(ctx: ServerContext, raw: unknown, binderId: st
     for (const { table, field, id, text } of changes) {
       const backstory = table === "mortals" && field === "description" ? ",backstory=NULL" : "";
       db.prepare(`UPDATE ${table} SET ${field}=?,updated_at=?${backstory} WHERE id=?`).run(text, now, id);
+      db.prepare("UPDATE binder_records SET updated_at=? WHERE id=?").run(now, id);
       syncMentionField(ctx, binderId, id, field, text);
     }
     if (changes.length) db.prepare("UPDATE binders SET updated_at=? WHERE id=?").run(now, binderId);

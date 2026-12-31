@@ -10,9 +10,13 @@ type StoreDispatch = (action: Action) => void;
  * WS delta handling is consolidated in useAppWebSocket to avoid double-dispatch.
  */
 export function useEncounterCombatants(encounterId: string | undefined, dispatch: StoreDispatch) {
+  const open = React.useRef(encounterId);
+  open.current = encounterId;
   const refresh = React.useCallback(async () => {
     if (!encounterId) return;
     const rows = await fetchEncounterActors(encounterId);
+    // A slow answer for the fight that was open before must not replace this one.
+    if (open.current !== encounterId) return;
     dispatch({ type: "setCombatants", combatants: rows as EncounterActor[] });
   }, [encounterId, dispatch]);
 

@@ -8,6 +8,7 @@ import { rowToEncounter, nextSortFor, ENCOUNTER_COLS } from "../lib/db.js";
 import { dmOrAdmin, memberOrAdmin } from "../middleware/campaignAuth.js";
 import { DEFAULT_OVERRIDES, DEFAULT_DEATH_SAVES } from "../lib/defaults.js";
 import { ensureCombat, insertCombatant, loadCombatants, buildEncounterActorLive } from "../services/combat.js";
+import { creatureHpOnSheet } from "../services/creatureCombatants.js";
 import { endConditionsFromEncounters } from "../services/combat.removal.js";
 import { atomic, commitAware } from "../server/atomicRoute.js";
 
@@ -192,6 +193,10 @@ export function registerEncounterRoutes(app: Express, context: ServerContext) {
       if (body.combat.activeCombatantId !== undefined)
         combatActiveCombatantId = body.combat.activeCombatantId ?? null;
     }
+    if (body.combat?.activeCombatantId
+      && !db.prepare("SELECT 1 FROM combatants WHERE id = ? AND encounter_id = ?").get(body.combat.activeCombatantId, encounterId)) {
+      return res.status(400).json({ ok: false, message: "That combatant is not in this encounter." });
+    }
 
     if (status === "Complete") {
       combatRound = 1;
@@ -260,6 +265,11 @@ export function registerEncounterRoutes(app: Express, context: ServerContext) {
     const sort = nextSortFor(db, "encounters", "adventure_id", enc.adventureId);
 
     const origCombatants = loadCombatants(db, encounterId);
+    // A monster is copied fresh, but an important NPC or a player's own creature is the same one in
+    // both fights, so it comes along with the wounds it has now.
+    const inpcHp = db.prepare("SELECT hp_current FROM inpcs WHERE id = ?").pluck();
+    const copiedHp = (c: StoredEncounterActor) =>
+      (c.baseType === "inpc" ? inpcHp.get(c.baseId) as number | undefined : creatureHpOnSheet(db, c)) ?? c.hpMax;
 
     db.transaction(() => {
       db.prepare(
@@ -284,7 +294,7 @@ export function registerEncounterRoutes(app: Express, context: ServerContext) {
           encounterId: newId,
           ...buildEncounterActorLive(c, {
             initiative: null,
-            hpCurrent: c.hpMax,
+            hpCurrent: copiedHp(c),
             overrides: { ...DEFAULT_OVERRIDES },
             conditions: [],
             deathSaves: { ...DEFAULT_DEATH_SAVES },

@@ -7,6 +7,8 @@ import { replaceBastionAssignments } from "../bastions/helpers.js";
 import { cleanStoredImageUrl } from "../../lib/dbConverters.js";
 import { normalizeKey } from "../../lib/text.js";
 import type { StoredConditionInstance, StoredEncounterActor } from "../../server/userData.js";
+import { endConditionsFromEncounters } from "../../services/combat.removal.js";
+import type { BroadcastFn } from "../../server/events.js";
 import { migrateCampaignDocument } from "./migrate.js";
 
 // MARK: - Import Campaign Document
@@ -17,13 +19,18 @@ import { migrateCampaignDocument } from "./migrate.js";
  * bad file fails without touching the database. The writes then run in one transaction, so a
  * database-level failure (e.g. an id already used by another campaign) also leaves nothing behind.
  */
-export function importCampaignDocument(db: Db, raw: unknown, uid: () => string): string {
+export function importCampaignDocument(db: Db, raw: unknown, uid: () => string, broadcast: BroadcastFn = () => {}): string {
   const doc = migrateCampaignDocument(raw);
   const c = doc.campaign;
   const campaignId = c.id;
   const now = Date.now();
 
+  let announceEndedConditions = () => {};
   db.transaction(() => {
+    // Characters keep their sheets when the campaign is replaced. What a monster did to them ends
+    // here, unless the file brings that very monster back.
+    const oldEncounterIds = db.prepare("SELECT id FROM encounters WHERE campaign_id = ?").pluck().all(campaignId) as string[];
+    announceEndedConditions = endConditionsFromEncounters(db, broadcast, oldEncounterIds, now, new Set(Object.values(doc.combats).flatMap((combat) => combat.combatants.flatMap((combatant) => combatant.id ?? []))));
     const previous = db.prepare("SELECT party_currency_json, campaign_story, campaign_notes FROM campaigns WHERE id = ?").get(campaignId) as Record<string, unknown> | undefined;
     // Membership is installation-local authority, never granted from an imported file.
     const memberships = db.prepare("SELECT * FROM campaign_membership WHERE campaign_id = ?").all(campaignId) as Record<string, unknown>[];
@@ -362,6 +369,7 @@ export function importCampaignDocument(db: Db, raw: unknown, uid: () => string):
 
     seedDefaultConditions(db, campaignId);
   })();
+  announceEndedConditions();
 
   return campaignId;
 }

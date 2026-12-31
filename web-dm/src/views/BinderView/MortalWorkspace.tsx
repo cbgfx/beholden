@@ -262,10 +262,12 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
   if (selected) {
     const age = mortalAge(selected, props.binderCurrentDate);
     const genderColor = selected.gender === "male" ? "#7dd3fc" : selected.gender === "female" ? "#f9a8d4" : null;
-    const linkedPlayer = selected.player
+    const linkedPlayer = (selected.player
       ? options.players.find((player) => player.id === selected.player!.id)
-        ?? options.players.find((player) => selected.characterId && player.characterId === selected.characterId)
-      : undefined;
+      : undefined)
+      ?? (selected.characterId
+        ? options.players.find((player) => player.characterId === selected.characterId)
+        : undefined);
     const facts: Array<{ key: string; icon: React.ReactNode; label: string; node: React.ReactNode }> = [
       ...(() => {
         const displayClassName = selected.mortalType === "player_character" ? (linkedPlayer?.className || selected.className) : null;
@@ -631,7 +633,7 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
                       value2: record.name,
                     })}
                     title={
-                      record.visibility === translateUi("public")
+                      record.visibility === "public"
                         ? translateUi("Public — click to make private")
                         : translateUi("Private — click to make public")
                     }

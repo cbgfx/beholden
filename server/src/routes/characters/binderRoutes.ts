@@ -6,10 +6,11 @@ import { parseBody } from "../../lib/validate.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { withAbsoluteImageUrl } from "../../lib/routeImageUrl.js";
 import { syncLinkedMortalAgeFromCharacter } from "../../services/binders/linkedCharacterSync.js";
+import { announceMortalChange, mortalUses } from "../../services/binders/announceMortal.js";
 import { requireOwnedCharacter } from "./helpers.js";
 
 const LinkedIdentityPatch = z.object({
-  gender: z.string().trim().max(80).nullable().optional(),
+  gender: z.enum(["male", "female"]).nullable().optional(),
   age: z.number().int().min(1).max(10_000).nullable().optional(),
   description: z.string().max(200_000).nullable().optional(),
   backstory: z.string().max(200_000).nullable().optional(),
@@ -84,13 +85,14 @@ export function registerCharacterBinderRoutes(app: Express, ctx: ServerContext) 
       FROM mortals m
       JOIN binder_records br ON br.id=m.id
       -- A public mortal can point at records the DM has kept hidden (a secret hideout, a cult).
-      -- Each related record is joined only when it is public itself, or its name would leak here.
-      LEFT JOIN binder_records race ON race.id=m.race_id AND race.visibility='public'
+      -- Places and organizations are joined only when they are public themselves, or their name would
+      -- leak here. Races and positions have no visibility of their own: they show with the mortal.
+      LEFT JOIN binder_records race ON race.id=m.race_id
       LEFT JOIN binder_records location ON location.id=m.residence_record_id AND location.visibility='public'
       LEFT JOIN organization_memberships membership ON membership.mortal_id=m.id AND membership.is_primary=1
       LEFT JOIN binder_records organization ON organization.id=membership.organization_id AND organization.visibility='public'
       LEFT JOIN binder_organizations organization_details ON organization_details.id=organization.id
-      LEFT JOIN binder_records position ON position.id=m.position_id AND position.visibility='public'
+      LEFT JOIN binder_records position ON position.id=m.position_id
       LEFT JOIN binder_positions position_details ON position_details.id=position.id
       WHERE br.binder_id=? AND (br.visibility='public' OR m.id=?)
       ORDER BY br.name_key, br.id
@@ -112,7 +114,7 @@ export function registerCharacterBinderRoutes(app: Express, ctx: ServerContext) 
              CASE WHEN br.record_type='deity' THEN (
                SELECT GROUP_CONCAT(domain_record.name, '||')
                FROM deity_domains dd
-               JOIN binder_records domain_record ON domain_record.id=dd.domain_id AND domain_record.visibility='public'
+               JOIN binder_records domain_record ON domain_record.id=dd.domain_id
                WHERE dd.deity_id=br.id
                ORDER BY domain_record.name_key
              ) END AS domains,
@@ -164,6 +166,7 @@ export function registerCharacterBinderRoutes(app: Express, ctx: ServerContext) 
     const t = now();
     db.transaction(() => {
       const current = db.prepare("SELECT gender,description,backstory FROM mortals WHERE id=?").get(linked.mortalId) as Record<string, unknown>;
+      db.prepare("UPDATE binder_records SET updated_at=? WHERE id=?").run(t, linked.mortalId);
       db.prepare("UPDATE mortals SET gender=?,description=?,backstory=NULL,updated_at=? WHERE id=?").run(
         body.gender !== undefined ? body.gender : current.gender,
         body.backstory !== undefined
@@ -182,6 +185,7 @@ export function registerCharacterBinderRoutes(app: Express, ctx: ServerContext) 
         syncLinkedMortalAgeFromCharacter(db, charId, data, t);
       }
     })();
+    announceMortalChange(db, ctx.broadcast, mortalUses(db, linked.mortalId));
     res.json({ ok: true });
   });
 }

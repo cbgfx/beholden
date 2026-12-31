@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Note } from "@/domain/types/domain";
-import { CAMPAIGN_COLUMN, cardSummary, matchesSearch, moveCard, moveId } from "./boardModel";
+import { CAMPAIGN_COLUMN, cardSummary, matchesSearch, moveCard, moveId, groupByColumn } from "./boardModel";
 
 const note = (id: string, boardColumnId: string | null, over: Partial<Note> = {}): Note => ({
   id, scope: "campaign", scopeId: "c1", boardColumnId, title: id, titleIsDerived: false, done: false, text: "", order: 0, ...over,
@@ -36,4 +36,10 @@ it("shows plain text and mentions, without the checklist or a repeated title", (
 it("searches titles and text", () => {
   const card = note("n", "x", { title: "Wanted", text: "The Guild" });
   expect([" guild", "WANT", "", "dragon"].map((search) => matchesSearch(card, search))).toEqual([true, true, true, false]);
+});
+
+it("puts every note under its column in order, and one whose column is gone under the campaign", () => {
+  const notes = [["a", "x"], ["b", "gone"], ["c", null], ["d", "x"]].map(([id, boardColumnId]) => ({ id, boardColumnId }) as never);
+  const groups = groupByColumn(notes, [{ id: "x", name: "X", hidden: false }, { id: "y", name: "Y", hidden: false }]);
+  expect([...groups].map(([id, own]) => [id, own.map((note) => note.id).join("")])).toEqual([["campaign", "bc"], ["x", "ad"], ["y", ""]]);
 });

@@ -212,25 +212,19 @@ export function useCharacterInventoryContainers({
       if (payload.container) {
         nextContainers = [...containers, createContainer(payload.name, payload.ignoreWeight === true)];
       }
-      try {
-        if (isStackableItem(item)) {
-          const key = inferStackKey(item);
-          const existingIndex = items.findIndex((entry) => isStackableItem(entry) && inferStackKey(entry) === key);
-          if (existingIndex >= 0) {
-            await persist(items.map((entry, index) =>
-              index === existingIndex ? mergeStackedInventoryItem(entry, item) : entry
-            ), nextContainers);
-            sync.setPickerOpen(false);
-            return;
-          }
-        }
-      } catch (error) {
-        console.error("Inventory stack merge failed; falling back to direct add.", error);
-      }
-      await persist([...items, item], nextContainers);
+      const existingIndex = isStackableItem(item)
+        ? items.findIndex((entry) => isStackableItem(entry) && inferStackKey(entry) === inferStackKey(item))
+        : -1;
+      // One save either way. A refused save is never tried again as a separate row: the second
+      // attempt would carry the same outdated revision, or add the item twice.
+      await persist(existingIndex >= 0
+        ? items.map((entry, index) => index === existingIndex ? mergeStackedInventoryItem(entry, item) : entry)
+        : [...items, item], nextContainers);
       sync.setPickerOpen(false);
     } catch (error) {
       console.error("Failed to add inventory item.", error);
+      // A conflict has already explained itself while reloading.
+      if (!isInventoryConflict(error)) sync.setConflict(t("Unable to save item."));
     }
   };
 

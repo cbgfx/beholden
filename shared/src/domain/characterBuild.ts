@@ -24,6 +24,9 @@ export type BuildRecord = {
   acquiredAt?: BuildAcquisition;
   /** Power prerequisite; independent of the class slot that currently holds it. */
   eligibleFrom?: number;
+  /** For maneuvers, Metamagic and infusions: how many are known from which class level, and which
+   * picks need a level of their own. Reducing the class trims the picks to this. */
+  limits?: { known: Record<string, number>; levels?: Record<string, number> };
   label?: string;
   slot?: { field: string; key?: string; mode?: "append" };
   value: unknown;
@@ -72,6 +75,7 @@ export function characterBuildProblem(value: unknown): string | null {
       || typeof entry.source.ownerId !== "string" || !entry.source.ownerId || !has(entry, "value")) return "Invalid or duplicate build record.";
     if (["invocation", "spell", "cantrip"].includes(entry.kind) && (typeof entry.value !== "string" || !entry.value || entry.source.kind !== "class")) return "Invalid learned class power.";
     if (entry.eligibleFrom != null && (!Number.isInteger(entry.eligibleFrom) || entry.eligibleFrom < 1 || entry.eligibleFrom > 20)) return "Invalid power eligibility level.";
+    if (entry.limits != null && (!isRecord(entry.limits) || [entry.limits.known, entry.limits.levels ?? {}].some((table) => !isRecord(table) || Object.values(table).some((count) => !Number.isInteger(count))))) return "Invalid choice limits.";
     if (entry.kind === "selection" && (!Array.isArray(entry.value) || entry.value.some((choice: unknown) => typeof choice !== "string") || !entry.slot)) return "Invalid build selection.";
     if (entry.kind === "feat" && (!isRecord(entry.value) || typeof entry.value.featId !== "string" || !entry.value.featId)) return "Invalid feat grant.";
     if (entry.kind === "feature" && (!isRecord(entry.value) || typeof entry.value.id !== "string" || typeof entry.value.name !== "string")) return "Invalid feature grant.";
@@ -146,6 +150,14 @@ export type CharacterBuildCommand =
   | { type: "set-classes"; classes: CharacterClassEntry[] }
   | { type: "reduce-class"; classEntryId: string };
 
+/** The picks a character keeps at a lower class level: those it may have, up to the number known. */
+function trimToLevel(record: BuildRecord, level: number): BuildRecord {
+  if (!record.limits || !Array.isArray(record.value)) return record;
+  const known = Object.entries(record.limits.known).reduce((most, [from, count]) => Number(from) <= level ? Math.max(most, count) : most, 0);
+  const levels = record.limits.levels ?? {};
+  return { ...record, value: strings(record.value).filter((id) => (levels[id] ?? 0) <= level).slice(0, known) };
+}
+
 /** All entry points use the same transitions and dependency revocation. */
 export function applyCharacterBuildCommand(build: CharacterBuild, command: CharacterBuildCommand): CharacterBuild {
   const problem = characterBuildProblem(build);
@@ -168,6 +180,7 @@ export function applyCharacterBuildCommand(build: CharacterBuild, command: Chara
       next.records.push(...change.before);
     }
     next.changes = next.changes.filter((change) => change.classEntryId !== owner.id || change.classLevel <= target);
+    next.records = next.records.map((record) => record.source.kind === "class" && record.source.ownerId === owner.id ? trimToLevel(record, target) : record);
     next.classes = target ? next.classes.map((entry) => entry.id === owner.id ? { ...entry, level: target,
       ...(entry.subclassLevel && target < entry.subclassLevel ? {subclass:null,subclassName:null} : {}) } : entry) : next.classes.filter((entry) => entry.id !== owner.id);
   } else {
@@ -222,7 +235,7 @@ export function reconcileCharacterBuild(previous: CharacterBuild | undefined, ca
     while (changed) { const size = ids.size; for (const record of records) if (record.parentId && ids.has(record.parentId)) ids.add(record.id); changed = size !== ids.size; }
     return records.filter((record) => ids.has(record.id));
   };
-  if (advancing) for (const kind of ["invocation", "cantrip", "mastery"] as const) {
+  if (advancing) for (const kind of ["invocation", "cantrip", "spell", "mastery"] as const) {
     const matches = (record: BuildRecord) => kind === "mastery" ? record.kind === "proficiency" && (record.value as Data).category === "weaponMasteries" : record.kind === kind;
     const removed = previous.records.filter((record) => matches(record) && record.source.ownerId === advancing.id && !next.records.some((entry) => entry.id === record.id));
     if (removed.length) {

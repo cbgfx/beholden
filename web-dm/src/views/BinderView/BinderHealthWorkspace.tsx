@@ -32,7 +32,8 @@ export function BinderHealthWorkspace({ binderId, accent }: { binderId: string; 
       </div>
       {health.groups.map((group) => (
         <Panel
-          key={group.code}
+          key={`${binderId}:${group.code}`}
+          storageKey={`binder-health:${binderId}:${group.code}`}
           title={group.title}
           titleColor={group.issues.length && group.severity === "warning" ? theme.colors.red : accent}
           actions={<span style={{ color: theme.colors.muted }}>{group.issues.length}</span>}

@@ -72,7 +72,8 @@ export type WeaponFilter =
 
 export type ScalingValue =
   | { kind: "fixed"; value: number }
-  | { kind: "ability_mod"; ability: AbilKey; min?: number; max?: number }
+  /** The modifier times `multiplier` (default 1) plus `add` (default 0), then min and max. */
+  | { kind: "ability_mod"; ability: AbilKey; multiplier?: number; add?: number; min?: number; max?: number }
   | { kind: "proficiency_bonus"; multiplier?: number; min?: number; max?: number }
   | { kind: "class_level"; className?: string | null; multiplier?: number; min?: number; max?: number }
   | { kind: "character_level"; multiplier?: number; min?: number; max?: number }
@@ -116,6 +117,7 @@ interface ChoiceSpec {
   choiceLabel?: string;
   filters?: Array<"has_proficiency" | WeaponFilter>;
   canReplaceOnReset?: ResetKind;
+  /** Offered only to a character who already has this save or tool proficiency from elsewhere. */
   ifProficient?: string;
 }
 
@@ -170,6 +172,8 @@ export interface SpellChoiceEffect extends FeatureEffectBase {
   level: number | null;
   spellLists: string[];
   schools?: string[];
+  /** A choice without any level limit of its own also offers cantrips. */
+  includeCantrips?: boolean;
   note?: string;
   freeCast?: boolean;
   ifKnown?: string;
@@ -261,7 +265,9 @@ export interface ModifierEffect extends FeatureEffectBase {
     | "carrying_capacity"
     /** Every cantrip of the granting class, not a single named spell (e.g. Cleric's Potent
      * Spellcasting) — distinct from `damage_roll`, which is weapon-attack damage only. */
-    | "cantrip_damage";
+    | "cantrip_damage"
+    /** How many magic items the character can attune to, with mode "set_minimum" (Artificer 10: 4). */
+    | "attunement_limit";
   mode: "bonus" | "set_minimum" | "advantage" | "disadvantage" | "reroll";
   amount?: ScalingValue;
   appliesTo?: string[];

@@ -50,16 +50,16 @@ function companionAttack({ rules, abilityModifier }: CreatureOwnerStats["compani
 
 /** What a creature's owner gives it, from the finished numbers on the sheet. */
 export function creatureOwnerStats(derived: {
-  appliedFeatures: Array<{ companionScaling?: CompanionScaling | undefined; progressionLevel?: number | undefined }>;
+  appliedFeatures: Array<{ companionScaling?: CompanionScaling | CompanionScaling[] | undefined; progressionLevel?: number | undefined }>;
   scores: Record<CompanionScaling["ability"], number | null>;
   pb: number;
 }): CreatureOwnerStats {
   return {
-    companions: derived.appliedFeatures.flatMap((feature) => feature.companionScaling ? [{
-      rules: feature.companionScaling,
+    companions: derived.appliedFeatures.flatMap((feature) => [feature.companionScaling ?? []].flat().map((rules) => ({
+      rules,
       classLevel: feature.progressionLevel ?? 0,
-      abilityModifier: abilityMod(derived.scores[feature.companionScaling.ability]),
-    }] : []),
+      abilityModifier: abilityMod(derived.scores[rules.ability]),
+    }))),
     proficiencyBonus: derived.pb,
   };
 }
@@ -118,7 +118,7 @@ export function scaledCompanionStatblock(monster: any, monsterId: string | undef
         const { toHit, damage } = companionAttack(companion, owner)!;
         return {
           ...action,
-          text: `Melee Attack Roll: ${signed(toHit)}, reach ${attack.reach} Hit: ${damage} ${attack.damageType} damage.`,
+          text: `Melee Attack Roll: ${signed(toHit)}, reach ${attack.reach} Hit: ${damage} ${attack.damageType} damage.${attack.extraText ? ` ${attack.extraText}` : ""}`,
           damage: { roll: damage, type: attack.damageType },
           attacks: [`${attack.label}||${damage}`],
           attack: { toHit, reach: attack.reach, melee: true, ranged: false, damage, damageType: attack.damageType },

@@ -93,15 +93,7 @@ export interface CreatorBgDetailLike {
   name: string;
   proficiency: string;
   equipment?: string;
-  equipmentOptions?: Array<{
-    id: string;
-    entries: Array<
-      | { kind: "item"; itemId?: string; name?: string; quantity: number; sourceLabel?: string }
-      | { kind: "choiceRef"; choiceKey: "background.tools" | "class.tools"; quantity: number; sourceLabel: string }
-      | { kind: "itemChoice"; choiceKey: string; itemIds: string[]; quantity: number; sourceLabel: string }
-      | { kind: "currency"; denomination: "PP" | "GP" | "EP" | "SP" | "CP"; amount: number }
-    >;
-  }>;
+  equipmentOptions?: import("./CharacterCreatorClassCoreUtils").StructuredStartingEquipmentOption[];
   proficiencies?: {
     skills: { fixed: string[] };
     tools: { fixed: string[] };

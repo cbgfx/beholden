@@ -182,3 +182,18 @@ it("browses every page on open and excludes known and granted spells even at the
     host.remove();
   }
 });
+
+it("opens a spell with the dice of the highest slot the character has", async () => {
+  const fireball = { id: "fireball", name: "Fireball", level: 3, text: "Boom.", rolls: [{ level: 3, formula: "8d6", effect: "fire" }, { level: 4, formula: "9d6", effect: "fire" }, { level: 5, formula: "10d6", effect: "fire" }] };
+  mocks.api.mockResolvedValue({ rows: [{ query: "fireball", match: fireball }] });
+  const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+  try {
+    await act(async () => root.render(<RichSpellsPanel spells={[{ ...fireball, source: "Wizard" }]} pb={3} scores={{ str: 10, dex: 10, con: 10, int: 16, wis: 10, cha: 10 }} accentColor="#fff"
+      classDetail={{ id: "w", name: "Wizard", autolevels: [{ level: 7, slots: [4, 4, 3, 3, 1] }] } as never} charLevel={7}
+      usedSpellSlots={{}} preparedSpells={["fireball"]} onSlotsChange={async () => {}} onPreparedChange={async () => {}} />));
+    expect(document.body.textContent).not.toContain("9d6");
+    await act(async () => [...document.querySelectorAll<HTMLElement>("*")].find((el) => el.textContent === "Fireball")!.click());
+    expect(document.body.textContent).toContain("9d6");
+    expect(document.body.textContent).not.toContain("10d6");
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});

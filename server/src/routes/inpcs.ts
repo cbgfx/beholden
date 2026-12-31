@@ -7,6 +7,9 @@ import { rowToINpc, INPC_VIEW_COLS } from "../lib/db.js";
 import { dmOrAdmin } from "../middleware/campaignAuth.js";
 import { removeInpcCombatants } from "../services/combat.removal.js";
 import { compendiumMonsterMechanics, resolveCompendiumMonster } from "../services/binders/mortals.js";
+import { canEditBinder } from "../middleware/binderAuth.js";
+import { COMBATANT_HP_CURRENT_SQL } from "../services/combat.js";
+import { withAbsoluteImageUrl } from "../lib/routeImageUrl.js";
 import { atomic, commitAware } from "../server/atomicRoute.js";
 
 const InpcCreateBody = z.object({
@@ -55,6 +58,16 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     });
   };
 
+  /**
+   * A Binder NPC belongs to its Binder, and running a campaign attached to one only lets a DM read
+   * it. So its name and stat block may be changed from a campaign only by who may edit the Binder.
+   */
+  const mayEditMortal = (user: { userId: string; isAdmin: boolean }, mortalId: string): boolean => {
+    if (user.isAdmin) return true;
+    const binderId = db.prepare("SELECT binder_id FROM binder_records WHERE id = ?").pluck().get(mortalId) as string | undefined;
+    return binderId !== undefined && canEditBinder(db, user.userId, binderId);
+  };
+
   // MARK: - GET /api/campaigns/:campaignId/inpcs
   app.get("/api/campaigns/:campaignId/inpcs", dmOrAdmin(db), (req, res) => {
     const campaignId = requireParam(req, res, "campaignId");
@@ -62,7 +75,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     const rows = db
       .prepare(`SELECT ${INPC_VIEW_COLS} FROM inpcs WHERE campaign_id = ?`)
       .all(campaignId) as Record<string, unknown>[];
-    res.json(rows.map(rowToINpc));
+    res.json(rows.map((row) => withAbsoluteImageUrl(req, rowToINpc(row))));
   });
 
   // MARK: - GET /api/campaigns/:campaignId/inpcs/:inpcId
@@ -74,7 +87,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
       .prepare(`SELECT ${INPC_VIEW_COLS} FROM inpcs WHERE campaign_id = ? AND id = ?`)
       .get(campaignId, inpcId) as Record<string, unknown> | undefined;
     if (!row) return res.status(404).json({ ok: false, message: "Not found" });
-    res.json(rowToINpc(row));
+    res.json(withAbsoluteImageUrl(req, rowToINpc(row)));
   });
 
   // MARK: - POST /api/campaigns/:campaignId/inpcs
@@ -141,7 +154,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     if (!campaignId) return;
     const { mortalId } = parseBody(BinderMortalInpcBody, req);
     const source = db.prepare(`
-      SELECT m.id, br.name, npc.monster_id, npc.hp_max, npc.hp_current,
+      SELECT m.id, br.name, npc.monster_id, c.ruleset, npc.hp_max, npc.hp_current,
              npc.hp_details, npc.ac, npc.ac_details
       FROM campaigns c
       JOIN binder_records br ON br.binder_id = c.binder_id AND br.id = ?
@@ -149,7 +162,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
       JOIN binder_npcs npc ON npc.mortal_id = m.id
       WHERE c.id = ? AND c.binder_id IS NOT NULL
     `).get(mortalId, campaignId) as {
-      id: string; name: string; monster_id: string | null;
+      id: string; name: string; monster_id: string | null; ruleset: string;
       hp_max: number | null; hp_current: number | null; hp_details: string | null;
       ac: number | null; ac_details: string | null;
     } | undefined;
@@ -158,7 +171,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     const duplicate = db.prepare("SELECT id FROM inpcs WHERE campaign_id = ? AND binder_mortal_id = ?").get(campaignId, mortalId);
     if (duplicate) return res.status(409).json({ ok: false, message: "That Binder NPC is already an Important NPC in this campaign." });
 
-    const monster = resolveCompendiumMonster(db, source.monster_id);
+    const monster = resolveCompendiumMonster(db, source.monster_id, source.ruleset);
     const defaults = monster ? compendiumMonsterMechanics(monster.data_json) : { ac: 10, hpMax: 10, acDetails: null, hpDetails: null };
     const ac = source.ac ?? defaults.ac;
     const hpMax = source.hp_max ?? defaults.hpMax;
@@ -168,7 +181,8 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     const id = uid();
     const t = now();
     db.transaction(() => {
-      db.prepare(`
+      // Numbers the Binder NPC was still missing are filled in there, by someone who may edit it.
+      if (mayEditMortal(req.user!, mortalId)) db.prepare(`
         UPDATE binder_npcs SET
           hp_max = ?, hp_current = ?, hp_details = ?, ac = ?, ac_details = ?, updated_at = ?
         WHERE mortal_id = ?
@@ -181,7 +195,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     })();
     emitInpcChange({ campaignId, action: "upsert", inpcId: id });
     const created = db.prepare(`SELECT ${INPC_VIEW_COLS} FROM inpcs WHERE id = ?`).get(id) as Record<string, unknown>;
-    res.status(201).json(rowToINpc(created));
+    res.status(201).json(withAbsoluteImageUrl(req, rowToINpc(created)));
   });
 
   // MARK: - PUT /api/inpcs/:inpcId
@@ -210,6 +224,16 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
     const acDetails = b.acDetails !== undefined ? b.acDetails : existing.acDetails;
     if (hpCurrent > hpMax) return res.status(400).json({ ok: false, code: "invalid-inpc-hp", message: "Current HP cannot exceed maximum HP." });
 
+    // How the campaign uses the NPC (label, friend or foe, wounds) is the campaign's own business.
+    const changesMortal = name !== existing.name || hpMax !== existing.hpMax || hpDetails !== existing.hpDetails
+      || ac !== existing.ac || acDetails !== existing.acDetails;
+    if (existing.binderMortalId && changesMortal && !mayEditMortal(req.user!, existing.binderMortalId)) {
+      return res.status(403).json({ ok: false, code: "binder-read-only", message: "This NPC belongs to a Binder you can only read. Ask its owner to change the name or stat block." });
+    }
+    const friendlyJson = JSON.stringify(friendly);
+    // A side change also changes the colour the NPC has in the initiative order.
+    const sideColor = friendly === existing.friendly ? null : friendly ? "lightgreen" : "red";
+
     if (existing.binderMortalId) {
       db.transaction(() => {
         db.prepare("UPDATE binder_records SET name = ?, name_key = ?, updated_at = ? WHERE id = ?")
@@ -228,13 +252,19 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
         db.prepare(`
           UPDATE combatants SET
             snapshot_json=json_set(snapshot_json, '$.name', ?, '$.hpMax', ?, '$.hpDetails', ?, '$.ac', ?, '$.acDetails', ?),
-            live_json=json_set(live_json, '$.hpCurrent', ?), updated_at=?
+            live_json=json_set(live_json, '$.hpCurrent', ${COMBATANT_HP_CURRENT_SQL}), updated_at=?
           WHERE base_type='inpc' AND base_id IN (
             SELECT id FROM inpcs WHERE binder_mortal_id=?
           )
         `).run(name, hpMax, hpDetails, ac, acDetails, hpCurrent, t, existing.binderMortalId);
         db.prepare("UPDATE inpcs SET label=?, friendly=?, updated_at=? WHERE id=?")
           .run(label, friendly ? 1 : 0, t, inpcId);
+        // Other campaigns decide for themselves which side this NPC is on: only this one's fights.
+        db.prepare(`
+          UPDATE combatants SET snapshot_json=json_set(snapshot_json,
+            '$.label', ?, '$.friendly', json(?), '$.color', COALESCE(?, json_extract(snapshot_json, '$.color')))
+          WHERE base_type='inpc' AND base_id=?
+        `).run(label ?? name, friendlyJson, sideColor, inpcId);
       })();
     } else {
       db.transaction(() => {
@@ -245,10 +275,11 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
         `).run(name, label, friendly ? 1 : 0, hpMax, hpCurrent, hpDetails, ac, acDetails, t, inpcId);
         db.prepare(`
           UPDATE combatants SET
-            snapshot_json=json_set(snapshot_json, '$.name', ?, '$.label', ?, '$.friendly', ?, '$.hpMax', ?, '$.hpDetails', ?, '$.ac', ?, '$.acDetails', ?),
-            live_json=json_set(live_json, '$.hpCurrent', ?), updated_at=?
+            snapshot_json=json_set(snapshot_json, '$.name', ?, '$.label', ?, '$.friendly', json(?), '$.color', COALESCE(?, json_extract(snapshot_json, '$.color')),
+              '$.hpMax', ?, '$.hpDetails', ?, '$.ac', ?, '$.acDetails', ?),
+            live_json=json_set(live_json, '$.hpCurrent', ${COMBATANT_HP_CURRENT_SQL}), updated_at=?
           WHERE base_type='inpc' AND base_id=?
-        `).run(name, label ?? name, friendly ? 1 : 0, hpMax, hpDetails, ac, acDetails, hpCurrent, t, inpcId);
+        `).run(name, label ?? name, friendlyJson, sideColor, hpMax, hpDetails, ac, acDetails, hpCurrent, t, inpcId);
       })();
     }
 
@@ -271,7 +302,7 @@ export function registerInpcRoutes(app: Express, context: ServerContext) {
       for (const row of encounterIds) ctx.broadcast("encounter:combatantsDelta", { encounterId: row.encounter_id, action: "refresh" });
     }
     const updated = db.prepare(`SELECT ${INPC_VIEW_COLS} FROM inpcs WHERE id = ?`).get(inpcId) as Record<string, unknown>;
-    res.json(rowToINpc(updated));
+    res.json(withAbsoluteImageUrl(req, rowToINpc(updated)));
   });
 
   // MARK: - DELETE /api/inpcs/:inpcId

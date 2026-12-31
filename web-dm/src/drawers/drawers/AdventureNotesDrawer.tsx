@@ -38,7 +38,8 @@ export function AdventureNotesDrawer(props: { close: () => void }): DrawerConten
       else next.add(id);
       return next;
     });
-    if (opening && !(id in noteBodies) && !loadingIds.has(id)) {
+    // Read again on every opening: the text may have been changed elsewhere since the last time.
+    if (opening && !loadingIds.has(id)) {
       setLoadingIds((previous) => new Set(previous).add(id));
       setFailedIds((previous) => {
         const next = new Set(previous);
@@ -105,9 +106,9 @@ export function AdventureNotesDrawer(props: { close: () => void }): DrawerConten
                   <div
                     style={{ marginTop: 8, color: theme.colors.muted, lineHeight: 1.5 }}
                   >
-                    {loading
+                    {loading && body === undefined
                       ? <span style={{ fontStyle: "italic" }}>{translateUi("Loading note...")}</span>
-                      : failed
+                      : failed && body === undefined
                         ? <span style={{ fontStyle: "italic", color: theme.colors.colorPinkRed }}>{translateUi("Could not load note.")}</span>
                         : body?.trim()
                           ? <NoteContent text={body} errorColor={theme.colors.red} onToggleChecklistItem={(line, checked) => toggleChecklistItem(note.id, line, checked)} />

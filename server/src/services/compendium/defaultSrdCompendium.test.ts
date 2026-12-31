@@ -7,7 +7,7 @@ test("default SRD seeding runs once and preserves later edits and deletions", ()
   const db = openDb(":memory:");
   try {
     const first = seedDefaultSrdCompendium(db);
-    assert.equal(first.imported, 2012);
+    assert.equal(first.imported, 2013);
 
     db.prepare(`
       UPDATE compendium_items
@@ -112,6 +112,26 @@ test("SRD slot roll upgrade preserves custom rolls and restores staff damage", (
     seedDefaultSrdCompendium(db);
     assert.equal(read("s_fireball").rolls.length, 7);
     assert.equal(read("s_lightning_bolt").rolls[0].formula, "9d6");
+  } finally {
+    db.close();
+  }
+});
+
+test("a spell whose dice grow with a higher slot has rolls for every slot", () => {
+  const db = openDb(":memory:");
+  try {
+    seedDefaultSrdCompendium(db);
+    const spells = (db.prepare("SELECT data_json FROM compendium_spells").pluck().all() as string[]).map((json) => JSON.parse(json) as { name: string; level: number; description: string | string[]; rolls?: Array<{ formula: string; level?: number }> });
+    const missing = spells.filter((spell) => {
+      const higher = [spell.description].flat().join(" ").split("Using a Higher-Level Spell Slot").slice(1).join(" ");
+      const levels = new Set(spell.rolls?.map((roll) => roll.level));
+      return spell.level > 0 && spell.rolls?.length && /increases? by \d+d\d+[^.]*for (?:each|every) spell slot level above/.test(higher)
+        && Array.from({ length: 10 - spell.level }, (_, index) => spell.level + index).some((level) => !levels.has(level));
+    });
+    assert.deepEqual(missing.map((spell) => spell.name), []);
+    const rolls = (name: string) => spells.find((spell) => spell.name === name)!.rolls!.map((roll) => `${roll.level}: ${roll.formula}`);
+    assert.deepEqual(rolls("Flame Strike"), ["5: 5d6+5d6", "6: 6d6+6d6", "7: 7d6+7d6", "8: 8d6+8d6", "9: 9d6+9d6"]);
+    assert.deepEqual(rolls("Disintegrate"), ["6: 10d6+40", "7: 13d6+40", "8: 16d6+40", "9: 19d6+40"]);
   } finally {
     db.close();
   }

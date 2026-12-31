@@ -1,3 +1,4 @@
+import { classTalentsUrl } from "@/services/classTalents";
 import { classGrantsInvocations } from "@/views/character-creator/utils/CharacterCreatorClassCoreUtils";
 import { projectBuildClassForm } from "@beholden/shared/domain/characterBuildForms";
 import type { ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
@@ -8,7 +9,7 @@ import { fetchGrandBackgroundDetail, fetchGrandClassDetail, fetchGrandSpeciesDet
 import { fetchSpellsByName, mergeSpellsById } from "@/services/spellLookup";
 import type { BgDetail, ClassDetail, RaceDetail, SpellSummary } from "@/views/character-creator/utils/CharacterCreatorTypes";
 import type { FormState } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
-import { getExpandedSpellListNames, getSpellcastingClassName } from "@/views/character-creator/utils/CharacterCreatorUtils";
+import { getExpandedSpellListNames, getLeveledSpellAccess, getSpellcastingClassName } from "@/views/character-creator/utils/CharacterCreatorUtils";
 
 export function useCreatorSelectedCompendium(args: {
   form: FormState;
@@ -92,11 +93,11 @@ export function useCreatorSelectedCompendium(args: {
     Promise.all([
       fetchLevelUpSpellOptions<SpellSummary>(`classes=${name}&level=0&includeText=1&lite=1&excludeSpecial=1${rulesetParam}`),
       Promise.all([
-        fetchLevelUpSpellOptions<SpellSummary>(`classes=${name}&minLevel=1&maxLevel=9&includeText=1&lite=1&excludeSpecial=1${rulesetParam}`),
+        fetchLevelUpSpellOptions<SpellSummary>(`classes=${encodeURIComponent(getLeveledSpellAccess(classDetail, form.level, form.subclass))}&minLevel=1&maxLevel=9&includeText=1&lite=1&excludeSpecial=1${rulesetParam}`),
         fetchSpellsByName(getExpandedSpellListNames(classDetail, form.level, form.subclass), ruleset),
       ]).then(([base, expanded]) => mergeSpellsById(base, expanded)),
       classGrantsInvocations(classDetail)
-        ? api<SpellSummary[]>(`/api/class-talents/search?kind=invocation&limit=150&includeText=1${rulesetParam}`)
+        ? api<SpellSummary[]>(classTalentsUrl("invocation", ruleset))
         : Promise.resolve([] as SpellSummary[]),
     ]).then(([cantrips, spells, invocations]) => {
       if (cancelled) return;

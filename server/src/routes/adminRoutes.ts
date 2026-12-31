@@ -240,6 +240,13 @@ export function registerAdminRoutes(app: Express, context: ServerContext) {
       }
     }
 
+    // A Binder cannot exist without its owner, and deleting someone's world along with their account
+    // is not something to do by accident. The admin deletes the Binders first, or leaves the account.
+    const binders = db.prepare("SELECT name FROM binders WHERE owner_user_id = ? ORDER BY name_key").pluck().all(userId) as string[];
+    if (binders.length > 0) {
+      return res.status(409).json({ ok: false, code: "user-owns-binders", message: `This user still owns: ${binders.join(", ")}. Delete those Binders first.` });
+    }
+
     // Their characters go the same way a player deleting one would: out of every roster and every
     // fight, portraits included. The cascade alone would leave nameless players behind.
     const characterIds = (db.prepare("SELECT id FROM user_characters WHERE user_id = ?").all(userId) as Array<{ id: string }>)

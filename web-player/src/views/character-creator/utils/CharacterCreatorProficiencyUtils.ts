@@ -25,6 +25,7 @@ import {
   collectTaggedGrantsFromEffects,
   parseFeatureEffects,
 } from "@/domain/character/parseFeatureEffects";
+import { isCreatorProficiencyChoiceOffered } from "./creatorProficiencyChoices";
 import { resolveSelectedSpellOptionEntries } from "./SpellChoiceUtils";
 import { resolveFeatSpellEntries } from "./FeatSpellcastingUtils";
 import {
@@ -232,6 +233,7 @@ export function buildProficiencyMap(args: {
     classFeatureGrants.languages.forEach((entry) => pushLanguage(entry.name, entry.source, entry));
     const classFeatureProficiencyChoices = collectProficiencyChoiceEffectsFromEffects(parsedClassFeatures);
     classFeatureProficiencyChoices.forEach((choice) => {
+      if (!isCreatorProficiencyChoiceOffered(choice, form, classDetail, bgDetail)) return;
       const choiceKey = `classfeature:${choice.choiceId ?? choice.id}`;
       const selected = form.chosenFeatureChoices[choiceKey] ?? [];
       const metadata = { sourceKey: choiceKey, featureId: choice.source.rawFeatureId ?? undefined };
@@ -486,7 +488,9 @@ export function buildProficiencyMap(args: {
     if (definition.category === "maneuver" || definition.category === "metamagic" || definition.category === "infusion") {
       const selectedAbility = getGrowthChoiceSelectedAbility(form.chosenFeatureChoices, definition);
       const target = definition.category === "maneuver" ? maneuvers : definition.category === "metamagic" ? metamagic : infusions;
-      resolveSelectedSpellOptionEntries(selectedIds, spellChoiceOptionsByKey[definition.key] ?? [])
+      // These options are loaded with the item choices, not with the feat spells.
+      const options = spellChoiceOptionsByKey[definition.key] ?? (itemChoiceOptionsByKey[definition.key] ?? []).map((option) => ({ ...option, level: null }));
+      resolveSelectedSpellOptionEntries(selectedIds, options)
         .forEach((spell) => target.push({
           ...classMetadata,
           id: String(spell.id),

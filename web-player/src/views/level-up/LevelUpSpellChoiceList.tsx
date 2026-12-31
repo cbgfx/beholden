@@ -103,7 +103,7 @@ export function LevelUpSpellChoiceList({
                 const allowed = isAllowed ? isAllowed(spell) : true;
                 const disabledElsewhere = !active && (disabledIdSet.has(spell.id) || disabledNameSet.has(normalizeSpellName(spell.name)));
                 const blocked = !active && (chosen.length >= max || !allowed || disabledElsewhere);
-                const prerequisite = classTalentPrerequisiteLabel(spell.prerequisite, (id) => talentNameById.get(id));
+                const prerequisite = classTalentPrerequisiteLabel(spell.prerequisite, (id) => talentNameById.get(id), spell.kind);
                 const levelLabel = optionLevelLabel(spell.level);
                 const button = (
                   <button
@@ -176,12 +176,12 @@ export function LevelUpSpellChoiceList({
               </span>
             ) : null}
           </div>
-          {classTalentPrerequisiteLabel(activeSpell.prerequisite, (id) => talentNameById.get(id)) && (
+          {classTalentPrerequisiteLabel(activeSpell.prerequisite, (id) => talentNameById.get(id), activeSpell.kind) && (
             <div style={{ marginTop: 8, fontSize: "var(--fs-small)", lineHeight: 1.45 }}>
               <span style={{ color: C.colorGold, fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.5 }}>
                 {translateUi("Prerequisite")}
               </span>
-              <span style={{ color: withAlpha(C.colorGold, 0.92) }}> {classTalentPrerequisiteLabel(activeSpell.prerequisite, (id) => talentNameById.get(id))}</span>
+              <span style={{ color: withAlpha(C.colorGold, 0.92) }}> {classTalentPrerequisiteLabel(activeSpell.prerequisite, (id) => talentNameById.get(id), activeSpell.kind)}</span>
             </div>
           )}
           {cleanedDescription(activeSpell.text) && (

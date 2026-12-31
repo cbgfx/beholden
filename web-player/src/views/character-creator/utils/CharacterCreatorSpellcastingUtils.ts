@@ -15,7 +15,7 @@ export interface SlotLevelTriggeredSpellChoiceDef {
   sourceLabel: string;
   triggerLevel: number;
   count: number;
-  level: number | null;
+  maxLevel: number | null;
   listNames: string[];
   schools?: string[];
   note?: string | null;
@@ -84,6 +84,21 @@ export function getSpellcastingClassName(cls: CreatorClassDetailLike | null, _le
   return cls.spellcastingList ? (cls.spellLists?.[cls.spellcastingList] ?? cls.spellcastingList) : null;
 }
 
+/** What to ask the spell search for: the class's own list, and those a feature adds (Magical Secrets). */
+export function getLeveledSpellAccess(cls: CreatorClassDetailLike, level: number, selectedSubclass?: string | null): string {
+  const name = getSpellcastingClassName(cls, level, selectedSubclass) ?? cls.name ?? "";
+  const own = Object.entries(cls.spellLists ?? {}).find(([, label]) => label === name)?.[0] ?? name;
+  const extra = cls.expandedLists && level >= cls.expandedLists.fromLevel ? cls.expandedLists.lists : [];
+  return [own, ...extra].join(",");
+}
+
+/** Cantrips that may be swapped on gaining a class level; a subclass can bring its own rule. */
+export function getLevelUpCantripReplacements(cls: CreatorClassDetailLike | null, level: number, selectedSubclass?: string | null): number {
+  if (!cls) return 0;
+  const rule = getSubclassSpellcasting(cls, selectedSubclass)?.cantripReplacement ?? cls.cantripReplacement;
+  return rule && rule.on !== "long_rest" && level >= rule.fromLevel ? rule.count : 0;
+}
+
 export function getCantripCount(cls: CreatorClassDetailLike, level: number, selectedSubclass?: string | null): number {
   const slotCount = getSlotsAtLevel(cls, level)?.[0] ?? 0;
   if (slotCount > 0) return slotCount;
@@ -145,6 +160,16 @@ export function usesFlexiblePreparedSpells(cls: CreatorClassDetailLike | null): 
   return Boolean(cls?.preparedSpellChanges);
 }
 
+/**
+ * True when the creator asks for the spells in the spellbook (Wizard). Preparing is then done on the
+ * sheet, from what is in the book. A class without those picks still chooses its prepared spells here.
+ */
+export function fillsSpellbookAtCreation(cls: CreatorClassDetailLike & { prepareFromSpellbook?: boolean } | null, level: number): boolean {
+  if (!cls?.prepareFromSpellbook || !usesFlexiblePreparedSpells(cls)) return false;
+  return cls.autolevels.some((row) => (row.level ?? 0) <= level && (row.features ?? []).some((feature) =>
+    (feature.choices ?? []).some((choice) => choice.kind === "spell" && choice.mode === "spellbook")));
+}
+
 export function getClassFeatureTable(cls: CreatorClassDetailLike, keyword: string, level: number, selectedSubclass?: string | null): [number, number][] {
   for (const al of getMergedAutolevels(cls)) {
     if (al.level == null || al.level > level) continue;
@@ -173,15 +198,18 @@ function parseSlotLevelTriggeredChoice(
 ): SlotLevelTriggeredSpellChoiceDef | null {
   const choice = feature.choices?.find((entry) => entry.kind === "spell" && entry.perNewSlotLevel === true);
   if (!choice || choice.kind !== "spell") return null;
-  const count = choice.count ?? 1;
+  // The choice's own count is what the feature gives on the level it is gained ("choose two").
+  // From then on every new spell-slot level adds one spell, so that first level adds nothing here.
+  if (triggerLevel <= feature.level) return null;
 
   return {
     key: `slotgrowth:${feature.level}:${triggerLevel}:${maxSpellLevel}:${normalizeChoiceDefKey(feature.name)}`,
     title: feature.name,
     sourceLabel: feature.name,
     triggerLevel,
-    count,
-    level: maxSpellLevel > 0 ? maxSpellLevel : null,
+    count: 1,
+    // Any level the class has slots for, not only the newest one.
+    maxLevel: maxSpellLevel > 0 ? maxSpellLevel : null,
     listNames: choice.lists,
     schools: choice.school ? [choice.school] : undefined,
     note: maxSpellLevel > 0

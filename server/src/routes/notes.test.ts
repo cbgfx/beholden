@@ -61,6 +61,15 @@ type Call = (method: string, path: string, body?: unknown) => Promise<{ status: 
 const titleOf = (dto: any): string => dto?.content?.title;
 const textOf = (dto: any): string => dto?.content?.text;
 
+/** A new card or column, with the id the browser makes up for it. */
+let entries = 0;
+const entry = (name: string) => ({ id: `client-made-id-${String(++entries).padStart(4, "0")}`, name });
+async function addColumn(dm: Call, campaignId: string, name: string) {
+  const column = entry(name);
+  assert.equal((await dm("POST", `/api/campaigns/${campaignId}/board/columns`, { entries: [column] })).status, 200);
+  return column.id;
+}
+
 async function withNoteServer(db: Database.Database, run: (call: (actor: Actor) => Call) => Promise<void>) {
   let counter = 0;
   const app = express();
@@ -296,7 +305,7 @@ test("the board has columns of its own, holding campaign notes and never adventu
   await withNoteServer(db, async (call) => {
     const dm = call(DM);
     const board = "/api/campaigns/camp-1/board";
-    const column = async (name: string) => (await dm("POST", `${board}/columns`, { name })).body.id as string;
+    const column = async (name: string) => addColumn(dm, "camp-1", name);
     const one = await column("Chapter 1");
     const two = await column("Chapter 2");
     const card = async (title: string, boardColumnId?: string) =>
@@ -350,12 +359,12 @@ test("the board is the DM's alone and stays inside one campaign", async () => {
   const db = seedDb();
   await withNoteServer(db, async (call) => {
     const board = "/api/campaigns/camp-1/board";
-    const column = (await call(DM)("POST", `${board}/columns`, { name: "Mine" })).body.id;
+    const column = await addColumn(call(DM), "camp-1", "Mine");
     const id = (await call(DM)("POST", "/api/campaigns/camp-1/notes", { title: "Secret" })).body.id;
     for (const actor of [PLAYER, OUTSIDER]) {
       const as = call(actor);
       for (const [method, path, body] of [
-        ["GET", board], ["GET", `${board}/columns`], ["POST", `${board}/columns`, { name: "x" }], ["PUT", `${board}/columns/${column}`, { name: "x" }],
+        ["GET", board], ["GET", `${board}/columns`], ["POST", `${board}/columns`, { entries: [entry("x")] }], ["POST", `${board}/cards`, { columnId: null, entries: [entry("x")] }], ["PUT", `${board}/columns/${column}`, { name: "x" }],
         ["DELETE", `${board}/columns/${column}`], ["POST", `${board}/columns/reorder`, { ids: [column] }], ["POST", `/api/notes/${id}/move`, { columnId: column }],
       ] as const) assert.equal((await as(method, path, body)).status, 403, `${method} ${path}`);
     }
@@ -377,8 +386,8 @@ test("a board file carries the whole board to another campaign, and importing it
     const dm = call(DM);
     const from = "/api/campaigns/camp-1";
     const to = "/api/campaigns/camp-2";
-    const one = (await dm("POST", `${from}/board/columns`, { name: "Chapter 1" })).body.id;
-    const empty = (await dm("POST", `${from}/board/columns`, { name: "Empty" })).body.id;
+    const one = await addColumn(dm, "camp-1", "Chapter 1");
+    const empty = await addColumn(dm, "camp-1", "Empty");
     await dm("PUT", `${from}/board/columns/${one}`, { hidden: true });
     const a = (await dm("POST", `${from}/notes`, { title: "World truths", text: "Magic is fading." })).body.id;
     const b = (await dm("POST", `${from}/notes`, { title: "B", text: "- [x] Seen", boardColumnId: one })).body.id;
@@ -420,7 +429,7 @@ test("a rewritten board updates its own cards and columns, and leaves alone what
   await withNoteServer(db, async (call) => {
     const dm = call(DM);
     const url = "/api/campaigns/camp-1/board";
-    const column = async (name: string) => (await dm("POST", `${url}/columns`, { name })).body.id as string;
+    const column = async (name: string) => addColumn(dm, "camp-1", name);
     const one = await column("Chapter 1");
     const two = await column("Chapter 2");
     const card = async (title: string, boardColumnId: string) =>
@@ -475,5 +484,43 @@ test("a bad board file says what is wrong and imports nothing, and only the DM m
     assert.equal(db.prepare("SELECT COUNT(*) FROM notes").pluck().get(), 0);
     assert.equal((await call(PLAYER)("GET", `${url}/export`)).status, 403);
     assert.equal((await call(PLAYER)("POST", `${url}/import`, file({}))).status, 403);
+  });
+});
+
+test("several cards are added in order, all or none, and only once however often they are sent", async () => {
+  const db = seedDb();
+  await withNoteServer(db, async (call) => {
+    const dm = call(DM);
+    const board = "/api/campaigns/camp-1/board";
+    const column = await addColumn(dm, "camp-1", "Chapter 1");
+    const cards = Array.from({ length: 40 }, (_, index) => entry(`Card ${index}`));
+    const titles = async () => (await dm("GET", board)).body.notes.map(titleOf);
+    assert.equal((await dm("POST", `${board}/cards`, { columnId: column, entries: cards })).status, 200);
+    // The reply got lost, so the browser sends the same cards again.
+    assert.equal((await dm("POST", `${board}/cards`, { columnId: column, entries: cards })).status, 200);
+    assert.deepEqual(await titles(), cards.map((card) => card.name));
+
+    // One bad line in the middle: nothing of it is kept.
+    const bad = [entry("Good"), entry("x".repeat(201)), entry("Also good")];
+    assert.equal((await dm("POST", `${board}/cards`, { columnId: column, entries: bad })).status, 400);
+    assert.equal((await dm("POST", `${board}/cards`, { columnId: "gone", entries: [entry("Good")] })).status, 400);
+    assert.equal((await titles()).length, cards.length);
+  });
+});
+
+test("a text written over an outdated version is refused, and the title is not in its way", async () => {
+  await withNoteServer(seedDb(), async (call) => {
+    const dm = call(DM);
+    const { id } = (await dm("POST", "/api/campaigns/camp-1/notes", { title: "Plot", text: "First" })).body;
+    const save = (body: unknown) => dm("PUT", `/api/notes/${id}`, body);
+    assert.equal((await save({ text: "From the laptop", previousText: "First" })).status, 200);
+    const refused = await save({ text: "From the tablet", previousText: "First" });
+    assert.equal(refused.status, 409);
+    assert.equal(refused.body.code, "note-conflict");
+    assert.equal(textOf((await dm("GET", `/api/notes/${id}`)).body), "From the laptop");
+    assert.equal((await save({ title: "Renamed" })).status, 200);
+    // Sent again after a lost reply: it already says this, so there is nothing to refuse.
+    assert.equal((await save({ text: "From the laptop", previousText: "First" })).status, 200);
+    assert.equal((await save({ text: "From the tablet", previousText: "From the laptop" })).status, 200);
   });
 });

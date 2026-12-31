@@ -68,7 +68,7 @@ export interface PlayerNote {
 }
 
 export interface ClassFeatureEntry {
-  companionScaling?: import("@beholden/shared/domain/compendium/grandCompendiumSchemas").CompanionScaling;
+  companionScaling?: import("@beholden/shared/domain/compendium/grandCompendiumSchemas").CompanionScaling | import("@beholden/shared/domain/compendium/grandCompendiumSchemas").CompanionScaling[];
   attacks?: FeatureAttack[];
   bonusDamage?: FeatureBonusDamage;
   selections?: string[];

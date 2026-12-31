@@ -2,6 +2,7 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { Button } from "@/ui/Button";
 import { Input } from "@/ui/Input";
+import { monsterPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { api } from "@/services/api";
 import { theme } from "@/theme/theme";
 import { useStore, type DrawerState } from "@/store";
@@ -32,6 +33,7 @@ export function CombatantDrawer(props: {
   const [attackOverrides, setAttackOverrides] = React.useState<Record<string, AttackOverride>>({});
 
   const combatant = state.combatants.find((entry) => entry.id === props.drawer.combatantId);
+  const campaignRuleset = state.campaigns?.find((campaign) => campaign.id === state.selectedCampaignId)?.ruleset;
   const isWorld = combatant?.baseType === "world";
 
   // What the boxes were filled with, so a save can tell which of them the DM changed.
@@ -57,7 +59,7 @@ export function CombatantDrawer(props: {
     setAttackOverrides(next.attackOverrides);
 
     if (c.baseType === "monster" && c.baseId) {
-      api<MonsterDetail>(`/api/compendium/monsters/${c.baseId}${c.baseRuleset ? `?ruleset=${c.baseRuleset}` : ""}`)
+      api<MonsterDetail>(monsterPath(c.baseId, c.baseRuleset ?? campaignRuleset))
         .then((m) => setBaseMonster(m))
         .catch(() => setBaseMonster(null));
     } else {

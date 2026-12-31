@@ -73,6 +73,8 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
   const [invocationReplacementIndex, setInvocationReplacementIndex] = useState<number | null>(null);
   const [cantripReplacementIndex, setCantripReplacementIndex] = useState<number | null>(null);
   React.useEffect(() => setCantripReplacementIndex(null), [targetClassKey]);
+  const [spellReplacementId, setSpellReplacementId] = useState<string | null>(null);
+  React.useEffect(() => setSpellReplacementId(null), [targetClassKey]);
   React.useEffect(() => setInvocationReplacementIndex(null), [targetClassKey]);
 
   // HP
@@ -143,6 +145,7 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
     featResolvedSpellChoices,
     classFeatureResolvedSpellChoices,
     cantripReplacementCount,
+    canReplaceSpell,
     classFeatureProficiencyChoices,
     classFeatureSkillKeys,
     classFeatureToolKeys,
@@ -162,6 +165,7 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
   } = useLevelUpDerivedState({
     char,
     classDetail,
+    ownedClassDetails,
     mergedAutolevels,
     nextLevel,
     nextClassLevel,
@@ -278,6 +282,7 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
     cantripReplacementCount,
     maxSpellLevel,
     cantripReplacementIndex,
+    spellReplacementId: canReplaceSpell ? spellReplacementId : null,
     usesFlexiblePreparedSpellsModel,
     prepCount,
     allowedInvocationIds,
@@ -514,6 +519,7 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
     setChosenExpertise, chosenFeatureChoices, setChosenFeatureChoices, chosenFeatId, setChosenFeatId,
     classCantrips, classSpells, classInvocations, classSpellOptionsLoaded, invocationReplacementIndex,
     setInvocationReplacementIndex, cantripReplacementIndex, setCantripReplacementIndex, hpChoice,
+    canReplaceSpell, spellReplacementId, setSpellReplacementId,
     physicalDieResult, setPhysicalDieResult, manualHp, setManualHp, asiMode, setAsiMode, asiStats,
     chosenFeatDetail, chosenMulticlassSkills, setChosenMulticlassSkills, chosenMulticlassTools,
     setChosenMulticlassTools, expandedFeatures, setExpandedFeatures, featSearch, setFeatSearch,

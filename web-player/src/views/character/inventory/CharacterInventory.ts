@@ -220,7 +220,7 @@ export function wornWeaponModifierBonus(
 ): number {
   const weaponName = normalizeInventoryItemLookupName(weapon.name).toLowerCase();
   return inventory.reduce((total, item) => {
-    if (item.id === weapon.id || getEquipState(item) !== "worn") return total;
+    if (item.id === weapon.id || getEquipState(item) !== "worn" || (item.attunement && !item.attuned)) return total;
     const targets = kind === "attacks"
       ? ["weapon_attacks", isRanged ? "ranged_attacks" : "melee_attacks"]
       : ["weapon_damage", isRanged ? "ranged_damage" : "melee_damage"];
@@ -356,6 +356,9 @@ function weaponMatchesQualifier(item: InventoryItem, qualifier: string): boolean
   if (!normalized) return false;
   if (normalized === "simple weapons") return isSimpleWeapon(item);
   if (normalized === "martial weapons") return isMartialWeapon(item);
+  // "Martial Ranged Weapons" (Artillerist) and the three like it.
+  const kind = /^(simple|martial) (ranged|melee) weapons$/.exec(normalized);
+  if (kind) return (kind[1] === "martial" ? isMartialWeapon(item) : isSimpleWeapon(item)) && isRangedWeapon(item) === (kind[2] === "ranged");
   if (normalized === "improvised weapons") return /improvised/i.test(item.type ?? "") || /improvised/i.test(item.name);
   if (normalized === "light weapons") return isWeaponItem(item) && hasItemProperty(item, "L");
   if (normalized === "finesse weapons") return isWeaponItem(item) && hasItemProperty(item, "F");
@@ -405,6 +408,3 @@ export function hasWeaponProficiency(item: InventoryItem, prof: ProficiencyMapLi
     return weaponMatchesProficiency(item, entry.name);
   });
 }
-
-/** A character can be attuned to at most three magic items at once. */
-export const ATTUNEMENT_LIMIT = 3;

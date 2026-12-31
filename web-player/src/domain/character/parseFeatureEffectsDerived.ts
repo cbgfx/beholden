@@ -31,6 +31,8 @@ export function buildGrantedSpellDataFromEffects(
   parsed: ParsedFeatureEffects[],
   scores: Record<AbilKey, number | null>,
   level?: number | null,
+  /** The class's own counters (Focus Points). A spell can be paid from one of those too. */
+  classResources: ResourceCounter[] = [],
 ): { spells: GrantedSpellCast[]; resources: ResourceCounter[] } {
   const spells: GrantedSpellCast[] = [];
 
@@ -75,16 +77,18 @@ export function buildGrantedSpellDataFromEffects(
       if (effect.type !== "spell_grant") continue;
       if (effect.requiredLevel != null && level != null && level < effect.requiredLevel) continue;
       if (effect.mode === "free_cast" && effect.resourceKey) {
-        const resource = resourceByKey.get(effect.resourceKey);
+        const granted = resourceByKey.get(effect.resourceKey);
+        const wanted = effect.resourceKey.replace(/_/g, "-");
+        const resource = granted ?? classResources.find((entry) => entry.key.split(":").pop() === wanted);
         if (!resource) continue;
         spells.push({
-          key: `granted-spell:${effect.resourceKey}`,
+          key: `granted-spell:${resource.key}`,
           spellName: effect.spellName,
           spellId: effect.spellId,
           sourceName: effect.source.name,
           mode: "limited",
-          note: `Free cast ${resource.max} time${resource.max === 1 ? "" : "s"} per ${resource.reset === "S" ? "Short Rest" : resource.reset === "SL" ? "Short or Long Rest" : "Long Rest"}. No spell slot required.`,
-          resourceKey: effect.resourceKey,
+          note: !granted && effect.riderSummary ? `${effect.riderSummary} No spell slot required.` : `Free cast ${resource.max} time${resource.max === 1 ? "" : "s"} per ${resource.reset === "S" ? "Short Rest" : resource.reset === "SL" ? "Short or Long Rest" : "Long Rest"}. No spell slot required.`,
+          resourceKey: resource.key,
           reset: resource.reset,
         });
         continue;
@@ -203,6 +207,36 @@ export function collectProficiencyChoiceEffectsFromEffects(parsed: ParsedFeature
     }
   }
   return result;
+}
+
+/** Whether a choice that needs a proficiency first ("if you already have it, choose another") applies. */
+export function isProficiencyChoiceOffered(choice: ProficiencyGrantEffect, owned: Iterable<string>): boolean {
+  const needed = choice.choice?.ifProficient?.trim().toLowerCase();
+  if (!needed) return true;
+  for (const name of owned) if (name.trim().toLowerCase() === needed) return true;
+  return false;
+}
+
+/**
+ * "One *other* type of tool": leaves out what the same features grant anyway, so the replacement for
+ * Calligrapher's Supplies can't be spent on the Cartographer's Tools that come with it.
+ */
+export function withoutGrantedOptions(choice: ProficiencyGrantEffect, parsed: ParsedFeatureEffects[]): ProficiencyGrantEffect {
+  if (!choice.choice?.ifProficient || !choice.choice.options) return choice;
+  const granted = new Set(collectTaggedGrantsFromEffects(parsed).tools.map((tool) => tool.name.toLowerCase()));
+  return { ...choice, choice: { ...choice.choice, options: choice.choice.options.filter((option) => !granted.has(option.toLowerCase())) } };
+}
+
+/** Anyone can attune to three magic items; some class features raise that. */
+export const ATTUNEMENT_LIMIT = 3;
+
+export function deriveAttunementLimitFromEffects(parsed: ParsedFeatureEffects[]): number {
+  let limit = ATTUNEMENT_LIMIT;
+  for (const effect of parsed.flatMap((feature) => feature.effects)) {
+    if (effect.type !== "modifier" || effect.target !== "attunement_limit" || effect.mode !== "set_minimum") continue;
+    limit = Math.max(limit, resolveScalingValueInContext(effect.amount, { classLevel: effect.source.progressionLevel }) ?? 0);
+  }
+  return limit;
 }
 
 export function collectDefensesFromEffects(parsed: ParsedFeatureEffects[], opts?: EffectStateContext): {

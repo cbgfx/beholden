@@ -34,6 +34,8 @@ it("builds quick ticks on each other and saves them in order", async () => {
   first.resolve(null);
   await Promise.all([a, b]);
   expect(mocks.api.mock.calls.map(([, init]) => init.body.text)).toEqual(["- [x] A\n- [ ] B", "- [x] A\n- [x] B"]);
+  // Each says what it was made to, which for the second is what the first one saved.
+  expect(mocks.api.mock.calls.map(([, init]) => init.body.previousText)).toEqual(["- [ ] A\n- [ ] B", "- [x] A\n- [ ] B"]);
 });
 
 it("puts back what the server has when the save fails", async () => {

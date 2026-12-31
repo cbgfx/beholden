@@ -32,7 +32,7 @@ When asked to create Beholden content:
 
 Beholden JSON is the canonical compendium language and authored source of truth. Do not produce or request an intermediate XML representation. Translate source material directly into the canonical schema and validate that JSON before import.
 
-Adventure version 2 may embed those exact native batches in its `compendium` array. Embedded entries are imported first and replace matching compendium IDs, so an adventure can carry every monster, item, spell, or other rules entry it needs.
+Adventure version 2 may embed those exact native batches in its `compendium` array. Embedded entries are imported first, so an adventure can carry every monster, item, and spell it needs. When a DM who is not an admin imports it, entries the server does not have yet are added and existing ones stay as they are; an admin's import replaces matching IDs. Embed only `monsters`, `items`, and `spells`: a file with any other category, such as `feats` or `classes`, is refused unless an admin imports it.
 
 ---
 
@@ -222,7 +222,7 @@ type = "Light Armor" | "Medium Armor" | "Heavy Armor" | "Shield" |
 rarity = "common" | "uncommon" | "rare" | "very rare" | "legendary" | "artifact"
 ```
 
-These are the values the item editor offers and the catalog sorts by. Validation accepts any non-empty string, but other values are shown as-is and sort after the standard rarities. Use `"Ammunition"`, not `"Ammo"`, and `"Wondrous Item"`, not `"Wondrous"`.
+These are the values the item editor offers and the catalog sorts by. Validation accepts any non-empty string, but other values are shown as-is and sort after the standard rarities. Give an entry that covers versions of different rarity the rarity of its lowest version; do not use `"varies"`. Use `"rare"` for a magic item whose source gives no rarity, never `"common"` or `"unknown"`. Use `"Ammunition"`, not `"Ammo"`, and `"Wondrous Item"`, not `"Wondrous"`.
 
 ### Armor, weapon, modifiers, and rolls
 
@@ -604,6 +604,8 @@ ClassTalent = {
 }
 ```
 
+When an infusion can be learned several times for different things (Replicate Magic Item), give every option its own entry, such as `Replicate: Bag of Holding`, with its own `prerequisite.level`. A single entry can only be picked once.
+
 An existing `prerequisite` object must contain at least one field. In 2014 content, Pact Boon is a class `choices` pick rather than a talent, so an invocation that requires one uses `pactBoon`; 5.5e represents Pact Boons as invocations and uses `talent` instead.
 
 ## Class
@@ -681,8 +683,12 @@ ClassSpellcasting = {
     rounding?: "down" | "up"
     minimum?: positive integer
   }
+  cantripReplacement?: { fromLevel: integer 1..20, count: positive integer, on?: "long_rest" }
+  expandedLists?: { fromLevel: integer 1..20, lists: spell-list ID[] }
 }
 ```
+
+`cantripReplacement` lets the player swap known cantrips when gaining a class level, or with `on: "long_rest"` after every Long Rest (the 2024 Wizard). `expandedLists` names other classes' lists this class may also pick its level 1+ spells from (Magical Secrets).
 
 An existing `tools` object must not be empty. Every `multiclass` object must include typed ability requirements. `rounding` is valid only for half-caster contributions; omitted half-caster rounding means down. `preparedFormula` describes a 2014-style prepared-spell count (ability modifier plus full or half class level); omit it when `spellsPrepared` on each level row gives the count directly.
 
@@ -731,13 +737,34 @@ ClassFeature = {
   effects?: StructuredEffect[]
   scalingRolls?: ScalingRoll[]
   preparedSpellProgression?: PreparedSpellProgression[]
+  companionScaling?: CompanionScaling | CompanionScaling[] // a list (2+) when the player picks between creatures
   resolution?: Resolution
   resolutionNotes?: non-empty string[]
   hidden?: true
 }
+
+CompanionScaling = { // a creature whose numbers follow its owner (Steel Defender, Primal Companion)
+  monsterId: monster ID
+  ability: Ability                 // the owner's ability used below
+  hpBase: nonnegative integer
+  hpPerClassLevel: nonnegative integer
+  acBase: integer                  // the ability modifier is added
+  hpUsesAbility?: boolean
+  acUsesAbility?: boolean
+  savesUseOwnerProficiency?: boolean
+  traits?: { [trait ID]: text with {proficiency}, {ac}, {hp} or {classLevel} }
+  attack?: {
+    id: action ID, dice: dice formula, flatBonus: integer // the ability modifier is added
+    damageType: string, label: string, reach: string
+    extraText?: non-empty string   // what else a hit does
+    usesProficiency?: boolean
+  }
+}
 ```
 
-`hidden: true` marks a pure reference or boilerplate card (such as "Starting Rogue") whose facts are shown elsewhere; it stays a real feature but is left out of the player's Features list. `features`, `resources`, `choices`, `effects`, `scalingRolls`, and `preparedSpellProgression` must contain at least one element when present. An empty `spellSlots` object is rejected; omit it.
+A `spell_grant` with mode `free_cast` needs a `resourceKey`: that of a `resource_grant` in the same feature, or of one of the class's own `resources` in lower case with underscores (`focus_points` for Focus Points). In the second case say what a casting costs in `riderSummary`.
+
+`hidden: true` marks a card whose mechanics the app applies but which the player need not read; it stays a real feature but is left out of the player's Features list. Also set it when the app applies everything the text says (granted spells, proficiencies, picks made in the creator), because the spell or number already shows where it comes from. Do not add a card that is only text and never used (a subclass or "choose one" header, "Spellcasting", "Epic Boon"): leave it out and set the level's own fields, such as `abilityScoreImprovement`. Metamagic options and maneuvers go in `classTalents` only; the sheet makes a card for each one picked. Leave `hidden` off when any rule remains for the player to use, and on features with `attacks`, whose attack rows come from the visible list. `features`, `resources`, `choices`, `effects`, `scalingRolls`, and `preparedSpellProgression` must contain at least one element when present. An empty `spellSlots` object is rejected; omit it.
 
 Feature IDs are unique across the class. Note-template IDs are unique across the class. Every feature/resource `subclass` must exist in `subclasses.options`.
 
@@ -803,7 +830,7 @@ SpellFeatureChoice = {
 }
 ```
 
-`level` and `maxLevel` are mutually exclusive.
+`level` and `maxLevel` are mutually exclusive. With neither, the player may pick cantrips and any spell of a level the class has slots for. With `perNewSlotLevel`, `count` is what the feature gives when it is gained; every new spell-slot level after that adds one more spell.
 
 ### Subclasses and class-level option groups
 
@@ -819,6 +846,7 @@ SubclassRegistry = {
           ability: Ability
           list: spell-list ID matching /^sl_[a-z0-9_]+$/
           contribution?: "third"   // counts as a third-caster for multiclass slots
+          cantripReplacement?: { fromLevel: integer 1..20, count: positive integer }
           progression?: SubclassSpellcastingRow[]
         }
       }
@@ -975,11 +1003,13 @@ EquipmentEntry =
   { kind: "itemChoice", choiceKey: non-empty string,
     itemIds: ID[] matching /^[a-z0-9_]+$/, quantity: positive integer,
     sourceLabel: non-empty string } |
+  { kind: "packageChoice", choiceKey: non-empty string,
+    packages: { id: non-empty string, entries: (item | itemChoice)[] }[] } |
   { kind: "currency", denomination: "PP" | "GP" | "EP" | "SP" | "CP",
     amount: nonnegative integer }
 ```
 
-`Equipment` requires `description` or at least one option. `itemChoice.itemIds` requires at least two IDs.
+`Equipment` requires `description` or at least one option. `itemChoice.itemIds` requires at least two IDs. Use `packageChoice`, with at least two packages, when the player picks between bundles, such as "(a) a light crossbow and 20 bolts or (b) any simple weapon". When every alternative is a single item, one `itemChoice` is enough. Give every choice its own `choiceKey`.
 
 ## Feat
 
@@ -1043,6 +1073,7 @@ FeatMechanics = {
   grants?: FeatGrants
   choices?: FeatChoice[]
   uses?: FeatUse[]
+  spellsAlwaysPrepared?: true
   preparedSpellProgression?: PreparedSpellProgression[]
   rolls?: { description?: non-empty string, formula: non-empty string }[]
   spellcastingAbility?: Ability
@@ -1076,6 +1107,8 @@ FeatUse = {
 ```
 
 `grantsSpell` and `grantsChoiceId` are mutually exclusive.
+
+Set `spellsAlwaysPrepared: true` when the feat says "You always have that spell prepared" (Magic Initiate, Fey-Touched, Ritual Caster). It covers every spell of level 1 or higher the feat grants, fixed or chosen. Leave it out when the text only says "You learn the spell".
 
 ### Feat choices
 
@@ -1257,7 +1290,7 @@ Note the two different `resolution` fields are not interchangeable: an individua
 ```text
 ScalingValue =
   { kind: "fixed", value: number } |
-  { kind: "ability_mod", ability: Ability, min?: number, max?: number } |
+  { kind: "ability_mod", ability: Ability, multiplier?: number, add?: number, min?: number, max?: number } |
   { kind: "proficiency_bonus", multiplier?: number, min?: number, max?: number } |
   { kind: "class_level", className?: string | null, multiplier?: number, min?: number, max?: number } |
   { kind: "character_level", multiplier?: number, min?: number, max?: number } |
@@ -1387,7 +1420,7 @@ ModifierEffect = EffectBase & {
   target: "ability_check" | "initiative" | "skill_check" | "saving_throw" |
           "attack_roll" | "damage_roll" | "spell_attack" | "spell_save_dc" |
           "passive_score" | "any_d20_test" | "carrying_capacity" |
-          "cantrip_damage"
+          "cantrip_damage" | "attunement_limit"  // attunement_limit: with mode "set_minimum"
   mode: "bonus" | "set_minimum" | "advantage" | "disadvantage" | "reroll"
   amount?: ScalingValue
   appliesTo?: string[]
@@ -1524,7 +1557,7 @@ Before importing a Grand document:
 
 `version` is required and must be exactly `1` or `2`; the import is rejected if it is missing. Use `2` for new files. `adventure.name` is required. Arrays may be empty, but they must contain objects of the shapes below when present.
 
-`compendium` is an array of at most 20 complete native Beholden Compendium batch objects. Importing the adventure imports these batches first with normal overwrite semantics, then creates the adventure. Use it for any content the adventure must bring with it. The whole import is atomic: if any reference or entry is invalid, nothing is created.
+`compendium` is an array of at most 20 complete native Beholden Compendium batch objects. Importing the adventure imports these batches first, then creates the adventure. For a DM, entries the server lacks are added and existing ones are kept; for an admin, matching entries are overwritten. Give changed versions of official monsters or items their own ID, so that they arrive for everyone. Use it for the monsters, items, and spells the adventure must bring with it; other categories need an admin. The whole import is atomic: if any reference or entry is invalid, nothing is created.
 
 ## Adventure fields
 

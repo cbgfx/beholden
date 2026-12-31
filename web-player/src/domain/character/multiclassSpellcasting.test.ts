@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deriveMulticlassSpellSlots, type MulticlassSpellcastingClass } from "./multiclassSpellcasting";
+import { deriveMulticlassSpellSlots, levelUpSpellSlots, type MulticlassSpellcastingClass } from "./multiclassSpellcasting";
 
 function caster(id: string, level: number, progression: "full" | "half" | "third" | "pact", rounding?: "down" | "up", slots: number[] | null = null): MulticlassSpellcastingClass {
   return {
@@ -12,6 +12,18 @@ function caster(id: string, level: number, progression: "full" | "half" | "third
     },
   };
 }
+
+describe("levelUpSpellSlots", () => {
+  it("shows the combined slots of a Wizard who takes a first Artificer level, and leaves Pact Magic alone", () => {
+    const artificer = caster("artificer", 1, "half", "up", [2, 2]);
+    const warlock = caster("warlock", 1, "pact", undefined, [2, 1]);
+    const wizard = caster("wizard", 1, "full", undefined, [3, 2]);
+    expect(levelUpSpellSlots([2, 2], artificer, [])).toEqual([2, 2]);
+    expect(levelUpSpellSlots([2, 2], artificer, [wizard])).toEqual([2, 3]);
+    expect(levelUpSpellSlots([2, 1], warlock, [wizard])).toEqual([2, 1]);
+    expect(levelUpSpellSlots(null, artificer, [wizard])).toBeNull();
+  });
+});
 
 describe("deriveMulticlassSpellSlots", () => {
   it("combines full, half, and third caster levels using their rules", () => {

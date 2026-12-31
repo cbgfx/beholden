@@ -6,7 +6,7 @@ import {
   deriveModifierStateFromEffects,
 } from "@/domain/character/parseFeatureEffects";
 import { resolveScalingValueInContext } from "@/domain/character/parseFeatureEffectsDerivedHelpers";
-import { abilityMod, getPassiveScore, getSkillBonus, normalizeSpellTrackingKey } from "@/views/character/CharacterSheetUtils";
+import { abilityMod, getPassiveScore, getSkillBonus, normalizeSpellTrackingKey, proficiencyBonus } from "@/views/character/CharacterSheetUtils";
 
 type ParsedFeatureEffects = ReturnType<typeof import("@/domain/character/parseFeatureEffects").parseFeatureEffects>;
 
@@ -143,16 +143,19 @@ export function buildSaveBonuses({
   level,
   scoresByAbility,
   raging,
+  everySave = 0,
 }: {
   parsedFeatureEffects: ParsedFeatureEffects[];
   level: number;
   scoresByAbility: Record<AbilKey, number | null>;
   raging: boolean;
+  /** A bonus to all six, from items. */
+  everySave?: number;
 }) {
   return Object.fromEntries(
     (Object.entries(ABILITY_FULL) as [AbilKey, string][]).map(([key, name]) => [
       key,
-      deriveModifierBonusFromEffects(parsedFeatureEffects, "saving_throw", { appliesTo: name, level, scores: scoresByAbility, raging }),
+      deriveModifierBonusFromEffects(parsedFeatureEffects, "saving_throw", { appliesTo: name, level, scores: scoresByAbility, raging }) + everySave,
     ])
   ) as Partial<Record<AbilKey, number>>;
 }
@@ -162,17 +165,20 @@ export function buildSkillBonuses({
   level,
   scoresByAbility,
   raging,
+  everyCheck = 0,
 }: {
   parsedFeatureEffects: ParsedFeatureEffects[];
   level: number;
   scoresByAbility: Record<AbilKey, number | null>;
   raging: boolean;
+  /** A bonus to every ability check, from items. A skill check is one. */
+  everyCheck?: number;
 }) {
   return Object.fromEntries(
     ALL_SKILLS
       .map(({ name }) => [
         name,
-        deriveModifierBonusFromEffects(parsedFeatureEffects, "skill_check", { appliesTo: name, level, scores: scoresByAbility, raging }),
+        deriveModifierBonusFromEffects(parsedFeatureEffects, "skill_check", { appliesTo: name, level, scores: scoresByAbility, raging }) + everyCheck,
       ] as const)
       .filter(([, bonus]) => bonus !== 0)
   ) as Record<string, number>;
@@ -215,6 +221,7 @@ export function buildModifierStateMaps({
       .map(({ name }) => [name, true]),
   ) as Record<string, boolean>;
   return {
+    initiativeAdvantage: deriveModifierStateFromEffects(parsedFeatureEffects, "initiative", { raging }).advantage,
     abilityCheckAdvantages,
     abilityCheckDisadvantages,
     saveAdvantages,
@@ -227,6 +234,7 @@ export function buildModifierStateMaps({
 export function buildPassiveScores({
   parsedFeatureEffects,
   level,
+  pb = proficiencyBonus(level),
   scoresByAbility,
   prof,
   hasJackOfAllTrades,
@@ -234,6 +242,8 @@ export function buildPassiveScores({
 }: {
   parsedFeatureEffects: ParsedFeatureEffects[];
   level: number;
+  /** The proficiency bonus, when an item raises it above the level's own. */
+  pb?: number;
   scoresByAbility: Record<AbilKey, number | null>;
   prof: ProficiencyMap | undefined;
   hasJackOfAllTrades: boolean;
@@ -244,8 +254,10 @@ export function buildPassiveScores({
     scores: scoresByAbility,
     raging,
   });
-  const passivePerc = getPassiveScore(getSkillBonus("Perception", "wis", scoresByAbility, level, prof ?? undefined, { jackOfAllTrades: hasJackOfAllTrades })) + passiveScoreBonus;
-  const passiveInv = getPassiveScore(getSkillBonus("Investigation", "int", scoresByAbility, level, prof ?? undefined, { jackOfAllTrades: hasJackOfAllTrades })) + passiveScoreBonus;
+  // The skill rules take a level; this is the lowest one with this proficiency bonus.
+  const profLevel = Math.max(1, (pb - 1) * 4);
+  const passivePerc = getPassiveScore(getSkillBonus("Perception", "wis", scoresByAbility, profLevel, prof ?? undefined, { jackOfAllTrades: hasJackOfAllTrades })) + passiveScoreBonus;
+  const passiveInv = getPassiveScore(getSkillBonus("Investigation", "int", scoresByAbility, profLevel, prof ?? undefined, { jackOfAllTrades: hasJackOfAllTrades })) + passiveScoreBonus;
   return {
     passiveScoreBonus,
     passivePerc,

@@ -20,7 +20,7 @@ import {
   characterSheetDbColumns,
 } from "../../services/characters.js";
 import { concentrationSaveDc } from "@beholden/shared/domain/conditions";
-import { resolveActorDamage, resolveActorHealing } from "@beholden/shared/domain/actors";
+import { effectiveMaxHp, resolveActorDamage, resolveActorHealing } from "@beholden/shared/domain/actors";
 import { DEFAULT_OVERRIDES } from "../../lib/defaults.js";
 import { ConditionInstanceSchema, sameConditions } from "../../lib/schemas.js";
 import { resolveConditionTransition, shouldClearTrackedConcentration } from "../../services/combatTransitions.js";
@@ -289,11 +289,14 @@ export function registerCharacterFieldPatchRoutes(app: Express, context: ServerC
     // Written once, to the sheet's live state (keeping its inspiration); campaigns and fights read
     // it from there.
     const nextOverrides = { ...overrides, inspiration: existingSheetOverrides?.inspiration === true };
-    db.prepare("UPDATE user_characters SET live_json = json_set(live_json, '$.overrides', json(?)), updated_at = ? WHERE id = ? AND user_id = ?")
-      .run(JSON.stringify(nextOverrides), t, charId, userId);
+    // A bonus that ends takes the hit points above the new maximum along.
+    const hpMax = db.prepare("SELECT COALESCE(derived_hp_max, hp_max) FROM user_characters WHERE id = ?").pluck().get(charId) as number;
+    db.prepare("UPDATE user_characters SET hp_current = MIN(hp_current, ?), live_json = json_set(live_json, '$.overrides', json(?)), updated_at = ? WHERE id = ? AND user_id = ?")
+      .run(effectiveMaxHp(hpMax, overrides), JSON.stringify(nextOverrides), t, charId, userId);
     announceLiveChange(charId);
 
-    res.json({ ok: true, overrides });
+    const hpCurrent = db.prepare("SELECT hp_current FROM user_characters WHERE id = ?").pluck().get(charId) as number;
+    res.json({ ok: true, overrides, hpCurrent });
   });
 
   // Toggle inspiration on linked campaign characters.

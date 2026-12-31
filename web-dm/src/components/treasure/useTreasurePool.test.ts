@@ -2,10 +2,11 @@
 import { act } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { renderHook, deferred } from "@beholden/shared/tests/renderHook";
-const h = vi.hoisted(() => ({ campaign: vi.fn(), adventure: vi.fn(), encounter: vi.fn(), api: vi.fn(), dispatch: vi.fn(), campaignId: "a" }));
+const h = vi.hoisted(() => ({ campaign: vi.fn(), adventure: vi.fn(), encounter: vi.fn(), api: vi.fn(), dispatch: vi.fn(), campaignId: "a", listen: null as null | ((message: unknown) => void) }));
 vi.mock("@/store", () => ({ useStore: () => ({ state: { selectedCampaignId: h.campaignId, campaignTreasure: [], adventureTreasure: [], encounterTreasure: [] }, dispatch: h.dispatch }) }));
 vi.mock("@/services/api", () => ({ api: h.api, jsonInit: (method: string, body: unknown) => ({ method, body }) }));
 vi.mock("@/services/collectionApi", () => ({ fetchCampaignTreasureList: h.campaign, fetchAdventureTreasureList: h.adventure, fetchEncounterTreasureList: h.encounter }));
+vi.mock("@/services/ws", () => ({ useWs: (listen: (message: unknown) => void) => { h.listen = listen; } }));
 import { useTreasurePool, type TreasureScope } from "./useTreasurePool";
 import type { TreasureEntry } from "@/domain/types/domain";
 beforeEach(() => {
@@ -66,4 +67,11 @@ it("sends only one award when clicked twice before React commits the busy state"
   await act(async () => { pending.resolve({}); await award; });
   expect(hook.result.awardTreasure).toBeNull();
   expect(hook.result.awardBusy).toBe(false);
+});
+
+it("reads the treasure again after the connection was lost", async () => {
+  await renderHook(useTreasurePool, { level: "campaign" } as TreasureScope);
+  expect(h.campaign).toHaveBeenCalledTimes(1);
+  await act(async () => h.listen!({ type: "ws:reconnected" }));
+  expect(h.campaign).toHaveBeenCalledTimes(2);
 });

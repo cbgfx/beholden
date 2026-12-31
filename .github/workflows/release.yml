@@ -23,7 +23,7 @@ jobs:
           cache: "npm"
 
       - name: Update npm
-        run: npm install --global npm@12.2.0
+        run: npm install --global npm@12.2.3
 
       - name: Install (root)
         run: npm ci

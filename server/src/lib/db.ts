@@ -45,6 +45,7 @@ import { migrateSheetLiveColumns } from "./migrations/sheetLiveColumnsMigration.
 import { ensureSheetLiveColumns } from "./sheetLiveColumns.js";
 import { migrateProfileToSheet } from "./migrations/profileHomeMigration.js";
 import { ensurePlayerRowsView } from "./playerRowsView.js";
+import { retireReplacedEntries } from "../services/compendium/replacedEntries.js";
 import { reconcileLinkedCharacterIdentities } from "../services/binders/linkedCharacterSync.js";
 import {
   ensureBinderCampaignColumns,
@@ -150,6 +151,7 @@ export function openDb(dbPath: string): Db {
   });
   runOnce(db, ONE_TIME_MIGRATIONS.spellFactCorrections, migrateSpellFactCorrections);
   runOnce(db, ONE_TIME_MIGRATIONS.costlySpellMaterials, migrateCostlySpellMaterials);
+  runOnce(db, ONE_TIME_MIGRATIONS.srdReplacedEntries, retireReplacedEntries);
   fillMissingItemCharges(db);
   fillMissingBastionFacilitySizes(db);
   grantOwnerlessBastionFacilities(db);

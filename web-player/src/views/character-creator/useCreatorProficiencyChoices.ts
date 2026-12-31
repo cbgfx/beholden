@@ -7,6 +7,7 @@ import {
 } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import { getStep5ChoiceState } from "@/views/character-creator/utils/CharacterCreatorStep5Utils";
 import { getWeaponMasteryChoice as getWeaponMasteryChoiceFromUtils } from "@/views/character-creator/utils/CharacterCreatorProficiencyUtils";
+import { featsForClass } from "@/domain/character/featCatalog";
 import { getClassFeatChoices, type FormState } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
 import {
   getClassLanguages,
@@ -89,7 +90,7 @@ export function useCreatorProficiencyChoices(args: {
     [raceDetail]
   );
   const step5ClassFeatChoices = React.useMemo(
-    () => getClassFeatChoices(classDetail, form.level, featSummaries, form.subclass).map((group) => ({ ...group,
+    () => getClassFeatChoices(classDetail, form.level, featsForClass(featSummaries, classDetail?.name, Object.values(form.chosenClassFeatIds)), form.subclass).map((group) => ({ ...group,
       options: group.options.filter((option) => !Object.entries(form.chosenClassFeatIds).some(([feature, id]) => feature !== group.featureName && id === option.id)) })),
     [classDetail, form.level, featSummaries, form.subclass, form.chosenClassFeatIds]
   );

@@ -1,11 +1,14 @@
 import React from "react";
 import { api, jsonInit } from "@/services/api";
 import type { BoardColumn } from "@/domain/types/domain";
-import { createCampaignNote, fetchPlotBoard, moveNote, type PlotBoard } from "@/services/collectionApi";
+import { fetchPlotBoard, moveNote, type PlotBoard } from "@/services/collectionApi";
 import { useWs } from "@/services/ws";
 import type { Action } from "@/store/actions";
 import { useNoteChecklist } from "@/views/CampaignView/hooks/useNoteChecklist";
 import { CAMPAIGN_COLUMN, moveCard, moveId } from "./boardModel";
+
+/** A card or column to add. Its id is made here, so that sending it again cannot add it twice. */
+export type NewEntry = { id: string; name: string };
 
 /**
  * One campaign's board: its columns, and its notes as cards.
@@ -67,9 +70,21 @@ export function usePlotBoard(campaignId: string) {
 
   const setNotes = (change: (notes: PlotBoard["notes"]) => PlotBoard["notes"]) =>
     setBoard((current) => current && { ...current, notes: change(current.notes) });
-  const setColumns = (columns: BoardColumn[]) => setBoard((current) => current && { ...current, columns });
+  // Always from the columns as they are by then: another change may have been made in the meantime.
+  const setColumns = (change: (columns: BoardColumn[]) => BoardColumn[]) =>
+    setBoard((current) => current && { ...current, columns: change(current.columns) });
   const columns = board?.columns ?? [];
   const columnsUrl = `/api/campaigns/${campaignId}/board/columns`;
+
+  /** A save whose failure is told where it was started, instead of at the top of the board. */
+  async function saveQuietly<T>(send: () => Promise<T>): Promise<T> {
+    try {
+      return await save(send);
+    } catch (cause) {
+      setError(null);
+      throw cause;
+    }
+  }
 
   const showNote = (action: Action) => {
     if (action.type !== "upsertAdventureNote" && action.type !== "upsertCampaignNote") return;
@@ -93,30 +108,19 @@ export function usePlotBoard(campaignId: string) {
       setNotes(() => next);
       void save(() => moveNote(noteId, columnId === CAMPAIGN_COLUMN ? null : columnId, beforeId)).catch(() => {});
     },
-    /** Adds cards one after another, so they keep the order they were given in. */
-    addCards: (columnId: string, titles: string[]) => save(async () => {
-      const boardColumnId = columnId === CAMPAIGN_COLUMN ? null : columnId;
-      for (const title of titles) await createCampaignNote(campaignId, { title, text: "", boardColumnId });
-    }),
+    /** Adds cards in the order given: all of them, or none when it fails. */
+    addCards: (columnId: string, entries: NewEntry[]) => saveQuietly(() =>
+      api(`/api/campaigns/${campaignId}/board/cards`, jsonInit("POST", { columnId: columnId === CAMPAIGN_COLUMN ? null : columnId, entries }))),
     /** Adds and updates columns and cards from a board file. Resolves to how many of each. */
-    async importFile(file: unknown) {
-      try {
-        return await save(() => api<{ columns: number; cards: number; updated: number; unchanged: number }>(`/api/campaigns/${campaignId}/board/import`, jsonInit("POST", file)));
-      } catch (cause) {
-        // The file is at fault, not the board, so whoever picked it does the telling.
-        setError(null);
-        throw cause;
-      }
-    },
-    addColumns: (names: string[]) => save(async () => {
-      for (const name of names) await api(columnsUrl, jsonInit("POST", { name }));
-    }),
+    importFile: (file: unknown) => saveQuietly(() =>
+      api<{ columns: number; cards: number; updated: number; unchanged: number }>(`/api/campaigns/${campaignId}/board/import`, jsonInit("POST", file))),
+    addColumns: (entries: NewEntry[]) => saveQuietly(() => api(columnsUrl, jsonInit("POST", { entries }))),
     async renameColumn(id: string, name: string) {
       await save(() => api(`${columnsUrl}/${id}`, jsonInit("PUT", { name })));
-      setColumns(columns.map((column) => (column.id === id ? { ...column, name } : column)));
+      setColumns((all) => all.map((column) => (column.id === id ? { ...column, name } : column)));
     },
     setColumnHidden(id: string, hidden: boolean) {
-      setColumns(columns.map((column) => (column.id === id ? { ...column, hidden } : column)));
+      setColumns((all) => all.map((column) => (column.id === id ? { ...column, hidden } : column)));
       void save(() => api(`${columnsUrl}/${id}`, jsonInit("PUT", { hidden }))).catch(() => {});
     },
     /** The notes in it are deleted too. */
@@ -127,7 +131,7 @@ export function usePlotBoard(campaignId: string) {
       const ids = columns.map((column) => column.id);
       const next = moveId(ids, id, beforeId);
       if (next === ids) return;
-      setColumns(next.map((columnId) => columns.find((column) => column.id === columnId)!));
+      setColumns((all) => moveId(all.map((column) => column.id), id, beforeId).map((columnId) => all.find((column) => column.id === columnId)!));
       void save(() => api(`${columnsUrl}/reorder`, jsonInit("POST", { ids: next }))).catch(() => {});
     },
   };

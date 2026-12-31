@@ -1,5 +1,6 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { NoteList } from "@beholden/shared/ui";
+import { useChecklistTicks } from "@beholden/shared/ui/useChecklistTicks";
 import { C } from "@/lib/theme";
 import type { PlayerNote } from "@/views/character/CharacterSheetTypes";
 import { CollapsiblePanel, PanelHeaderAddButton } from "@/views/character/CharacterViewParts";
@@ -23,8 +24,11 @@ export function SharedNotesPanel(props: {
   onOpenSharedNoteEdit: (note: PlayerNote) => void;
   onDeleteSharedNote: (id: string) => void;
   onSaveSharedNotesOrder: (list: PlayerNote[]) => void;
+  /** Saves a note after one of its checklist items was ticked. */
+  onSaveNoteText: (id: string, text: string) => Promise<void>;
 }) {
   const translateUi = useUiTranslation("playerUi");
+  const ticks = useChecklistTicks(props.onSaveNoteText);
   const {
     accentColor,
     allSharedNotes,
@@ -39,7 +43,11 @@ export function SharedNotesPanel(props: {
 
   const fromDm = allSharedNotes.filter((note) => campaignNoteIds.includes(note.id));
   const mine = allSharedNotes.filter((note) => !campaignNoteIds.includes(note.id));
-  const toItem = (note: PlayerNote) => ({ id: note.id, title: note.title, text: note.text });
+  const toItem = (note: PlayerNote) => ({ id: note.id, title: note.title, text: ticks.textOf(note) });
+  const tick = async (id: string, line: number, checked: boolean) => {
+    const note = allSharedNotes.find((entry) => entry.id === id);
+    if (note) await ticks.tick(note, line, checked);
+  };
 
   return (
     <CollapsiblePanel
@@ -55,6 +63,7 @@ export function SharedNotesPanel(props: {
           {fromDm.length > 0 ? (
             <NoteList
               items={fromDm.map(toItem)}
+              onToggleChecklistItem={tick}
               expandedIds={expandedNoteIds}
               accentColor={accentColor}
               textColor={C.text}
@@ -71,6 +80,7 @@ export function SharedNotesPanel(props: {
           {mine.length > 0 ? (
             <NoteList
               items={mine.map(toItem)}
+              onToggleChecklistItem={tick}
               expandedIds={expandedNoteIds}
               accentColor={accentColor}
               textColor={C.text}

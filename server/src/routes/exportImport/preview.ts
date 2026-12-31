@@ -8,6 +8,7 @@ const collections = {
   encounters: "encounters",
   players: "player_rows",
   inpcs: "inpcs",
+  boardColumns: "board_columns",
   notes: "notes",
   partyInventory: "party_inventory",
   treasure: "treasure",
@@ -48,6 +49,13 @@ export function previewCampaignImport(
       ),
     };
   });
+  // A backup from before the plot board has no columns, so restoring it removes the ones there are.
+  const columns = counts.find((row) => row.collection === "boardColumns");
+  if (existing && columns && columns.existing > 0 && columns.incoming === 0) {
+    warnings.push(
+      `This file has no plot board columns. Restoring it removes the ${columns.existing} this campaign has now.`,
+    );
+  }
   if (
     doc.campaign.binderId &&
     !db.prepare("SELECT 1 FROM binders WHERE id = ?").get(doc.campaign.binderId)

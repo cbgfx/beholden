@@ -1,7 +1,7 @@
 import { settingAge } from "@beholden/shared/domain/settingDate";
 import { BinderFilterChips } from "@beholden/shared/ui/BinderFilterChips";
 import { useUiMessages, useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchBinderMortals, fetchMortalOptions, type BinderMortal, type MortalOptions } from "@/services/binderMortalApi";
 import { Input } from "@/ui/Input";
@@ -11,6 +11,7 @@ import { BinderListEmpty, BinderListError, BinderListHeader, BinderListLoading, 
 import { SearchableMultiFilter } from "@/components/SearchableSelect";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { BinderCompactCard } from "@beholden/shared/ui/BinderCompactCard";
+import { useRefreshOnFocus } from "./useRefreshOnFocus";
 
 const NONE = "__none__";
 type FilterKey = "className" | "race" | "status" | "campaign" | "player";
@@ -59,42 +60,71 @@ export function BinderPlayersWorkspace({ binderId, binderCurrentDate, accent }: 
     localStorage.setItem(`binder:${binderId}:players-filters`, JSON.stringify({ query, filters }));
   }, [binderId, filters, query]);
 
-  useEffect(() => {
-    setLoading(true);
-    Promise.all([fetchMortalOptions(binderId), fetchBinderMortals(binderId)])
+  const hasLoadedRef = useRef(false);
+  const load = useCallback(() => {
+    if (!hasLoadedRef.current) setLoading(true);
+    return Promise.all([fetchMortalOptions(binderId), fetchBinderMortals(binderId)])
       .then(([options, mortalRecords]) => {
         setPlayers(options.players);
         setMortals(mortalRecords);
         setError(null);
+        hasLoadedRef.current = true;
       })
       .catch((cause) => setError(cause instanceof Error ? cause.message : translateMessage("Unable to load players.")))
       .finally(() => setLoading(false));
   }, [binderId, translateMessage]);
 
+  useEffect(() => {
+    hasLoadedRef.current = false;
+    void load();
+  }, [load]);
+
+  useRefreshOnFocus(() => { void load(); });
+
   const playersById = useMemo(() => new Map(players.map((player) => [player.id, player])), [players]);
+  const playersByCharacterId = useMemo(
+    () => new Map(players.filter((player) => player.characterId).map((player) => [player.characterId!, player])),
+    [players],
+  );
+  const resolvePlayer = useCallback(
+    (mortal: BinderMortal) =>
+      (mortal.player ? playersById.get(mortal.player.id) : undefined)
+      ?? (mortal.characterId ? playersByCharacterId.get(mortal.characterId) : undefined),
+    [playersById, playersByCharacterId],
+  );
+  const resolveClassName = useCallback(
+    (mortal: BinderMortal, linked = resolvePlayer(mortal)) =>
+      (linked?.className || mortal.className || "").trim() || null,
+    [resolvePlayer],
+  );
   const pcs = useMemo(() => mortals.filter((mortal) => mortal.mortalType === "player_character"), [mortals]);
   const choices = useMemo(() => {
     const unique = (values: Array<[string, string]>) => [...new Map(values).entries()]
       .map(([value, label]) => ({ value, label }))
       .sort((a, b) => a.label.localeCompare(b.label));
+    const classEntries: Array<[string, string]> = [
+      ...players.filter((p) => p.className?.trim()).map((p) => [p.className!.trim(), p.className!.trim()] as [string, string]),
+      ...pcs.map((pc) => resolveClassName(pc)).filter((name): name is string => Boolean(name)).map((name) => [name, name] as [string, string]),
+    ];
     return {
-      className: [{ value: NONE, label: translateUi("None") }, ...unique(players.filter((p) => p.className).map((p) => [p.className!, p.className!]))],
+      className: [{ value: NONE, label: translateUi("None") }, ...unique(classEntries)],
       race: [{ value: NONE, label: translateUi("None") }, ...unique(pcs.filter((p) => p.race).map((p) => [p.race!.id, p.race!.name]))],
       status: [{ value: "alive", label: translateUi("Alive") }, { value: "dead", label: translateUi("Dead") }],
       campaign: [{ value: NONE, label: translateUi("None") }, ...unique(players.flatMap((p) => p.campaignNames.map((name) => [name, name] as [string, string])))],
       player: [{ value: NONE, label: translateUi("None") }, ...unique(players.filter((p) => p.playerName).map((p) => [p.playerName!, p.playerName!]))],
     } satisfies Record<FilterKey, Array<{ value: string; label: string }>>;
-  }, [pcs, players, translateUi]);
+  }, [pcs, players, resolveClassName, translateUi]);
 
   const filtered = useMemo(() => pcs.filter((mortal) => {
-    const linked = mortal.player ? playersById.get(mortal.player.id) : undefined;
+    const linked = resolvePlayer(mortal);
+    const className = resolveClassName(mortal, linked);
     return mortal.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
-      && matches(linked?.className, filters.className)
+      && matches(className, filters.className)
       && matches(mortal.race?.id, filters.race)
       && matches(mortal.lifeStatus ?? "alive", filters.status)
       && matchesAny(linked?.campaignNames ?? [], filters.campaign)
       && matches(linked?.playerName, filters.player);
-  }), [filters, pcs, playersById, query]);
+  }), [filters, pcs, query, resolveClassName, resolvePlayer]);
 
   const columns = "minmax(220px,1.4fr) minmax(150px,1fr) minmax(140px,.85fr) 90px 90px minmax(190px,1.2fr) minmax(160px,1fr)";
   const headers: Array<{ label: string; key: SortKey }> = [
@@ -111,15 +141,19 @@ export function BinderPlayersWorkspace({ binderId, binderCurrentDate, accent }: 
 
   const sorted = useMemo(() => {
     const dir = sortDir === "asc" ? 1 : -1;
-    const rows = filtered.map((mortal) => ({
-      mortal,
-      player: mortal.player ? playersById.get(mortal.player.id) : undefined,
-      age: settingAge(mortal, binderCurrentDate),
-    }));
+    const rows = filtered.map((mortal) => {
+      const player = resolvePlayer(mortal);
+      return {
+        mortal,
+        player,
+        className: resolveClassName(mortal, player),
+        age: settingAge(mortal, binderCurrentDate),
+      };
+    });
     rows.sort((a, b) => {
       switch (sortKey) {
         case "name": return a.mortal.name.localeCompare(b.mortal.name) * dir;
-        case "class": return (a.player?.className ?? "").localeCompare(b.player?.className ?? "") * dir;
+        case "class": return (a.className ?? "").localeCompare(b.className ?? "") * dir;
         case "race": return (a.mortal.race?.name ?? "").localeCompare(b.mortal.race?.name ?? "") * dir;
         case "age": return ((a.age ?? -1) - (b.age ?? -1)) * dir;
         case "status": return ((a.mortal.lifeStatus === "dead" ? 1 : 0) - (b.mortal.lifeStatus === "dead" ? 1 : 0)) * dir;
@@ -129,7 +163,7 @@ export function BinderPlayersWorkspace({ binderId, binderCurrentDate, accent }: 
       }
     });
     return rows;
-  }, [filtered, playersById, binderCurrentDate, sortKey, sortDir]);
+  }, [filtered, resolvePlayer, resolveClassName, binderCurrentDate, sortKey, sortDir]);
 
   return <div style={{ display: "grid", gap: 12 }}>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -156,10 +190,10 @@ export function BinderPlayersWorkspace({ binderId, binderCurrentDate, accent }: 
       />}
       {loading ? <BinderListLoading />
         : error ? <BinderListError message={error} />
-        : sorted.length ? sorted.map(({ mortal, player, age }) => {
+        : sorted.length ? sorted.map(({ mortal, player, className, age }) => {
           const dead = mortal.lifeStatus === "dead";
           if (compact) return <BinderCompactCard theme={theme.colors} key={mortal.id} title={mortal.name} onOpen={() => navigate(`/binder/${binderId}/mortals/${mortal.id}`)} icon={<BinderRecordThumbnail imageUrl={mortal.imageUrl} imageUpdatedAt={mortal.imageUpdatedAt} accent={accent} />} badge={<span style={{ color: dead ? theme.colors.red : theme.colors.green }}>{dead ? translateUi("Dead") : translateUi("Alive")}</span>}>
-            {[player?.className, mortal.race?.name, age != null ? `${translateUi("Age")}: ${age}` : null].filter(Boolean).join(" · ")}
+            {[className, mortal.race?.name, age != null ? `${translateUi("Age")}: ${age}` : null].filter(Boolean).join(" · ")}
             <span style={{ display: "block" }}>{translateUi("Campaign")}: {player?.campaignNames.join(", ") || translateUi("None")}</span>
             <span style={{ display: "block" }}>{translateUi("Player")}: {player?.playerName || translateUi("None")}</span>
           </BinderCompactCard>;
@@ -190,8 +224,8 @@ export function BinderPlayersWorkspace({ binderId, binderCurrentDate, accent }: 
                 <BinderRecordThumbnail imageUrl={mortal.imageUrl} imageUpdatedAt={mortal.imageUpdatedAt} accent={accent} />
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{mortal.name}</span>
               </span>
-              <span title={player?.className || translateUi("None")} style={cell}>
-                {player?.className || "None"}
+              <span title={className || translateUi("None")} style={cell}>
+                {className || translateUi("None")}
               </span>
               <span title={mortal.race?.name ?? translateUi("None")} style={cell}>
                 {mortal.race?.name ?? "None"}

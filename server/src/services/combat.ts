@@ -24,7 +24,7 @@ import {
 import { toEncounterActorDto } from "../lib/apiActors.js";
 import type { BroadcastFn } from "../server/events.js";
 import type { CombatantUpdateBody } from "../routes/combat/helpers.js";
-import { resolveActorDamage, resolveActorHealing, resolvePolymorphRevert } from "@beholden/shared/domain/actors";
+import { effectiveMaxHp, getPolymorphCondition, resolveActorDamage, resolveActorHealing, resolvePolymorphRevert } from "@beholden/shared/domain/actors";
 import { concentrationSaveDc } from "@beholden/shared/domain/conditions";
 
 type CombatantUpdateBodyType = z.infer<typeof CombatantUpdateBody>;
@@ -244,6 +244,21 @@ export function syncCombatantToPlayer(
   return { campaignId: player.campaignId, characterId: player.characterId ?? null };
 }
 
+/**
+ * What `json_set(live_json, '$.hpCurrent', …)` should store for a combatant whose NPC's hit points
+ * changed: the new value (one `?`), except while it is polymorphed. Its hit points then belong to
+ * the form it has taken, and the NPC's own come back when the form ends.
+ */
+export const COMBATANT_HP_CURRENT_SQL = `CASE
+  WHEN EXISTS (SELECT 1 FROM json_each(live_json, '$.conditions') WHERE json_extract(value, '$.key') = 'polymorphed')
+  THEN json_extract(live_json, '$.hpCurrent') ELSE ? END`;
+
+/** The hit points of the NPC itself. In another form, those it had when it took that form. */
+function ownHpCurrent(combatant: StoredEncounterActor): number | null {
+  const form = getPolymorphCondition(combatant.conditions);
+  return form ? form.originalHpCurrent ?? null : combatant.hpCurrent;
+}
+
 export type BinderNpcSyncResult = {
   mortalId: string | null;
   campaignIds: string[];
@@ -268,25 +283,26 @@ export function syncCombatantToBinderNpc(
     WHERE i.id = ? AND i.binder_mortal_id IS NOT NULL
   `).get(combatant.baseId) as { binder_mortal_id: string } | undefined;
   if (!link) return null;
+  const ownHp = ownHpCurrent(combatant);
 
   const attackOverridesJson = combatant.attackOverrides == null
     ? null
     : JSON.stringify(combatant.attackOverrides);
   db.prepare(`
     UPDATE binder_npcs SET
-      hp_max = ?, hp_current = ?, hp_details = ?, ac = ?, ac_details = ?,
+      hp_max = ?, hp_current = COALESCE(?, hp_current), hp_details = ?, ac = ?, ac_details = ?,
       attack_overrides_json = ?, updated_at = ?
     WHERE mortal_id = ?
   `).run(
-    combatant.hpMax, combatant.hpCurrent, combatant.hpDetails,
+    combatant.hpMax, ownHp, combatant.hpDetails,
     combatant.ac, combatant.acDetails, attackOverridesJson, t, link.binder_mortal_id,
   );
   db.prepare(`
     UPDATE inpcs SET
-      hp_max = ?, hp_current = ?, hp_details = ?, ac = ?, ac_details = ?, updated_at = ?
+      hp_max = ?, hp_current = COALESCE(?, hp_current), hp_details = ?, ac = ?, ac_details = ?, updated_at = ?
     WHERE binder_mortal_id = ?
   `).run(
-    combatant.hpMax, combatant.hpCurrent, combatant.hpDetails,
+    combatant.hpMax, ownHp, combatant.hpDetails,
     combatant.ac, combatant.acDetails, t, link.binder_mortal_id,
   );
   db.prepare(`
@@ -296,13 +312,13 @@ export function syncCombatantToBinderNpc(
         '$.hpMax', ?, '$.hpDetails', ?, '$.ac', ?, '$.acDetails', ?,
         '$.attackOverrides', json(?)
       ),
-      live_json = json_set(live_json, '$.hpCurrent', ?),
+      live_json = json_set(live_json, '$.hpCurrent', ${COMBATANT_HP_CURRENT_SQL}),
       updated_at = ?
     WHERE base_type = 'inpc'
       AND base_id IN (SELECT id FROM inpcs WHERE binder_mortal_id = ?)
   `).run(
     combatant.hpMax, combatant.hpDetails, combatant.ac, combatant.acDetails,
-    JSON.stringify(combatant.attackOverrides ?? null), combatant.hpCurrent, t, link.binder_mortal_id,
+    JSON.stringify(combatant.attackOverrides ?? null), ownHp ?? combatant.hpCurrent, t, link.binder_mortal_id,
   );
   const campaignIds = (db.prepare(
     "SELECT DISTINCT campaign_id FROM inpcs WHERE binder_mortal_id = ?",
@@ -327,14 +343,15 @@ export function syncCombatantToInpc(
   if (binderResult) return binderResult;
   const row = db.prepare("SELECT campaign_id FROM inpcs WHERE id = ?").get(combatant.baseId) as { campaign_id: string } | undefined;
   if (!row) return null;
-  db.prepare("UPDATE inpcs SET hp_max=?, hp_current=?, hp_details=?, ac=?, ac_details=?, updated_at=? WHERE id=?")
-    .run(combatant.hpMax, combatant.hpCurrent, combatant.hpDetails, combatant.ac, combatant.acDetails, t, combatant.baseId);
+  const ownHp = ownHpCurrent(combatant);
+  db.prepare("UPDATE inpcs SET hp_max=?, hp_current=COALESCE(?, hp_current), hp_details=?, ac=?, ac_details=?, updated_at=? WHERE id=?")
+    .run(combatant.hpMax, ownHp, combatant.hpDetails, combatant.ac, combatant.acDetails, t, combatant.baseId);
   db.prepare(`
     UPDATE combatants SET
       snapshot_json=json_set(snapshot_json, '$.hpMax', ?, '$.hpDetails', ?, '$.ac', ?, '$.acDetails', ?),
-      live_json=json_set(live_json, '$.hpCurrent', ?), updated_at=?
+      live_json=json_set(live_json, '$.hpCurrent', ${COMBATANT_HP_CURRENT_SQL}), updated_at=?
     WHERE base_type='inpc' AND base_id=? AND id<>?
-  `).run(combatant.hpMax, combatant.hpDetails, combatant.ac, combatant.acDetails, combatant.hpCurrent, t, combatant.baseId, combatant.id);
+  `).run(combatant.hpMax, combatant.hpDetails, combatant.ac, combatant.acDetails, ownHp ?? combatant.hpCurrent, t, combatant.baseId, combatant.id);
   const encounterIds = (db.prepare("SELECT DISTINCT encounter_id FROM combatants WHERE base_type='inpc' AND base_id=?")
     .all(combatant.baseId) as Array<{ encounter_id: string }>).map((entry) => entry.encounter_id);
   return { mortalId: null, campaignIds: [row.campaign_id], encounterIds };
@@ -373,7 +390,8 @@ export function hydratePlayerCombatant(
       ...combatant,
       name: npc.name,
       hpMax: npc.hp_max ?? combatant.hpMax,
-      hpCurrent: npc.hp_current ?? combatant.hpCurrent,
+      // In another form its hit points are the form's, and only the fight knows those.
+      hpCurrent: getPolymorphCondition(combatant.conditions) ? combatant.hpCurrent : npc.hp_current ?? combatant.hpCurrent,
       hpDetails: npc.hp_details,
       ac: npc.ac ?? combatant.ac,
       acDetails: npc.ac_details,
@@ -553,6 +571,12 @@ export function updateCombatant(
     ),
     updatedAt: t,
   };
+  // Losing a hit point bonus, or a lower maximum, takes the hit points above it along.
+  // (Ending a form puts back the hit points from before it, as they were.)
+  const touchesHp = !polymorphRevert && (resolvedHpDelta || body.hpCurrent !== undefined || body.hpMax !== undefined || body.overrides !== undefined);
+  if (touchesHp && merged.hpCurrent != null && merged.hpMax != null) {
+    merged.hpCurrent = Math.min(merged.hpCurrent, effectiveMaxHp(merged.hpMax, merged.overrides));
+  }
   const next = applyCombatantTransition(merged, existing);
   const damageTaken = body.hpDelta?.kind === "damage" ? body.hpDelta.amount
     : !resolvedHpDelta && body.hpCurrent !== undefined && existing.hpCurrent !== null && requestedHp !== null

@@ -54,7 +54,7 @@ async function file(image: File) {
 /** However often the form was submitted, every attempt was for the same record. */
 function expectOneRecord() { expect(new Set(mocks.create.mock.calls.map((call) => call[3])).size).toBe(1); }
 async function submit() { await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); }); }
-async function render(type: "deities" | "locations" | "organizations" | "continents" | "countries") {
+async function render(type: "deities" | "locations" | "organizations" | "continents" | "countries" | "races" | "positions" | "domains") {
   const onCreated = vi.fn().mockResolvedValue(undefined); const onClose = vi.fn();
   await act(async () => root.render(<ReferenceRecordModal isOpen binderId="binder" type={type} singularLabel="Entry" accent="#aabbcc" showDescription showRank={type === "deities"} showDmNotes={type === "deities"} parentLabel={type === "locations" ? "Country" : undefined} parentOptions={[{ id: "country", name: "Country", type: "country" }]} onCreated={onCreated} onClose={onClose} />));
   await change("#binder-reference-name", "Full entry");
@@ -129,6 +129,13 @@ it("rejects an oversized map before creating any entry", async () => {
 it.each(["continents", "countries", "locations"] as const)("defaults new %s to public", async (type) => {
   await render(type); await submit();
   expect(mocks.create).toHaveBeenCalledWith("binder", type, expect.objectContaining({ visibility: "public" }), expect.any(String));
+});
+
+it.each(["races", "positions", "domains"] as const)("asks for no visibility on new %s", async (type) => {
+  await render(type);
+  expect(host.querySelector('option[value="public"]')).toBeNull();
+  await submit();
+  expect(mocks.create).toHaveBeenCalledWith("binder", type, expect.objectContaining({ name: "Full entry", visibility: undefined }), expect.any(String));
 });
 
 it("removes a domain deselected after a partial save", async () => {

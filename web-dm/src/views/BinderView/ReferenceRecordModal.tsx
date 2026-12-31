@@ -1,4 +1,5 @@
 import { useReferenceCreation } from "./useReferenceCreation";
+import { hasOwnVisibility } from "./referenceVisibility";
 import { fetchBinderRecordOptions } from "@/services/binderLoreApi";
 import { MAP_MAX_BYTES } from "@beholden/shared/api/locationMaps";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
@@ -103,7 +104,7 @@ export function ReferenceRecordModal(props: {
       if (map && map.size > MAP_MAX_BYTES) throw new Error("Choose a map smaller than 12 MB.");
       await create({
         name: name.trim(),
-        visibility,
+        visibility: hasOwnVisibility(props.type) ? visibility : undefined,
         leaderId: props.type === "organizations" ? leaderId || null : undefined,
         description: props.showDescription ? description.trim() || null : null,
         parentId: props.parentLabel ? parentId || null : undefined,
@@ -215,12 +216,12 @@ export function ReferenceRecordModal(props: {
         </div>
       ) : null}
 
-      <label style={{ display: "grid", gap: 7 }}>
+      {hasOwnVisibility(props.type) ? <label style={{ display: "grid", gap: 7 }}>
         <span style={labelStyle}>{translateUi("Visibility")}</span>
         <Select value={visibility} onChange={(event) => setVisibility(event.target.value as "dm" | "public")}>
           <option value="dm">{translateUi("Private")}</option><option value="public">{translateUi("Public")}</option>
         </Select>
-      </label>
+      </label> : null}
       {props.type === "deities" ? <label style={{ display: "grid", gap: 7 }}>
         <span style={labelStyle}>{translateUi("Portrait")}</span>
         <input type="file" accept="image/*" onChange={(event) => setImage(event.target.files?.[0] ?? null)} />

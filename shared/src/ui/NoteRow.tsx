@@ -7,6 +7,7 @@ import { withAlpha } from "./colors";
 import { safeLinkHref } from "./markdownHtml";
 import { Checklist } from "./Checklist";
 import { splitNoteChecklist } from "./checklistMarkdown";
+import { MentionSettingsContext, mentionHref, type MentionSettings } from "./mentionSettings";
 import { IconPencil, IconTrash } from "../icons";
 
 const mentionLinkStyle: React.CSSProperties = {
@@ -18,6 +19,8 @@ const mentionLinkStyle: React.CSSProperties = {
   textDecoration: "none",
   whiteSpace: "nowrap",
 };
+
+const mentionButtonStyle: React.CSSProperties = { ...mentionLinkStyle, border: "none", font: "inherit", fontWeight: 700, cursor: "pointer" };
 
 const deletedMentionStyle: React.CSSProperties = {
   color: PALETTE.muted,
@@ -35,6 +38,7 @@ type RichTextOptions = {
   deletedRecordLabel: string;
   /** Show links as plain labels, for text that already sits inside a button. */
   linksAsText?: boolean;
+  reader?: MentionSettings["reader"];
 };
 
 function mentionIdFromHref(href: string): string | undefined {
@@ -43,7 +47,7 @@ function mentionIdFromHref(href: string): string | undefined {
 }
 
 function renderInlineRichText(text: string, options: RichTextOptions): React.ReactNode[] {
-  const { validMentionIds, binderId, deletedRecordLabel, linksAsText } = options;
+  const { validMentionIds, binderId, deletedRecordLabel, linksAsText, reader } = options;
   const nodes: React.ReactNode[] = [];
   const pattern = /(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*)/g;
   let lastIndex = 0;
@@ -61,13 +65,16 @@ function renderInlineRichText(text: string, options: RichTextOptions): React.Rea
     if (link) {
       // Same allowlist the editor uses; anything else is shown as plain text.
       const rawHref = safeLinkHref(link[2]) ?? undefined;
-      const href = rawHref && binderId && rawHref.startsWith("/binder/")
-        ? rawHref.replace(/^\/binder\/[^/]+/, `/binder/${binderId}`)
-        : rawHref;
+      const href = rawHref && mentionHref(rawHref, binderId);
       const isMention = href?.startsWith("/binder/");
       const mentionId = isMention ? mentionIdFromHref(href!) : undefined;
       const isDeletedMention = isMention && validMentionIds && !validMentionIds.has(mentionId!);
-      nodes.push(href
+      if (isMention && reader && !linksAsText) {
+        nodes.push(mentionId && reader.canOpen(mentionId)
+          ? <button key={`m-${key++}`} type="button" data-binder-record-id={mentionId} style={mentionButtonStyle}
+              onClick={(event) => { event.stopPropagation(); reader.open(mentionId); }}>{link[1]}</button>
+          : <React.Fragment key={`m-${key++}`}>{link[1]}</React.Fragment>);
+      } else nodes.push(href
         ? isDeletedMention
           ? <span key={`d-${key++}`} title={deletedRecordLabel} style={deletedMentionStyle}>{link[1]}</span>
           : linksAsText
@@ -241,7 +248,8 @@ function renderNoteRichText(text: string, options: RichTextOptions): React.React
 
 export function MarkdownRichText({ text, validMentionIds, binderId }: { text: string; validMentionIds?: Set<string>; binderId?: string }) {
   const { t } = useTranslation("shared");
-  return <>{renderNoteRichText(text, { validMentionIds, binderId, deletedRecordLabel: t("noteRow.deletedRecord") })}</>;
+  const settings = React.useContext(MentionSettingsContext);
+  return <>{renderNoteRichText(text, { ...settings, validMentionIds, binderId: binderId ?? settings.binderId, deletedRecordLabel: t("noteRow.deletedRecord") })}</>;
 }
 
 /** One line of formatted text whose links are only labels. */
@@ -259,14 +267,16 @@ export function NoteContent({ text, errorColor, onToggleChecklistItem }: {
 }) {
   const { t } = useTranslation("shared");
   const deletedRecordLabel = t("noteRow.deletedRecord");
+  const settings = React.useContext(MentionSettingsContext);
   const [failed, setFailed] = React.useState(false);
   const { body, rows } = React.useMemo(() => {
     const note = splitNoteChecklist(text);
+    const options = { ...settings, deletedRecordLabel };
     return {
-      body: note.body.trim() ? renderNoteRichText(note.body, { deletedRecordLabel }) : null,
-      rows: note.items.map((item) => ({ ...item, content: renderInlineRichText(item.text, { deletedRecordLabel }) })),
+      body: note.body.trim() ? renderNoteRichText(note.body, options) : null,
+      rows: note.items.map((item) => ({ ...item, content: renderInlineRichText(item.text, options) })),
     };
-  }, [text, deletedRecordLabel]);
+  }, [text, deletedRecordLabel, settings]);
   return (
     <>
       {body}

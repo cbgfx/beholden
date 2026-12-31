@@ -9,6 +9,7 @@ import { Button } from "@/ui/Button";
 import { PlayerBinderCampaignDetail, PlayerBinderCampaignList } from "./PlayerBinderCampaigns";
 import { PlayerBinderMortalDetail, PlayerBinderMortalList } from "./PlayerBinderMortals";
 import { PlayerBinderPublicRecordDetail, PlayerBinderPublicRecordList } from "./PlayerBinderPublicRecords";
+import { PlayerMentions } from "./PlayerMentions";
 import { useMortalList } from "./useMortalList";
 import { usePlayerBinder } from "./usePlayerBinder";
 import "./playerBinder.css";
@@ -67,6 +68,7 @@ export function PlayerBinderView() {
   ];
 
   return (
+    <PlayerMentions binder={data}>
     <main className="player-binder" style={{ "--binder-accent": accent } as CSSProperties}>
       <header className="player-binder-header">
         <span className="player-binder-icon" aria-hidden><IconBinder size={22} /></span>
@@ -118,5 +120,6 @@ export function PlayerBinderView() {
         </section>
       </div>
     </main>
+    </PlayerMentions>
   );
 }

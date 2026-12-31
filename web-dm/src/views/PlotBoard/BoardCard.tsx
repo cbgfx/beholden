@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import { DoneCircle } from "@beholden/shared/ui";
 import { Checklist } from "@beholden/shared/ui/Checklist";
+import { MentionSettingsContext, mentionHref } from "@beholden/shared/ui/mentionSettings";
 import { InlineRichText } from "@beholden/shared/ui/NoteRow";
 import type { Note } from "@/domain/types/domain";
 import { cardSummary } from "./boardModel";
@@ -17,6 +18,7 @@ export function BoardCard(props: {
 }) {
   const translateUi = useUiTranslation("dmUi");
   const { note } = props;
+  const { binderId } = React.useContext(MentionSettingsContext);
   const [showChecklist, setShowChecklist] = React.useState(false);
   const { preview, mentions, items } = React.useMemo(() => cardSummary(note), [note]);
   const ticked = items.filter((item) => item.checked).length;
@@ -48,7 +50,7 @@ export function BoardCard(props: {
               ✓ {ticked}/{items.length}
             </button>
           ) : null}
-          {mentions.slice(0, 4).map((mention) => <Link key={mention.href} to={mention.href} className="plot-mention">{mention.label}</Link>)}
+          {mentions.slice(0, 4).map((mention) => <Link key={mention.href} to={mentionHref(mention.href, binderId)} className="plot-mention">{mention.label}</Link>)}
           {mentions.length > 4 ? <span className="plot-muted">+{mentions.length - 4}</span> : null}
         </div>
       ) : null}

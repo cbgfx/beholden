@@ -4,6 +4,8 @@ import { ABILITY_KEYS } from "../constants/CharacterCreatorConstants";
 import { abilityNamesToKeys, parseStartingEquipmentOptions } from "./CharacterCreatorUtils";
 import type { BgDetail, RaceDetail } from "./CharacterCreatorTypes";
 import type { FormState } from "./CharacterCreatorFormUtils";
+import type { CreatorClassDetailLike } from "./CharacterCreatorClassCoreUtils";
+import { hasOpenEquipmentChoice } from "../shared/EquipmentItemChoices";
 import { skillOverlapMessage, type SkillOverlap } from "./skillOverlaps";
 
 /**
@@ -50,11 +52,7 @@ export function backgroundProblems(form: FormState, bgDetail: BgDetail | null): 
   const bonusCount = Object.keys(form.bgAbilityBonuses).length;
   const equipment = parseStartingEquipmentOptions(bgDetail.equipmentOptions);
   const chosenEquipment = equipment.find((option) => option.id === form.chosenBgEquipmentOption);
-  const missingItem = (chosenEquipment?.structuredEntries ?? []).some((entry) => {
-    if (entry.kind !== "itemChoice") return false;
-    const selected = form.chosenFeatureChoices[entry.choiceKey] ?? [];
-    return selected.length !== 1 || !entry.itemIds.includes(selected[0]);
-  });
+  const missingItem = hasOpenEquipmentChoice(equipment, form.chosenBgEquipmentOption, form.chosenFeatureChoices);
   return list(4, [
     ["background-abilities", abilityKeys.length > 0 && bonusCount !== (form.bgAbilityMode === "split" ? 2 : evenTarget), "Choose your background ability score increases."],
     ["background-skills", form.chosenBgSkills.length < (prof?.skills.choose ?? 0), "Choose your background skills."],
@@ -62,6 +60,14 @@ export function backgroundProblems(form: FormState, bgDetail: BgDetail | null): 
     ["background-languages", form.chosenBgLanguages.length < (prof?.languages.choose ?? 0), "Choose your background languages."],
     ["background-feat", (prof?.featChoice ?? 0) > 0 && !form.chosenBgOriginFeatId, "Choose your background feat."],
     ["background-equipment", equipment.length > 0 && (!chosenEquipment || missingItem), "Choose your background equipment."],
+  ]);
+}
+
+/** An open pick inside the class's equipment, such as which Holy Symbol. */
+function classEquipmentProblems(form: FormState, classDetail?: Pick<CreatorClassDetailLike, "equipmentOptions"> | null): StepProblem[] {
+  const options = parseStartingEquipmentOptions(classDetail?.equipmentOptions);
+  return list(6, [
+    ["class-equipment", hasOpenEquipmentChoice(options, form.chosenClassEquipmentOption, form.chosenFeatureChoices), "Choose your class equipment."],
   ]);
 }
 
@@ -84,6 +90,7 @@ export function creatorStepProblems(args: {
   form: FormState;
   raceDetail: RaceDetail | null;
   bgDetail: BgDetail | null;
+  classDetail?: Pick<CreatorClassDetailLike, "equipmentOptions"> | null;
   skillOverlaps: SkillOverlap[];
   /** Null when creating; the saved species and background when editing. */
   original: { raceId: string; bgId: string } | null;
@@ -94,6 +101,7 @@ export function creatorStepProblems(args: {
     ...(!original || form.bgId !== original.bgId
       ? backgroundProblems(form, bgDetail).filter((problem) => !original || problem.id !== "background-equipment")
       : []),
+    ...(!original ? classEquipmentProblems(form, args.classDetail) : []),
     ...(!original ? abilityScoreProblems(form) : []),
     ...skillOverlaps.map((overlap) => ({
       id: `skill-overlap:${overlap.pickId}:${overlap.skill}`, message: skillOverlapMessage(overlap), step: overlap.step,

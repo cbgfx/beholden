@@ -7,6 +7,7 @@ import { Panel } from "@/ui/Panel";
 import type { CampaignCharacter } from "@/domain/types/domain";
 import { api, jsonInit } from "@/services/api";
 import { NoteEditorFields, NoteList } from "@beholden/shared/ui";
+import { useChecklistTicks } from "@beholden/shared/ui/useChecklistTicks";
 import { uid } from "@beholden/shared/domain/localId";
 
 interface SharedNote {
@@ -66,6 +67,25 @@ export function SharedNotesPanel(props: {
     ),
     [props.players]
   );
+
+  const ticks = useChecklistTicks((key, text) => {
+    const target = tickTarget(key);
+    return api(target.path, jsonInit("PUT", { title: target.title, text }));
+  });
+  /** The note behind a row's key, and where it is saved. Its title is sent along with every change. */
+  function tickTarget(key: string) {
+    const dmNote = dmNotes.find((note) => campaignNoteKey(note.id) === key);
+    if (dmNote) return { title: dmNote.title, path: `/api/campaigns/${props.campaignId}/sharedNotes/${dmNote.id}` };
+    const owned = playerNotes.find(({ note, playerId }) => playerNoteKey(playerId, note.id) === key);
+    if (!owned) throw new Error("This note is gone.");
+    return { title: owned.note.title, path: `/api/players/${owned.playerId}/sharedNotes/${owned.note.id}` };
+  }
+  const row = (id: string, note: SharedNote) => ({ id, title: note.title, text: ticks.textOf({ id, text: note.text }) });
+  async function tick(id: string, line: number, checked: boolean) {
+    const note = dmNotes.find((entry) => campaignNoteKey(entry.id) === id)
+      ?? playerNotes.find((entry) => playerNoteKey(entry.playerId, entry.note.id) === id)?.note;
+    if (note) await ticks.tick({ id, text: note.text }, line, checked);
+  }
 
   const totalCount = dmNotes.length + playerNotes.length;
   const campaignNoteKey = React.useCallback((noteId: string) => `campaign:${noteId}`, []);
@@ -184,7 +204,8 @@ export function SharedNotesPanel(props: {
           <div style={{ display: "grid", gap: 4 }}>
             {dmNotes.length > 0 ? (
               <NoteList
-                items={dmNotes.map((note) => ({ id: campaignNoteKey(note.id), title: note.title, text: note.text }))}
+                items={dmNotes.map((note) => row(campaignNoteKey(note.id), note))}
+                onToggleChecklistItem={tick}
                 expandedIds={expandedIds}
                 accentColor={accent}
                 textColor={theme.colors.text}
@@ -209,7 +230,8 @@ export function SharedNotesPanel(props: {
             ) : null}
             {playerNotes.length > 0 ? (
               <NoteList
-                items={playerNotes.map(({ note, playerId }) => ({ id: playerNoteKey(playerId, note.id), title: note.title, text: note.text }))}
+                items={playerNotes.map(({ note, playerId }) => row(playerNoteKey(playerId, note.id), note))}
+                onToggleChecklistItem={tick}
                 expandedIds={expandedIds}
                 accentColor={accent}
                 textColor={theme.colors.text}

@@ -85,7 +85,7 @@ export function INpcDrawer(props: {
           ...(changed.hpMax !== undefined ? { hpMax: Number(changed.hpMax) || 1 } : {}),
           ...(changed.hpCurrent !== undefined ? { hpCurrent: Math.max(0, Number(changed.hpCurrent) || 0) } : {}),
           ...(changed.hpDetails !== undefined ? { hpDetails: changed.hpDetails.trim() || null } : {}),
-          ...(changed.ac !== undefined ? { ac: Number(changed.ac) || 10 } : {}),
+          ...(changed.ac !== undefined ? { ac: changed.ac.trim() && Number.isFinite(Number(changed.ac)) ? Number(changed.ac) : 10 } : {}),
           ...(changed.acDetails !== undefined ? { acDetails: changed.acDetails.trim() || null } : {}),
         })
       );

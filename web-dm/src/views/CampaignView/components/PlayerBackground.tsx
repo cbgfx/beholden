@@ -39,6 +39,6 @@ function PlayerBackground({ campaignId, playerId }: BackgroundProps) {
   }, [campaignId, playerId, attempt]);
   return <div>
     {error ? <div role="alert">{t("Could not load background.")} <button type="button" onClick={() => setAttempt((value) => value + 1)}>{t("Retry")}</button></div>
-      : text === null ? t("Loading?") : text.trim() ? <MarkdownRichText text={text} /> : <span style={{ color: theme.colors.muted }}>{t("No background provided yet.")}</span>}
+      : text === null ? t("Loading...") : text.trim() ? <MarkdownRichText text={text} /> : <span style={{ color: theme.colors.muted }}>{t("No background provided yet.")}</span>}
   </div>;
 }

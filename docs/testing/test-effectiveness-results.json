@@ -1,20 +1,24 @@
 {
   "auditVersion": 1,
-  "nodeVersion": "v26.8.1",
+  "complete": true,
+  "nodeVersion": "v26.15.1",
   "inventory": {
-    "files": 305,
-    "declarations": 1824,
+    "files": 380,
+    "declarations": 2139,
     "schemaHelperAssertions": 167,
     "noAssertion": [],
     "unawaited": [],
     "repeatedExpressionCandidates": [
       {
-        "file": "web-player/src/views/campaign/bastionEcho.test.ts",
+        "file": "shared/src/ui/bastionEcho.test.ts",
         "line": 13,
         "code": "expect(getClientId()).toBe(getClientId())"
       }
     ],
-    "noProductionImport": [],
+    "noProductionImport": [
+      "server/src/services/compendium/srdClassResources.test.ts",
+      "server/src/services/compendium/srdMulticlassCasting.test.ts"
+    ],
     "mockReact": [],
     "focusedOrDisabled": []
   },
@@ -26,9 +30,9 @@
       "group": "builds",
       "outcome": "detected",
       "failures": [
-        "✖ B1: undoing an invocation swap restores every slot before a second reduction (3.8384ms)",
+        "✖ B1: undoing an invocation swap restores every slot before a second reduction (3.0706ms)",
         "✖ failing tests:",
-        "✖ B1: undoing an invocation swap restores every slot before a second reduction (3.8384ms)",
+        "✖ B1: undoing an invocation swap restores every slot before a second reduction (3.0706ms)",
         "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:",
         "    code: 'ERR_ASSERTION',"
       ]
@@ -40,10 +44,10 @@
       "group": "progression",
       "outcome": "detected",
       "failures": [
-        "   × round-trips CON 19 with maximum 20 and bonus 2 (result 20), recording only the applied increase 7ms",
+        "   × round-trips CON 19 with maximum 20 and bonus 2 (result 20), recording only the applied increase 4ms",
         "   × round-trips CON 20 with maximum 30 and bonus 1 (result 21), recording only the applied increase 1ms",
         "   × round-trips CON 29 with maximum 30 and bonus 2 (result 30), recording only the applied increase 1ms",
-        "   × removes a real ASI on reduction, while preserving unrelated sheet feats 2ms",
+        "   × removes a real ASI on reduction, while preserving unrelated sheet feats 1ms",
         "   × applies a fixed Epic Boon increase above 20 and records a reversible increase 1ms",
         " FAIL  src/views/level-up/levelUpRoundTrip.test.ts > round-trips CON 19 with maximum 20 and bonus 2 (result 20), recording only the applied increase"
       ]
@@ -55,12 +59,12 @@
       "group": "builds",
       "outcome": "detected",
       "failures": [
-        "✖ one class's reduction and removal never revoke another class's copy or sheet feat (6.7091ms)",
-        "✖ an independent sheet feat survives editing even when a class grants the same feat (0.9301ms)",
-        "✖ changing a class in the editor discards that class's old replacement history (0.5648ms)",
-        "✖ creator cantrip capacity slots reduce immediately and preserve other classes and sheet powers (4.4227ms)",
+        "✖ one class's reduction and removal never revoke another class's copy or sheet feat (3.9867ms)",
+        "✖ an independent sheet feat survives editing even when a class grants the same feat (0.6447ms)",
+        "✖ changing a class in the editor discards that class's old replacement history (0.4345ms)",
+        "✖ creator cantrip capacity slots reduce immediately and preserve other classes and sheet powers (3.0944ms)",
         "✖ failing tests:",
-        "✖ one class's reduction and removal never revoke another class's copy or sheet feat (6.7091ms)"
+        "✖ one class's reduction and removal never revoke another class's copy or sheet feat (3.9867ms)"
       ]
     },
     {
@@ -70,9 +74,9 @@
       "group": "builds",
       "outcome": "detected",
       "failures": [
-        "✖ O9: high-level invocations cannot displace retained low-level powers into removed slots (5.5229ms)",
+        "✖ O9: high-level invocations cannot displace retained low-level powers into removed slots (4.768ms)",
         "✖ failing tests:",
-        "✖ O9: high-level invocations cannot displace retained low-level powers into removed slots (5.5229ms)",
+        "✖ O9: high-level invocations cannot displace retained low-level powers into removed slots (4.768ms)",
         "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
         "    code: 'ERR_ASSERTION',"
       ]
@@ -84,10 +88,10 @@
       "group": "progression",
       "outcome": "detected",
       "failures": [
-        "   × round-trips CON 20 with maximum 20 and bonus 1 (result 20), recording only the applied increase 7ms",
+        "   × round-trips CON 20 with maximum 20 and bonus 1 (result 20), recording only the applied increase 5ms",
         "   × round-trips CON 19 with maximum 20 and bonus 2 (result 20), recording only the applied increase 1ms",
         "   × round-trips CON 29 with maximum 30 and bonus 2 (result 30), recording only the applied increase 1ms",
-        "   × round-trips CON 30 with maximum 30 and bonus 1 (result 30), recording only the applied increase 1ms",
+        "   × round-trips CON 30 with maximum 30 and bonus 1 (result 30), recording only the applied increase 0ms",
         " FAIL  src/views/level-up/levelUpRoundTrip.test.ts > round-trips CON 20 with maximum 20 and bonus 1 (result 20), recording only the applied increase",
         " FAIL  src/views/level-up/levelUpRoundTrip.test.ts > round-trips CON 19 with maximum 20 and bonus 2 (result 20), recording only the applied increase"
       ]
@@ -99,11 +103,11 @@
       "group": "progression",
       "outcome": "detected",
       "failures": [
-        "   × adds feat HP to current HP without folding it into stored base HP 7ms",
-        "   × preserves damage when a current Tough grant grows, including an older missing HP cache (true) 2ms",
+        "   × adds feat HP to current HP without folding it into stored base HP 4ms",
+        "   × preserves damage when a current Tough grant grows, including an older missing HP cache (true) 1ms",
         "   × preserves damage when a current Tough grant grows, including an older missing HP cache (false) 1ms",
         "   × B3: a sheet-added Tough without an editor save grows once and reverses without losing current HP 1ms",
-        "   × chooses Tough through Lessons on the full page and sends its HP gain in the real wire payload 280ms",
+        "   × chooses Tough through Lessons on the full page and sends its HP gain in the real wire payload 110ms",
         " FAIL  src/views/level-up/levelUpRoundTrip.test.ts > adds feat HP to current HP without folding it into stored base HP"
       ]
     },
@@ -114,7 +118,7 @@
       "group": "progression",
       "outcome": "detected",
       "failures": [
-        "   × applies a fixed Epic Boon increase above 20 and records a reversible increase 5ms",
+        "   × applies a fixed Epic Boon increase above 20 and records a reversible increase 4ms",
         " FAIL  src/views/level-up/levelUpRoundTrip.test.ts > applies a fixed Epic Boon increase above 20 and records a reversible increase",
         "AssertionError: expected 20 to be 21 // Object.is equality"
       ]
@@ -126,12 +130,12 @@
       "group": "treasure",
       "outcome": "detected",
       "failures": [
-        "✖ B2: named gold-piece awards merge into the character's existing currency (34.5179ms)",
-        "✖ B2: party coin awards credit the purse atomically rather than creating inventory items (17.4172ms)",
+        "✖ B2: named gold-piece awards merge into the character's existing currency (9.02ms)",
+        "✖ B2: party coin awards credit the purse atomically rather than creating inventory items (7.652ms)",
+        "✖ an award tags a legacy compendium coin when the character has no matching stack (7.2914ms)",
         "✖ failing tests:",
-        "✖ B2: named gold-piece awards merge into the character's existing currency (34.5179ms)",
-        "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
-        "    code: 'ERR_ASSERTION',"
+        "✖ B2: named gold-piece awards merge into the character's existing currency (9.02ms)",
+        "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
       ]
     },
     {
@@ -141,9 +145,9 @@
       "group": "treasure",
       "outcome": "detected",
       "failures": [
-        "✖ B2: party coin awards credit the purse atomically rather than creating inventory items (13.8229ms)",
+        "✖ B2: party coin awards credit the purse atomically rather than creating inventory items (9.5682ms)",
         "✖ failing tests:",
-        "✖ B2: party coin awards credit the purse atomically rather than creating inventory items (13.8229ms)",
+        "✖ B2: party coin awards credit the purse atomically rather than creating inventory items (9.5682ms)",
         "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
         "    code: 'ERR_ASSERTION',"
       ]
@@ -155,9 +159,9 @@
       "group": "treasure",
       "outcome": "detected",
       "failures": [
-        "✖ B5: treasure creation, listing and awards use the campaign edition (18.8803ms)",
+        "✖ B5: treasure creation, listing and awards use the campaign edition (12.3426ms)",
         "✖ failing tests:",
-        "✖ B5: treasure creation, listing and awards use the campaign edition (18.8803ms)",
+        "✖ B5: treasure creation, listing and awards use the campaign edition (12.3426ms)",
         "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
         "    code: 'ERR_ASSERTION',"
       ]
@@ -165,31 +169,31 @@
     {
       "initialOutcome": "detected",
       "id": "character-revision-guard",
-      "target": "server/src/routes/characters/core.ts",
+      "target": "server/src/routes/characters/updateRoute.ts",
       "group": "revisions",
       "outcome": "detected",
       "failures": [
-        "  ✖ requires and enforces a whole-character revision for progression transitions (15.0429ms)",
-        "  ✖ permits feat add/remove after derived-stat sync without allowing stale authored overwrites (10.0115ms)",
-        "  ✖ replaces a class style explicitly, stores only the build, and ignores raw shadow fields (10.8939ms)",
-        "✖ character inventory saves: optimistic concurrency (inventoryRev) (371.1245ms)",
+        "  ✖ requires and enforces a whole-character revision for progression transitions (5.9491ms)",
+        "  ✖ permits feat add/remove after derived-stat sync without allowing stale authored overwrites (7.3032ms)",
+        "  ✖ replaces a class style explicitly, stores only the build, and ignores raw shadow fields (9.3757ms)",
+        "✖ character inventory saves: optimistic concurrency (inventoryRev) (236.7785ms)",
         "✖ failing tests:",
-        "✖ requires and enforces a whole-character revision for progression transitions (15.0429ms)"
+        "✖ requires and enforces a whole-character revision for progression transitions (5.9491ms)"
       ]
     },
     {
       "initialOutcome": "detected",
       "id": "inventory-revision-guard",
-      "target": "server/src/routes/characters/core.ts",
+      "target": "server/src/routes/characters/updateRoute.ts",
       "group": "revisions",
       "outcome": "detected",
       "failures": [
-        "  ✖ rejects an inventory PUT whose expectedInventoryRev is stale, leaving the sheet untouched (7.4337ms)",
-        "  ✖ preserves the winning state across stale delete, move, quantity, charge, and currency edits (6.9909ms)",
-        "  ✖ simulates a DM treasure award (direct character_data_json write) then blocks the stale player save (10.3406ms)",
-        "✖ character inventory saves: optimistic concurrency (inventoryRev) (366.4207ms)",
+        "  ✖ rejects an inventory PUT whose expectedInventoryRev is stale, leaving the sheet untouched (6.5101ms)",
+        "  ✖ preserves the winning state across stale delete, move, quantity, charge, and currency edits (4.5397ms)",
+        "  ✖ simulates a DM treasure award (direct character_data_json write) then blocks the stale player save (2.485ms)",
+        "✖ character inventory saves: optimistic concurrency (inventoryRev) (231.23ms)",
         "✖ failing tests:",
-        "✖ rejects an inventory PUT whose expectedInventoryRev is stale, leaving the sheet untouched (7.4337ms)"
+        "✖ rejects an inventory PUT whose expectedInventoryRev is stale, leaving the sheet untouched (6.5101ms)"
       ]
     },
     {
@@ -199,8 +203,8 @@
       "group": "binder",
       "outcome": "detected",
       "failures": [
-        "   × removes a domain deselected after a partial save 34ms",
-        "   × removes a domain that was saved although its reply was lost 31ms",
+        "   × removes a domain deselected after a partial save 19ms",
+        "   × removes a domain that was saved although its reply was lost 12ms",
         " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > removes a domain deselected after a partial save",
         "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'binder', 'entry', 'domain' ]",
         " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > removes a domain that was saved although its reply was lost",
@@ -214,8 +218,8 @@
       "group": "binder",
       "outcome": "detected",
       "failures": [
-        "   × reassigns a character after switching leader to '' during retries 26ms",
-        "   × reassigns a character after switching leader to 'mortal' during retries 23ms",
+        "   × reassigns a character after switching leader to '' during retries 15ms",
+        "   × reassigns a character after switching leader to 'mortal' during retries 12ms",
         " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > reassigns a character after switching leader to '' during retries",
         " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > reassigns a character after switching leader to 'mortal' during retries",
         "AssertionError: expected \"vi.fn()\" to be called 2 times, but got 1 times"
@@ -228,10 +232,10 @@
       "group": "binder",
       "outcome": "detected",
       "failures": [
-        "   × retries a failed upload on the same entry without losing the draft or adding domains twice 46ms",
-        "   × reassigns a character after switching leader to '' during retries 28ms",
-        "   × reassigns a character after switching leader to 'mortal' during retries 30ms",
-        "   × creates one record when the reply to the first save is lost, and saves later edits to it 30ms",
+        "   × retries a failed upload on the same entry without losing the draft or adding domains twice 25ms",
+        "   × reassigns a character after switching leader to '' during retries 11ms",
+        "   × reassigns a character after switching leader to 'mortal' during retries 10ms",
+        "   × creates one record when the reply to the first save is lost, and saves later edits to it 12ms",
         " FAIL  src/views/BinderView/ReferenceRecordModal.test.tsx > retries a failed upload on the same entry without losing the draft or adding domains twice",
         "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'binder', 'deities', 'entry', …(1) ]"
       ]
@@ -243,8 +247,8 @@
       "group": "portraits",
       "outcome": "detected",
       "failures": [
-        "   × B13: retrying a failed portrait upload, including reselecting identical contents (false), reuses the character 139ms",
-        "   × B13: retrying a failed portrait upload, including reselecting identical contents (true), reuses the character 128ms",
+        "   × B13: retrying a failed portrait upload, including reselecting identical contents (false), reuses the character 140ms",
+        "   × B13: retrying a failed portrait upload, including reselecting identical contents (true), reuses the character 133ms",
         " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: retrying a failed portrait upload, including reselecting identical contents (false), reuses the character",
         " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: retrying a failed portrait upload, including reselecting identical contents (true), reuses the character",
         "AssertionError: expected \"vi.fn()\" to be called 1 times, but got 2 times"
@@ -257,12 +261,12 @@
       "group": "portraits",
       "outcome": "detected",
       "failures": [
-        "   × B13: refuses not-image bytes before creating a character 1036ms",
-        "   × B13: refuses corrupt-png bytes before creating a character 1021ms",
-        "   × B13: validates decoded image dimensions and closes the bitmap 4ms",
+        "   × B13: refuses not-image bytes before creating a character 1026ms",
+        "   × B13: refuses corrupt-png bytes before creating a character 1013ms",
+        "   × B13: validates decoded image dimensions and closes the bitmap 3ms",
         " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: refuses not-image bytes before creating a character",
         " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: refuses corrupt-png bytes before creating a character",
-        "AssertionError: expected '\\n  \\n\\nMy CharactersChoose file...Im…' to contain 'not a readable supported image'"
+        "AssertionError: expected 'My CharactersImportActive (0)Archived…' to contain 'not a readable supported image'"
       ]
     },
     {
@@ -272,7 +276,7 @@
       "group": "portraits",
       "outcome": "detected",
       "failures": [
-        "   × B13: validates decoded image dimensions and closes the bitmap 7ms",
+        "   × B13: validates decoded image dimensions and closes the bitmap 5ms",
         " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: validates decoded image dimensions and closes the bitmap",
         "AssertionError: promise resolved \"File{}\" instead of rejecting"
       ]
@@ -284,12 +288,12 @@
       "group": "picker",
       "outcome": "detected",
       "failures": [
-        "   × puts exact Plate Armor (5.5e) matches ahead of variants before applying the 40-result limit 138ms",
-        "   × puts exact Scimitar (5.5e) matches ahead of variants before applying the 40-result limit 21ms",
-        "   × puts exact Spear (5.5e) matches ahead of variants before applying the 40-result limit 23ms",
-        "   × puts exact Staff (5.5e) matches ahead of variants before applying the 40-result limit 17ms",
-        "   × puts exact Dragon (5e) matches ahead of variants before applying the 40-result limit 17ms",
-        "   × puts exact Staff (5e) matches ahead of variants before applying the 40-result limit 17ms"
+        "   × puts exact Plate Armor (5.5e) matches ahead of variants before applying the 40-result limit 88ms",
+        "   × puts exact Scimitar (5.5e) matches ahead of variants before applying the 40-result limit 16ms",
+        "   × puts exact Spear (5.5e) matches ahead of variants before applying the 40-result limit 12ms",
+        "   × puts exact Staff (5.5e) matches ahead of variants before applying the 40-result limit 13ms",
+        "   × puts exact Dragon (5e) matches ahead of variants before applying the 40-result limit 13ms",
+        "   × puts exact Staff (5e) matches ahead of variants before applying the 40-result limit 10ms"
       ]
     },
     {
@@ -299,12 +303,12 @@
       "group": "picker",
       "outcome": "detected",
       "failures": [
-        "   × puts exact Plate Armor (5.5e) matches ahead of variants before applying the 40-result limit 127ms",
-        "   × puts exact Scimitar (5.5e) matches ahead of variants before applying the 40-result limit 28ms",
-        "   × puts exact Spear (5.5e) matches ahead of variants before applying the 40-result limit 27ms",
-        "   × puts exact Staff (5.5e) matches ahead of variants before applying the 40-result limit 19ms",
-        "   × puts exact Dragon (5e) matches ahead of variants before applying the 40-result limit 16ms",
-        "   × puts exact Staff (5e) matches ahead of variants before applying the 40-result limit 19ms"
+        "   × puts exact Plate Armor (5.5e) matches ahead of variants before applying the 40-result limit 94ms",
+        "   × puts exact Scimitar (5.5e) matches ahead of variants before applying the 40-result limit 19ms",
+        "   × puts exact Spear (5.5e) matches ahead of variants before applying the 40-result limit 20ms",
+        "   × puts exact Staff (5.5e) matches ahead of variants before applying the 40-result limit 11ms",
+        "   × puts exact Dragon (5e) matches ahead of variants before applying the 40-result limit 10ms",
+        "   × puts exact Staff (5e) matches ahead of variants before applying the 40-result limit 10ms"
       ]
     },
     {
@@ -314,7 +318,7 @@
       "group": "cache",
       "outcome": "detected",
       "failures": [
-        "   × shares catalogs across 371 rows, separates rulesets, and isolates returned data 7ms",
+        "   × shares catalogs across 371 rows, separates rulesets, and isolates returned data 5ms",
         " FAIL  src/services/compendiumReadCache.test.ts > shares catalogs across 371 rows, separates rulesets, and isolates returned data",
         "AssertionError: expected \"vi.fn()\" to be called 3 times, but got 2 times"
       ]
@@ -326,9 +330,9 @@
       "group": "conversion",
       "outcome": "detected",
       "failures": [
-        "✖ full-server ZIP conversion preserves all other rows, assets and originals and refuses partial output (644.5092ms)",
+        "✖ full-server ZIP conversion preserves all other rows, assets and originals and refuses partial output (478.9697ms)",
         "✖ failing tests:",
-        "✖ full-server ZIP conversion preserves all other rows, assets and originals and refuses partial output (644.5092ms)",
+        "✖ full-server ZIP conversion preserves all other rows, assets and originals and refuses partial output (478.9697ms)",
         "  AssertionError [ERR_ASSERTION]: Expected \"actual\" to be strictly unequal to: 0",
         "    code: 'ERR_ASSERTION',"
       ],
@@ -341,8 +345,8 @@
       "group": "portraits",
       "outcome": "detected",
       "failures": [
-        "   × B13: retrying a failed portrait upload, including reselecting identical contents (false), reuses the character 145ms",
-        "   × B13: retrying a failed portrait upload, including reselecting identical contents (true), reuses the character 130ms",
+        "   × B13: retrying a failed portrait upload, including reselecting identical contents (false), reuses the character 126ms",
+        "   × B13: retrying a failed portrait upload, including reselecting identical contents (true), reuses the character 126ms",
         " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: retrying a failed portrait upload, including reselecting identical contents (false), reuses the character",
         " FAIL  src/views/home/characterPortraitTransfer.test.tsx > B13: retrying a failed portrait upload, including reselecting identical contents (true), reuses the character",
         "AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]"
@@ -355,11 +359,11 @@
       "group": "deathSaves",
       "outcome": "detected",
       "failures": [
-        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (28.9569ms)",
-        "✖ death-save PATCH persists distinct success/failure values and linked reads (5.5e) (24.595ms)",
-        "✖ death-save PATCH clamps counters independently and persists the normalized response (21.9569ms)",
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (28.1172ms)",
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5.5e) (24.6857ms)",
+        "✖ death-save PATCH clamps counters independently and persists the normalized response (23.5921ms)",
         "✖ failing tests:",
-        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (28.9569ms)",
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (28.1172ms)",
         "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:"
       ]
     },
@@ -370,11 +374,11 @@
       "group": "deathSaves",
       "outcome": "detected",
       "failures": [
-        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (27.4975ms)",
-        "✖ death-save PATCH persists distinct success/failure values and linked reads (5.5e) (27.0081ms)",
-        "✖ death-save PATCH clamps counters independently and persists the normalized response (24.3803ms)",
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (27.6861ms)",
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5.5e) (26.1859ms)",
+        "✖ death-save PATCH clamps counters independently and persists the normalized response (24.5025ms)",
         "✖ failing tests:",
-        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (27.4975ms)",
+        "✖ death-save PATCH persists distinct success/failure values and linked reads (5e) (27.6861ms)",
         "  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:"
       ]
     },
@@ -385,12 +389,171 @@
       "group": "errors",
       "outcome": "detected",
       "failures": [
-        "  ✖ malformed JSON retains its 400 status through the production error handler (18.9148ms)",
-        "  ✖ invalid place parents retain their meaningful client-error status (7.3684ms)",
-        "✖ real server preserves request errors, credentials, Binder clearing, and closes connected browsers (1208.3372ms)",
+        "  ✖ malformed JSON retains its 400 status through the production error handler (3.6457ms)",
+        "  ✖ invalid place parents retain their meaningful client-error status (3.3254ms)",
+        "✖ real server preserves request errors, credentials, Binder clearing, and closes connected browsers (813.4917ms)",
         "✖ failing tests:",
-        "✖ malformed JSON retains its 400 status through the production error handler (18.9148ms)",
+        "✖ malformed JSON retains its 400 status through the production error handler (3.6457ms)",
         "  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-encounter-create-dispatch",
+      "target": "web-dm/src/drawers/drawers/RenameDrawer.tsx",
+      "group": "dmCreation",
+      "outcome": "detected",
+      "failures": [
+        "   × adds a new encounter without WebSocket delivery and respects scope: stay 8ms",
+        "   × typing and saving a new encounter makes it visible in the real campaign panel without a WebSocket or reload 61ms",
+        " FAIL  src/drawers/drawers/RenameDrawer.test.tsx > adds a new encounter without WebSocket delivery and respects scope: stay",
+        "AssertionError: expected [] to deeply equal [ [ { …(2) } ] ]",
+        " FAIL  src/tests/integration/encounterCreation.test.tsx > typing and saving a new encounter makes it visible in the real campaign panel without a WebSocket or reload",
+        "AssertionError: expected 'Encounters ({{value1}})▼No encounters…' to contain 'Bridge ambush'"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-encounter-adventure-scope",
+      "target": "web-dm/src/drawers/drawers/RenameDrawer.tsx",
+      "group": "dmCreation",
+      "outcome": "detected",
+      "failures": [
+        "   × adds a new encounter without WebSocket delivery and respects scope: adventure 5ms",
+        " FAIL  src/drawers/drawers/RenameDrawer.test.tsx > adds a new encounter without WebSocket delivery and respects scope: adventure",
+        "AssertionError: expected [ [ { …(2) } ] ] to deeply equal []"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-encounter-campaign-scope",
+      "target": "web-dm/src/drawers/drawers/RenameDrawer.tsx",
+      "group": "dmCreation",
+      "outcome": "detected",
+      "failures": [
+        "   × adds a new encounter without WebSocket delivery and respects scope: campaign 6ms",
+        " FAIL  src/drawers/drawers/RenameDrawer.test.tsx > adds a new encounter without WebSocket delivery and respects scope: campaign",
+        "AssertionError: expected [ [ { …(2) } ] ] to deeply equal []"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-roll-live-total",
+      "target": "web-dm/src/views/CombatView/components/CombatDeltaControls.tsx",
+      "group": "dmRolls",
+      "outcome": "detected",
+      "failures": [
+        "   × shows the roll live, retains it on target changes, and applies that exact value for damage and healing 7ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: (8+4)/2 4ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: +2d1+3 4ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: -2d1+3 3ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: 2d1-2 3ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: 2d1+ 3ms"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-roll-damage-total",
+      "target": "web-dm/src/views/CombatView/components/CombatDeltaControls.tsx",
+      "group": "dmRolls",
+      "outcome": "detected",
+      "failures": [
+        "   × shows the roll live, retains it on target changes, and applies that exact value for damage and healing 10ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: (8+4)/2 4ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: +2d1+3 3ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: -2d1+3 3ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: 2d1-2 3ms",
+        "   × calculates math, signed and zero rolls live, without applying incomplete expressions: 2d1+ 3ms"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-roll-heal-total",
+      "target": "web-dm/src/views/CombatView/components/CombatDeltaControls.tsx",
+      "group": "dmRolls",
+      "outcome": "detected",
+      "failures": [
+        "   × shows the roll live, retains it on target changes, and applies that exact value for damage and healing 10ms",
+        " FAIL  src/views/CombatView/mobileCombatHeaders.test.tsx > shows the roll live, retains it on target changes, and applies that exact value for damage and healing",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ '11' ]"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-roll-target-reroll",
+      "target": "web-dm/src/views/CombatView/components/CombatDeltaControls.tsx",
+      "group": "dmRolls",
+      "outcome": "detected",
+      "failures": [
+        "   × shows the roll live, retains it on target changes, and applies that exact value for damage and healing 8ms",
+        " FAIL  src/views/CombatView/mobileCombatHeaders.test.tsx > shows the roll live, retains it on target changes, and applies that exact value for damage and healing",
+        "AssertionError: expected \"evaluateDiceExpr\" to be called 1 times, but got 2 times"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-state-encounter-insert",
+      "target": "web-dm/src/store/reducer.ts",
+      "group": "dmState",
+      "outcome": "detected",
+      "failures": [
+        "   × typing and saving a new encounter makes it visible in the real campaign panel without a WebSocket or reload 63ms",
+        " FAIL  src/tests/integration/encounterCreation.test.tsx > typing and saving a new encounter makes it visible in the real campaign panel without a WebSocket or reload",
+        "AssertionError: expected 'Encounters ({{value1}})▼No encounters…' to contain 'Bridge ambush'"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-turn-downed-player",
+      "target": "shared/src/domain/combatTurnOrder.ts",
+      "group": "dmTurns",
+      "outcome": "detected",
+      "failures": [
+        "     × keeps a player at 0 HP selectable for death saves 4ms",
+        "     × skips an iNPC at 0 HP the same way as a monster 0ms",
+        "     × does NOT skip a player at 0 HP when advancing to the next turn 0ms",
+        " FAIL  src/views/CombatView/engine/CombatEngine.test.ts > turn navigation skip rules (behaviors 7 & 8) > keeps a player at 0 HP selectable for death saves",
+        "AssertionError: expected 'm1' to be 'p1' // Object.is equality",
+        " FAIL  src/views/CombatView/engine/CombatEngine.test.ts > turn navigation skip rules (behaviors 7 & 8) > skips an iNPC at 0 HP the same way as a monster"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-persistence-stale-write",
+      "target": "web-dm/src/views/CombatView/hooks/useServerCombatState.ts",
+      "group": "dmPersistence",
+      "outcome": "detected",
+      "failures": [
+        "   × ignores a completed write for the encounter that was left 5ms",
+        " FAIL  src/tests/integration/persistenceLifecycle.test.tsx > ignores a completed write for the encounter that was left",
+        "AssertionError: expected 9 to be 3 // Object.is equality"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-fight-completion-write",
+      "target": "web-dm/src/views/CombatView/hooks/actions/useCombatFightActions.ts",
+      "group": "dmFight",
+      "outcome": "detected",
+      "failures": [
+        "   × saves completion and cleared turn together, and only leaves the fight after the server accepts it 11ms",
+        "   × rejects a failed completion instead of navigating away and hiding it 3ms",
+        " FAIL  src/views/CombatView/hooks/actions/useCombatFightActions.test.ts > saves completion and cleared turn together, and only leaves the fight after the server accepts it",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ 'encounter', …(1) ]",
+        " FAIL  src/views/CombatView/hooks/actions/useCombatFightActions.test.ts > rejects a failed completion instead of navigating away and hiding it",
+        "AssertionError: promise resolved \"undefined\" instead of rejecting"
+      ]
+    },
+    {
+      "initialOutcome": "detected",
+      "id": "dm-mortal-direct-lookup",
+      "target": "web-dm/src/views/BinderView/MortalWorkspace.tsx",
+      "group": "dmMortal",
+      "outcome": "detected",
+      "failures": [
+        "   × opens a PC detail directly even when the saved Mortal search excludes it 81ms",
+        " FAIL  src/views/BinderView/MortalWorkspace.test.tsx > opens a PC detail directly even when the saved Mortal search excludes it",
+        "AssertionError: expected \"vi.fn()\" to be called with arguments: [ '/api/binders/binder/mortals/pc' ]"
       ]
     }
   ],
@@ -412,7 +575,7 @@
         "src/views/level-up/LevelUpUtils.test.ts"
       ],
       "passed": true,
-      "tests": 46
+      "tests": 47
     },
     {
       "group": "treasure",
@@ -420,7 +583,7 @@
         "src/routes/treasure/treasure.test.ts"
       ],
       "passed": true,
-      "tests": 10
+      "tests": 13
     },
     {
       "group": "revisions",
@@ -428,7 +591,7 @@
         "src/routes/characters/inventoryConflict.test.ts"
       ],
       "passed": true,
-      "tests": 35
+      "tests": 36
     },
     {
       "group": "binder",
@@ -460,7 +623,7 @@
         "src/services/compendiumReadCache.test.ts"
       ],
       "passed": true,
-      "tests": 3
+      "tests": 5
     },
     {
       "group": "conversion",
@@ -476,7 +639,7 @@
         "src/routes/characters/sheetLiveState.test.ts"
       ],
       "passed": true,
-      "tests": 20
+      "tests": 29
     },
     {
       "group": "errors",
@@ -484,26 +647,91 @@
         "src/tests/integration/serverLifecycleAndErrors.test.ts"
       ],
       "passed": true,
+      "tests": 9
+    },
+    {
+      "group": "dmCreation",
+      "files": [
+        "src/drawers/drawers/RenameDrawer.test.tsx",
+        "src/tests/integration/encounterCreation.test.tsx"
+      ],
+      "passed": true,
+      "tests": 6
+    },
+    {
+      "group": "dmRolls",
+      "files": [
+        "src/views/CombatView/mobileCombatHeaders.test.tsx"
+      ],
+      "passed": true,
+      "tests": 12
+    },
+    {
+      "group": "dmState",
+      "files": [
+        "src/store/reducer.test.ts",
+        "src/tests/integration/encounterCreation.test.tsx"
+      ],
+      "passed": true,
+      "tests": 9
+    },
+    {
+      "group": "dmTurns",
+      "files": [
+        "src/views/CombatView/engine/CombatEngine.test.ts"
+      ],
+      "passed": true,
+      "tests": 7
+    },
+    {
+      "group": "dmPersistence",
+      "files": [
+        "src/tests/integration/persistenceLifecycle.test.tsx"
+      ],
+      "passed": true,
       "tests": 8
+    },
+    {
+      "group": "dmFight",
+      "files": [
+        "src/views/CombatView/hooks/actions/useCombatFightActions.test.ts"
+      ],
+      "passed": true,
+      "tests": 4
+    },
+    {
+      "group": "dmMortal",
+      "files": [
+        "src/views/BinderView/MortalWorkspace.test.tsx"
+      ],
+      "passed": true,
+      "tests": 1
     }
   ],
   "originalSourcesUnchanged": true,
   "sourceHashes": {
-    "shared/src/domain/characterBuild.ts": "64ac26ce4f11c671d438c0bfbd3e0dd0e56cffcdfc94ded4e8c3d97b15e957d1",
+    "shared/src/domain/characterBuild.ts": "768b6fa4ff3139c387f101a47f36a4ebde2332e39a98378f854e572d31bac77f",
     "shared/src/domain/characterBuildReduction.ts": "06f0ff4559022ce13bf1d5ff112ac382e8e0476213921a39433de53984880a92",
     "shared/src/domain/characterBuildView.ts": "b18c2775f1ae2f9b90ee3e2e7a6ba37a00d653e43bdf5fbdfdc143cb5dc65966",
-    "web-player/src/views/level-up/buildLevelUpPayload.ts": "748e553a0c75d55d4ec9e81514dac6b3418f80efc971b0b15d2da673e63e5e78",
+    "web-player/src/views/level-up/buildLevelUpPayload.ts": "d123870a9f3a374e8dab9fa80c5c06c663cbac5e1083529aabaef63ca0288727",
     "shared/src/domain/featAbilityCaps.ts": "4d7bb63a62ddc2b2e9f312d77fa1db0a2e7d2f246fc7ec1825d0b2a17ea9cf58",
-    "shared/src/domain/items.ts": "0f4d908d37e0a5860cee01f02d4e7a38b419d0e1b2b2f96a0dda4ed1a426abce",
-    "server/src/routes/treasure/award.ts": "356fa4b04a84cd9c187b7d02f87b919dbf4da095adc5d31b2469bc64bdc4c6b0",
-    "server/src/routes/characters/core.ts": "1fbb0f1a58bd238307463f6bfc23abee3c7ac4f830836362584ddce6d3a97384",
+    "shared/src/domain/items.ts": "954adc9d0a52e4b94151a5e94187af7ed81fb567eea63d5006d885728cea7364",
+    "server/src/routes/treasure/award.ts": "1e51d7981078a51f7580335fe7ecc66658fb514ebb4e1e4d496195a3e659a8c4",
+    "server/src/routes/characters/updateRoute.ts": "42ebf07cb9b3ddf235a4643306f2f2c6eedaa046bd23ee1914bc54b9c60eaa59",
     "web-dm/src/views/BinderView/useReferenceCreation.ts": "00604ca00e502be2850729b92eec937d2b79d9396c077dea5ff85360df7ad075",
-    "web-player/src/views/home/PlayerHomeView.tsx": "e8da14bebc0a6f747ddd2ad7dd5384d253dc1f3461e7e63b644eea1c9af4db9e",
+    "web-player/src/views/home/PlayerHomeView.tsx": "f3010d248aeca71795a764635075071cd1b59125ae7208c16dd6c04a1030b255",
     "web-player/src/views/home/characterPortraitTransfer.ts": "4c658c702859bbf4d798f86895186e336fd8cf1a45104ad8e38e4284cb097901",
-    "web-dm/src/components/SearchableSelect.tsx": "423ec3ff3a51b1b146b8efabc49079d95d547a0061c3f92db650e3f9f403d7d4",
-    "web-player/src/services/api.ts": "c0cc0769b5a20a63470792a40df0507aec6d9d2563cd2788ed93cadd218466d8",
+    "web-dm/src/components/SearchableSelect.tsx": "82f35ae203612874cd130312d86163cc3b818938c7b50fe35237a499475371dc",
+    "web-player/src/services/api.ts": "e34b7047d6b3a74e78bf65827e85b3d9bd8ac7469168058bce01140f7b421d3c",
     "server/src/scripts/convertBetaServerBackup.ts": "2726c45192332b6c5682dcef7e3a4e9fdcb83ebef6ec407d0c105a6e2992fa84",
-    "server/src/routes/characters/fieldPatchRoutes.ts": "872398d01c396dae6077601e712d1fc7a5aeccfa10d8d6d3577e174af9d86fce",
-    "server/src/server/createServer.ts": "dd44877cdab45906cd303808c7e388998b831c6cc3bd3948a12a5c33fcfc0449"
+    "server/src/routes/characters/fieldPatchRoutes.ts": "eae42e464d24acdba61b22a7214259bff958714602b5c19b9bfe23e1b0886ec1",
+    "server/src/server/createServer.ts": "a35ebcbd8afdf1805d2e9186fa0b15f82d2fac4374d12522c57eec2ccd759887",
+    "web-dm/src/drawers/drawers/RenameDrawer.tsx": "f89a621a6fec03519ce866d9e089bd75816a8a21d624b3e2d8cc770eac07273f",
+    "web-dm/src/views/CombatView/components/CombatDeltaControls.tsx": "3a230111c0cca97ee2927b8dbacf3e4b5d74bba7987c504e5c63043e52d55ee4",
+    "web-dm/src/store/reducer.ts": "ee680ac63af95e60471344b61f0998488fdd111dd7f5c080ce075a9038591361",
+    "shared/src/domain/combatTurnOrder.ts": "593a24a3aae713637c627a10cfabbd69db00327348958ace3fd4f08c270b6cb5",
+    "web-dm/src/views/CombatView/hooks/useServerCombatState.ts": "a919d5be891feb70f03898081acdec69f4e930ac2f2355bce6aafd355a7c952e",
+    "web-dm/src/views/CombatView/hooks/actions/useCombatFightActions.ts": "332243efaf4cc4d5ee760af76758a3f77c2b58a97087d349419fd73b9a59e69c",
+    "web-dm/src/views/BinderView/MortalWorkspace.tsx": "361e6801666cf61a8ea8dc5d4de132f178c4a5495a6195c6d11f6030f20f945d"
   }
 }

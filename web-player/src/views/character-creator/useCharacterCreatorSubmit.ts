@@ -7,6 +7,7 @@ import { imageUploadForm } from "@beholden/shared/api/imageUpload";
 import { createMyCharacter, fetchMyCharacter } from "@/services/actorApi";
 import { buildCreatorSubmissionBody, type CreatorSubmissionArgs } from "@/views/character-creator/creatorSubmission";
 import { collectProficiencyChoiceEffectsFromEffects } from "@/domain/character/parseFeatureEffects";
+import { isCreatorProficiencyChoiceOffered } from "@/views/character-creator/utils/creatorProficiencyChoices";
 import { useUiTranslation } from "@beholden/shared/i18n";
 import {
   getSubclassLevel,
@@ -87,6 +88,7 @@ function findCreatorSubmissionProblem(args: {
       !choice.expertise
       && choice.choice?.count.kind === "fixed"
       && ["skill", "tool", "language", "selection"].includes(choice.choice?.optionCategory ?? "")
+      && isCreatorProficiencyChoiceOffered(choice, form, classDetail, bgDetail)
     )
     .find((choice) => (form.chosenFeatureChoices[`classfeature:${choice.choiceId ?? choice.id}`] ?? []).length < (choice.choice?.count.kind === "fixed" ? choice.choice.count.value : 0));
   if (incompleteFeatureChoice) return t("Complete the {{name}} choice before saving.", { name: incompleteFeatureChoice.source.name });

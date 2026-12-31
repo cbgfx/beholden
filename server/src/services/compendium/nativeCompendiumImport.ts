@@ -7,8 +7,9 @@ import { nativeEntryKey, type NativeCompendiumCategory } from "@beholden/shared/
 import { record, type JsonRecord } from "../../lib/jsonRecord.js";
 import { projectGrandSpell } from "./grandCompendium.js";
 import { assertNativeCompendiumGuardrails } from "./nativeCompendiumGuardrails.js";
-import { existingNativeContent } from "./nativeCompendiumManifest.js";
+import { existingNativeContent, sameNativeEntry } from "./nativeCompendiumManifest.js";
 import { parseNativeCompendiumBatch, parseNativeCompendiumDocument } from "./nativeCompendiumParsing.js";
+import { retireReplacedEntries, withoutReplacedEntries } from "./replacedEntries.js";
 import { steelDefenderEntry } from "./steelDefender.js";
 import {
   bool, canonicalNameKey, idOrGenerated, integer, makeId, optionalNumber, optionalText,
@@ -97,7 +98,7 @@ const BLOB_IMPORT_CONFIG: Record<BlobCategory, BlobImportConfig> = {
 function isUnchanged(existing: Map<string, string | null>, category: NativeCompendiumCategory, entry: JsonRecord, id: string): boolean {
   const key = nativeEntryKey(category, { id, ruleset: entry.ruleset ? String(entry.ruleset) : undefined });
   const stored = existing.get(key);
-  return stored != null && stored === JSON.stringify(entry);
+  return sameNativeEntry(stored, entry);
 }
 
 function importBlobCategory(db: Database.Database, batch: NativeCompendiumBatch, category: BlobCategory): number {
@@ -127,7 +128,7 @@ function importDecks(db: Database.Database, entries: JsonRecord[]): number {
     const cardKey = optionalText(entry.cardKey ?? entry.card_key) ?? makeId("", cardName).replace(/_/gu, "-");
     const id = optionalText(entry.id) ?? `deck:${deckKey}:${cardKey}`;
     const entryRuleset = ruleset(entry, "Deck card", index);
-    if (existing.get(nativeEntryKey("decks", { id, ruleset: entryRuleset })) === JSON.stringify(entry)) { skipped++; return; }
+    if (sameNativeEntry(existing.get(nativeEntryKey("decks", { id, ruleset: entryRuleset })), entry)) { skipped++; return; }
     statement.run(id, entryRuleset, deckName, deckKey, cardName, cardKey, optionalText(entry.text ?? entry.cardText ?? entry.card_text), integer(entry.sort ?? entry.sortIndex ?? entry.sort_index, index));
   });
   return skipped;
@@ -150,7 +151,7 @@ function importBastions(db: Database.Database, entries: JsonRecord[]): number {
     const entryRuleset = ruleset(entry, "Bastion entry", index);
     const prefix = kind === "space" ? "bastion-space:" : kind === "rules" ? "bastion-rules:" : kind === "order" ? "bastion-order:" : "bastion-facility:";
     const id = idOrGenerated(entry, prefix, name);
-    if (existing.get(nativeEntryKey("bastions", { id, ruleset: entryRuleset })) === JSON.stringify(entry)) { skipped++; return; }
+    if (sameNativeEntry(existing.get(nativeEntryKey("bastions", { id, ruleset: entryRuleset })), entry)) { skipped++; return; }
     if (kind === "space") statements.space.run(id, entryRuleset, name, nameKey, optionalNumber(entry.squares), optionalText(entry.label), integer(entry.sort ?? entry.sortIndex, index), JSON.stringify(entry));
     else if (kind === "rules") statements.rules.run(id, entryRuleset, name, JSON.stringify(entry));
     else if (kind === "order") statements.order.run(id, entryRuleset, name, nameKey, integer(entry.sort ?? entry.sortIndex, index), JSON.stringify(entry));
@@ -168,13 +169,15 @@ function countNativeCategory(db: Database.Database, category: NativeCompendiumCa
   return (db.prepare(`SELECT count(*) AS n FROM ${table[category]}`).get() as { n: number }).n;
 }
 
-function importParsedNativeCompendiumBatch(db: Database.Database, batch: NativeCompendiumBatch): NativeCompendiumImportResult {
+function importParsedNativeCompendiumBatch(db: Database.Database, received: NativeCompendiumBatch): NativeCompendiumImportResult {
+  const batch = { ...received, entries: withoutReplacedEntries(db, received.category, received.entries) };
   let skipped = 0;
   db.transaction(() => {
     if (batch.category === "decks") skipped = importDecks(db, batch.entries);
     else if (batch.category === "bastions") skipped = importBastions(db, batch.entries);
     else skipped = importBlobCategory(db, batch, batch.category);
     if (batch.category === "classes" && batch.entries.some(entry => entry.id === "c_artificer")) ensureSteelDefenders(db);
+    if (batch.category === "spells" || batch.category === "items") retireReplacedEntries(db);
   })();
   return { category: batch.category, imported: batch.entries.length - skipped, total: countNativeCategory(db, batch.category) };
 }

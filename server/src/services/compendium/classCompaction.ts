@@ -38,6 +38,8 @@ function compactFeature(raw: unknown): JsonRecord {
   if (feature.talent && typeof feature.talent === "object" && !Array.isArray(feature.talent)) compact.talent = feature.talent;
   const choices = list(feature.choices);
   if (choices.length > 0) compact.choices = choices;
+  if (feature.hidden === true) compact.hidden = true;
+  if (feature.noteTemplate !== undefined) compact.noteTemplate = feature.noteTemplate;
   if (feature.requiresSelection !== undefined) compact.requiresSelection = feature.requiresSelection;
   const effects = list(feature.effects).map(currentProgressionKey);
   if (effects.length > 0) compact.effects = effects;
@@ -246,6 +248,7 @@ export function compactClassEntry(entry: JsonRecord): JsonRecord {
     if (spellcasting.list != null) spellcastingCompact.list = spellcasting.list;
     if (spellcasting.slotRecovery && spellcasting.slotRecovery !== "long_rest") spellcastingCompact.slotRecovery = spellcasting.slotRecovery;
     if (spellcasting.cantripReplacement !== undefined) spellcastingCompact.cantripReplacement = spellcasting.cantripReplacement;
+    if (spellcasting.expandedLists !== undefined) spellcastingCompact.expandedLists = spellcasting.expandedLists;
     if (spellcasting.prepareNewSpells !== undefined) spellcastingCompact.prepareNewSpells = spellcasting.prepareNewSpells;
     if (spellcasting.prepareFromSpellbook !== undefined) spellcastingCompact.prepareFromSpellbook = spellcasting.prepareFromSpellbook;
     if (spellcasting.preparedSpellChanges) spellcastingCompact.preparedSpellChanges = spellcasting.preparedSpellChanges;

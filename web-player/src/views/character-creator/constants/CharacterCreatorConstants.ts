@@ -1,13 +1,10 @@
+import { ARTISAN_TOOLS } from "@/domain/character/artisanTools";
 import { ABILITY_LABELS, ALL_SKILLS } from "@/views/character/CharacterSheetConstants";
 
 export { ABILITY_LABELS, ALL_SKILLS };
 
 export const ALL_TOOLS = [
-  "Alchemist's Supplies","Brewer's Supplies","Calligrapher's Supplies",
-  "Carpenter's Tools","Cartographer's Tools","Cobbler's Tools","Cook's Utensils",
-  "Glassblower's Tools","Jeweler's Tools","Leatherworker's Tools","Mason's Tools",
-  "Painter's Supplies","Potter's Tools","Smith's Tools","Tinker's Tools",
-  "Weaver's Tools","Woodcarver's Tools",
+  ...ARTISAN_TOOLS,
   "Disguise Kit","Forgery Kit","Herbalism Kit","Navigator's Tools",
   "Poisoner's Kit","Thieves' Tools",
   "Dice Set","Dragonchess Set","Playing Card Set","Three-Dragon Ante Set",

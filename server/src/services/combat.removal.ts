@@ -140,13 +140,15 @@ export function endConditionsFromEncounters(
   broadcast: BroadcastFn,
   encounterIds: string[],
   t: number,
+  /** Combatants that are coming straight back (a campaign being replaced by its own export). */
+  returning: ReadonlySet<string> = new Set(),
 ): () => void {
   const casters = new Set<string>();
   const campaigns = new Set<string>();
   for (const encounterId of encounterIds) {
     const encounter = db.prepare("SELECT campaign_id FROM encounters WHERE id = ?").get(encounterId) as { campaign_id: string } | undefined;
     if (encounter) campaigns.add(encounter.campaign_id);
-    for (const id of db.prepare("SELECT id FROM combatants WHERE encounter_id = ?").pluck().all(encounterId) as string[]) casters.add(id);
+    for (const id of db.prepare("SELECT id FROM combatants WHERE encounter_id = ?").pluck().all(encounterId) as string[]) if (!returning.has(id)) casters.add(id);
   }
   if (casters.size === 0) return () => {};
 

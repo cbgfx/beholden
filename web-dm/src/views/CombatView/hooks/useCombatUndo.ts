@@ -25,6 +25,8 @@ export function useCombatUndo(encounterId: string | undefined, onRestore: () => 
     return () => window.removeEventListener(SAVE_FEEDBACK_EVENT, onSave);
   }, [encounterId, enqueueRefresh]);
   useWs((message) => {
+    // Whatever happened while the connection was down was never announced here.
+    if (message.type === "ws:reconnected") enqueueRefresh(0);
     if ((message.type === "encounter:combatantsDelta" || message.type === "encounter:combatStateChanged")
       && (message.payload as { encounterId?: string })?.encounterId === encounterId) enqueueRefresh(0);
   });

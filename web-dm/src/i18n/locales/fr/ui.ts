@@ -1,5 +1,10 @@
 // Interface copy only; saved content and canonical rule values remain unchanged.
 export default {
+  "Board columns": "Colonnes du tableau",
+  "Not saved:": "Non enregistré :",
+  "Discard": "Abandonner",
+  "Nothing was added. This line is longer than {{value1}} characters: {{value2}}": "Rien n’a été ajouté. Cette ligne dépasse {{value1}} caractères : {{value2}}",
+  "The version saved on the other device. Saving yours replaces it.": "La version enregistrée sur l’autre appareil. Enregistrer la vôtre la remplace.",
   "Copy ID": "Copier l'identifiant",
   "ID copied": "Identifiant copié",
   "Could not copy ID": "Impossible de copier l'identifiant",
@@ -1105,4 +1110,16 @@ export default {
   "Updated {{value1}}.": "{{value1}} mises à jour.",
   "{{value1}} unchanged.": "{{value1}} inchangées.",
   "Nothing to import.": "Rien à importer.",
+  "Something went wrong. Please try again.": "Une erreur est survenue. Veuillez réessayer.",
+  "Delete adventure": "Supprimer l’aventure",
+  "Delete encounter": "Supprimer la rencontre",
+  "View name": "Nom de la vue",
+  "Back to list": "Retour à la liste",
+  "Preview campaign import": "Aperçu de l’import de campagne",
+  "Existing campaign": "Campagne existante",
+  "A different campaign has the same name. It will be kept; matching uses IDs.": "Une autre campagne porte le même nom. Elle sera conservée ; la correspondance se fait par identifiant.",
+  "Contents": "Contenu",
+  "In file": "Dans le fichier",
+  "Currently saved": "Actuellement enregistré",
+  "This layout was changed in another window. Load it to continue; your unsaved changes here are dropped.": "Cette disposition a été modifiée dans une autre fenêtre. Chargez-la pour continuer ; vos changements non enregistrés ici seront perdus.",
 };

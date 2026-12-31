@@ -406,7 +406,7 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
     .filter((spell): spell is typeof spell & { name: string } => typeof spell.name === "string");
   const keepsAllPreparations = isEditing && usesFlexiblePreparedSpells(classDetail);
   const primaryPreparedKeys = !keepsAllPreparations
-    && classDetail && classDetail.slotsReset !== "S"
+    && classDetail
     && getPreparedSpellCount(classDetail, form.level, form.subclass, scores[String(classDetail.spellAbility ?? "").toLowerCase()]) > 0
     ? form.chosenSpells
       .map((id) => classSpells.find((spell) => spell.id === id)?.name ?? "")

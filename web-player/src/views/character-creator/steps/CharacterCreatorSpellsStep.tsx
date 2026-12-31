@@ -12,6 +12,7 @@ import {
   getClassFeatureTable,
   getMaxSlotLevel,
   getPreparedSpellCount,
+  fillsSpellbookAtCreation,
   usesFlexiblePreparedSpells,
   isSpellcaster,
   tableValueAtLevel,
@@ -83,6 +84,7 @@ function renderSpellsStep<T extends { id: string; name: string; level: number | 
     chosen: string[];
     chosenNames?: string[];
     max: number;
+    isAllowed?: (option: T) => boolean;
     note?: string | null;
     emptyMsg: string;
     onToggle: (id: string) => void;
@@ -168,7 +170,7 @@ function renderSpellsStep<T extends { id: string; name: string; level: number | 
           isAllowed={invocationAllowed}
         />
       )}
-      {preparationManagedOnSheet && <p style={{ color: C.muted }}>Manage prepared spells on the character sheet. Always-prepared grants do not use preparation capacity.</p>}
+      {preparationManagedOnSheet && <p style={{ color: C.muted }}>{t("Manage prepared spells on the character sheet. Always-prepared grants do not use preparation capacity.")}</p>}
       {isCaster && !preparationManagedOnSheet && prepCount > 0 && maxSlotLevel > 0 && (
         <SpellPicker
           title={t("Prepared Spells (up to level {{level}})", { level: maxSlotLevel })}
@@ -220,6 +222,7 @@ function renderSpellsStep<T extends { id: string; name: string; level: number | 
             max={entry.max}
             emptyMsg={entry.emptyMsg}
             onToggle={entry.onToggle}
+            isAllowed={entry.isAllowed}
           />
           {entry.note && (
             <div style={{ marginTop: -16, marginBottom: 16, fontSize: "var(--fs-small)", color: C.muted }}>
@@ -398,7 +401,9 @@ export function renderSpellsFromContext(ctx: CharacterCreatorStepRenderContext):
     }),
     invocationAllowed: (inv) => ctx.eligibleInvocationIds.has(inv.id),
     prepCount,
-    preparationManagedOnSheet: ctx.isEditing && usesFlexiblePreparedSpells(ctx.classDetail),
+    preparationManagedOnSheet: ctx.isEditing
+      ? usesFlexiblePreparedSpells(ctx.classDetail)
+      : fillsSpellbookAtCreation(ctx.classDetail, ctx.form.level),
     maxSlotLevel: maxSlotLvl,
     classSpells: ctx.classSpells,
     chosenSpells: ctx.form.chosenSpells,

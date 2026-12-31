@@ -28,6 +28,8 @@ const ReferenceType = z.enum([
 ]);
 type ReferenceType = z.infer<typeof ReferenceType>;
 /** Reference types with a nullable `icon` column, storing an Iconify identifier (e.g. `game-icons:castle`). */
+/** Reference types with a `dm_notes` column, for what only the DM reads. */
+const DM_NOTES_TYPES = new Set<ReferenceType>(["deities", "organizations"]);
 const ICON_ENABLED_TYPES = new Set<ReferenceType>(["organizations", "positions", "points-of-interest"]);
 
 const config: Record<ReferenceType, ReferenceConfig> = {
@@ -308,7 +310,7 @@ export function registerBinderReferenceRoutes(app: Express, ctx: ServerContext) 
       `).run(id, binderId, entry.recordType, body.name, ctx.helpers.normalizeKey(body.name), body.visibility ?? defaultVisibility, t, t);
       insertReferenceRecord(db, entry.table, typeResult.data, id, body.description ?? null, parent, t, leaderId, icon, rank, body.dmNotes ?? null);
       syncMentionField(ctx, binderId, id, "description", body.description);
-      if (typeResult.data === "deities") syncMentionField(ctx, binderId, id, "dm_notes", body.dmNotes);
+      if (DM_NOTES_TYPES.has(typeResult.data)) syncMentionField(ctx, binderId, id, "dm_notes", body.dmNotes);
     })();
     res.status(201).json(dtoWithLinks(typeResult.data, readRecord()!));
   });
@@ -361,11 +363,11 @@ export function registerBinderReferenceRoutes(app: Express, ctx: ServerContext) 
       if (body.rank !== undefined && typeResult.data === "deities") {
         db.prepare("UPDATE deities SET rank = ?, updated_at = ? WHERE id = ?").run(body.rank ?? null, t, recordId);
       }
-      if (body.dmNotes !== undefined && typeResult.data === "deities") {
-        db.prepare("UPDATE deities SET dm_notes = ?, updated_at = ? WHERE id = ?").run(body.dmNotes ?? null, t, recordId);
+      if (body.dmNotes !== undefined && DM_NOTES_TYPES.has(typeResult.data)) {
+        db.prepare(`UPDATE ${config[typeResult.data].table} SET dm_notes = ?, updated_at = ? WHERE id = ?`).run(body.dmNotes ?? null, t, recordId);
       }
       if (body.description !== undefined) syncMentionField(ctx, binderId, recordId, "description", body.description);
-      if (body.dmNotes !== undefined && typeResult.data === "deities") syncMentionField(ctx, binderId, recordId, "dm_notes", body.dmNotes);
+      if (body.dmNotes !== undefined && DM_NOTES_TYPES.has(typeResult.data)) syncMentionField(ctx, binderId, recordId, "dm_notes", body.dmNotes);
     })();
     const row = db.prepare(`${referenceSelectSql(typeResult.data, config[typeResult.data], ICON_ENABLED_TYPES.has(typeResult.data))} WHERE r.id = ?`).get(recordId) as ReferenceRow;
     res.json(dtoWithLinks(typeResult.data, row));

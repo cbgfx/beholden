@@ -120,3 +120,31 @@ it("makes one item per pasted line, ticks included", async () => {
   await act(async () => { addBox().focus(); addBox().dispatchEvent(paste); });
   expect(saved).toBe("- [ ] Wanted signs\n- [x] Murdered spies\n- [ ] Anger");
 });
+
+const itemButtons = (kind: "edit" | "remove") => button(`${kind === "edit" ? "Edit" : "Remove"} item`).concat(button(`checklist.${kind}Item`));
+
+it("removes only the emptied item when its own trash button is clicked", async () => {
+  await open("- [ ] A\n- [ ] B\n- [ ] C");
+  await act(async () => itemButtons("edit")[0]!.click());
+  await type(boxes().find((box) => box.textContent === "A")!, "");
+  const trash = itemButtons("remove")[0]!;
+  // A real click: the press first takes the focus out of the box, unless the button prevents that.
+  await act(async () => {
+    const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    trash.dispatchEvent(press);
+    if (!press.defaultPrevented) (document.activeElement as HTMLElement).blur();
+  });
+  await act(async () => { if (trash.isConnected) trash.click(); });
+  expect(saved).toBe("- [ ] B\n- [ ] C");
+});
+
+it("keeps every other row in place when an emptied item goes away", async () => {
+  await open("- [ ] A\n- [ ] B\n- [ ] C");
+  await act(async () => itemButtons("edit")[0]!.click());
+  await type(boxes().find((box) => box.textContent === "A")!, "");
+  // Two edit buttons are left while A is open: those of B and C.
+  const editC = itemButtons("edit")[1]!;
+  await act(async () => { (document.activeElement as HTMLElement).blur(); });
+  await act(async () => editC.click());
+  expect(boxes().some((box) => box.textContent === "C")).toBe(true);
+});

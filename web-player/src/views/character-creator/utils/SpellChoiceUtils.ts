@@ -1,3 +1,4 @@
+import { classTalentsUrl } from "@/services/classTalents";
 import { SCHOOLS_OF_MAGIC } from "@beholden/shared/domain/compendium/rulesReference";
 export interface SharedSpellSummary {
   id: string;
@@ -37,6 +38,7 @@ export interface SharedResolvedSpellChoiceEntry {
   replacementFor?: string | null;
   listNames: string[];
   schools?: string[];
+  includeCantrips?: boolean;
   ritualOnly?: boolean;
   damageOnly?: boolean;
   attackOnly?: boolean;
@@ -181,7 +183,7 @@ export async function loadSpellChoiceOptions(
       // ClassTalent choices (maneuvers/metamagic/invocations) carry a typed `talentKind`
       // and read the talent catalog directly — no spell-list plumbing, no name filtering.
       if (choice.talentKind) {
-        const talents = await safeFetch(`/api/class-talents/search?kind=${choice.talentKind}&limit=150&includeText=1${rulesetParam}`);
+        const talents = await safeFetch(classTalentsUrl(choice.talentKind, options?.ruleset));
         return [choice.key, talents.slice().sort((a, b) => a.name.localeCompare(b.name))] as const;
       }
       const includeText = options?.forceIncludeText ?? false;
@@ -206,6 +208,7 @@ export async function loadSpellChoiceOptions(
             // server result cap (the 2014 Wizard list does by level 5), silently dropping
             // alphabetically late options such as Wall of Force from Magical Secrets.
             const levels = Array.from({ length: choice.maxLevel }, (_, index) => index + 1);
+            if (choice.includeCantrips) levels.unshift(0);
             const levelGroups = await Promise.all(levels.map((level) => safeFetch(buildSearchQuery({
               classes: encoded,
               level,

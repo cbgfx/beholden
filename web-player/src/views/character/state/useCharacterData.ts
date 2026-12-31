@@ -1,3 +1,4 @@
+import { classTalentsUrl } from "@/services/classTalents";
 import React from "react";
 import { projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 import { api } from "@/services/api";
@@ -60,6 +61,16 @@ export function useCharacterData(id: string | undefined) {
   const markLoaded = React.useCallback((kind: DetailKind, key: string | null) => {
     setLoadedFor((previous) => previous[kind] === key ? previous : { ...previous, [kind]: key });
   }, []);
+  // The saved picks themselves; the names in the proficiencies are only a copy of them.
+  // A feat (Martial Adept) saves its maneuvers by name, so those do come from the proficiencies.
+  const talentPicks = React.useMemo(() => [
+    ...Object.entries(characterData?.chosenFeatureChoices ?? {}).flatMap(([key, picked]) => {
+      const kind = key.endsWith(":metamagic") ? "metamagic" as const : key.endsWith(":maneuvers") ? "maneuver" as const : null;
+      return kind ? picked.map((id) => ({ kind, id: id as string | null, name: null as string | null })) : [];
+    }),
+    ...(characterData?.proficiencies?.maneuvers ?? []).filter((entry) => !entry.id && entry.name)
+      .map((entry) => ({ kind: "maneuver" as const, id: null as string | null, name: entry.name as string | null })),
+  ], [characterData?.chosenFeatureChoices, characterData?.proficiencies?.maneuvers]);
   const neededFor: Record<DetailKind, string> = {
     class: JSON.stringify([char?.ruleset, classEntries]),
     species: JSON.stringify([char?.ruleset, characterData?.raceId]),
@@ -69,7 +80,7 @@ export function useCharacterData(id: string | undefined) {
       char?.ruleset, characterData?.chosenRaceFeatId, characterData?.chosenBgOriginFeatId, characterData?.chosenClassFeatIds,
       characterData?.chosenLevelUpFeats, characterData?.extraFeatIds, backgroundDetail?.proficiencies?.feats, backgroundDetail?.proficiencies?.featChoice,
     ]),
-    invocations: JSON.stringify([characterData?.classSpellSelections, characterData?.proficiencies?.invocations]),
+    invocations: JSON.stringify([char?.ruleset, characterData?.classSpellSelections, characterData?.proficiencies?.invocations, talentPicks]),
   };
   const detailsReady = Boolean(char)
     && (Object.keys(neededFor) as DetailKind[]).every((kind) => loadedFor[kind] === neededFor[kind]);
@@ -271,8 +282,10 @@ export function useCharacterData(id: string | undefined) {
       ? characterData.proficiencies.invocations.filter((entry) => Boolean(entry)) as { id?: string; name?: string }[]
       : [];
     const invocationRefs = [
-      ...chosenInvocationIds.map((entry) => ({ id: entry, name: null as string | null })),
+      ...chosenInvocationIds.map((entry) => ({ kind: "invocation" as const, id: entry, name: null as string | null })),
+      ...talentPicks,
       ...profInvocationEntries.map((entry) => ({
+        kind: "invocation" as const,
         id: typeof entry.id === "string" && entry.id.trim().length > 0 ? entry.id.trim() : null,
         name: typeof entry.name === "string" && entry.name.trim().length > 0 ? entry.name.trim() : null,
       })),
@@ -284,12 +297,17 @@ export function useCharacterData(id: string | undefined) {
     }
     let alive = true;
     (async () => {
-        const talents = await api<ClassTalentLookupRow[]>(
-          "/api/class-talents/search?kind=invocation&limit=150&includeText=1",
-        );
-        const byId = new Map(talents.map((talent) => [talent.id, talent]));
-        const byName = new Map(talents.map((talent) => [talent.name.trim().toLowerCase(), talent]));
+        // Only the kinds this character has: a Wizard asks for nothing, a Battle Master for maneuvers.
+        const kinds = [...new Set(invocationRefs.map((ref) => ref.kind))];
+        const lookups = new Map(await Promise.all(kinds.map(async (kind) => {
+          const talents = await api<ClassTalentLookupRow[]>(classTalentsUrl(kind, char?.ruleset));
+          return [kind, {
+            byId: new Map(talents.map((talent) => [talent.id, talent])),
+            byName: new Map(talents.map((talent) => [talent.name.trim().toLowerCase(), talent])),
+          }] as const;
+        })));
         return invocationRefs.map((ref) => {
+            const { byId, byName } = lookups.get(ref.kind)!;
             const detail = ref.id
               ? byId.get(ref.id) ?? null
               : ref.name
@@ -307,6 +325,7 @@ export function useCharacterData(id: string | undefined) {
               name: String(detail?.name ?? ref.name ?? ref.id ?? ""),
               text,
               effects: detail.effects,
+              ...(ref.kind === "invocation" ? {} : { talentKind: ref.kind }),
             } satisfies InvocationFeatureDetail;
           });
       })()
@@ -331,7 +350,7 @@ export function useCharacterData(id: string | undefined) {
     return () => {
       alive = false;
     };
-  }, [characterData?.classSpellSelections, characterData?.proficiencies?.invocations, invocationsKey, markLoaded]);
+  }, [char?.ruleset, characterData?.classSpellSelections, characterData?.proficiencies?.invocations, talentPicks, invocationsKey, markLoaded]);
 
   return {
     char,

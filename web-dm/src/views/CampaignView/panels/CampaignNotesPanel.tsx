@@ -7,6 +7,7 @@ import { theme } from "@/theme/theme";
 import { IconBoard, IconPlus } from "@/icons";
 import type { BoardColumn, Note } from "@/domain/types/domain";
 import { NoteList } from "@beholden/shared/ui";
+import { CAMPAIGN_COLUMN, groupByColumn } from "@/views/PlotBoard/boardModel";
 
 /** Puts the notes that are off the page back into an order made without them: each keeps its place,
  * and the ones on the page take the other places in their new order. */
@@ -53,13 +54,13 @@ export function CampaignNotesPanel(props: {
   const translateUi = useUiTranslation("dmUi");
   const navigate = useNavigate();
   const { folded, toggle } = useFolded(props.campaignId);
-  const columnOf = (note: Note) => props.columns.find((column) => column.id === note.boardColumnId);
-  const notes = props.notes.filter((note) => !note.done && !columnOf(note)?.hidden);
+  const byColumn = groupByColumn(props.notes.filter((note) => !note.done), props.columns);
   // Notes in no column need no heading: they come first, right under the panel's own title.
-  const general = notes.filter((note) => !columnOf(note));
+  const general = byColumn.get(CAMPAIGN_COLUMN)!;
   const groups = props.columns
-    .map((column) => ({ column, notes: notes.filter((note) => columnOf(note) === column) }))
-    .filter((group) => group.notes.length > 0);
+    .map((column) => ({ column, notes: byColumn.get(column.id)! }))
+    .filter((group) => !group.column.hidden && group.notes.length > 0);
+  const count = groups.reduce((sum, group) => sum + group.notes.length, general.length);
 
   const list = (shown: Note[]) => (
     <NoteList
@@ -81,7 +82,7 @@ export function CampaignNotesPanel(props: {
   return (
     <Panel
       storageKey="campaign-notes"
-      title={translateUi("Campaign Notes ({{value1}})", { value1: notes.length })}
+      title={translateUi("Campaign Notes ({{value1}})", { value1: count })}
       actions={
         <>
           <IconButton onClick={() => navigate(`/campaign/${props.campaignId}/board`)} title={translateUi("Open board")} variant="accent">

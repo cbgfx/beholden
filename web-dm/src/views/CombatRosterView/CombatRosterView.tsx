@@ -5,7 +5,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useStore } from "@/store";
 import { api } from "@/services/api";
 import { fetchCampaignCharacters } from "@/services/actorApi";
-import type { CampaignCharacter, Encounter, INpc } from "@/domain/types/domain";
+import type { CampaignCharacter, INpc } from "@/domain/types/domain";
 import { useConfirm } from "@/confirm/ConfirmContext";
 import { CombatRosterHeader } from "@/views/CombatRosterView/components/CombatRosterHeader";
 import { useEncounterCombatants } from "@/views/CombatView/hooks/useEncounterCombatants";
@@ -16,7 +16,7 @@ import { useEnsureRosterMonsterDetails } from "@/views/CombatRosterView/hooks/us
 import { useRosterMetrics } from "@/views/CombatRosterView/hooks/useRosterMetrics";
 import { useEncounterActions } from "@/app/useEncounterActions";
 import { useCampaignActions } from "@/app/useCampaignActions";
-import { fetchEncounter } from "@/services/encounterApi";
+import { useLoadedEncounter } from "@/views/CombatView/hooks/useLoadedEncounter";
 
 export function CombatRosterView() {
   const translateUi = useUiTranslation("dmUi");
@@ -25,36 +25,12 @@ export function CombatRosterView() {
   const { state, dispatch } = useStore();
   const confirm = useConfirm();
   const { refresh } = useEncounterCombatants(encounterId, dispatch);
-  const [loadedEncounter, setLoadedEncounter] =
-    React.useState<Encounter | null>(null);
-
-  React.useEffect(() => {
-    if (!encounterId) return;
-    const controller = new AbortController();
-    void fetchEncounter(encounterId, controller.signal)
-      .then((loaded) => {
-        setLoadedEncounter(loaded);
-        dispatch({ type: "upsertEncounter", encounter: loaded });
-      })
-      .catch((error: unknown) => {
-        if (!(error instanceof DOMException && error.name === "AbortError")) {
-          console.error("Failed to load encounter", error);
-        }
-      });
-    return () => controller.abort();
-  }, [dispatch, encounterId]);
+  const encounter = useLoadedEncounter(encounterId);
 
   const combatants = React.useMemo(() => {
     if (!encounterId) return [];
     return state.combatants.filter((c) => c.encounterId === encounterId);
   }, [state.combatants, encounterId]);
-
-  const encounter = React.useMemo(() => {
-    if (!encounterId) return null;
-    return (
-      state.encounters.find((e) => e.id === encounterId) ?? loadedEncounter
-    );
-  }, [encounterId, loadedEncounter, state.encounters]);
 
   useEnsureRosterMonsterDetails({
     combatants,

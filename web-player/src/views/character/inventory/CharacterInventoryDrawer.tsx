@@ -7,8 +7,8 @@ import { Select } from "@/ui/Select";
 import { StatCard, Tag } from "@beholden/shared/ui";
 import type { CompendiumItemDetail, InventoryContainer, InventoryItem } from "@/views/character/inventory/CharacterInventory";
 import { useUiTranslation } from "@beholden/shared/i18n";
+import { ATTUNEMENT_LIMIT } from "@/domain/character/parseFeatureEffectsDerived";
 import {
-  ATTUNEMENT_LIMIT,
   formatItemDamageType,
   formatItemProperties,
   getEquipState,
@@ -29,6 +29,8 @@ export function InventoryItemDrawer(props: {
   busy: boolean;
   accentColor: string;
   otherAttunedCount: number;
+  /** How many items this character can attune to: three, or more for a high-level Artificer. */
+  attunementLimit?: number;
   editMode: boolean;
   canDesignatePactWeapon: boolean;
   onStartEdit: () => void;
@@ -59,6 +61,7 @@ export function InventoryItemDrawer(props: {
     dmg2: props.item.dmg2 ?? props.detail?.dmg2 ?? "",
     dmgType: props.item.dmgType ?? props.detail?.dmgType ?? "",
     properties: props.item.properties?.length ? props.item.properties : (props.detail?.properties ?? []),
+    chargesMax: props.item.chargesMax ?? null,
     description: props.item.description ?? (props.detail ? (Array.isArray(props.detail.text) ? props.detail.text.join("\n\n") : props.detail.text ?? "") : ""),
   }), [props.detail, props.item]);
   const kindItem: InventoryItem = { ...props.item, type: merged.type || null, dmg1: merged.dmg1 || null, dmg2: merged.dmg2 || null, ac: merged.ac, properties: merged.properties };
@@ -100,7 +103,8 @@ export function InventoryItemDrawer(props: {
     draft.attunement || draft.attuned || draft.magic || (isMeleeWeaponLike && draft.silvered) || (props.item.chargesMax ?? 0) > 0 ||
     Boolean(props.detail?.source) || Boolean(props.item.spellTemplate)
   );
-  const canEnableAttuned = draft.attuned || props.otherAttunedCount < ATTUNEMENT_LIMIT;
+  const attunementLimit = props.attunementLimit ?? ATTUNEMENT_LIMIT;
+  const canEnableAttuned = draft.attuned || props.otherAttunedCount < attunementLimit;
   const currentContainerId = props.item.containerId ?? DEFAULT_CONTAINER_ID;
 
   const handleSave = () => submit({
@@ -122,7 +126,7 @@ export function InventoryItemDrawer(props: {
     properties: isWeaponLike ? draft.properties.map((p) => p.trim()).filter(Boolean) : [],
     description: draft.description.trim(),
     source: "custom",
-    chargesMax: props.item.chargesMax ?? null,
+    ...chargesPatch(props.item, draft.chargesMax),
   });
 
   return (
@@ -181,9 +185,9 @@ export function InventoryItemDrawer(props: {
                 isArmorLike={isArmorLike}
                 isMeleeWeaponLike={isMeleeWeaponLike}
                 canEnableAttuned={canEnableAttuned}
+                attunementLimit={attunementLimit}
                 canDesignatePactWeapon={props.canDesignatePactWeapon}
-                chargesMax={props.item.chargesMax ?? null}
-                onSaveCharges={(v: number | null) => submit({ chargesMax: v, charges: v ?? null })}
+                hasCharges={(props.item.chargesMax ?? 0) > 0}
                 accentColor={props.accentColor}
               />
             </fieldset>
@@ -216,8 +220,20 @@ type InventoryDraft = {
   dmg2: string;
   dmgType: string;
   properties: string[];
+  chargesMax: number | null;
   description: string;
 };
+
+/**
+ * A new maximum, and the charges that go with it: what is left stays, down to the new maximum. An
+ * item whose maximum is untouched keeps its charges out of the save, so none are written back stale.
+ */
+function chargesPatch(item: InventoryItem, chargesMax: number | null): Partial<InventoryItem> {
+  const before = item.chargesMax ?? null;
+  const next = chargesMax == null || Number.isNaN(chargesMax) ? null : Math.max(0, Math.floor(chargesMax));
+  if (next === before) return { chargesMax: before };
+  return { chargesMax: next, charges: next == null ? null : Math.min(item.charges ?? next, next) };
+}
 
 type EditFieldsProps = {
   draft: InventoryDraft;
@@ -226,13 +242,15 @@ type EditFieldsProps = {
   isArmorLike: boolean;
   isMeleeWeaponLike: boolean;
   canEnableAttuned: boolean;
+  attunementLimit: number;
   canDesignatePactWeapon: boolean;
-  chargesMax: number | null;
-  onSaveCharges: (value: number | null) => Promise<void>;
+  /** Whether the item has charges as saved. Not read from the draft: emptying the field to type a
+   *  new number must not take the field away. */
+  hasCharges: boolean;
   accentColor: string;
 };
 
-function EditFields({ draft, setDraft, isWeaponLike, isArmorLike, isMeleeWeaponLike, canEnableAttuned, canDesignatePactWeapon, chargesMax, onSaveCharges, accentColor }: EditFieldsProps) {
+function EditFields({ draft, setDraft, isWeaponLike, isArmorLike, isMeleeWeaponLike, canEnableAttuned, attunementLimit, canDesignatePactWeapon, hasCharges, accentColor }: EditFieldsProps) {
   const t = useUiTranslation("playerUi");
   return (
     <>
@@ -256,7 +274,7 @@ function EditFields({ draft, setDraft, isWeaponLike, isArmorLike, isMeleeWeaponL
         {isWeaponLike ? <Field label={t("Damage Type")}><input value={draft.dmgType} onChange={(e) => setDraft((d) => ({ ...d, dmgType: e.target.value }))} style={fullInput} /></Field> : null}
         {isWeaponLike ? <Field label={t("Properties")}><input value={draft.properties.join(", ")} onChange={(e) => setDraft((d) => ({ ...d, properties: e.target.value.split(",").map((p: string) => p.trim()).filter(Boolean) }))} style={fullInput} /></Field> : null}
         {isArmorLike ? <Field label={t("Armor Class")}><input type="number" value={draft.ac ?? ""} onChange={(e) => setDraft((d) => ({ ...d, ac: e.target.value === "" ? null : Number(e.target.value) }))} style={fullInput} /></Field> : null}
-        {(chargesMax ?? 0) > 0 ? <Field label={t("Max Charges")}><input type="number" min={0} value={chargesMax ?? ""} onChange={async (e) => { const v = e.target.value === "" ? null : Number(e.target.value); await onSaveCharges(v); }} placeholder="0" style={fullInput} /></Field> : null}
+        {hasCharges ? <Field label={t("Max Charges")}><input type="number" min={0} value={draft.chargesMax ?? ""} onChange={(e) => setDraft((d) => ({ ...d, chargesMax: e.target.value === "" ? null : Number(e.target.value) }))} placeholder="0" style={fullInput} /></Field> : null}
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <TogglePill active={draft.magic} label={t("Magic")} color={C.colorMagic} onClick={() => setDraft((d) => ({ ...d, magic: !d.magic }))} />
@@ -265,7 +283,7 @@ function EditFields({ draft, setDraft, isWeaponLike, isArmorLike, isMeleeWeaponL
         {isMeleeWeaponLike ? <TogglePill active={draft.silvered} label={t("Silvered")} color="#cbd5e1" onClick={() => setDraft((d) => ({ ...d, silvered: !d.silvered }))} /> : null}
         {isArmorLike ? <TogglePill active={draft.stealthDisadvantage} label={t("Stealth Disadvantage")} color={C.red} onClick={() => setDraft((d) => ({ ...d, stealthDisadvantage: !d.stealthDisadvantage }))} /> : null}
       </div>
-      {draft.attunement && !canEnableAttuned ? <div style={{ fontSize: "var(--fs-small)", color: C.red }}>{t("You can have no more than 3 attuned items at a time.")}</div> : null}
+      {draft.attunement && !canEnableAttuned ? <div style={{ fontSize: "var(--fs-small)", color: C.red }}>{t("You can have no more than {{count}} attuned items at a time.", { count: attunementLimit })}</div> : null}
       <Field label={t("Text")}><textarea value={draft.description} onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))} placeholder={t("Description")} rows={12} style={{ ...fullInput, resize: "vertical", minHeight: 240, fontFamily: "inherit", lineHeight: 1.5 }} /></Field>
     </>
   );

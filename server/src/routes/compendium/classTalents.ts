@@ -14,7 +14,7 @@ export function registerClassTalentRoutes(app: Express, ctx: ServerContext, _any
     const q = String(req.query.q ?? "").trim();
     const kind = String(req.query.kind ?? "").trim().toLowerCase();
     const includeText = String(req.query.includeText ?? "") === "1";
-    const limit = Math.min(250, Math.max(1, Number(req.query.limit) || 150));
+    const limit = Math.min(1000, Math.max(1, Number(req.query.limit) || 150));
     if (kind && !KINDS.has(kind)) return res.status(400).json({ message: "Unknown class talent kind." });
     const ruleset = parseRulesetFilter(req.query.ruleset);
 

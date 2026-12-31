@@ -18,6 +18,8 @@ export interface GrowthChoiceDefinition {
   category: "maneuver" | "metamagic" | "infusion" | "plan";
   title: string;
   sourceLabel: string;
+  /** Level in the class that grants the choice; an option can require a higher one. */
+  classLevel: number;
   totalCount: number;
   gainedAtLevel: number;
   replacementSupported: boolean;
@@ -80,6 +82,7 @@ export function getGrowthChoiceDefinitions(args: {
         category: kind.category,
         title: kind.title,
         sourceLabel: feature.name,
+        classLevel: level,
         totalCount,
         gainedAtLevel: Math.max(0, totalCount - previousCount),
         replacementSupported: talent.replace === true,
@@ -104,6 +107,11 @@ export function getGrowthChoiceDefinitions(args: {
   return definitions;
 }
 
+/** Some infusions need a level in the class ("14th level Artificer"). */
+export function growthOptionAllowed(definition: Pick<GrowthChoiceDefinition, "classLevel">, option: { prerequisite?: { level?: number } | null } | null | undefined): boolean {
+  return (option?.prerequisite?.level ?? 0) <= definition.classLevel;
+}
+
 export function getGrowthChoiceSelectedIds(selections: Record<string, string[]> | null | undefined, definition: GrowthChoiceDefinition): string[] {
   return Array.isArray(selections?.[definition.key]) ? selections?.[definition.key] ?? [] : [];
 }
@@ -116,7 +124,7 @@ export function getGrowthChoiceSelectedAbility(selections: Record<string, string
 export function sanitizeGrowthChoiceSelections(args: {
   definitions: GrowthChoiceDefinition[];
   currentSelections: Record<string, string[]>;
-  optionEntriesByKey: Record<string, Array<{ id: string; name: string }>>;
+  optionEntriesByKey: Record<string, Array<{ id: string; name: string; prerequisite?: { level?: number } | null }>>;
 }): Record<string, string[]> {
   const next = { ...args.currentSelections };
   const validKeys = new Set<string>();
@@ -129,7 +137,8 @@ export function sanitizeGrowthChoiceSelections(args: {
     // empty) options list for this definition.
     if (definition.key in args.optionEntriesByKey) {
       const options = args.optionEntriesByKey[definition.key] ?? [];
-      const validIds = new Set(options.map((entry) => String(entry.id)));
+      // Lowering the level in the creator also drops what the lower level may not know.
+      const validIds = new Set(options.filter((entry) => growthOptionAllowed(definition, entry)).map((entry) => String(entry.id)));
       const selected = (next[definition.key] ?? []).filter((value) => validIds.has(String(value))).slice(0, definition.totalCount);
       if (selected.length) next[definition.key] = selected; else delete next[definition.key];
     }

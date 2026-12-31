@@ -65,6 +65,7 @@ export function RichSpellsPanel({
   spellcastingBlocked = false,
   spellDamageBonuses = {},
   spellSaveDcBonus = 0,
+  spellAttackBonus = 0,
   conditions = [],
   onCastCondition,
 }: {
@@ -98,6 +99,8 @@ export function RichSpellsPanel({
     saveDc: number | null;
     attackBonus: number | null;
     preparedLimit: number;
+    /** False when every spell of the class is ready at all times (Bard, Sorcerer, Warlock). */
+    prepares?: boolean;
     preparedSpells: string[];
     pactMagic: boolean;
   }>;
@@ -115,6 +118,7 @@ export function RichSpellsPanel({
   spellcastingBlocked?: boolean;
   spellDamageBonuses?: Record<string, number>;
   spellSaveDcBonus?: number;
+  spellAttackBonus?: number;
   conditions?: ConditionInstance[];
   onCastCondition?: (key: string, spend?: { slots: Record<string, number> }) => Promise<void>;
 }) {
@@ -245,7 +249,10 @@ export function RichSpellsPanel({
   }, [grantedEntries, trackedEntries]);
   const forcedPreparedKeys = React.useMemo(() => new Set(entries.filter((entry) => entry.forcedPrepared).map((entry) => entry.key)), [entries]);
   const knownSpellKeys = React.useMemo(() => new Set(entries.map((entry) => entry.key)), [entries]);
-  const preparedListCount = React.useMemo(() => countOrdinaryPreparations(preparedSpells, forcedPreparedKeys), [forcedPreparedKeys, preparedSpells]);
+  // Only spells the player chooses to prepare count, not those of a class that simply knows them.
+  const preparedListCount = React.useMemo(() => countOrdinaryPreparations(classSpellcastingStates.some((state) => state.prepares === false)
+    ? Array.from(new Set(classSpellcastingStates.filter((state) => state.prepares !== false).flatMap((state) => state.preparedSpells)))
+    : preparedSpells, forcedPreparedKeys), [classSpellcastingStates, forcedPreparedKeys, preparedSpells]);
   const spellGrantsByKey = React.useMemo(() => {
     const groups = new Map<string, GrantedSpellEntry[]>();
     for (const entry of specialGrantedEntries) {
@@ -330,7 +337,7 @@ export function RichSpellsPanel({
   const spellMod = abilityModFor(spellAbility);
   const spellAbilLabel = spellAbility.toUpperCase();
   const saveDc = 8 + pb + spellMod + spellSaveDcBonus;
-  const spellAtk = pb + spellMod;
+  const spellAtk = pb + spellMod + spellAttackBonus;
 
   // Spell slots for current level
   const levelSlots = spellSlotState ? spellSlotState.sharedSlots : (classDetail?.autolevels?.find((al) => al.level === charLevel)?.slots ?? null);
@@ -356,8 +363,7 @@ export function RichSpellsPanel({
     if (!usesPreparedSpellSelection) return;
     if (forcedPreparedKeys.has(key)) return;
     const isPrepared = preparedSpells.includes(key);
-    const userPreparedCount = countOrdinaryPreparations(preparedSpells, forcedPreparedKeys);
-    if (!isPrepared && preparedLimit > 0 && userPreparedCount >= preparedLimit) return;
+    if (!isPrepared && preparedLimit > 0 && preparedListCount >= preparedLimit) return;
     const next = isPrepared ? preparedSpells.filter((k) => k !== key) : [...preparedSpells, key];
     void runSpellSave(() => onPreparedChange(next));
   }
@@ -456,7 +462,7 @@ export function RichSpellsPanel({
                   {spellcastingBlocked ? " X" : ""}
                 </span>
                 <span style={{ color: spellcastingBlocked ? C.colorPinkRed : C.text, fontSize: "var(--fs-small)", fontWeight: 800 }}>
-                  {translateUi("ATK")} {state.attackBonus == null ? "—" : `${state.attackBonus >= 0 ? "+" : ""}${state.attackBonus}`}
+                  {translateUi("ATK")} {state.attackBonus == null ? "—" : formatModifier(state.attackBonus + spellAttackBonus)}
                   {spellcastingBlocked ? " X" : ""}
                 </span>
                 {state.preparedLimit > 0 && (
@@ -634,14 +640,15 @@ export function RichSpellsPanel({
                         const entrySpellAtk = pb + entrySpellMod;
                         const isCantrip = level === 0;
                         const isAlwaysPrepared = e.forcedPrepared;
-                        const isPrepared =
-                          isCantrip || isAlwaysPrepared || (!usesFlexiblePreparedList && !usesPreparedSpellSelection) || preparedSpells.includes(e.key);
+                        const ownerPrepares = usesPreparedSpellSelection
+                          && classSpellcastingStates.find((state) => state.classEntryId === e.classEntryId)?.prepares !== false;
+                        const isPrepared = isCantrip || isAlwaysPrepared || !ownerPrepares || preparedSpells.includes(e.key);
                         const fallbackPreparedClass = classSpellcastingStates.find((state) => state.preparedLimit > 0) ?? classSpellcastingStates[0];
                         const preparedClass = classSpellcastingStates.find((state) => state.classEntryId === e.classEntryId) ?? fallbackPreparedClass;
                         const rowPreparedLimit = preparedClass?.preparedLimit ?? preparedLimit;
                         const userPreparedCount = countOrdinaryPreparations(preparedClass?.preparedSpells ?? preparedSpells, forcedPreparedKeys);
                         const preparedLocked =
-                          usesPreparedSpellSelection &&
+                          ownerPrepares &&
                           !isCantrip &&
                           !isAlwaysPrepared &&
                           !isPrepared &&
@@ -678,7 +685,7 @@ export function RichSpellsPanel({
                             accentColor={accentColor}
                             spellRowGrid={spellRowGrid}
                             usesFlexiblePreparedList={showPrep}
-                            usesPreparedSpellSelection={usesPreparedSpellSelection}
+                            usesPreparedSpellSelection={ownerPrepares}
                             isPrepared={isPrepared}
                             preparedLocked={preparedLocked}
                             preparedLimit={rowPreparedLimit}

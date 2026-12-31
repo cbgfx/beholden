@@ -10,10 +10,11 @@ import type { Action } from "@/store/actions";
  *
  * A tick saves the whole note text, so quick ticks must build on each other. Each one starts from
  * the text the previous one produced, not from what the server last sent, and a note's saves go out
- * one at a time so an older one can never land last.
+ * one at a time so an older one can never land last. Each save also says which text it was made to,
+ * so the server refuses it when somebody else has changed the note in the meantime.
  */
 export function useNoteChecklist(notes: Note[], dispatch: React.Dispatch<Action>) {
-  const pending = React.useRef(new Map<string, { text: string; saved: Promise<unknown> }>());
+  const pending = React.useRef(new Map<string, { text: string; stored: { text: string }; saved: Promise<unknown> }>());
 
   return async (noteId: string, line: number, checked: boolean): Promise<void> => {
     const note = notes.find((entry) => entry.id === noteId);
@@ -27,8 +28,13 @@ export function useNoteChecklist(notes: Note[], dispatch: React.Dispatch<Action>
     if (text === before) return;
     show({ ...note, text });
 
-    const save = () => api(`/api/notes/${noteId}`, jsonInit("PUT", { text }));
-    const entry = { text, saved: previous ? previous.saved.then(save, save) : save() };
+    // What the server has, shared by the ticks still waiting: each save that works moves it on.
+    const stored = previous?.stored ?? { text: before };
+    const save = async () => {
+      await api(`/api/notes/${noteId}`, jsonInit("PUT", { text, previousText: stored.text }));
+      stored.text = text;
+    };
+    const entry = { text, stored, saved: previous ? previous.saved.then(save, save) : save() };
     pending.current.set(noteId, entry);
     const isLatest = () => pending.current.get(noteId) === entry;
     try {

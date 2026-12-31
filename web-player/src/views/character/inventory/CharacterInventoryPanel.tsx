@@ -37,6 +37,7 @@ import { PANEL_IDS } from "@/views/character/layout/panelRegistry";
 import { useCharacterInventoryContainers } from "@/views/character/inventory/useCharacterInventoryContainers";
 import { useCharacterInventoryItems } from "@/views/character/inventory/useCharacterInventoryItems";
 import { useCharacterInventorySync } from "@/views/character/inventory/useCharacterInventorySync";
+import { deriveAttunementLimitFromEffects } from "@/domain/character/parseFeatureEffectsDerived";
 import "./inventory.css";
 import type { ProficiencyMap } from "@/views/character/CharacterSheetTypes";
 
@@ -277,6 +278,7 @@ export function InventoryPanel({
             busy={sync.expandedBusy}
             accentColor={accentColor}
             otherAttunedCount={derived.otherAttunedCount}
+            attunementLimit={deriveAttunementLimitFromEffects(parsedFeatureEffects ?? [])}
             editMode={sync.itemEditMode}
             canDesignatePactWeapon={Boolean(canDesignateWeapon)}
             onStartEdit={() => sync.setItemEditMode(true)}

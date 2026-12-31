@@ -3,34 +3,23 @@ import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import type { Note } from "@/domain/types/domain";
 import { IconEye, IconEyeOff, IconTrash } from "@/icons";
 import { Input } from "@/ui/Input";
+import { AddBox } from "./AddBox";
 import { BoardCard } from "./BoardCard";
 import type { BoardDrop } from "./useBoardDrag";
+import type { NewEntry } from "./usePlotBoard";
 
-/** A one-line box for naming things. Enter saves and Escape leaves; so does clicking elsewhere,
- * which keeps whatever was typed. */
-export function NameBox(props: {
-  label: string;
-  initial?: string;
-  /** Resolves once saved. The box empties itself and stays for the next one, unless closed. */
-  onSave: (names: string[]) => Promise<unknown> | void;
-  onClose: () => void;
-  /** Close after one name, instead of staying open to add more. */
-  once?: boolean;
-}) {
-  const [value, setValue] = React.useState(props.initial ?? "");
+/** The box for renaming a column. Enter or clicking elsewhere saves, Escape leaves it as it was. */
+function NameBox(props: { label: string; initial: string; onSave: (name: string) => Promise<unknown>; onClose: () => void }) {
+  const [value, setValue] = React.useState(props.initial);
   const busy = React.useRef(false);
-  async function save(names: string[], close: boolean) {
-    const given = names.map((name) => name.trim()).filter(Boolean);
+  async function save() {
+    const name = value.trim();
     if (busy.current) return;
-    if (!given.length || (given.length === 1 && given[0] === props.initial)) {
-      if (close) props.onClose();
-      return;
-    }
+    if (!name || name === props.initial) return props.onClose();
     busy.current = true;
     try {
-      await props.onSave(given);
-      setValue("");
-      if (close) props.onClose();
+      await props.onSave(name);
+      props.onClose();
     } catch {
       // The board shows what went wrong; the name stays here to try again.
     } finally {
@@ -47,16 +36,10 @@ export function NameBox(props: {
       onChange={(event) => setValue(event.target.value)}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;
-        if (event.key === "Enter") { event.preventDefault(); void save([value], Boolean(props.once)); }
+        if (event.key === "Enter") { event.preventDefault(); void save(); }
         if (event.key === "Escape") { event.stopPropagation(); props.onClose(); }
       }}
-      onPaste={(event) => {
-        const lines = event.clipboardData.getData("text/plain").split(/\r?\n/).filter((line) => line.trim());
-        if (props.once || lines.length < 2) return;
-        event.preventDefault();
-        void save(lines, false);
-      }}
-      onBlur={() => void save([value], true)}
+      onBlur={() => void save()}
       style={{ width: "100%", boxSizing: "border-box" }}
     />
   );
@@ -80,7 +63,7 @@ export function BoardColumn(props: {
   onDragColumn?: (event: React.PointerEvent) => void;
   onDragCard: (event: React.PointerEvent, note: Note) => void;
   onCollapse: (collapsed: boolean) => void;
-  onAdd: (titles: string[]) => Promise<unknown>;
+  onAdd: (entries: NewEntry[]) => Promise<unknown>;
   onOpen: (note: Note) => void;
   onDone: (noteId: string, done: boolean) => void;
   onToggleChecklistItem: (noteId: string, line: number, checked: boolean) => Promise<void>;
@@ -112,7 +95,7 @@ export function BoardColumn(props: {
     <section {...shared} aria-label={props.name} className={`plot-column${isTarget ? " is-target" : ""}${props.dragging ? " is-dragging" : ""}`}>
       <header className={props.onDragColumn ? "is-draggable" : undefined} onPointerDown={renaming ? undefined : props.onDragColumn}>
         {renaming && props.onRename ? (
-          <NameBox once label={translateUi("Column name")} initial={props.name} onSave={([name]) => props.onRename!(name!)} onClose={() => setRenaming(false)} />
+          <NameBox label={translateUi("Column name")} initial={props.name} onSave={props.onRename} onClose={() => setRenaming(false)} />
         ) : props.onRename ? (
           <button type="button" data-board-handle className="plot-column-name" title={translateUi("Click to rename, drag to reorder")} onClick={() => setRenaming(true)}>{props.name}</button>
         ) : (
@@ -159,7 +142,7 @@ export function BoardColumn(props: {
         ) : null}
       </div>
       {adding
-        ? <div className="plot-add"><NameBox label={translateUi("Card title")} onSave={props.onAdd} onClose={() => setAdding(false)} /></div>
+        ? <div className="plot-add"><AddBox label={translateUi("Card title")} onSave={props.onAdd} onClose={() => setAdding(false)} /></div>
         : <button type="button" className="plot-add-button" onClick={() => setAdding(true)}>{translateUi("+ Add a card")}</button>}
     </section>
   );

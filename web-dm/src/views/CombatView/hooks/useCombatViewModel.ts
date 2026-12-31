@@ -11,13 +11,11 @@ type Args = {
 };
 
 export function useCombatViewModel({ encounterId, state, targetId }: Args) {
-  const encounter = React.useMemo(() => {
-    if (!encounterId) return null;
-    return state.encounters.find((e) => e.id === encounterId) ?? null;
-  }, [encounterId, state.encounters]);
-
-  // Store is the single source of truth.
-  const combatants = React.useMemo(() => state.combatants, [state.combatants]);
+  // The store still holds the fight that was open before until this one has loaded.
+  const combatants = React.useMemo(
+    () => state.combatants.filter((combatant) => combatant.encounterId === encounterId),
+    [state.combatants, encounterId],
+  );
   const orderedCombatants = React.useMemo(() => orderByInitiative(combatants) as EncounterActor[], [combatants]);
   const canNavigate = React.useMemo(() => allHaveInitiative(combatants), [combatants]);
 
@@ -29,7 +27,6 @@ export function useCombatViewModel({ encounterId, state, targetId }: Args) {
   const { playersById, inpcsById } = useRosterMaps(state.players, state.inpcs);
 
   return {
-    encounter,
     combatants,
     orderedCombatants,
     canNavigate,

@@ -1,11 +1,19 @@
 import { splitNoteChecklist } from "@beholden/shared/ui/checklistMarkdown";
-import type { Note } from "@/domain/types/domain";
+import type { BoardColumn, Note } from "@/domain/types/domain";
 
 /** The first column, for campaign notes not sorted into one of the DM's own columns. It is always
  * there, and is not stored. */
 export const CAMPAIGN_COLUMN = "campaign";
 
 export const columnOf = (note: Note): string => note.boardColumnId ?? CAMPAIGN_COLUMN;
+
+/** Every note under the id of its column, in the order given. A note whose column is gone counts as
+ * a campaign note, so that it can never be on the board without being shown. */
+export function groupByColumn(notes: Note[], columns: BoardColumn[]): Map<string, Note[]> {
+  const groups = new Map<string, Note[]>([CAMPAIGN_COLUMN, ...columns.map((column) => column.id)].map((id) => [id, []]));
+  for (const note of notes) (groups.get(columnOf(note)) ?? groups.get(CAMPAIGN_COLUMN)!).push(note);
+  return groups;
+}
 
 /** Puts a card in a column, in front of another card or at the end. The list's own order is the
  * order on screen. Returns the same list when nothing would change. */

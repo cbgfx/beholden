@@ -163,7 +163,7 @@ export function resolveScalingValueInContext(value: ScalingValue | undefined, co
   if (value.kind === "ability_mod") {
     const score = context.scores?.[value.ability] ?? 10;
     const mod = Math.floor((score - 10) / 2);
-    return clampScalingValue(mod, value);
+    return clampScalingValue(mod * (value.multiplier ?? 1) + (value.add ?? 0), value);
   }
   if (value.kind === "proficiency_bonus") {
     if (context.level == null) return null;

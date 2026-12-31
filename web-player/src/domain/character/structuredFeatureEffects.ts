@@ -4,6 +4,7 @@ import {
   type FeatureEffectSource,
   type ResetKind,
 } from "@/domain/character/featureEffects";
+import { ARTISAN_TOOLS } from "@/domain/character/artisanTools";
 import type { AbilKey } from "@/views/character/CharacterSheetTypes";
 
 type JsonRecord = Record<string, unknown>;
@@ -34,9 +35,13 @@ export interface StructuredFeatMechanicsLike {
     grantsSpell?: string;
     grantsChoiceId?: string;
   }>;
+  /** Every spell of level 1+ the feat grants is always prepared. */
+  spellsAlwaysPrepared?: boolean;
   choices?: Array<{
     id?: string;
     type?: string;
+    /** Spell choices only; 0 is a cantrip. */
+    level?: number | null;
     count?: number;
     options?: string[] | null;
     amount?: number | null;
@@ -134,7 +139,8 @@ export function structuredEffectsFromCanonical(args: {
     }
     if (choice.kind === "proficiency") {
       const category = String(choice.category) as "skill" | "tool" | "language" | "saving_throw";
-      const from = Array.isArray(choice.from) ? choice.from.map(String) : [];
+      const from: string[] = Array.isArray(choice.from) ? choice.from.map(String)
+        : choice.from === "artisan_tools" ? [...ARTISAN_TOOLS] : [];
       add({
         type: "proficiency_grant",
         category,
@@ -166,6 +172,7 @@ export function structuredEffectsFromCanonical(args: {
       level: choice.level == null ? null : Number(choice.level),
       spellLists: Array.isArray(choice.lists) ? choice.lists.map(String) : [],
       schools: choice.school ? [String(choice.school)] : undefined,
+      includeCantrips: (choice.level == null && choice.maxLevel == null) || undefined,
       note: [
         choice.maxLevel == null ? "" : `Maximum spell level ${Number(choice.maxLevel)}`,
         choice.replace === true ? "May replace when the feature permits." : "",
@@ -223,6 +230,12 @@ export function structuredEffectsFromCanonical(args: {
   }
 
   const featUses = args.featMechanics?.uses ?? [];
+  if (args.featMechanics?.spellsAlwaysPrepared) {
+    // Some feats name their spell only in the free cast. Chosen spells are added by the sheet,
+    // which knows what the player picked.
+    const fixedSpells = new Set([...strings(grants?.spells), ...strings(featUses.map((use) => use.grantsSpell ?? ""))]);
+    for (const spellName of fixedSpells) add({ type: "spell_grant", spellName, mode: "always_prepared" });
+  }
   for (const [index, use] of featUses.entries()) {
     const max = use.countFrom === "proficiency_bonus"
       ? { kind: "proficiency_bonus" as const, min: use.minimum ?? undefined }

@@ -80,3 +80,28 @@ test("Notion event imports store numeric calendar years without thousands separa
     assert.deepEqual(db.prepare("SELECT date_text,date_sort FROM binder_events").get(), { date_text: "2438", date_sort: 2438 });
   } finally { db.close(); }
 });
+
+test("Notion Player Character imports preserve Class from CSV or page header", () => {
+  const db = openDb(":memory:");
+  try {
+    const pcPageId = "33333333333333333333333333333333";
+    db.exec(`INSERT INTO users(id,username,passhash,name,is_admin,created_at,updated_at) VALUES ('owner','owner','hash','Owner',1,1,1);
+      INSERT INTO binders(id,owner_user_id,name,name_key,created_at,updated_at) VALUES ('b','owner','Binder','binder',1,1);`);
+    const zip = Buffer.from(zipSync({
+      [`Karv ${pcPageId}.md`]: strToU8("# Karv\nClass: Fighter\nCampaign: Arrow\n\nBorn by the sea."),
+      "Player Characters eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee_all.csv": strToU8("Name,Gender,Class\nKarv,Male,\nAl Batros,Male,Cleric\n"),
+    }));
+    importNotionZip(db, "b", zip, true);
+    assert.deepEqual(
+      db.prepare(`
+        SELECT br.name, m.class_name, m.description
+        FROM mortals m JOIN binder_records br ON br.id = m.id
+        ORDER BY br.name_key
+      `).all(),
+      [
+        { name: "Al Batros", class_name: "Cleric", description: null },
+        { name: "Karv", class_name: "Fighter", description: "Born by the sea." },
+      ],
+    );
+  } finally { db.close(); }
+});

@@ -53,6 +53,13 @@ export function useConditionsDrawerState(
   const [conds, setConds] = React.useState<ConditionInstance[]>([]);
   const debounceRef = React.useRef<number | null>(null);
   const skipNextCommitRef = React.useRef<boolean>(true);
+  // Set from a click until that click is saved. A refresh in between shows the conditions as they
+  // were before it, and must not take it back.
+  const dirtyRef = React.useRef(false);
+  const savingRef = React.useRef(false);
+  const shownIdRef = React.useRef<string | null>(null);
+  // The conditions the list on screen started from, so the server can tell if someone else changed them.
+  const basedOnRef = React.useRef<EncounterActorDto["live"]["conditions"]>([]);
   // Refs to latest values — used in the unmount flush below (initialized after commit is declared).
   const condsRef = React.useRef<ConditionInstance[]>(conds);
   const commitRef = React.useRef<(c: ConditionInstance[]) => Promise<void>>(async () => { /* populated below */ });
@@ -65,8 +72,12 @@ export function useConditionsDrawerState(
   );
 
   React.useEffect(() => {
-    if (!combatant) { setConds([]); return; }
+    if (!combatant) { skipNextCommitRef.current = true; setConds([]); return; }
+    if (dirtyRef.current && shownIdRef.current === combatant.id) return;
+    dirtyRef.current = false;
+    shownIdRef.current = combatant.id;
     const raw = Array.isArray(combatant.conditions) ? combatant.conditions : [];
+    basedOnRef.current = raw as typeof basedOnRef.current;
     // One creature can't have the same ability picked twice for the same condition.
     const claimedAbilities = new Set<string>();
     skipNextCommitRef.current = true;
@@ -122,22 +133,41 @@ export function useConditionsDrawerState(
             }
           }
         }
-        await putEncounterCombatant(d.encounterId, d.combatantId, {
+        const saved = await putEncounterCombatant<EncounterActorDto>(d.encounterId, d.combatantId, {
           conditions: next,
-          previousConditions: combatant?.conditions ?? [],
+          previousConditions: basedOnRef.current,
         });
-        await refreshEncounter(d.encounterId);
+        basedOnRef.current = saved?.live?.conditions ?? (next as typeof basedOnRef.current);
+        // Unless something was clicked in the meantime, the list may follow the server again.
+        if (condsRef.current === nextConds) dirtyRef.current = false;
       } catch {
         // A newer DM/player edit wins. Refresh instead of silently overwriting or leaving stale UI.
-        await refreshEncounter(d.encounterId);
+        dirtyRef.current = false;
       }
+      await refreshEncounter(d.encounterId);
     },
-    [combatant?.conditions, drawer, needsCaster, refreshEncounter, state.combatants]
+    [drawer, needsCaster, refreshEncounter, state.combatants]
   );
 
   // Keep latest-value refs in sync (needed for the unmount flush).
   React.useEffect(() => { condsRef.current = conds; });
   React.useEffect(() => { commitRef.current = commit; }, [commit]);
+
+  // One save at a time: a second one sent early would be based on conditions the first is replacing,
+  // and be refused. What was clicked during a save goes out right after it.
+  const saveNow = React.useCallback(async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try { await commitRef.current(condsRef.current); }
+    catch { /* The refresh failed; the connection notice already says so. */ }
+    finally { savingRef.current = false; }
+    if (dirtyRef.current) window.setTimeout(() => void saveNow(), 50);
+  }, []);
+
+  const edit = React.useCallback((change: (previous: ConditionInstance[]) => ConditionInstance[]) => {
+    dirtyRef.current = true;
+    setConds(change);
+  }, []);
 
   // Debounced auto-save on any condition change.
   React.useEffect(() => {
@@ -145,10 +175,10 @@ export function useConditionsDrawerState(
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
     debounceRef.current = window.setTimeout(() => {
       debounceRef.current = null;
-      void commitRef.current(condsRef.current);
+      void saveNow();
     }, 250);
     return () => { if (debounceRef.current) window.clearTimeout(debounceRef.current); };
-  }, [conds]);
+  }, [conds, saveNow]);
 
   // Flush any pending debounced save when the drawer unmounts (e.g. user presses "End" mid-edit).
   React.useEffect(() => {
@@ -156,10 +186,10 @@ export function useConditionsDrawerState(
       if (debounceRef.current) {
         window.clearTimeout(debounceRef.current);
         debounceRef.current = null;
-        void commitRef.current(condsRef.current);
+        void saveNow();
       }
     };
-  }, []); // intentionally empty — runs only on unmount
+  }, [saveNow]); // never changes, so this runs only on unmount
 
   const conditionDefs = React.useMemo(
     () => [...CONDITION_DEFS, ...(spellConditions ?? []).map(({ key, name }) => ({ key, name }))],
@@ -173,12 +203,12 @@ export function useConditionsDrawerState(
   }, [conditionDefs, drawer.role]);
 
   const toggle = React.useCallback((key: string) => {
-    setConds((prev) => {
+    edit((prev) => {
       const idx = prev.findIndex((c) => c.key === key);
       if (idx >= 0) { const next = [...prev]; next.splice(idx, 1); return next; }
       return [...prev, { key }];
     });
-  }, []);
+  }, [edit]);
 
   // If the chosen caster currently has an active "concentration" condition, tie this dependent
   // condition to that specific session (rather than just the caster) so ending a LATER, unrelated
@@ -193,19 +223,19 @@ export function useConditionsDrawerState(
 
   const addCasterCondition = React.useCallback((key: string) => {
     const defaultCaster = drawer.activeIdForCaster ?? null;
-    setConds((prev) => [...prev, { key, casterId: defaultCaster, concentrationId: concentrationIdFor(defaultCaster) }]);
-  }, [drawer.activeIdForCaster, concentrationIdFor]);
+    edit((prev) => [...prev, { key, casterId: defaultCaster, concentrationId: concentrationIdFor(defaultCaster) }]);
+  }, [drawer.activeIdForCaster, concentrationIdFor, edit]);
 
   const setCasterForIndex = React.useCallback((idx: number, casterId: string | null) => {
-    setConds((prev) => {
+    edit((prev) => {
       const next = [...prev];
       next[idx] = { ...next[idx], casterId, concentrationId: concentrationIdFor(casterId) };
       return next;
     });
-  }, [concentrationIdFor]);
+  }, [concentrationIdFor, edit]);
 
   const setHexAbilityForIndex = React.useCallback((idx: number, hexAbility: SharedAbilityKey | null) => {
-    setConds((prev) => {
+    edit((prev) => {
       const next = [...prev];
       const condition = { ...next[idx] };
       if (hexAbility) condition.hexAbility = hexAbility;
@@ -213,15 +243,15 @@ export function useConditionsDrawerState(
       next[idx] = condition;
       return next;
     });
-  }, []);
+  }, [edit]);
 
   const setExpiryForIndex = React.useCallback((idx: number, expiresAtRound: number | null) => {
-    setConds((prev) => { const next = [...prev]; next[idx] = { ...next[idx], expiresAtRound }; return next; });
-  }, []);
+    edit((prev) => { const next = [...prev]; next[idx] = { ...next[idx], expiresAtRound }; return next; });
+  }, [edit]);
 
   const removeAt = React.useCallback((idx: number) => {
-    setConds((prev) => { const next = [...prev]; next.splice(idx, 1); return next; });
-  }, []);
+    edit((prev) => { const next = [...prev]; next.splice(idx, 1); return next; });
+  }, [edit]);
 
   const selectedKeys = new Set(conds.map((c) => c.key));
   // Concentration and whatever depends on it are grouped apart from ordinary conditions.

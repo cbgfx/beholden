@@ -228,10 +228,15 @@ export function characterProgressionEligibilityProblem(db: Db, args: {
     }
   }
   for (const [category, kind] of [["maneuvers", "maneuver"], ["metamagic", "metamagic"], ["infusions", "infusion"]] as const) {
+    // A pick that was already saved must not block an unrelated change; the editor asks for a new one.
+    const saved = new Set(ids(previous.proficiencies?.[category]));
     for (const entry of array(prof[category])) {
       if (typeof entry?.id !== "string") continue;
-      const row = db.prepare("SELECT kind FROM compendium_class_talents WHERE id = ? AND ruleset = ?").get(entry.id, args.ruleset) as { kind: string } | undefined;
+      const row = db.prepare("SELECT name, kind, data_json FROM compendium_class_talents WHERE id = ? AND ruleset = ?").get(entry.id, args.ruleset) as { name: string; kind: string; data_json: string } | undefined;
       if (!row || row.kind !== kind) return `Selected ${kind} ${entry.id} does not exist in the ${args.ruleset} compendium.`;
+      const owner = classes.find((candidate) => candidate.id === entry.classEntryId);
+      const required = Number(parse(row.data_json)?.prerequisite?.level ?? 0);
+      if (owner && !args.restoringFromExport && !saved.has(entry.id) && Number(owner.level) < required) return `${row.name} requires class level ${required}.`;
     }
   }
   return null;

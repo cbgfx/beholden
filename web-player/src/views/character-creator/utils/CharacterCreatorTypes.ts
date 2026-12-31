@@ -21,6 +21,8 @@ export interface ClassDetail {
   slotsReset: string;
   preparedSpellChanges?: "short_rest" | "long_rest" | null;
   preparedSpellFormula?: { classLevelDivisor?: 1 | 2; rounding?: "down" | "up"; minimum?: number } | null;
+  /** The class prepares from the spells in its spellbook (Wizard). */
+  prepareFromSpellbook?: boolean;
   spellAbility?: string | null;
   spellcastingList?: string | null;
   wealth?: number | null;
@@ -67,6 +69,8 @@ export interface SpellSummary {
   check?: string | null;
   rolls?: Array<{ effect?: string | string[] | null }>;
   prerequisite?: import("@/views/character/CharacterSheetUtils").ClassTalentPrerequisite | null;
+  /** Which talent list it is from (invocation, infusion, ...); absent for spells. */
+  kind?: string | null;
   repeatable?: boolean;
   effects?: unknown[];
 }

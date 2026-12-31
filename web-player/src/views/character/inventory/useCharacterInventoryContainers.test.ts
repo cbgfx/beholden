@@ -93,6 +93,19 @@ it("folds a plain stackable deposit into a matching plain stash stack", async ()
   expect(op).toMatchObject({ action: "setQuantity", itemId: "s2", quantity: 40, expectedQuantity: 20 });
 });
 
+it("sends a refused stack merge once and never adds the item as a second row", async () => {
+  const onSave = vi.fn().mockRejectedValue(Object.assign(new Error("stale"), { status: 409, code: "stale-inventory" }));
+  const setPickerOpen = vi.fn();
+  const actions = mountActions({
+    sync: { items: [{ id: "a", name: "Arrow", quantity: 20, type: "ammunition", equipped: false, source: "custom" }], containers: [], partyStashItems: [],
+      setItems: vi.fn(), setContainers: vi.fn(), setSaving: vi.fn(), setConflict: vi.fn(), setPickerOpen } as unknown as CharacterInventorySyncState,
+    campaignId: "party", characterId: "hero", inventoryRev: "seen", onSave, onReload: vi.fn().mockResolvedValue(undefined),
+  });
+  await actions.addItem({ name: "Arrow", quantity: 5, type: "ammunition", source: "custom" } as never);
+  expect(onSave).toHaveBeenCalledOnce();
+  expect(setPickerOpen).not.toHaveBeenCalled();
+});
+
 const mounted: Array<{ root: Root; host: HTMLDivElement }> = [];
 function mountActions(props: Parameters<typeof useCharacterInventoryContainers>[0]) {
   const host = document.createElement("div");

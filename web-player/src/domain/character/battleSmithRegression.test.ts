@@ -146,9 +146,9 @@ describe("5.5e Battle Smith from imported class data to the sheet", () => {
     args.char.level += 4;
     const state = buildCharacterViewDerivedState(args);
     const owner = {
-      companions: state.appliedFeatures.flatMap((feature) => feature.companionScaling ? [{
-        rules: feature.companionScaling, classLevel: feature.progressionLevel ?? 0, abilityModifier: 4,
-      }] : []),
+      companions: state.appliedFeatures.flatMap((feature) => [feature.companionScaling ?? []].flat().map((rules) => ({
+        rules, classLevel: feature.progressionLevel ?? 0, abilityModifier: 4,
+      }))),
       proficiencyBonus: state.pb,
     };
     expect(scaledCompanionStats("m_steel_defender", owner)?.hpMax).toBe(5 + 5 * artificerLevel);
@@ -163,7 +163,7 @@ it("repairs 2014 Battle Ready, Jolt and Steel Defender using the legacy formulas
   expect(hasWeaponProficiency(state.inventory[2], state.prof ?? undefined)).toBe(true);
   expect(weaponAbilityMod(state.inventory[2], { strScore: 10, dexScore: 14, intScore: 18 }, state.parsedFeatureEffects)).toBe(4);
   expect(state.classResourcesWithSpellCasts.find(resource => resource.name === "Arcane Jolt")).toMatchObject({ max: 4, reset: "L" });
-  const rules = state.appliedFeatures.find(feature => feature.companionScaling)?.companionScaling;
+  const rules = state.appliedFeatures.flatMap(feature => feature.companionScaling ?? [])[0];
   expect(rules).toBeDefined();
   const owner = { companions: [{ rules: rules!, classLevel: 15, abilityModifier: 4 }], proficiencyBonus: 5 };
   expect(scaledCompanionStats("m_steel_defender", owner)).toEqual({ hpMax: 81, ac: 17 });

@@ -301,3 +301,31 @@ it.each(['Cleric','Druid','Warlock'])('B4: %s can replace the first cantrip whil
   expect((reduced.characterData.classSpellSelections as Record<string,{chosenCantrips:string[]}>)[owner].chosenCantrips.sort()).toEqual(old.sort());
  }finally{await act(async()=>root.unmount());host.remove();}
 });
+
+it("lets a Sorcerer trade one known spell on gaining a level, and undoes it when that level is removed", async () => {
+  const owner = "caster", old = ["first", "second"];
+  const detail = classGrandToPlayerView({ id: owner, name: "Sorcerer", hitDie: 6,
+    spellcasting: { ability: "cha", list: "sl_sorcerer", slotRecovery: "long_rest" }, spellLists: { sl_sorcerer: "Sorcerer" },
+    levels: [{ level: 1, spellSlots: { "1": 2 }, spellsPrepared: 2 }, { level: 2, spellSlots: { "1": 3 }, spellsPrepared: 3 }] });
+  const data = withCharacterBuild({ classes: [{ id: owner, classId: owner, className: "Sorcerer", level: 1 }], classSpellSelections: { [owner]: { chosenSpells: old } },
+    proficiencies: { spells: old.map((id) => ({ id, name: id, source: "Sorcerer", classEntryId: owner })) },
+    hpProgressionHistory: buildInitialHpProgressionHistory({ level: 1, hitDie: 6, constitution: 10, hpMax: 6, classEntryId: owner, hpMethod: "average" }) }, { classes: [{ owner, level: 1, detail }] });
+  const spells = [...old, "replacement", "new"].map((id) => ({ id, name: id, level: 1, text: "" }));
+  mocks.api.mockReset(); mocks.feats.mockResolvedValue([]); mocks.detail.mockResolvedValue(detail);
+  mocks.api.mockImplementation(async (url: string, init?: RequestInit) => init?.method === "PUT" ? {} : url.includes("/spells/search") && url.includes("minLevel=1") ? { rows: spells, total: spells.length } : url.includes("/class-talents") ? [] : { rows: [], total: 0 });
+  mocks.character.mockResolvedValue({ id: "hero", name: "Sorcerer", className: "Sorcerer", ruleset: "5.5e", level: 1, hpMax: 6, hpCurrent: 6, updatedAt: 42, strScore: 10, dexScore: 10, conScore: 10, intScore: 10, wisScore: 10, chaScore: 10, characterData: data });
+  const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+  const click = async (text: string) => act(async () => { const b = [...host.querySelectorAll("button")].find((b) => b.textContent?.trim() === text || b.textContent?.includes(text)); expect(b, text).toBeTruthy(); expect(b!.disabled, text).toBe(false); b!.click(); });
+  try {
+    await act(async () => root.render(<MemoryRouter initialEntries={["/characters/hero/levelup"]}><Routes><Route path="/characters/:id/levelup" element={<LevelUpView />} /><Route path="/characters/:id" element={<p>Saved</p>} /></Routes></MemoryRouter>));
+    await click("2. Choices"); await click("Take average");
+    const select = host.querySelector<HTMLSelectElement>('select[aria-label="Replace a spell (optional)"]'); expect(select).toBeTruthy();
+    await act(async () => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(select, "first"); select!.dispatchEvent(new Event("change", { bubbles: true })); });
+    await click("replacement"); await click("new"); await click("Review changes"); await click("Level Up");
+    const wire = JSON.parse(mocks.api.mock.calls.find(([, init]) => init?.method === "PUT")![1].body); const saved = projectCharacterBuild(wire.characterData);
+    expect(saved.classSpellSelections[owner].chosenSpells.sort()).toEqual(["new", "replacement", "second"]);
+    expect(saved.proficiencies.spells.map((spell: { name: string }) => spell.name).sort()).toEqual(["new", "replacement", "second"]);
+    const reduced = buildClassLevelReduction({ classEntryId: owner, classes: saved.classes, characterData: saved, level: 2, hpMax: wire.hpMax, hpCurrent: wire.hpCurrent, abilityScores: { str: wire.strScore } }); if ("error" in reduced) throw Error(reduced.error);
+    expect((reduced.characterData.classSpellSelections as Record<string, { chosenSpells: string[] }>)[owner].chosenSpells.sort()).toEqual(old);
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});

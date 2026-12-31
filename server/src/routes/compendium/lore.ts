@@ -32,32 +32,39 @@ export function registerLoreRoutes(app: Express, ctx: ServerContext) {
     );
   const includeField = (fields: Set<string>, ...aliases: string[]) =>
     fields.size === 0 || aliases.some((alias) => fields.has(alias.toLowerCase()));
-  /** Read-time projection: fill each background equipment item entry's display name from the
+  /** Read-time projection: fill the display name of each item in a class's or background's starting equipment from the
    * item catalog. Canonical records store only the item ID (one fact, one home) plus an optional
    * `sourceLabel` reserved for text that intentionally differs from the catalog name (display
    * ordering like "Traveler's Clothes", or flavor like "Book (prayers)"). */
-  function projectBackgroundEquipmentNames(entry: Record<string, unknown>): Record<string, unknown> {
+  function projectEquipmentNames(entry: Record<string, unknown>): Record<string, unknown> {
     const equipment = entry.equipment as { options?: Array<{ entries?: Array<Record<string, unknown>> }> } | undefined;
     const options = equipment?.options;
     if (!Array.isArray(options)) return entry;
-    const itemEntries = options.flatMap((option) => (option.entries ?? []).filter(
+    const allEntries = options.flatMap((option) => option.entries ?? []).flatMap((e) =>
+      e.kind === "packageChoice" ? (e.packages as Array<{ entries: Array<Record<string, unknown>> }>).flatMap((bundle) => bundle.entries) : [e]);
+    const itemEntries = allEntries.filter(
       (e) => e.kind === "item" && typeof e.itemId === "string" && e.sourceLabel === undefined && e.name === undefined,
-    ));
-    if (itemEntries.length === 0) return entry;
-    const ids = Array.from(new Set(itemEntries.map((e) => String(e.itemId))));
+    );
+    const choiceEntries = allEntries.filter((e) => e.kind === "itemChoice" && Array.isArray(e.itemIds));
+    if (itemEntries.length === 0 && choiceEntries.length === 0) return entry;
+    const ids = Array.from(new Set([...itemEntries.map((e) => String(e.itemId)), ...choiceEntries.flatMap((e) => (e.itemIds as unknown[]).map(String))]));
     const placeholders = ids.map(() => "?").join(", ");
     const ruleset = parseRulesetFilter(entry.ruleset);
     const rows = db.prepare(
       `SELECT id, name FROM compendium_items WHERE id IN (${placeholders})
        ORDER BY id, CASE WHEN ruleset = ? THEN 0 WHEN ruleset = '5.5e' THEN 1 ELSE 2 END`,
     ).all(...ids, ruleset ?? "5.5e") as Array<{ id: string; name: string }>;
-    // Some shared equipment catalogs exist under only one ruleset. Prefer the background's exact
+    // Some shared equipment catalogs exist under only one ruleset. Prefer the entry's exact
     // edition whenever present, then use the sole shared row as a compatibility fallback.
     const nameById = new Map<string, string>();
     for (const row of rows) if (!nameById.has(row.id)) nameById.set(row.id, row.name);
     for (const e of itemEntries) {
       const name = nameById.get(String(e.itemId));
       if (name) e.name = name;
+    }
+    // The buttons of a pick show these, so "Dungeoneer's Pack" keeps its apostrophe.
+    for (const e of choiceEntries) {
+      e.itemNames = Object.fromEntries((e.itemIds as unknown[]).map(String).flatMap((id) => nameById.has(id) ? [[id, nameById.get(id)]] : []));
     }
     return entry;
   }
@@ -86,7 +93,7 @@ export function registerLoreRoutes(app: Express, ctx: ServerContext) {
         | undefined;
       if (!row) return res.status(404).json({ ok: false, message: "Not found" });
       const entry = parseStoredGrandEntry(storedCategory, row.data_json) as Record<string, unknown>;
-      return res.json(routeCategory === "backgrounds" ? projectBackgroundEquipmentNames(entry) : entry);
+      return res.json(routeCategory === "backgrounds" || routeCategory === "classes" ? projectEquipmentNames(entry) : entry);
     };
 
     // MARK: - GET /api/compendium/canonical/${routeCategory}/:id
@@ -184,6 +191,7 @@ export function registerLoreRoutes(app: Express, ctx: ServerContext) {
       "category",
       "prerequisite",
       "minimumlevel",
+      "requiredclass",
       "repeatable",
       "aliasof",
       "source",
@@ -213,6 +221,8 @@ export function registerLoreRoutes(app: Express, ctx: ServerContext) {
       const minimumLevel = typeof prerequisiteRule === "number"
         ? prerequisiteRule
         : typeof prerequisiteRule?.level === "number" ? prerequisiteRule.level : null;
+      // Blessed Warrior is a Paladin's Fighting Style, Druidic Warrior a Ranger's.
+      const requiredClass = typeof prerequisiteRule?.class === "string" ? prerequisiteRule.class : null;
       const category = data.category ?? parsed?.category ?? null;
       const abilityNames = new Map([
         ["str", "Strength"],
@@ -237,6 +247,7 @@ export function registerLoreRoutes(app: Express, ctx: ServerContext) {
         ...(includeField(fields, "category") ? { category } : {}),
         ...(includeField(fields, "prerequisite") ? { prerequisite } : {}),
         ...(includeField(fields, "minimumlevel") ? { minimumLevel } : {}),
+        ...(includeField(fields, "requiredclass") ? { requiredClass } : {}),
         ...(includeField(fields, "repeatable") ? { repeatable: Boolean(parsed?.repeatable) } : {}),
         ...(includeField(fields, "aliasof") ? { aliasOf: data.aliasOf ?? null } : {}),
         ...(includeField(fields, "source") ? { source: parsed?.source ?? null } : {}),

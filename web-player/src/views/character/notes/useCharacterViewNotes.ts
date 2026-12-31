@@ -18,11 +18,13 @@ export function useCharacterViewNotes({
   setChar,
   currentCharacterData,
   ui,
+  reload,
 }: {
   char: Character | null;
   setChar: React.Dispatch<React.SetStateAction<Character | null>>;
   currentCharacterData: CharacterData;
   ui: CharacterViewUiState;
+  reload?: () => Promise<void>;
 }) {
   const playerNotesList = currentCharacterData.playerNotesList ?? [];
   const sharedNotesList = useMemo(() => parseNotes(char?.sharedNotes), [char?.sharedNotes]);
@@ -46,6 +48,7 @@ export function useCharacterViewNotes({
     colorDraft: ui.colorDraft,
     setInfoDrawerOpen: ui.setInfoDrawerOpen,
     setOverridesSaving: ui.setOverridesSaving,
+    ...(reload ? { reload } : {}),
   });
 
   const toggleNoteExpanded = (id: string) => {

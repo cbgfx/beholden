@@ -99,6 +99,7 @@ export interface ClassRestDetail {
   slotsReset?: string | null;
   preparedSpellChanges?: "long_rest" | "short_rest" | null;
   preparedSpellChangeLimit?: number | null;
+  cantripReplacement?: import("@/views/character-creator/utils/CharacterCreatorClassCoreUtils").CantripReplacementRule;
   prepareFromSpellbook?: boolean;
   preparedSpellFormula?: { classLevelDivisor?: 1 | 2; rounding?: "down" | "up"; minimum?: number } | null;
   autolevels: Array<{
@@ -172,6 +173,8 @@ export interface InvocationFeatureDetail {
   name: string;
   text: string;
   effects?: unknown[];
+  /** Set for a picked Metamagic option or maneuver, which gets a card the same way an invocation does. */
+  talentKind?: "metamagic" | "maneuver";
 }
 
 export interface CharacterClassDetailSelection {

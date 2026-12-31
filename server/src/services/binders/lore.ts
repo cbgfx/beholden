@@ -30,7 +30,12 @@ export function syncMentionField(
   let match: RegExpExecArray | null;
   let occurrence = 0;
   while ((match = pattern.exec(value)) !== null) {
-    const target = requireBinderRecord(ctx.db, binderId, decodeURIComponent(match[2]!));
+    // A note may still name a record that has since been deleted, or hold a link that was never a
+    // real one. That is no reason to refuse the note: such a mention is simply not recorded.
+    let targetId: string;
+    try { targetId = decodeURIComponent(match[2]!); } catch { continue; }
+    const target = ctx.db.prepare("SELECT id FROM binder_records WHERE id = ? AND binder_id = ?")
+      .get(targetId, binderId) as { id: string } | undefined;
     if (!target) continue;
     insert.run(ctx.helpers.uid(), sourceRecordId, sourceField, target.id, match[1]!.replace(/^@/, ""), `${target.id}:${occurrence++}`, ctx.helpers.now());
   }

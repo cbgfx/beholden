@@ -33,7 +33,10 @@ export function safeLinkHref(raw: string): string | null {
 }
 
 function renderInlineMarkdown(value: string): string {
-  return escapeHtml(value)
+  // Opening link tags are set aside while bold, underline and italic are filled in: an address may
+  // hold "__" or "*" itself, and those must reach the browser as they were written.
+  const linkTags: string[] = [];
+  return escapeHtml(value.replaceAll("\0", ""))
     .replace(
       /\[([^\]]+)\]\(([^)\s]+)\)/g,
       (_match, label: string, href: string) => {
@@ -41,12 +44,15 @@ function renderInlineMarkdown(value: string): string {
         const mentionStyle = href.startsWith("/binder/")
           ? ' style="color:#7dd3fc;background:rgba(125,211,252,0.14);padding:1px 6px;border-radius:5px;font-weight:700;text-decoration:none;"'
           : "";
-        return `<a href="${href}" rel="noreferrer"${mentionStyle}>${label}</a>`;
+        linkTags.push(`<a href="${href}" rel="noreferrer"${mentionStyle}>`);
+        return `\0${linkTags.length - 1}\0${label}</a>`;
       },
     )
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/__([^_]+)__/g, "<u>$1</u>")
-    .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+    .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+    // The mark set above, which no note can contain.
+    .replace(/\0(\d+)\0/g, (_match, index: string) => linkTags[Number(index)]!);
 }
 
 export function markdownToHtml(value: string): string {

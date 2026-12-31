@@ -6,6 +6,8 @@ import { api, jsonInit } from "@/services/api";
 import { useStore, type DrawerState } from "@/store";
 import type { Adventure, Encounter } from "@/domain/types/domain";
 import type { DrawerContent } from "@/drawers/types";
+import { useFillOnce } from "@/drawers/useFillOnce";
+import { useSaveOnce } from "@/drawers/useSaveOnce";
 import { putEncounter } from "@/services/encounterApi";
 
 type RenameDrawerState = Exclude<
@@ -33,27 +35,15 @@ export function RenameDrawer(props: {
   adventureScopeRef.current = state.selectedAdventureId;
   const [name, setName] = React.useState("");
 
-  React.useEffect(() => {
-    const d = props.drawer;
-    setName("");
-    switch (d.type) {
-      case "editAdventure": {
-        const a = state.adventures.find((x) => x.id === d.adventureId);
-        if (a) setName(a.name);
-        break;
-      }
-      case "editEncounter": {
-        const e = state.encounters.find((x) => x.id === d.encounterId);
-        if (e) setName(e.name);
-        break;
-      }
-      default:
-        break;
-    }
-  }, [props.drawer, state.adventures, state.encounters]);
+  const { saving, once } = useSaveOnce();
 
-  const submit = React.useCallback(async () => {
-    const d = props.drawer;
+  const d = props.drawer;
+  const entry = d.type === "editAdventure" ? state.adventures.find((x) => x.id === d.adventureId)
+    : d.type === "editEncounter" ? state.encounters.find((x) => x.id === d.encounterId)
+    : { name: "" };
+  useFillOnce(d, entry, (opened) => setName(opened.name));
+
+  const submit = () => once(async () => {
     const safeName = (fallback: string) => {
       const s = name.trim();
       return s.length ? s : fallback;
@@ -85,7 +75,7 @@ export function RenameDrawer(props: {
       default:
         props.close();
     }
-  }, [name, props, dispatch]);
+  });
 
   return {
     body: (
@@ -98,7 +88,7 @@ export function RenameDrawer(props: {
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                submit();
+                void submit();
               }
             }}
             placeholder={translateUi("Name")}
@@ -111,7 +101,7 @@ export function RenameDrawer(props: {
         <Button variant="ghost" onClick={props.close}>
           {translateUi("Cancel")}
         </Button>
-        <Button onClick={submit}>{translateUi("Save")}</Button>
+        <Button onClick={submit} disabled={saving}>{translateUi("Save")}</Button>
       </div>
     )
   };

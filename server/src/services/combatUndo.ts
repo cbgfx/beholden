@@ -99,6 +99,12 @@ export function registerCombatUndo(app: Express, ctx: ServerContext) {
         for (const row of db.prepare("SELECT campaign_id FROM players WHERE character_id=?").all(change.id) as { campaign_id: string }[]) affectedCampaigns.add(row.campaign_id);
       }
     }
+    // An NPC shared through a Binder changes in every campaign that uses it.
+    for (const change of restored) {
+      if (change.table !== "inpcs" && change.table !== "binder_npcs") continue;
+      const column = change.table === "inpcs" ? "id" : "binder_mortal_id";
+      for (const id of db.prepare(`SELECT campaign_id FROM inpcs WHERE ${column}=?`).pluck().all(change.id) as string[]) affectedCampaigns.add(id);
+    }
     for (const id of affectedEncounters) {
       const row = db.prepare("SELECT campaign_id,adventure_id FROM encounters WHERE id=?").get(id) as { campaign_id: string; adventure_id: string } | undefined;
       if (row) {

@@ -31,7 +31,18 @@ test("a player's Binder view never names a hidden record through a public one", 
       ('hideout',  'b', 'location',     'Secret Hideout',  'secret hideout',  'dm',     ${t}, ${t}),
       ('cult',     'b', 'organization', 'Hidden Cult',     'hidden cult',     'dm',     ${t}, ${t}),
       ('far',      'b', 'continent',    'Unknown Lands',   'unknown lands',   'dm',     ${t}, ${t}),
-      ('kingdom',  'b', 'country',      'Known Kingdom',   'known kingdom',   'public', ${t}, ${t});
+      ('kingdom',  'b', 'country',      'Known Kingdom',   'known kingdom',   'public', ${t}, ${t}),
+      ('elf',      'b', 'race',         'Elf',             'elf',             'dm',     ${t}, ${t}),
+      ('host',     'b', 'position',     'Host',            'host',            'dm',     ${t}, ${t}),
+      ('spy',      'b', 'mortal',       'Hidden Spy',      'hidden spy',      'dm',     ${t}, ${t}),
+      ('spymaster','b', 'position',     'Spymaster',       'spymaster',       'dm',     ${t}, ${t}),
+      ('sun',      'b', 'deity',        'Sun Mother',      'sun mother',      'public', ${t}, ${t}),
+      ('light',    'b', 'domain',       'Light',           'light',           'dm',     ${t}, ${t});
+    INSERT INTO binder_races (id, created_at, updated_at) VALUES ('elf', ${t}, ${t});
+    INSERT INTO binder_positions (id, created_at, updated_at) VALUES ('host', ${t}, ${t}), ('spymaster', ${t}, ${t});
+    INSERT INTO deities (id, created_at, updated_at) VALUES ('sun', ${t}, ${t});
+    INSERT INTO binder_domains (id, created_at, updated_at) VALUES ('light', ${t}, ${t});
+    INSERT INTO deity_domains (deity_id, domain_id) VALUES ('sun', 'light');
     INSERT INTO binder_continents (id, created_at, updated_at) VALUES ('far', ${t}, ${t});
     INSERT INTO binder_countries (id, continent_id, created_at, updated_at) VALUES ('kingdom', 'far', ${t}, ${t});
     INSERT INTO binder_locations (id, created_at, updated_at) VALUES ('hideout', ${t}, ${t});
@@ -39,6 +50,8 @@ test("a player's Binder view never names a hidden record through a public one", 
     INSERT INTO mortals (id, mortal_type, residence_record_id, created_at, updated_at) VALUES
       ('me',  'player_character', NULL,      ${t}, ${t}),
       ('npc', 'npc',              'hideout', ${t}, ${t});
+    UPDATE mortals SET race_id='elf', position_id='host' WHERE id='npc';
+    INSERT INTO mortals (id, mortal_type, position_id, created_at, updated_at) VALUES ('spy', 'npc', 'spymaster', ${t}, ${t});
     INSERT INTO organization_memberships (id, organization_id, mortal_id, is_primary, created_at, updated_at)
       VALUES ('om', 'cult', 'npc', 1, ${t}, ${t});
     INSERT INTO binder_player_characters (mortal_id, character_id, created_at, updated_at) VALUES ('me', 'char', ${t}, ${t});
@@ -79,7 +92,8 @@ test("a player's Binder view never names a hidden record through a public one", 
     const response = await fetch(`http://127.0.0.1:${port}/api/me/characters/char/binder`);
     assert.equal(response.status, 200, await response.clone().text());
     const body = await response.json() as {
-      mortals: Array<{ id: string; location: string | null; organization: string | null }>;
+      mortals: Array<{ id: string; species: string | null; position: string | null; location: string | null; organization: string | null }>;
+      deities: Array<{ id: string; domains: string[] }>;
       places: Array<{ id: string; parentName: string | null }>;
     };
 
@@ -89,6 +103,11 @@ test("a player's Binder view never names a hidden record through a public one", 
     assert.equal(innkeeper.location, null);
     assert.equal(innkeeper.organization, null);
 
+    // Races, positions and domains have no visibility of their own: they show with the public record.
+    assert.equal(innkeeper.species, "Elf");
+    assert.equal(innkeeper.position, "Host");
+    assert.deepEqual(body.deities.find((deity) => deity.id === "sun")?.domains, ["Light"]);
+
     // The kingdom is public; the continent it sits on is not, so it has no named parent.
     const kingdom = body.places.find((place) => place.id === "kingdom");
     assert.ok(kingdom, "the public country is still listed");
@@ -96,7 +115,7 @@ test("a player's Binder view never names a hidden record through a public one", 
 
     // And no hidden name appears anywhere in the response.
     const text = JSON.stringify(body);
-    for (const secret of ["Secret Hideout", "Hidden Cult", "Unknown Lands"]) {
+    for (const secret of ["Secret Hideout", "Hidden Cult", "Unknown Lands", "Hidden Spy", "Spymaster"]) {
       assert.equal(text.includes(secret), false, `${secret} leaked into the player's Binder`);
     }
   } finally {

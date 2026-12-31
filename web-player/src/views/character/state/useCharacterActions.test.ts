@@ -36,3 +36,16 @@ it("carries the read revision when saving feat origins", async () => {
   await act(async () => { await actions.saveCharacterData({ extraFeatIds: ["alert"], progressionSelectionOccurrences: [] }, { expectedCharacterRevision: 10 }); });
   expect(mocks.update).toHaveBeenLastCalledWith("hero", expect.objectContaining({ expectedCharacterRevision: 10, characterData: expect.objectContaining({ extraFeatIds: ["alert"] }) }));
 });
+
+it("reads the sheet again when a save is refused as outdated, and still reports the failure", async () => {
+  const reload = vi.fn().mockResolvedValue(undefined);
+  const char = { id: "hero", name: "Hero", characterData: {} };
+  const hook = await renderHook(() => useCharacterActions({ char, setChar: vi.fn(), reload } as unknown as Parameters<typeof useCharacterActions>[0]));
+  const refused = Object.assign(new Error("changed elsewhere"), { status: 409, code: "stale-character" });
+  mocks.update.mockRejectedValue(refused);
+  await expect(hook.result.saveCharacterData({ extraFeatIds: ["alert"] }, { expectedCharacterRevision: 1 })).rejects.toBe(refused);
+  expect(reload).toHaveBeenCalledOnce();
+  mocks.update.mockRejectedValue(Object.assign(new Error("offline"), { status: 500 }));
+  await expect(hook.result.saveCharacterData({})).rejects.toThrow("offline");
+  expect(reload).toHaveBeenCalledOnce();
+});

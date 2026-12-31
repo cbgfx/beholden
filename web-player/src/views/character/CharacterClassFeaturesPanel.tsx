@@ -51,7 +51,7 @@ export function ClassFeaturesPanel(props: {
   };
   const groupedFeatures = React.useMemo(() => {
     const getGroup = (id: string): "class" | "race" | "background" | "feats" => {
-      if (id.startsWith("class:") || id.startsWith("invocation:")) return "class";
+      if (id.startsWith("class:") || id.startsWith("invocation:") || id.startsWith("metamagic:") || id.startsWith("maneuver:")) return "class";
       if (id.startsWith("race:") || id.startsWith("race-feat:")) return "race";
       if (id.startsWith("background:") || id.startsWith("background-feat:") || id.startsWith("bg-feat:")) return "background";
       return "feats";

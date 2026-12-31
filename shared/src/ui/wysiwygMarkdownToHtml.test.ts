@@ -76,3 +76,9 @@ describe("markdownToHtml", () => {
     );
   });
 });
+
+it("keeps underscores and stars in a link's address, and still formats its label", () => {
+  expect(markdownToHtml("[a](https://x.org/a__b__c) and [**b**](https://x.org/*d*) *e*"))
+    .toBe('<p><a href="https://x.org/a__b__c" rel="noreferrer">a</a> and <a href="https://x.org/*d*" rel="noreferrer"><strong>b</strong></a> <em>e</em></p>');
+  expect(markdownToHtml("\u00000\u0000[a](https://x.org)")).toBe('<p>0<a href="https://x.org" rel="noreferrer">a</a></p>');
+});

@@ -123,9 +123,10 @@ export function insertReferenceRecord(db: Db, table: ReferenceTable, type: Refer
       icon ?? null,
     );
   else if (type === "organizations")
-    db.prepare("INSERT INTO binder_organizations (id,description,leader_mortal_id,created_at,updated_at,icon) VALUES (?,?,?,?,?,?)").run(
+    db.prepare("INSERT INTO binder_organizations (id,description,dm_notes,leader_mortal_id,created_at,updated_at,icon) VALUES (?,?,?,?,?,?,?)").run(
       id,
       description,
+      dmNotes ?? null,
       leaderId ?? null,
       t,
       t,

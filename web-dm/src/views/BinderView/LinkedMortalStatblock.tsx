@@ -3,6 +3,7 @@ import React from "react";
 import type { MonsterDetail } from "@/domain/types/compendium";
 import type { FlatCampaignCharacterDto } from "@beholden/shared/api";
 import { CharacterSheetPanel, type CharacterSheetStats } from "@beholden/shared/views/statblock/StatSheet";
+import { monsterPath } from "@beholden/shared/domain/compendium/monsterPath";
 import { api } from "@/services/api";
 import { fetchCampaignCharacter } from "@/services/actorApi";
 import { theme } from "@/theme/theme";
@@ -38,9 +39,8 @@ export function LinkedMortalStatblock(props: {
     setMonster(null);
     setPlayer(null);
     setError(null);
-    const rulesetQuery = props.monsterRuleset ? "?ruleset=" + props.monsterRuleset : "";
     const request = props.monsterId
-      ? api<MonsterDetail>(`/api/compendium/monsters/${encodeURIComponent(props.monsterId)}${rulesetQuery}`)
+      ? api<MonsterDetail>(monsterPath(props.monsterId, props.monsterRuleset))
           .then((result) => { if (!cancelled) setMonster(result); })
       : campaignId && playerId
         ? fetchCampaignCharacter(campaignId, playerId)

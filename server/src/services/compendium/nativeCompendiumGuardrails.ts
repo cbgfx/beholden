@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 import { SHARED_CONDITION_DEFS } from "@beholden/shared/domain/conditions";
 import type { NativeCompendiumBatch, NativeCompendiumCategory } from "./nativeCompendium.js";
+import { acceptReplacedIds } from "./replacedEntries.js";
 
 type JsonRecord = Record<string, unknown>;
 // Exhaustion is tracked as a numeric level elsewhere (not a toggle condition instance), so it's
@@ -22,7 +23,7 @@ const FAKE_FEAT_CHOICE_NAME = /feat of your choice|\sor a dark gift feat/iu;
 const ABILITIES = new Set(["str", "dex", "con", "int", "wis", "cha", "strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]);
 const NAMED_PROGRESSIONS = new Set(["equal_to_speed"]);
 const FEAT_CATEGORIES = new Set(["O", "E", "F"]);
-const CORRUPTION = /(?:\uFFFD|Ã.|â€|â€™|â€œ|â€|\b(?:sleight|proficiency|strength|dexterity|constitution|intelligence|wisdom|charisma)\s*[0O]\b)/u;
+const CORRUPTION = /(?:\uFFFD|&#[xX]?[0-9a-fA-F]+;|Ã.|â€|â€™|â€œ|â€|\b(?:sleight|proficiency|strength|dexterity|constitution|intelligence|wisdom|charisma)\s*[0O]\b)/u;
 
 function normalized(value: unknown): string { return String(value ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
 function rows(db: Database.Database, sql: string): Array<{ id: string; ruleset: string; name?: string }> { return db.prepare(sql).all() as Array<{ id: string; ruleset: string; name?: string }>; }
@@ -78,6 +79,8 @@ export function assertNativeCompendiumGuardrails(db: Database.Database, batches:
   }
   const spellIds = ids.get("spells")!;
   const itemIds = ids.get("items")!;
+  acceptReplacedIds("spells", spellIds);
+  acceptReplacedIds("items", itemIds);
   const featIds = ids.get("feats")!;
   const talentIds = ids.get("classTalents")!;
   const itemNamesById = new Map(rows(db, "SELECT id, ruleset, name FROM compendium_items").map((row) => [identity(row.ruleset, row.id), String(row.name ?? "")]));

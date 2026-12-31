@@ -7,6 +7,7 @@ import {
 } from "@/services/collectionApi";
 import type { TreasureEntry } from "@/domain/types/domain";
 import { useStore } from "@/store";
+import { useWs } from "@/services/ws";
 import type { AddItemPayload } from "@/views/CampaignView/components/ItemPickerModal";
 
 export type TreasureScope =
@@ -82,6 +83,9 @@ export function useTreasurePool(scope: TreasureScope) {
     void refreshTreasure();
     return () => pendingRead.current?.abort();
   }, [refreshTreasure]);
+
+  // Whatever was added or awarded while the connection was down was never announced here.
+  useWs((message) => { if (message.type === "ws:reconnected") void refreshTreasure(); });
 
   const mutate = React.useCallback(async (send: () => Promise<unknown>) => {
     if (!isCurrent()) return false;

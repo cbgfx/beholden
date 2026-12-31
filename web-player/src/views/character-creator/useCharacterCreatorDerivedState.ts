@@ -11,7 +11,7 @@ import {
   type ParseFeatureEffectsInput,
 } from "@/domain/character/parseFeatureEffects";
 import type { SpellChoiceEffect } from "@/domain/character/featureEffects";
-import { collectTaggedGrantsFromEffects } from "@/domain/character/parseFeatureEffectsDerived";
+import { collectTaggedGrantsFromEffects, withoutGrantedOptions } from "@/domain/character/parseFeatureEffectsDerived";
 import { ALL_SKILLS } from "@/views/character-creator/constants/CharacterCreatorConstants";
 import { findSkillOverlaps, type GrantedSkill } from "@/views/character-creator/utils/skillOverlaps";
 import { buildAppliedCharacterFeatures, buildPreparedSpellProgressionChoiceDefinitions } from "@/domain/character/characterFeatures";
@@ -51,6 +51,7 @@ import {
   deriveTotalFeatAbilityBonuses,
   type FormState,
 } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
+import { isCreatorProficiencyChoiceOffered } from "@/views/character-creator/utils/creatorProficiencyChoices";
 import { useCreatorChoiceData } from "@/views/character-creator/useCreatorChoiceData";
 import { useCreatorProficiencyChoices } from "@/views/character-creator/useCreatorProficiencyChoices";
 
@@ -105,6 +106,8 @@ export function buildFixedCountSpellChoiceEntries(
         : {}),
       note: opts.noteFrom ? opts.noteFrom(effect) : effect.summary,
       listNames: effect.spellLists,
+      schools: effect.schools,
+      includeCantrips: effect.includeCantrips,
       ...(opts.extraFields ? opts.extraFields(effect) : {}),
     }];
   });
@@ -175,13 +178,9 @@ export function useCharacterCreatorDerivedState(args: {
         !choice.expertise
         && choice.choice?.count.kind === "fixed"
         && ["skill", "tool", "language", "saving_throw", "selection"].includes(choice.choice?.optionCategory ?? "")
-        && (
-          !choice.choice?.ifProficient
-          || (classDetail?.proficiencies?.savingThrows ?? []).map(normalizeChoiceKey).includes(normalizeChoiceKey(choice.choice.ifProficient))
-          || (form.chosenFeatureChoices[`classfeature:${choice.choiceId ?? choice.id}`]?.length ?? 0) > 0
-        )
-      ),
-    [classDetail?.proficiencies?.savingThrows, form.chosenFeatureChoices, selectedClassFeatureEffects]
+        && isCreatorProficiencyChoiceOffered(choice, form, classDetail, bgDetail)
+      ).map((choice) => withoutGrantedOptions(choice, selectedClassFeatureEffects)),
+    [bgDetail, classDetail, form, selectedClassFeatureEffects]
   );
   const selectedInvocationEffects = React.useMemo(
     () => classInvocations
@@ -379,7 +378,8 @@ export function useCharacterCreatorDerivedState(args: {
       title: choice.title,
       sourceLabel: choice.sourceLabel,
       count: choice.count,
-      level: choice.level,
+      level: null,
+      maxLevel: choice.maxLevel,
       note: choice.note ?? null,
       listNames: choice.listNames,
       schools: choice.schools,

@@ -22,8 +22,8 @@ export function ReferencedMarkdown({
     )
       return;
     const links = Array.from(
-      root.current?.querySelectorAll<HTMLAnchorElement>(
-        "a[data-binder-record-id]",
+      root.current?.querySelectorAll<HTMLElement>(
+        "[data-binder-record-id]",
       ) ?? [],
     );
     const link = links.filter((node) => node.dataset.binderRecordId === target)[

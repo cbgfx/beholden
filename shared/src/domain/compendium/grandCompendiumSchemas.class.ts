@@ -134,6 +134,8 @@ const CompanionScalingSchema = z.object({
   traits: z.record(z.string(), z.string()).optional(),
   attack: z.object({
     id: z.string(), dice: z.string(), flatBonus: z.number().int(), damageType: z.string(), label: z.string(), reach: z.string(),
+    /** What the attack does besides its damage, shown after it. */
+    extraText: z.string().min(1).optional(),
     usesProficiency: z.boolean().optional(),
   }).strict().optional(),
   healing: z.object({ id: z.string(), dice: z.string(), text: z.string(), usesProficiency: z.boolean().optional() }).strict().optional(),
@@ -167,7 +169,8 @@ const ClassFeatureSchema = z
     scalingRolls: z.array(CompactScalingRollSchema).min(1).optional(),
     attacks: z.array(FeatureAttackSchema).min(1).optional(),
     bonusDamage: FeatureBonusDamageSchema.optional(),
-    companionScaling: CompanionScalingSchema.optional(),
+    /** One companion, or a list when the player picks between several (Beast Master). */
+    companionScaling: z.union([CompanionScalingSchema, z.array(CompanionScalingSchema).min(2)]).optional(),
     choiceGroupId: z.string().regex(/^cc_[a-z0-9_]+$/u).optional(),
     pactBoon: z.enum(["blade", "chain", "tome", "talisman"]).optional(),
     progressionRole: z.enum(["ability_score_improvement", "spellcasting"]).optional(),
@@ -241,6 +244,13 @@ const ClassToolProficiencySchema = z
   })
   .strict();
 
+/** Swapping known cantrips: when gaining a class level, or with `on` after every Long Rest (Wizard). */
+const CantripReplacementSchema = z.object({
+  fromLevel: CharacterLevelSchema,
+  count: z.number().int().positive(),
+  on: z.literal("long_rest").optional(),
+}).strict();
+
 const SubclassSpellcastingProgressionRowSchema = z.object({
   level: CharacterLevelSchema,
   cantrips: nonnegInt.optional(),
@@ -283,6 +293,7 @@ export const ClassSchema = z
             ability: ABILITY,
             list: SpellListIdSchema,
             contribution: z.literal("third").optional(),
+            cantripReplacement: CantripReplacementSchema.optional(),
             progression: z.array(SubclassSpellcastingProgressionRowSchema).min(1).superRefine((rows, ctx) => {
               const seen = new Set<number>();
               rows.forEach((row, index) => {
@@ -319,7 +330,9 @@ export const ClassSchema = z
         ability: ABILITY.optional(),
         list: SpellListIdSchema.optional(),
         slotRecovery: RECOVERY.optional(),
-        cantripReplacement: z.object({ fromLevel: CharacterLevelSchema, count: z.number().int().positive() }).strict().optional(),
+        cantripReplacement: CantripReplacementSchema.optional(),
+        /** Other classes' lists this class may also pick its level 1+ spells from (Bard's Magical Secrets). */
+        expandedLists: z.object({ fromLevel: CharacterLevelSchema, lists: z.array(SpellListIdSchema).min(1) }).strict().optional(),
         prepareNewSpells: z.boolean().optional(),
         prepareFromSpellbook: z.literal(true).optional(),
         preparedSpellChanges: RECOVERY.optional(),

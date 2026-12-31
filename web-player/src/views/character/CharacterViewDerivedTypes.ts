@@ -85,6 +85,8 @@ export type CharacterViewDerivedState = {
     saveDc: number | null;
     attackBonus: number | null;
     preparedLimit: number;
+    /** The player picks which of this class's spells are prepared; false when all it knows are. */
+    prepares: boolean;
     preparedSpells: string[];
     chosenCantrips: string[];
     chosenSpells: string[];
@@ -136,6 +138,8 @@ export type CharacterViewDerivedState = {
   passiveInv: number;
   initiativeBonus: number;
   spellSaveDcBonus: number;
+  /** Added to every spell attack roll, on top of proficiency and the spellcasting ability. */
+  spellAttackBonus: number;
   transformedCombatStats: {
     effectiveAc: number;
     speed: number;
@@ -150,6 +154,7 @@ export type CharacterViewDerivedState = {
   } | null;
   saveBonuses: Partial<Record<AbilKey, number>>;
   skillBonuses: Record<string, number>;
+  initiativeAdvantage: boolean;
   abilityCheckAdvantages: Partial<Record<AbilKey, boolean>>;
   abilityCheckDisadvantages: Partial<Record<AbilKey, boolean>>;
   saveAdvantages: Partial<Record<AbilKey, boolean>>;

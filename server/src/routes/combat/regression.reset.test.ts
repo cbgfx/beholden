@@ -72,3 +72,15 @@ describe("bulk damage", () => {
   });
 });
 
+describe("The start of a turn", () => {
+  it("gives a legendary creature its actions and reaction back, but not its resistances, and nobody else's", async () => {
+    const spent = { initiative: 5, hpCurrent: 7, usedReaction: true, usedLegendaryActions: 2, usedLegendaryResistances: 1 };
+    setLive(monsterCombatantId, spent);
+    setLive(monster2CombatantId, spent);
+    const turn = await dmRequest("PUT", `/api/encounters/${encounterId}/combatState`, { round: 2, activeCombatantId: monsterCombatantId });
+    assert.equal(turn.status, 200);
+    const used = (id: string) => { const live = liveJson(id); return [live.usedReaction ?? false, live.usedLegendaryActions ?? 0, live.usedLegendaryResistances ?? 0]; };
+    assert.deepEqual(used(monsterCombatantId), [false, 0, 1]);
+    assert.deepEqual(used(monster2CombatantId), [true, 2, 1]);
+  });
+});

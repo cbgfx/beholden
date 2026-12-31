@@ -1,5 +1,6 @@
 import type { AbilKey, CharacterData, ProficiencyMap, ResourceCounter } from "@/views/character/CharacterSheetTypes";
 import { hasZeroSpeedCondition, itemModifierBonus, SLOW_SPEED_PENALTY } from "@beholden/shared/domain";
+import type { ItemModifierTarget } from "@beholden/shared/domain/items";
 import {
   applyItemAbilityScoreOverrides,
   buildAbilityScoreExplanations,
@@ -149,30 +150,34 @@ export function buildHitDicePools(
   return hitDicePools(maximumByDie, spent);
 }
 
-function resolveChosenFeatSpell(args: {
+/** The spells the player picked for one choice of a feat. */
+function resolveChosenFeatSpells(args: {
   feature: AppliedCharacterFeatureEntry;
   choiceId: string;
   chosenFeatOptions: Record<string, string[]>;
   knownSpells: TaggedItem[];
-}): TaggedItem | null {
+}): TaggedItem[] {
   const directPrefixes = [
     args.feature.id.startsWith("levelupfeat:") ? args.feature.id : null,
     args.feature.id.startsWith("race-feat:") ? `race:${args.feature.name}` : null,
     args.feature.id.startsWith("bg-feat:") ? `bg:${args.feature.name}` : null,
     args.feature.id.startsWith("class-feat:") ? `classfeat:${args.feature.name}` : null,
     args.feature.id.startsWith("extra-feat:") ? `extra-feat:${args.feature.name}` : null,
+    args.feature.id.startsWith("extra-feat:") ? `extra:${args.feature.id.slice("extra-feat:".length)}` : null,
   ].filter((value): value is string => Boolean(value));
   const directKeys = directPrefixes.map((prefix) => `${prefix}:${args.choiceId}`);
   const fallbackKeys = Object.keys(args.chosenFeatOptions)
     .filter((key) => key.endsWith(`:${args.choiceId}`));
-  const selected = [...directKeys, ...fallbackKeys]
-    .flatMap((key) => args.chosenFeatOptions[key] ?? []);
-  if (selected.length === 0) return null;
+  // Two feats can share a choice id (Magic Initiate for Cleric and for Wizard), so other keys only
+  // count when this feat has no picks under its own.
+  const direct = directKeys.flatMap((key) => args.chosenFeatOptions[key] ?? []);
+  const selected = direct.length > 0 ? direct : fallbackKeys.flatMap((key) => args.chosenFeatOptions[key] ?? []);
+  if (selected.length === 0) return [];
 
   const selectedKeys = new Set(selected.map((value) => String(value).trim().toLowerCase()));
-  return args.knownSpells.find((spell) =>
+  return args.knownSpells.filter((spell) =>
     (spell.id && selectedKeys.has(String(spell.id).trim().toLowerCase()))
-    || selectedKeys.has(spell.name.trim().toLowerCase())) ?? null;
+    || selectedKeys.has(spell.name.trim().toLowerCase()));
 }
 
 export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateArgs): CharacterViewDerivedState {
@@ -205,7 +210,12 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
   if (prof && prof.weaponMasteries.length === 0 && currentCharacterData.chosenWeaponMasteries?.length) {
     prof = { ...prof, weaponMasteries: currentCharacterData.chosenWeaponMasteries };
   }
-  const pb = proficiencyBonus(args.char.level);
+  // A flat bonus from what is worn or held, and attuned where it has to be (Cloak of Protection,
+  // Stone of Good Luck). AC is worked out separately below, as armor and shields count differently.
+  const itemBonus = (target: ItemModifierTarget) => (currentCharacterData.inventory ?? [])
+    .filter(isInventoryItemActiveForCharacterEffects)
+    .reduce((total, item) => total + itemModifierBonus(item.modifiers, target), 0);
+  const pb = proficiencyBonus(args.char.level) + itemBonus("proficiency_bonus");
   const hd = currentCharacterData.hd ?? null;
   const hitDieSize = hd ?? args.classDetail?.hd ?? null;
   const hitDicePools = buildHitDicePools(classSelections, currentCharacterData.hitDiceSpent, { die: hitDieSize, level: args.char.level });
@@ -310,7 +320,7 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
         spellLinkedResourceKeys.add(`${parsed.source.id}:use:${useIndex + 1}`);
       }
       if (!use.grantsChoiceId) continue;
-      const spell = resolveChosenFeatSpell({
+      const [spell] = resolveChosenFeatSpells({
         feature,
         choiceId: use.grantsChoiceId,
         chosenFeatOptions: currentCharacterData.chosenFeatOptions ?? {},
@@ -327,6 +337,24 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
         castsWithoutSlot: true,
         resourceKey: `${parsed.source.id}:use:${useIndex + 1}`,
       });
+    }
+    if (feature.featMechanics?.spellsAlwaysPrepared) {
+      for (const choice of feature.featMechanics.choices ?? []) {
+        if (choice.type !== "spell" || !choice.id || choice.level === 0) continue;
+        for (const spell of resolveChosenFeatSpells({
+          feature,
+          choiceId: choice.id,
+          chosenFeatOptions: currentCharacterData.chosenFeatOptions ?? {},
+          knownSpells: prof?.spells ?? [],
+        })) parsed.effects.push({
+          id: `${parsed.source.id}:spell_grant:${parsed.effects.length + 1}`,
+          source: parsed.source,
+          type: "spell_grant",
+          spellName: spell.name,
+          spellId: spell.id,
+          mode: "always_prepared",
+        });
+      }
     }
     return parsed;
   });
@@ -369,9 +397,14 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     note: entry.note,
     ability: entry.ability ?? null,
   }));
+  const classResources = coalesceSharedClassResources(classSelections.length > 0
+      ? classSelections.flatMap(({ entry, detail }) => collectClassResources(detail, entry.level, entry.subclass, entry.id))
+      : collectClassResources(args.classDetail, primaryClassLevel, args.subclass));
   const grantedSpellData = (() => {
-    const base = buildGrantedSpellDataFromEffects(parsedAllEffects, scores, args.char.level);
-    const seen = new Set(base.spells.map((entry) => normalizeSpellTrackingKey(entry.spellName)));
+    const base = buildGrantedSpellDataFromEffects(parsedAllEffects, scores, args.char.level, classResources);
+    // A free casting of a spell (the Cartographer's Faerie Fire) does not make it prepared, so only
+    // entries that already are always prepared count as seen.
+    const seen = new Set(base.spells.filter((entry) => entry.mode === "always_prepared").map((entry) => normalizeSpellTrackingKey(entry.spellName)));
     for (const spell of progressionGrantedSpells) {
       const normalized = normalizeSpellTrackingKey(spell.spellName);
       if (!normalized || seen.has(normalized)) continue;
@@ -383,9 +416,6 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
   const unlimitedResources = classSelections.flatMap(({ entry, detail }) => collectUnlimitedResources(detail, entry.level, entry.subclass));
   const derivedResources = (() => {
     const byKey = new Map<string, ResourceCounter>();
-    const classResources = coalesceSharedClassResources(classSelections.length > 0
-        ? classSelections.flatMap(({ entry, detail }) => collectClassResources(detail, entry.level, entry.subclass, entry.id))
-        : collectClassResources(args.classDetail, primaryClassLevel, args.subclass));
     for (const resource of [
       ...classResources,
       ...grantedSpellData.resources,
@@ -441,7 +471,7 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     classPreparationRules.map(({ entry }) => entry.id),
     (classPreparationRules.find((rule) => rule.limit > 0) ?? classPreparationRules[0])?.entry.id,
   );
-  const classSpellcastingStates = classPreparationRules.map(({ entry, detail, pactMagic, limit }) => {
+  const classSpellcastingStates = classPreparationRules.map(({ entry, detail, pactMagic, flexible, limit }) => {
     const ability = normalizeAbilityKey(detail.spellAbility ?? getSubclassSpellcasting({ entry, detail })?.ability);
     const scoped = currentCharacterData.classSpellSelections?.[entry.id];
     return {
@@ -452,6 +482,7 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
       saveDc: ability ? 8 + pb + abilityMod(scores[ability]) : null,
       attackBonus: ability ? pb + abilityMod(scores[ability]) : null,
       preparedLimit: limit,
+      prepares: flexible,
       preparedSpells: preparedByClass[entry.id] ?? [],
       chosenCantrips: scoped?.chosenCantrips ?? [],
       chosenSpells: scoped?.chosenSpells ?? [],
@@ -585,24 +616,31 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     raging: rageActive,
   });
   const tempHp = overrides.tempHp ?? 0;
-  const { passivePerc, passiveInv } = buildPassiveScores({
+  const abilityCheckBonus = itemBonus("ability_checks");
+  const passives = buildPassiveScores({
     parsedFeatureEffects: parsedAllEffects,
     level: args.char.level,
+    pb,
     scoresByAbility,
     prof: prof ?? undefined,
     hasJackOfAllTrades,
     raging: rageActive,
   });
-  const initiativeBonus = getInitiativeBonus(scores.dex, args.char.level, { jackOfAllTrades: hasJackOfAllTrades })
+  const passivePerc = passives.passivePerc + abilityCheckBonus;
+  const passiveInv = passives.passiveInv + abilityCheckBonus;
+  // Initiative is a Dexterity check, so a bonus to every ability check counts here too.
+  const initiativeBonus = abilityCheckBonus + itemBonus("initiative") + getInitiativeBonus(scores.dex, args.char.level, { jackOfAllTrades: hasJackOfAllTrades })
     + deriveModifierBonusFromEffects(parsedAllEffects, "initiative", { level: args.char.level, scores: scoresByAbility, raging: rageActive });
-  const itemSpellSaveDcBonus = inventory
-    .filter((item) => isInventoryItemActiveForCharacterEffects(item))
-    .reduce((total, item) => total + itemModifierBonus(item.modifiers, "spell_save_dc"), 0);
   const spellSaveDcBonus = deriveModifierBonusFromEffects(parsedAllEffects, "spell_save_dc", {
     level: args.char.level,
     scores: scoresByAbility,
     raging: rageActive,
-  }) + itemSpellSaveDcBonus;
+  }) + itemBonus("spell_save_dc");
+  const spellAttackBonus = deriveModifierBonusFromEffects(parsedAllEffects, "spell_attack", {
+    level: args.char.level,
+    scores: scoresByAbility,
+    raging: rageActive,
+  }) + itemBonus("spell_attack");
   const transformedCombatStats = buildTransformedCombatStats({
     monster: args.polymorphMonsterState.monster,
     effectiveAc,
@@ -616,12 +654,14 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     level: args.char.level,
     scoresByAbility,
     raging: rageActive,
+    everySave: itemBonus("saving_throws"),
   });
   const skillBonuses = buildSkillBonuses({
     parsedFeatureEffects: parsedAllEffects,
     level: args.char.level,
     scoresByAbility,
     raging: rageActive,
+    everyCheck: abilityCheckBonus,
   });
   const {
     abilityCheckAdvantages,
@@ -630,6 +670,7 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     saveDisadvantages,
     skillAdvantages,
     skillDisadvantages,
+    initiativeAdvantage,
   } = buildModifierStateMaps({
     parsedFeatureEffects: parsedAllEffects,
     raging: rageActive,
@@ -720,7 +761,9 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
     passivePerc,
     passiveInv,
     initiativeBonus,
+    initiativeAdvantage,
     spellSaveDcBonus,
+    spellAttackBonus,
     transformedCombatStats,
     saveBonuses,
     skillBonuses,

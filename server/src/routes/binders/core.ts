@@ -2,7 +2,7 @@ import { optionalText } from "./optionalText.js";
 import type { Express } from "express";
 import { z } from "zod";
 import type { ServerContext } from "../../server/context.js";
-import { requireAnyDm } from "../../middleware/auth.js";
+import { recheckRequestAccess, requireAnyDm } from "../../middleware/auth.js";
 import {
   binderOwnerOrAdmin,
   binderEditorOrAdmin,
@@ -251,6 +251,8 @@ export function registerBinderRoutes(app: Express, ctx: ServerContext) {
     try {
       const upload = await parseBinderUpload(req.file);
       const { notesMode } = NotesImportBody.parse(req.body ?? {});
+      // Unpacking the pictures takes a moment, in which someone's access may have been taken away.
+      if (!recheckRequestAccess(db, req, res, anyDm)) return;
       if (notesMode) {
         // Matched again here rather than trusting an ID from the browser.
         const existing = findExportedBinder(db, upload.raw, mayEdit(req.user!));
@@ -259,11 +261,16 @@ export function registerBinderRoutes(app: Express, ctx: ServerContext) {
         // NPC lists on open DM screens show these notes.
         for (const campaignId of db.prepare("SELECT id FROM campaigns WHERE binder_id=?").pluck().all(existing.binderId) as string[]) {
           ctx.broadcast("inpcs:delta", { campaignId, action: "refresh" });
+          ctx.broadcast("players:delta", { campaignId, action: "refresh" });
         }
         return res.json({ ...existing, ...notes });
       }
-      const result = importBinderDocument(db, upload.raw, req.user!.userId, ctx.helpers);
-      restoreBinderImages(ctx, result.binderId, result.recordIdMap, upload.images);
+      // One transaction: a picture that cannot be saved leaves no half-imported Binder behind.
+      const result = db.transaction(() => {
+        const imported = importBinderDocument(db, upload.raw, req.user!.userId, ctx.helpers);
+        restoreBinderImages(ctx, imported.binderId, imported.recordIdMap, upload.images);
+        return imported;
+      })();
       res.status(201).json({ binderId: result.binderId, name: result.name, recordCount: result.recordCount });
     } catch (error) {
       const message = error instanceof SyntaxError

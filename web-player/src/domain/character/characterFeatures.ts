@@ -14,7 +14,7 @@ import { featureSelectionState } from "@beholden/shared/domain/classFeatureChoic
 import { resolveSpeciesTraitEffects } from "@/domain/character/speciesTraitChoices";
 
 interface CharacterFeatureLike {
-  companionScaling?: import("@beholden/shared/domain/compendium/grandCompendiumSchemas").CompanionScaling;
+  companionScaling?: import("@beholden/shared/domain/compendium/grandCompendiumSchemas").CompanionScaling | import("@beholden/shared/domain/compendium/grandCompendiumSchemas").CompanionScaling[];
   progressionRole?: "ability_score_improvement" | "spellcasting";
   stacking?: { group: string; rank?: number };
   attacks?: FeatureAttack[];
@@ -103,6 +103,7 @@ interface CharacterInvocationDetailLike {
   name: string;
   text: string;
   effects?: unknown[];
+  talentKind?: "metamagic" | "maneuver";
 }
 
 export interface AppliedCharacterFeatureEntry extends ClassFeatureEntry {
@@ -390,9 +391,10 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
     });
   }
 
+  // Picked invocations, Metamagic options and maneuvers: one card each, with the rules of what was picked.
   for (const invocation of invocationDetails) {
     addFeature({
-      id: `invocation:${invocation.id}`,
+      id: `${invocation.talentKind ?? "invocation"}:${invocation.id}`,
       kind: "invocation",
       name: String(invocation.name ?? "").replace(/^Invocation:\s*/i, "").trim(),
       text: invocation.text,

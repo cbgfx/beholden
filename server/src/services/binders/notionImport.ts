@@ -185,6 +185,7 @@ function description(candidate: Candidate): string | null {
   const propertyNames = new Set([
     "location", "position", "organization", "race", "races", "doa", "age",
     "continent", "currdate", "dob", "dod", "gender", "global variables",
+    "class", "campaign", "player",
   ]);
   while (lines.length) {
     const line = lines[0]!.trim();
@@ -294,15 +295,19 @@ export function importNotionZip(db: Db, binderId: string, buffer: Buffer, commit
       const birth = numericDate(candidate.row.DoB);
       const death = numericDate(candidate.row.DoD);
       const gender = normalizeKey(candidate.row.Gender);
+      const markdownClass = candidate.markdown?.match(/(?:^|\n)\s*Class:\s*([^\r\n]+)/i)?.[1]?.trim() || null;
+      const className = candidate.subtype === "player_character"
+        ? (candidate.row.Class?.trim() || markdownClass || null)
+        : null;
       db.prepare(`
         INSERT INTO mortals (
           id, race_id, gender, life_status, birth_date_text, birth_date_sort, death_date_text,
           death_date_sort, description, backstory, dm_notes, residence_record_id, position_id,
-          mortal_type, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?)
+          class_name, mortal_type, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?)
       `).run(id, raceId, gender === "male" || gender === "female" ? gender : null, death === null ? "alive" : "dead",
         candidate.row.DoB || null, birth, candidate.row.DoD || null, death, description(candidate), locationId,
-        resolve(candidate, "Position"), candidate.subtype, now, now);
+        resolve(candidate, "Position"), className, candidate.subtype, now, now);
       if (candidate.subtype === "player_character") {
         db.prepare("INSERT INTO binder_player_characters (mortal_id, character_id, player_id, created_at, updated_at) VALUES (?, NULL, NULL, ?, ?)").run(id, now, now);
       } else {

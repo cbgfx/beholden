@@ -23,7 +23,7 @@ export function convertBetaCharacterBuild(db: Db, character: Data, overrides: Da
     ?? characterBuildDefinitionProblem(db, data, ruleset)
     ?? characterProgressionEligibilityProblem(db, { ruleset, level: character.level ?? 1,
       scores: Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((key) => [key, character[`${key}Score`]])),
-      characterData: data, previousCharacterData: { extraFeatIds: data.extraFeatIds } });
+      characterData: data, previousCharacterData: { extraFeatIds: data.extraFeatIds, proficiencies: { infusions: data.proficiencies?.infusions } } });
   if (original.characterBuild) {
     const invalid = characterBuildProblem(original.characterBuild);
     if (invalid) return { ok: false, issues: [invalid] };

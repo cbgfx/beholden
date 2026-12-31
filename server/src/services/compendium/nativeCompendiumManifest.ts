@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type Database from "better-sqlite3";
 import { computeContentHashSync } from "@beholden/shared/domain/compendium/computeContentHashSync";
 import {
@@ -36,6 +37,12 @@ const CONTENT_HASH_TABLE_NAMES: Partial<Record<NativeCompendiumCategory, string>
   classTalents: "compendium_class_talents", classes: "compendium_classes", species: "compendium_races",
   backgrounds: "compendium_backgrounds", feats: "compendium_feats",
 };
+
+/** Whether an entry says the same as what is stored. The order its fields are written in does not matter. */
+export function sameNativeEntry(stored: string | null | undefined, entry: Record<string, unknown>): boolean {
+  if (stored == null) return false;
+  return stored === JSON.stringify(entry) || isDeepStrictEqual(JSON.parse(stored), entry);
+}
 
 export function existingNativeContent(db: Database.Database, category: NativeCompendiumCategory): Map<string, string | null> {
   const contentQuery = CONTENT_COMPARABLE_QUERIES[category];
@@ -101,7 +108,7 @@ export function previewValidatedNativeCompendiumBatches(db: Database.Database, b
     for (const entry of batch.entries) {
       const key = nativeEntryKey(batch.category, { id: String(entry.id), ruleset: entry.ruleset ? String(entry.ruleset) : undefined });
       if (!existing.has(key)) additions++;
-      else if (existing.get(key) !== null && existing.get(key) === JSON.stringify(entry)) unchanged++;
+      else if (sameNativeEntry(existing.get(key), entry)) unchanged++;
       else changed++;
     }
     return { category: batch.category, entries: batch.entries.length, additions, replacements: changed + unchanged, changed, unchanged };

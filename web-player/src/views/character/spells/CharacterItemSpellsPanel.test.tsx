@@ -72,3 +72,20 @@ it("retries failed lookups and renders the item level, save and missing spell st
     await act(async () => root.unmount());
   }
 });
+
+it("works out an item's save DC from the best mental score, unless the item has its own", async () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  lookup.mockReset().mockResolvedValue({ rows: [{ query: "fire", match: { id: "fire", name: "Fireball", level: 3, check: "dex" } }] });
+  const render = (spellcasting?: { dc: number }) => act(async () => root.render(<ItemSpellsPanel
+    items={[{ id: "staff", name: "Staff", equipped: true, equipState: "mainhand-1h", quantity: 1, spells: { fire: 1 }, ...(spellcasting ? { spellcasting } : {}) } as never]}
+    pb={3} intScore={12} wisScore={18} chaScore={8} spellSaveDcBonus={1} accentColor="#5ecb6b" onChargeChange={vi.fn()} />));
+  try {
+    await render();
+    expect(host.textContent).toContain("DEX16"); // 8 + 3 proficiency + 4 Wisdom + 1 bonus
+    await render({ dc: 19 });
+    expect(host.textContent).toContain("DEX19");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

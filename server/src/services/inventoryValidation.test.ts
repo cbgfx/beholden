@@ -18,6 +18,10 @@ describe("inventoryValidationProblem", () => {
     }), null);
   });
 
+  it("accepts the six attunements of a level 18 Artificer", () => {
+    assert.equal(inventoryValidationProblem({ inventory: [1, 2, 3, 4, 5, 6].map((n) => item(`ring-${n}`, { attuned: true })) }), null);
+  });
+
   it("rejects duplicate ids and dangling container or ammunition references", () => {
     for (const data of [
       { inventory: [item("same"), item("same")] },
@@ -33,7 +37,7 @@ describe("inventoryValidationProblem", () => {
       { inventory: [item("rope", { quantity: 0 })] },
       { inventory: [item("wand", { charges: 4, chargesMax: 3 })] },
       { inventory: [item("greatsword", { equipState: "mainhand-2h" }), item("shield", { equipState: "offhand" })] },
-      { inventory: [1, 2, 3, 4].map((n) => item(`ring-${n}`, { attuned: true })) },
+      { inventory: [1, 2, 3, 4, 5, 6, 7].map((n) => item(`ring-${n}`, { attuned: true })) },
     ]) assert.equal(inventoryValidationProblem(data)?.code, "invalid-inventory");
   });
 });

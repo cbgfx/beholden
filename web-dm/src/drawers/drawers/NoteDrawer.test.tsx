@@ -211,3 +211,22 @@ it("deletes the note only after a yes", async () => {
   expect(mocks.api).toHaveBeenCalledWith("/api/notes/note-1", { method: "DELETE" });
   expect(onClose).toHaveBeenCalled();
 });
+
+it("shows the other version when somebody changed the text meanwhile, and replaces it only on the next save", async () => {
+  // A draft from before a reload, made to the text the note had then.
+  sessionStorage.setItem("campaign-note-draft:note-1", JSON.stringify({ title: "The cult", text: "My version", base: "They meet at midnight." }));
+  mocks.state = { ...mocks.state, campaignNotes: [note({ text: "Their version" })] };
+  mocks.fetchNoteById.mockResolvedValue(note({ text: "Their version" }));
+  mocks.api.mockRejectedValueOnce(Object.assign(new Error("Changed on another device"), { code: "note-conflict" }));
+  const close = vi.fn();
+  await act(async () => root.render(<Harness onClose={close} />));
+  await act(async () => saveButton().click());
+  expect(mocks.api.mock.calls[0]![1].body).toEqual({ text: "My version", previousText: "They meet at midnight." });
+  expect(close).not.toHaveBeenCalled();
+  expect(host.querySelector("details")?.textContent).toContain("Their version");
+  expect(textBox()?.textContent).toContain("My version");
+
+  await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Retry save")!.click());
+  expect(mocks.api.mock.calls[1]![1].body).toEqual({ text: "My version", previousText: "Their version" });
+  expect(close).toHaveBeenCalled();
+});

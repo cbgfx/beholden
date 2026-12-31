@@ -100,14 +100,13 @@ export function HomeView({
   const [importMsg, setImportMsg] = useState("");
   const [importFailed, setImportFailed] = useState(false);
   const [campaignPreview, setCampaignPreview] = useState<CampaignImportPreview | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [binderImportFile, setBinderImportFile] = useState<File | null>(null);
   const [binderImportBusy, setBinderImportBusy] = useState(false);
   const [binderImportMsg, setBinderImportMsg] = useState("");
   const [binderImportFailed, setBinderImportFailed] = useState(false);
   const [binderPreview, setBinderPreview] = useState<BinderImportPreview | null>(null);
   const [binderNotesOpen, setBinderNotesOpen] = useState(false);
-  const binderFileInputRef = useRef<HTMLInputElement>(null);
+  const chosenBinderFile = useRef<File | null>(null);
 
   async function importCampaign(confirm = false) {
     if (!importFile) return;
@@ -127,7 +126,6 @@ export function HomeView({
       setCampaignPreview(null);
       setImportMsg("Campaign imported — it now appears below.");
       setImportFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
       await onRefresh();
     } catch (error: unknown) {
       setImportFailed(true);
@@ -154,7 +152,6 @@ export function HomeView({
       setBinderNotesOpen(false);
       setBinderImportFile(null);
       setBinderPreview(null);
-      if (binderFileInputRef.current) binderFileInputRef.current.value = "";
       await onRefresh();
     } catch (error: unknown) {
       setBinderImportFailed(true);
@@ -233,12 +230,13 @@ export function HomeView({
             title={importFile ? importFile.name : translateUi("Choose a campaign JSON file")}
           >
             <input
-              ref={fileInputRef}
               type="file"
               disabled={importBusy}
               accept=".json,application/json"
               onChange={(event) => {
                 setImportFile(event.target.files?.[0] ?? null);
+                // The browser is silent when the same file is chosen again, as after a failure.
+                event.target.value = "";
                 setImportMsg("");
                 setImportFailed(false);
               }}
@@ -318,11 +316,15 @@ export function HomeView({
               title={binderImportFile?.name ?? translateUi("Choose a Binder JSON or ZIP file")}
             >
               <input
-                ref={binderFileInputRef}
                 type="file"
                 accept=".json,.zip,application/json,application/zip"
                 onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
+                  event.target.value = "";
+                  chosenBinderFile.current = file;
+                  // A slow preview of the file chosen before must not describe this one.
+                  const isChosen = () => chosenBinderFile.current === file;
+                  setBinderImportBusy(false);
                   setBinderImportFile(file);
                   setBinderPreview(null);
                   setBinderImportMsg("");
@@ -330,12 +332,14 @@ export function HomeView({
                   if (file) {
                     setBinderImportBusy(true);
                     void previewBinderImport(file).then((preview) => {
+                      if (!isChosen()) return;
                       setBinderPreview(preview);
                       setBinderImportMsg(`Preview: ${preview.name}, ${preview.recordCount} records${preview.warnings.length ? ` — ${preview.warnings.length} warning(s)` : ""}.`);
                     }).catch((error: unknown) => {
+                      if (!isChosen()) return;
                       setBinderImportFailed(true);
                       setBinderImportMsg(error instanceof Error ? error.message : String(error));
-                    }).finally(() => setBinderImportBusy(false));
+                    }).finally(() => { if (isChosen()) setBinderImportBusy(false); });
                   }
                 }}
                 style={{ display: "none" }}
