@@ -53,11 +53,21 @@ export function importBinder(file: File): Promise<{ binderId: string; name: stri
   return api("/api/binders/import", { method: "POST", body });
 }
 
+/** Puts only the file's notes into the Binder it was exported from. */
+export function importBinderNotes(file: File, mode: "update" | "replace"): Promise<{ binderId: string; name: string; updated: number; kept: number }> {
+  const body = new FormData();
+  body.append("file", file);
+  body.append("notesMode", mode);
+  return api("/api/binders/import", { method: "POST", body });
+}
+
 export type BinderImportPreview = {
   name: string; recordCount: number;
   counts: Array<{ type: string; count: number }>;
   associations: { relationships: number; mentions: number; memberships: number; eventRecords: number };
   warnings: string[];
+  /** The Binder this file came from, when it is still here and can be edited. */
+  existing: { binderId: string; name: string; changed: number; editedSince: string[] } | null;
 };
 export function previewBinderImport(file: File): Promise<BinderImportPreview> {
   const body = new FormData(); body.append("file", file);

@@ -18,6 +18,7 @@ import { theme, withAlpha } from "@/theme/theme";
 import { WysiwygNoteEditor } from "@beholden/shared/ui";
 import { SearchableSelect } from "@/components/SearchableSelect";
 import { BacklinksPanel } from "./BacklinksPanel";
+import { binderMentionOptions } from "./binderMentionOptions";
 import { useValidMentionIds } from "./useValidMentionIds";
 import { useIsNarrow } from "@beholden/shared/ui/useIsNarrow";
 import { BinderCompactCard } from "@beholden/shared/ui/BinderCompactCard";
@@ -151,7 +152,7 @@ export function ItemEditor(props: {
   }
   const mortals = props.records.filter((row) => row.type === "mortal");
   const places = props.records.filter((row) => ["continent", "country", "location", "poi"].includes(row.type));
-  const mentions = props.records.map((row) => ({ id: row.id, label: row.name, href: row.route, type: row.type }));
+  const mentions = binderMentionOptions(props.records);
   if (compendiumEditor) return <ItemFormModal
     item={compendiumEditor.mode === "update" ? compendiumEditor.item : null} request={api} createOnly={compendiumEditor.mode === "create"}
     initialValues={draft?.mode === compendiumEditor.mode
@@ -222,7 +223,7 @@ function EventEditor(props: {
   const [campaigns, setCampaigns] = useState<BinderAssociation[]>(props.event?.campaigns ?? []);
   const [saving, setSaving] = useState(false);
   const campaignRecords = props.campaigns.map((row) => ({ id: row.id, binderId: props.binderId, type: "campaign", name: row.name, route: "", icon: null }));
-  const mentions = props.records.map((row) => ({ id: row.id, label: row.name, href: row.route, type: row.type }));
+  const mentions = binderMentionOptions(props.records);
   return <Drawer title={props.event ? translateUi("Edit Event") : translateUi("New Event")} onClose={props.onClose}>
     <div style={{ display: "grid", gap: 14 }}>
       <Field label={translateUi("Title")}><Input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} /></Field>

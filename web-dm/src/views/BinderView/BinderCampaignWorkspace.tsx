@@ -11,6 +11,7 @@ import type { Campaign } from "@/domain/types/domain";
 import { updateCampaignBinderContent } from "@/services/binderApi";
 import { WysiwygNoteEditor } from "@beholden/shared/ui";
 import { fetchBinderRecordOptions, type BinderRecordOption } from "@/services/binderLoreApi";
+import { binderMentionOptions } from "./binderMentionOptions";
 
 function CampaignRichText(props: {
   sourceField: string;
@@ -77,7 +78,7 @@ function CampaignWorkspaceContent(props: { binderId: string; campaign: Campaign;
       .catch(() => { if (!cancelled) setRecords([]); });
     return () => { cancelled = true; };
   }, [props.binderId]);
-  const mentions = records.map((record) => ({ id: record.id, label: record.name, href: record.route, type: record.type }));
+  const mentions = binderMentionOptions(records);
 
   return (
     <article style={{ maxWidth: 1180, padding: "6px 4px 60px", ...(compact ? { minWidth: 0, overflowWrap: "anywhere" } : {}) }}>

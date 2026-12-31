@@ -34,6 +34,7 @@ import { BinderRichTextField } from "./BinderRichTextField";
 import { fetchBinderRecordOptions, syncBinderMentions, type BinderRecordOption } from "@/services/binderLoreApi";
 import { EntityIcon, IconPicker, getDefaultEntityIcon, ICON_ENABLED_REFERENCE_TYPES } from "@/components/iconPicker";
 import { BacklinksPanel } from "./BacklinksPanel";
+import { binderMentionOptions } from "./binderMentionOptions";
 import { useValidMentionIds } from "./useValidMentionIds";
 import { useDebouncedEffect } from "@/hooks/useDebouncedEffect";
 import { RelatedRecordsPanel } from "./RelatedRecordsPanel";
@@ -257,9 +258,7 @@ export function ReferenceWorkspace(props: {
   }
 
   if (selected) {
-    const mentions = loreRecords.filter((row) => row.id !== selected.id).map((row) => ({
-      id: row.id, label: row.name, href: row.route, type: row.type,
-    }));
+    const mentions = binderMentionOptions(loreRecords, selected.id);
     return (
       <>
         <BinderRecordDetailShell

@@ -23,6 +23,7 @@ import { MortalRecordModal } from "@/views/BinderView/MortalRecordModal";
 
 import { fetchBinderRecordOptions, syncBinderMentions, type BinderRecordOption } from "@/services/binderLoreApi";
 import { BacklinksPanel } from "./BacklinksPanel";
+import { binderMentionOptions } from "./binderMentionOptions";
 import { useValidMentionIds } from "./useValidMentionIds";
 import { useDebouncedSingleflight } from "@beholden/shared/ui/useDebouncedSingleflight";
 import { useDebouncedEffect } from "@/hooks/useDebouncedEffect";
@@ -307,9 +308,7 @@ export function MortalWorkspace(props: { binderId: string; binderCurrentDate: nu
         ? [{ key: "player", icon: <IconPlayer size={16} />, label: translateUi("Player"), node: selected.player.playerName as React.ReactNode }]
         : []),
     ];
-    const mentions = loreRecords.filter((row) => row.id !== selected.id).map((row) => ({
-      id: row.id, label: row.name, href: row.route, type: row.type,
-    }));
+    const mentions = binderMentionOptions(loreRecords, selected.id);
     const toggleVisibility = async () => {
       await updateBinderMortal(props.binderId, selected.id, { visibility: selected.visibility === "public" ? "dm" : "public" });
       await reload();

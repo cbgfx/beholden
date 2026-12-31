@@ -8,9 +8,10 @@ import { CampaignCard } from "@/views/HomeView/CampaignCard";
 import { BinderCard } from "@/views/HomeView/BinderCard";
 import type { CampaignSummary } from "@/views/HomeView/CampaignCard";
 import type { BinderSummary } from "@/services/binderApi";
-import { importBinder, previewBinderImport, type BinderImportPreview } from "@/services/binderApi";
+import { importBinder, importBinderNotes, previewBinderImport, type BinderImportPreview } from "@/services/binderApi";
 import type { CampaignImportPreview } from "@beholden/shared/api/campaignImport.ts";
 import { CampaignImportReview } from "./HomeView/CampaignImportReview";
+import { BinderNotesReview } from "./HomeView/BinderNotesReview";
 
 type HomeBinderSummary = BinderSummary & { canEdit: boolean };
 
@@ -105,6 +106,7 @@ export function HomeView({
   const [binderImportMsg, setBinderImportMsg] = useState("");
   const [binderImportFailed, setBinderImportFailed] = useState(false);
   const [binderPreview, setBinderPreview] = useState<BinderImportPreview | null>(null);
+  const [binderNotesOpen, setBinderNotesOpen] = useState(false);
   const binderFileInputRef = useRef<HTMLInputElement>(null);
 
   async function importCampaign(confirm = false) {
@@ -135,14 +137,21 @@ export function HomeView({
     }
   }
 
-  async function handleBinderImport() {
+  /** Without a mode the file becomes a new Binder; with one, only its notes go into the existing Binder. */
+  async function handleBinderImport(notesMode?: "update" | "replace") {
     if (!binderImportFile) return;
     setBinderImportBusy(true);
     setBinderImportMsg("");
     setBinderImportFailed(false);
     try {
-      const result = await importBinder(binderImportFile);
-      setBinderImportMsg(`${result.name} imported with ${result.recordCount} records.`);
+      if (notesMode) {
+        const result = await importBinderNotes(binderImportFile, notesMode);
+        setBinderImportMsg(translateUi("{{value1}}: {{value2}} notes changed, {{value3}} kept.", { value1: result.name, value2: result.updated, value3: result.kept }));
+      } else {
+        const result = await importBinder(binderImportFile);
+        setBinderImportMsg(`${result.name} imported with ${result.recordCount} records.`);
+      }
+      setBinderNotesOpen(false);
       setBinderImportFile(null);
       setBinderPreview(null);
       if (binderFileInputRef.current) binderFileInputRef.current.value = "";
@@ -335,7 +344,12 @@ export function HomeView({
             </label>
             <Button
               variant="ghost"
-              onClick={handleBinderImport}
+              onClick={() => {
+                if (!binderPreview?.existing) return void handleBinderImport();
+                setBinderImportMsg("");
+                setBinderImportFailed(false);
+                setBinderNotesOpen(true);
+              }}
               disabled={!binderImportFile || !binderPreview || binderImportBusy}
               title={translateUi("Import selected Binder file")}
             >
@@ -375,6 +389,14 @@ export function HomeView({
         error={importFailed ? importMsg : ""}
         onClose={() => setCampaignPreview(null)}
         onConfirm={() => void importCampaign(true)}
+      />}
+      {binderNotesOpen && binderPreview?.existing && <BinderNotesReview
+        existing={binderPreview.existing}
+        busy={binderImportBusy}
+        error={binderImportFailed ? binderImportMsg : ""}
+        onClose={() => setBinderNotesOpen(false)}
+        onNotes={(mode) => void handleBinderImport(mode)}
+        onNewBinder={() => void handleBinderImport()}
       />}
     </div>
   );

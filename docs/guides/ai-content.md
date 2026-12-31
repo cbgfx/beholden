@@ -1588,7 +1588,7 @@ A note has one checklist. Beholden gathers its checklist items and shows them in
 - Put all items together at the end of `text`, after the prose. Do not add a heading for them or refer to them as "below" a paragraph.
 - Keep each item to one line. Checklists cannot be nested. For a second checklist, write a second note.
 
-DMs can also type `@` in the note editor to link a person, place, or other record in the campaign's Binder. Do not write those links yourself: they contain record IDs that you cannot know. Write the plain name and let the DM add the mention.
+DMs can also type `@` in the note editor to link a person, place, or other record in the campaign's Binder (but not a race, position, or domain). Do not write those links yourself: they contain record IDs that you cannot know. Write the plain name and let the DM add the mention.
 
 ## Encounters
 

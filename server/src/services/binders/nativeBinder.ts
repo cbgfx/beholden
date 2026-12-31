@@ -17,6 +17,8 @@ const NativeBinderDocument = z.object({
   data: z.record(z.string(), z.array(Row).max(100_000)),
 }).strict();
 
+export const parseBinderDocument = (raw: unknown) => NativeBinderDocument.parse(raw);
+
 const TABLES = [
   "binder_record_aliases", "binder_races", "binder_positions", "binder_domains",
   "binder_continents", "binder_countries", "binder_locations", "binder_points_of_interest",

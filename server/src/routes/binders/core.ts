@@ -7,12 +7,14 @@ import {
   binderOwnerOrAdmin,
   binderEditorOrAdmin,
   binderReaderOrAdmin,
+  canEditBinder,
   ownsBinder,
 } from "../../middleware/binderAuth.js";
 import { dmOrAdmin } from "../../middleware/campaignAuth.js";
 import { requireCampaignExists, requireParam } from "../../lib/routeHelpers.js";
 import { parseBody } from "../../lib/validate.js";
 import { exportBinderDocument, importBinderDocument, previewBinderDocument } from "../../services/binders/nativeBinder.js";
+import { findExportedBinder, importBinderNotes, planBinderNotes } from "../../services/binders/binderNotesImport.js";
 import { Unzip, UnzipInflate } from "fflate";
 import { streamZipResponse } from "../../lib/zipStream.js";
 import { EntityNameSchema } from "../../lib/schemas.js";
@@ -210,12 +212,17 @@ function recordRoute(binderId: string, type: string, id: string): string {
   return `/binder/${binderId}/${sections[type] ?? type}/${id}`;
 }
 
+/** With a mode, the file's notes go into the Binder it was exported from; without, it becomes a new Binder. */
+const NotesImportBody = z.object({ notesMode: z.enum(["update", "replace"]).optional() });
+
 export function registerBinderRoutes(app: Express, ctx: ServerContext) {
   const { db } = ctx;
   const ownerOnly = binderOwnerOrAdmin(db);
   const editor = binderEditorOrAdmin(db);
   const reader = binderReaderOrAdmin(db);
   const anyDm = requireAnyDm(db);
+  const mayEdit = (user: { userId: string; isAdmin: boolean }) => (binderId: string) =>
+    user.isAdmin || canEditBinder(db, user.userId, binderId);
 
   // MARK: - GET /api/binders
   app.get("/api/binders", anyDm, (req, res) => {
@@ -243,6 +250,18 @@ export function registerBinderRoutes(app: Express, ctx: ServerContext) {
     if (!req.file) return res.status(400).json({ ok: false, message: "Binder JSON or ZIP file is required" });
     try {
       const upload = await parseBinderUpload(req.file);
+      const { notesMode } = NotesImportBody.parse(req.body ?? {});
+      if (notesMode) {
+        // Matched again here rather than trusting an ID from the browser.
+        const existing = findExportedBinder(db, upload.raw, mayEdit(req.user!));
+        if (!existing) return res.status(404).json({ ok: false, message: "The Binder this file came from no longer exists" });
+        const notes = importBinderNotes(ctx, upload.raw, existing.binderId, notesMode);
+        // NPC lists on open DM screens show these notes.
+        for (const campaignId of db.prepare("SELECT id FROM campaigns WHERE binder_id=?").pluck().all(existing.binderId) as string[]) {
+          ctx.broadcast("inpcs:delta", { campaignId, action: "refresh" });
+        }
+        return res.json({ ...existing, ...notes });
+      }
       const result = importBinderDocument(db, upload.raw, req.user!.userId, ctx.helpers);
       restoreBinderImages(ctx, result.binderId, result.recordIdMap, upload.images);
       res.status(201).json({ binderId: result.binderId, name: result.name, recordCount: result.recordCount });
@@ -262,7 +281,17 @@ export function registerBinderRoutes(app: Express, ctx: ServerContext) {
     try {
       const upload = await parseBinderUpload(req.file);
       const preview = previewBinderDocument(db, upload.raw);
-      res.json({ ...preview, imageCount: upload.images.size });
+      const existing = findExportedBinder(db, upload.raw, mayEdit(req.user!));
+      const changes = existing ? planBinderNotes(db, upload.raw, existing.binderId) : [];
+      res.json({
+        ...preview,
+        imageCount: upload.images.size,
+        existing: existing && {
+          ...existing,
+          changed: changes.length,
+          editedSince: [...new Set(changes.filter((change) => change.editedSince).map((change) => change.name))],
+        },
+      });
     } catch (error) {
       const message = error instanceof SyntaxError ? "The selected file is not valid JSON"
         : error instanceof z.ZodError ? `Invalid Binder export: ${error.issues[0]?.message ?? "schema validation failed"}`

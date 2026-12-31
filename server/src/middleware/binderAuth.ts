@@ -42,7 +42,7 @@ export function canAccessBinder(db: Db, userId: string, binderId: string): boole
   `).get(binderId, userId, userId, userId));
 }
 
-function canEditBinder(db: Db, userId: string, binderId: string): boolean {
+export function canEditBinder(db: Db, userId: string, binderId: string): boolean {
   return Boolean(db.prepare(`
     SELECT 1 FROM binders b
     WHERE b.id = ? AND (

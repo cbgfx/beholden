@@ -1,6 +1,7 @@
 import React from "react";
 import type { MentionOption } from "@beholden/shared/ui/useMentionAutocomplete";
 import { fetchBinderRecordOptions } from "@/services/binderLoreApi";
+import { binderMentionOptions } from "@/views/BinderView/binderMentionOptions";
 
 /** The Binder records a note can @mention. Undefined when the campaign has no Binder, or this DM
  * cannot read it, which leaves "@" as ordinary text in the editor. */
@@ -12,10 +13,7 @@ export function useBinderMentions(binderId: string | null | undefined): MentionO
     fetchBinderRecordOptions(binderId)
       .then((records) => {
         if (cancelled) return;
-        setLoaded({
-          binderId,
-          options: records.map((record) => ({ id: record.id, label: record.name, href: record.route, type: record.type })),
-        });
+        setLoaded({ binderId, options: binderMentionOptions(records) });
       })
       .catch(() => {});
     return () => { cancelled = true; };
