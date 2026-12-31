@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   collectSpeciesTraitChoiceBundles,
   resolveSpeciesTraitEffects,
+  speciesTraitDisplayName,
   speciesTraitChoiceKey,
 } from "./speciesTraitChoices";
 
@@ -20,6 +21,14 @@ const ancestry = {
 };
 
 describe("species trait choice bundles", () => {
+  it("names the chosen option on the card, and only a real one", () => {
+    const key = speciesTraitChoiceKey("r_dragonborn", "Draconic Ancestry"), [trait] = ancestry.traits;
+    expect(speciesTraitDisplayName("r_dragonborn", trait, { [key]: ["red"] })).toBe("Draconic Ancestry: Red");
+    expect(speciesTraitDisplayName("r_dragonborn", trait, {})).toBe("Draconic Ancestry");
+    expect(speciesTraitDisplayName("r_dragonborn", trait, { [key]: ["gone"] })).toBe("Draconic Ancestry");
+    expect(speciesTraitDisplayName("r_dragonborn", { name: "Breath Weapon" }, { [key]: ["red"] })).toBe("Breath Weapon");
+  });
+
   it("exposes a stable creator choice and only activates the selected option", () => {
     const key = speciesTraitChoiceKey("r_dragonborn", "Draconic Ancestry");
     expect(collectSpeciesTraitChoiceBundles(ancestry)).toEqual([{

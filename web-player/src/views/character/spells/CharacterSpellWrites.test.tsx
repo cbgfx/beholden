@@ -197,3 +197,20 @@ it("opens a spell with the dice of the highest slot the character has", async ()
     expect(document.body.textContent).not.toContain("10d6");
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
+
+it("shows a third caster's own ability and every slot, also above the known spells", async () => {
+  mocks.api.mockImplementation(async () => ({ rows: [{ query: "shield", match: { id: "shield", name: "Shield", level: 1, text: "Shield text" } }] }));
+  const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+  try {
+    await act(async () => root.render(<RichSpellsPanel spells={[{ id: "shield", name: "Shield", level: 1, source: "Rogue" }]} pb={3}
+      scores={{ str: 10, dex: 16, con: 10, int: 12, wis: 18, cha: 10 }} accentColor="#fff" classDetail={{ name: "Rogue" } as never} charLevel={7}
+      classSpellcastingStates={[{ classEntryId: "rogue", className: "Rogue", classLevel: 7, ability: "int", saveDc: 12, attackBonus: 4, preparedLimit: 0,
+        prepares: false, preparedSpells: [], chosenCantrips: [], chosenSpells: ["shield"], chosenInvocations: [], pactMagic: false }] as never}
+      spellSlotState={{ casterLevel: 7, sharedSlots: [0, 4, 2], pactPools: [] }}
+      usedSpellSlots={{ 2: 1 }} preparedSpells={[]} onSlotsChange={async () => {}} onPreparedChange={async () => {}} />));
+    expect(host.textContent).toContain("ABILITYINT");
+    expect(host.textContent).toContain("SAVE DC12");
+    expect(host.textContent).toContain("slots 4/4");
+    expect(host.textContent).toContain("slots 1/2");
+  } finally { await act(async () => root.unmount()); host.remove(); }
+});

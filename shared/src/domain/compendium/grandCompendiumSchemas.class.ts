@@ -113,6 +113,8 @@ const ClassFeatureChoiceSchema = z.discriminatedUnion("kind", [
     replace: z.literal(true).optional(),
     perNewSlotLevel: z.literal(true).optional(),
     freeCast: z.literal(true).optional(),
+    /** The class table's number of known spells already includes these picks. */
+    includedInKnown: z.literal(true).optional(),
     /** Offer this fallback choice only when the named fixed grant is already known. */
     ifKnown: z.string().min(1).optional(),
   }).strict().refine((choice) => choice.level == null || choice.maxLevel == null, "Use level or maxLevel, not both"),

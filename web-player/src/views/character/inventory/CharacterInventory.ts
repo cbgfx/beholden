@@ -359,6 +359,10 @@ function weaponMatchesQualifier(item: InventoryItem, qualifier: string): boolean
   // "Martial Ranged Weapons" (Artillerist) and the three like it.
   const kind = /^(simple|martial) (ranged|melee) weapons$/.exec(normalized);
   if (kind) return (kind[1] === "martial" ? isMartialWeapon(item) : isSimpleWeapon(item)) && isRangedWeapon(item) === (kind[2] === "ranged");
+  // "Martial Weapons that have the Finesse or Light property" (Rogue, Monk): one of them is enough.
+  const limited = /^(simple|martial) weapons (?:that have|with) the (.+) propert(?:y|ies)$/.exec(normalized);
+  if (limited) return weaponMatchesQualifier(item, `${limited[1]} weapons`)
+    && limited[2]!.split(/,\s*(?:or )?| or /).some((property) => weaponMatchesQualifier(item, property));
   if (normalized === "improvised weapons") return /improvised/i.test(item.type ?? "") || /improvised/i.test(item.name);
   if (normalized === "light weapons") return isWeaponItem(item) && hasItemProperty(item, "L");
   if (normalized === "finesse weapons") return isWeaponItem(item) && hasItemProperty(item, "F");

@@ -125,13 +125,23 @@ export function getMaxSlotLevel(cls: CreatorClassDetailLike, level: number, sele
   return 0;
 }
 
+/** Spells a feature lets the character pick that are already included in the class table's number
+ *  (the 2014 Bard's Magical Secrets). They leave fewer to choose from the class's own list. */
+function getFeatureSpellsWithinCount(cls: CreatorClassDetailLike, level: number, selectedSubclass?: string | null): number {
+  return cls.autolevels.filter((row) => (row.level ?? 0) <= level)
+    .flatMap((row) => row.features ?? []).filter((feature) => !feature.optional && featureMatchesSubclass(feature, selectedSubclass))
+    .flatMap((feature) => feature.choices ?? [])
+    .reduce((sum, choice) => sum + (choice.kind === "spell" && choice.includedInKnown ? choice.count ?? 1 : 0), 0);
+}
+
+/** How many leveled spells the class's own picker offers in total. */
 export function getPreparedSpellCount(cls: CreatorClassDetailLike, level: number, selectedSubclass?: string | null, spellcastingAbilityScore?: number | null): number {
   const structured = latestProgressionValue(subclassProgressionAtLevel(cls, level, selectedSubclass), (row) => row.prepared);
   if (structured !== undefined) return structured;
   const classProgression = [...cls.autolevels]
     .filter((row) => row.level <= level && row.spellsPrepared != null)
     .sort((a, b) => b.level - a.level)[0]?.spellsPrepared;
-  if (classProgression != null) return classProgression;
+  if (classProgression != null) return Math.max(0, classProgression - getFeatureSpellsWithinCount(cls, level, selectedSubclass));
   if (cls.preparedSpellFormula) {
     const divisor = cls.preparedSpellFormula.classLevelDivisor ?? 1;
     const quotient = level / divisor;

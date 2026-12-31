@@ -53,7 +53,7 @@ export interface ClassDetail {
       | { kind: "weapon_mastery"; known: Record<string, number>; melee?: true }
       | { kind: "expertise"; known: Record<string, number>; from?: string[] }
       | { kind: "proficiency"; category: "skill" | "tool" | "language" | "saving_throw"; count: number; from?: string | string[]; ifProficient?: string }
-      | { id: string; kind: "spell"; lists: string[]; count?: number; level?: number; maxLevel?: number; school?: string; mode: "known" | "prepared" | "spellbook"; replace?: true; perNewSlotLevel?: true; freeCast?: true; ifKnown?: string }
+      | { id: string; kind: "spell"; lists: string[]; count?: number; level?: number; maxLevel?: number; school?: string; mode: "known" | "prepared" | "spellbook"; replace?: true; perNewSlotLevel?: true; freeCast?: true; includedInKnown?: true; ifKnown?: string }
     >; scalingRolls?: Array<{ description: string | null; level: number | null; formula: string }>; preparedSpellProgression?: PreparedSpellProgressionTable[] }[];
     counters: { name: string; value: number | "unlimited"; reset: string }[];
   }[];

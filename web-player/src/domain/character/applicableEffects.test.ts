@@ -64,3 +64,9 @@ describe("deriveAttackDamageDiceOverrideFromEffects", () => {
     expect(deriveAttackDamageDiceOverrideFromEffects([large, small], { isUnarmed: true })).toBe("1d8");
   });
 });
+
+it("uses Martial Arts dice for Unarmed Strikes and Monk weapons, but for nothing else", () => {
+  const martialArts = feature("martial-arts", [{ type: "attack", mode: "damage_die_override", amount: { kind: "fixed", dice: "1d8" }, gate: { notes: "unarmed_or_monk_weapon" } }]);
+  const dice = (attack: { isUnarmed?: boolean; isMonkWeapon?: boolean; isWeapon?: boolean }) => deriveAttackDamageDiceOverrideFromEffects([martialArts], attack);
+  expect([dice({ isUnarmed: true }), dice({ isWeapon: true, isMonkWeapon: true }), dice({ isWeapon: true })]).toEqual(["1d8", "1d8", null]);
+});

@@ -392,3 +392,22 @@ it("puts the Metamagic, maneuvers and infusions picked in the creator among the 
     expect(map[list].map((entry) => entry.name)).toEqual(["One"]);
   }
 });
+
+// Opening and saving a Wizard in the editor dropped these: they were asked for, then never added.
+it("adds the Savant spells of every level that opened a new spell-slot level", () => {
+  const classDetail = { ...makeClassDetail(undefined), name: "Wizard", autolevels: [
+    { level: 3, slots: [2, 4, 2], features: [{ name: "Level 3: Evocation Savant (Evoker)", subclass: "Evoker", text: "", optional: false,
+      choices: [{ id: "savant", kind: "spell", lists: ["sl_wizard"], count: 2, school: "Evocation", mode: "spellbook", perNewSlotLevel: true }] }] },
+    { level: 4, slots: [2, 4, 3], features: [] },
+    { level: 5, slots: [2, 4, 3, 2], features: [] },
+  ] };
+  const key = "slotgrowth:3:5:3:level-3-evocation-savant-evoker";
+  const at = (level: number) => buildProficiencyMap({
+    form: { ...makeBaseForm(), level, subclass: "Evoker", chosenFeatOptions: { [key]: ["s_fireball"] } } as never,
+    classDetail: classDetail as never, raceDetail: null, bgDetail: null, resolvedBgOriginFeatDetail: null, resolvedRaceFeatDetail: null,
+    classFeatDetails: {}, levelUpFeatDetails: [], classCantrips: [], classSpells: [{ id: "s_fireball", name: "Fireball", level: 3 }] as never, classInvocations: [],
+    spellChoiceOptionsByKey: {},
+  } as never).spells;
+  expect(at(5)).toEqual([expect.objectContaining({ name: "Fireball", sourceKey: key })]);
+  expect(at(4)).toEqual([]);
+});

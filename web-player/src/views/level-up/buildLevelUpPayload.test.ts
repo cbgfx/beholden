@@ -397,41 +397,36 @@ describe("buildLevelUpPayload", () => {
     expect(names).not.toContain("Old Invocation A");
   });
 
-  it("expertise: drops a freshly-repicked source's old grant and a replaced entry by name, keeps the rest", () => {
+  it("expertise: keeps earlier picks from a feature of the same name and only trades the skill that was given up", () => {
     const payload = buildLevelUpPayload({
       char: {
-        hpMax: 40, hpCurrent: 40, className: "Rogue",
+        hpMax: 40, hpCurrent: 40, className: "Bard",
         characterData: {
-          classes: [{ id: "class_rogue", className: "Rogue", classId: "c_rogue", level: 5 }],
+          classes: [{ id: "class_bard", className: "Bard", classId: "c_bard", level: 9 }],
+          chosenFeatOptions: { "classexpertise:3:Expertise": ["Stealth", "Insight"] },
           proficiencies: {
             expertise: [
-              { name: "Stealth", source: "Rogue" },
-              { name: "Old Expertise Feat Pick", source: "Some Feat" },
-              { name: "Thieves' Tools", source: "Background" },
+              { name: "Stealth", source: "Expertise" },
+              { name: "Insight", source: "Expertise" },
+              { name: "Arcana", source: "Some Feat" },
             ],
           },
         },
       },
-      nextLevel: 6, hpGain: 5, featHpBonus: 0, subclass: "",
+      nextLevel: 10, hpGain: 5, featHpBonus: 0, subclass: "",
       chosenCantrips: [], chosenSpells: [], chosenInvocations: [],
-      chosenExpertise: { "expertise:cc_rogue_expertise": ["Athletics"], "expertise:cc_rogue_expertise:target": ["Thieves' Tools"] },
+      chosenExpertise: { "classexpertise:10:Expertise": ["Athletics"], "swap": ["Deception"], "swap:target": ["Insight"] },
       chosenFeatOptions: {}, chosenFeatureChoices: {},
-      expertiseChoices: [{ key: "expertise:cc_rogue_expertise", source: "Rogue" }],
-      expertiseReplacementChoices: [{ key: "expertise:cc_rogue_expertise", source: "Rogue" }],
+      expertiseChoices: [{ key: "classexpertise:10:Expertise", source: "Expertise" }],
+      expertiseReplacementChoices: [{ key: "swap", source: "Bardic Versatility" }],
       featChoiceEntries: [], chosenFeatDetail: null, featSourceLabel: "",
-      newFeatures: [], classDetailName: "Rogue", selectedCantripEntries: [], selectedSpellEntries: [], selectedInvocationEntries: [],
+      newFeatures: [], classDetailName: "Bard", selectedCantripEntries: [], selectedSpellEntries: [], selectedInvocationEntries: [],
       baseScores: {}, asiMode: null, asiStats: {}, featAbilityBonuses: {},
     } as never) as { characterData: { proficiencies: { expertise: Array<{ name: string; source: string }> } } };
 
-    const names = payload.characterData.proficiencies.expertise.map((entry) => entry.name);
-    // "Stealth" (source Rogue) is dropped because Rogue is an active expertiseChoices source this
-    // level-up -- that slot is being freshly re-picked, not accumulated.
-    expect(names).not.toContain("Stealth");
-    // "Thieves' Tools" is dropped because it's the explicit replacement target, even though its
-    // source ("Background") doesn't match any active choice.
-    expect(names).not.toContain("Thieves' Tools");
-    // Feat-sourced entries are untouched here since featSourceLabel is "" this level-up.
-    expect(names).toContain("Old Expertise Feat Pick");
+    expect(payload.characterData.proficiencies.expertise.map(({ name, source }) => [name, source])).toEqual([
+      ["Stealth", "Expertise"], ["Deception", "Expertise"], ["Arcana", "Some Feat"], ["Athletics", "Expertise"],
+    ]);
   });
 
   it("maneuvers/metamagic/infusions/plans: pass through untouched when nothing new is selected", () => {

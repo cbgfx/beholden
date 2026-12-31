@@ -93,6 +93,15 @@ export function characterBuildFromView(data: Data, definitions: BuildDefinitions
         slots.set(key, { id: buildRecordId("selection", owner.id, key), source: classSource(owner.id, row.level, feature.id) });
         slotParents.set(key, featureParent);
       }
+      // A Wizard's Savant feature adds a spell whenever a new spell-slot level opens. Each of those
+      // belongs to the level that opened it, so levelling down takes it away again.
+      if (list(feature.choices).some((choice) => choice.perNewSlotLevel)) for (const key of Object.keys(featOptions)) {
+        const [, gained, trigger, , name] = /^slotgrowth:(\d+):(\d+):(\d+):(.+)$/.exec(key) ?? [];
+        if (Number(gained) !== row.level || name !== slug(feature.name)) continue;
+        if (Number(trigger) > owner.level || !records.some((entry) => entry.id === featureParent)) { inactiveSlots.add(key); continue; }
+        slots.set(key, { id: buildRecordId("selection", owner.id, key), source: classSource(owner.id, Number(trigger), feature.id) });
+        slotParents.set(key, featureParent);
+      }
       for (const [index, choice] of list(feature.choices).entries()) {
         const key = `classfeature:${choice.id ?? `${feature.id}:choice:${index}`}`;
         const parentId = buildRecordId("feature", owner.id, feature.id, row.level);
@@ -114,7 +123,7 @@ export function characterBuildFromView(data: Data, definitions: BuildDefinitions
       if (["maneuver", "metamagic", "infusion"].includes(feature.talent?.kind)) {
         // Compendium features name their subclass by ID; the form's keys are made from its name.
         const named = subclassOptions[text(feature.subclass)];
-        const subclass = text(named) || text(object(named).name) || text(feature.subclass) || owner.subclassName || text(context.detail.name);
+        const subclass = text(named) || text(object(named).name) || text(feature.subclass) || text(context.detail.name);
         const key = `class:${slug(context.detail.id)}:subclass:${slug(subclass) || "class"}:feature:${slug(feature.name)}:${feature.talent.kind === "metamagic" ? "metamagic" : `${feature.talent.kind}s`}`;
         for (const slotKey of [key, `${key}:ability`]) {
           if (!records.some((entry) => entry.id === featureParent)) { inactiveSlots.add(slotKey); continue; }
@@ -237,7 +246,9 @@ export function characterBuildFromView(data: Data, definitions: BuildDefinitions
             }
             continue;
           }
-          const choice = slots.get(choiceKey);
+          // Eldritch Spear can be taken twice, and both cantrips share one list. The list belongs to
+          // the first copy, so giving up the second one does not take the first one's cantrip along.
+          const choice = ordinal === 0 ? slots.get(choiceKey) : undefined;
           if (choice) {
             const record = records.find((entry) => entry.id === choice.id)!;
             record.parentId = id; record.source = source;
@@ -356,7 +367,10 @@ export function characterBuildFromView(data: Data, definitions: BuildDefinitions
       if (!raw || typeof raw !== "object") throw new Error("Invalid proficiency grant.");
       const entry = { ...raw };
       const owner = classes.find((value) => value.id === entry.classEntryId);
-      const slot = slots.get(text(entry.sourceKey));
+      // Level-up used to save expertise without its choice; it is found by the feature and the skill.
+      const expertiseKey = category !== "expertise" || slots.has(text(entry.sourceKey)) ? undefined : [...slots.keys()].find((key) =>
+        key.startsWith("classexpertise:") && key.endsWith(`:${entry.source}`) && list(featOptions[key]).includes(entry.name));
+      const slot = slots.get(expertiseKey ?? text(entry.sourceKey));
       const feature = owner && entry.featureId ? records.find((value) => value.kind === "feature" && value.source.ownerId === owner.id && (value.value as Data).id === entry.featureId) : undefined;
       const featCandidates = entry.featId ? (featParents.get(entry.featId) ?? []).map((id) => records.find((record) => record.id === id)!)
         .filter((record) => (!owner || record.source.ownerId === owner.id) && (!entry.sourceKind || record.source.kind === entry.sourceKind)) : [];

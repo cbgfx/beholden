@@ -68,3 +68,8 @@ describe("extra feat ability scores", () => {
     expect(split.dex).toBe(15);
   });
 });
+
+it("raises a chosen score by one when the feat does not say how much", () => {
+  const feat = { id: "plain", name: "Plain", parsed: { choices: [{ id: "ability", type: "ability_score", options: ["Wisdom"] }] } };
+  expect(applyExtraFeatAbilityScores(BASE_SCORES, [feat], { plain: ["wis"] }).scores.wis).toBe(14);
+});

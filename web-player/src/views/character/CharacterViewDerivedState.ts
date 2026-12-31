@@ -245,7 +245,7 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
       subclass: entry.subclass ?? null,
       ability: detail.spellAbility ?? subclassSpellcasting?.ability ?? null,
       slotsReset: detail.slotsReset ?? null,
-      contribution: detail.multiclass?.spellcasting?.progression ?? subclassSpellcasting?.contribution ?? null,
+      contribution: detail.multiclass?.spellcasting?.progression ?? (subclassSpellcasting ? "third" : null),
       };
     });
   const spellSlotState = deriveMulticlassSpellSlots(classSelections);

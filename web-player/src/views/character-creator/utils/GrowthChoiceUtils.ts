@@ -74,7 +74,10 @@ export function getGrowthChoiceDefinitions(args: {
       const totalCount = progression.filter(([requiredLevel]) => requiredLevel <= level).at(-1)?.[1] ?? 0;
       if (totalCount <= 0) continue;
       const previousCount = progression.filter(([requiredLevel]) => requiredLevel < level).at(-1)?.[1] ?? 0;
-      const subclassKey = slugify(getFeatureSubclassName(feature) ?? selectedSubclass ?? args.className ?? "class");
+      // Named after what grants it: the subclass, or else the class. Never after the subclass the
+      // character happens to have, because a Sorcerer learns Metamagic before choosing one and the
+      // picks would be lost under the new name at level 3.
+      const subclassKey = slugify(getFeatureSubclassName(feature) ?? args.className ?? "class");
       const sourceKey = `class:${slugify(classId)}:subclass:${subclassKey || "class"}:feature:${slugify(feature.name)}:${kind.sourceKeySuffix}`;
       definitions.push({
         key: sourceKey,

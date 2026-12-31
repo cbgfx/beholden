@@ -32,6 +32,19 @@ export function selectableFeats<T extends CatalogFeat>(
   return feats.filter((feat) => !feat.aliasOf || selectedIds.includes(feat.id));
 }
 
+/**
+ * Leaves out feats the character already has from somewhere else, unless the feat may be taken
+ * again. The server refuses such a double, so offering it would only fail when saving. A feat that
+ * is selected in this same picker stays, so it can still be seen and switched off.
+ */
+export function withoutTakenFeats<T extends CatalogFeat & { repeatable?: boolean }>(
+  feats: readonly T[],
+  takenElsewhere: ReadonlyArray<string | null | undefined>,
+  selectedHere: ReadonlyArray<string | null | undefined> = [],
+): T[] {
+  return feats.filter((feat) => feat.repeatable || selectedHere.includes(feat.id) || !takenElsewhere.includes(feat.id));
+}
+
 /** Leaves out feats that belong to another class, such as the Paladin's Blessed Warrior for a Fighter. */
 export function featsForClass<T extends CatalogFeat & { requiredClass?: string | null }>(
   feats: readonly T[],

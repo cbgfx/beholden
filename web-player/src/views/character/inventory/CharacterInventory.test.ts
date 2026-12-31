@@ -27,6 +27,8 @@ import {
   type ItemSummaryRow,
 } from "@/views/character/inventory/CharacterInventory";
 
+import { splitWeaponProficiencyNames } from "@/views/character/CharacterSheetUtils";
+
 function summary(overrides: Partial<ItemSummaryRow>): ItemSummaryRow {
   return {
     id: "i_item", name: "Item", rarity: "common", type: "Wondrous", typeKey: "wondrous",
@@ -408,5 +410,33 @@ describe("mergeCatalogItem", () => {
     expect(merged.description).toBe("A character-specific version.");
     expect(merged.itemId).toBe("i_rapier_plus_3");
     expect(merged.source).toBe("custom");
+  });
+});
+
+describe("weapon proficiencies named after a property", () => {
+  const trained = (weapon: Parameters<typeof item>[0], ...names: string[]) => hasWeaponProficiency(item({ dmg1: "1d8", ...weapon }), {
+    weapons: names.flatMap(splitWeaponProficiencyNames).map((name) => ({ name, source: "Class" })), armor: [], weaponMasteries: [],
+  });
+  const greatsword = { name: "Greatsword", type: "Martial Melee Weapon", properties: ["M", "H", "2H"] };
+  const rapier = { name: "Rapier", type: "Martial Melee Weapon", properties: ["M", "F"] };
+  const scimitar = { name: "Scimitar", type: "Martial Melee Weapon", properties: ["M", "F", "L"] };
+  const mace = { name: "Mace", type: "Simple Melee Weapon", properties: [] };
+
+  it("limits the 2024 Rogue and Monk to martial weapons with their property", () => {
+    const rogue = "Simple Weapons and Martial Weapons that have the Finesse or Light property";
+    expect([greatsword, rapier, scimitar, mace].map((weapon) => trained(weapon, rogue))).toEqual([false, true, true, true]);
+    const monk = "Simple Weapons and Martial Weapons that have the Light property";
+    expect([greatsword, rapier, scimitar, mace].map((weapon) => trained(weapon, monk))).toEqual([false, false, true, true]);
+  });
+
+  it("takes a Light Hammer or Light Crossbow for that weapon, not for every light one", () => {
+    expect(splitWeaponProficiencyNames("Light Hammer")).toEqual(["Light Hammer"]);
+    expect(trained(scimitar, "Light Hammer", "Light Crossbows")).toBe(false);
+    expect(trained({ name: "Light Crossbow", type: "Simple Ranged Weapon", properties: ["A", "LD", "2H"] }, "Light Crossbows")).toBe(true);
+  });
+
+  it("still splits a plain list of weapon kinds", () => {
+    expect(splitWeaponProficiencyNames("Simple, Martial")).toEqual(["Simple Weapons", "Martial Weapons"]);
+    expect(splitWeaponProficiencyNames("Simple and Martial Weapons")).toEqual(["Simple Weapons", "Martial Weapons"]);
   });
 });

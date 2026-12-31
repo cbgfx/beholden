@@ -37,7 +37,9 @@ export function CharacterProficienciesPanel({
   const availableLanguages = ALL_LANGUAGES.filter((name) => !hasEntry(allLanguageNames, name));
   const sections = [
     { key: "armor", label: t("Armor"), items: prof.armor, color: C.colorMagic },
-    { key: "weapons", label: t("Weapons"), items: prof.weapons, color: C.colorPinkRed },
+    // Characters made before masteries had their own list also hold them as weapon proficiencies.
+    { key: "weapons", label: t("Weapons"), items: prof.weapons.filter((entry) => !/weapon mastery$/i.test(entry.source ?? "")), color: C.colorPinkRed },
+    { key: "weaponMasteries", label: t("Weapon Mastery"), items: prof.weaponMasteries.map((name) => ({ name, source: t("Weapon Mastery") })), color: C.colorPinkRed },
     { key: "maneuvers", label: t("Maneuvers"), items: prof.maneuvers, color: C.accentHl },
     { key: "metamagic", label: t("Metamagic"), items: prof.metamagic, color: C.accentHl },
     { key: "infusions", label: t("Infusions"), items: prof.infusions, color: C.accentHl },

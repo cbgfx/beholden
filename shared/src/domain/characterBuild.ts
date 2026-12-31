@@ -224,8 +224,16 @@ export function reconcileCharacterBuild(previous: CharacterBuild | undefined, ca
   }) };
   if (advancing) {
     const candidateIds = new Set(next.records.map((entry) => entry.id));
+    // A grant's ID also holds its place in the list, so one that merely moved is recognised by what it is.
+    const grantKey = (record: BuildRecord) => {
+      const { category, entry } = record.value as Data;
+      return JSON.stringify([category, record.parentId ?? null, entry?.id ?? entry?.name]);
+    };
+    const candidateGrants = new Set(next.records.filter((entry) => entry.kind === "proficiency").map(grantKey));
+    // These categories are always sent complete, so what is missing from them was given up.
+    const complete = ["weaponMasteries", "expertise"];
     const activeOwners = new Set(next.classes.map((entry) => entry.id));
-    for (const record of previous.records) if (record.kind === "proficiency" && (record.value as Data).category !== "weaponMasteries" && !candidateIds.has(record.id)
+    for (const record of previous.records) if (record.kind === "proficiency" && !complete.includes((record.value as Data).category) && !candidateIds.has(record.id) && !candidateGrants.has(grantKey(record))
       && (record.source.kind !== "class" || activeOwners.has(record.source.ownerId))
       && (!record.parentId || candidateIds.has(record.parentId))) next.records.push(record);
   }
@@ -273,6 +281,23 @@ export function stripCharacterBuildViews<T extends Data>(data: T): T {
 }
 
 /** Compatibility for existing form controls and sheet components, generated from the ledger. */
+/**
+ * Two kinds of choice used to be saved under another name; reading them renames them.
+ * - Metamagic and infusions belong to the class but were filed under the subclass of the moment.
+ *   Someone who chose before and again after taking a subclass has both; the later one counts.
+ * - A Wizard's Savant spells had one prefix from the level-up page and another from the editor.
+ */
+function currentSlot(slot: NonNullable<BuildRecord["slot"]>, classes: CharacterBuild["classes"]): NonNullable<BuildRecord["slot"]> {
+  if (!slot.key) return slot;
+  const slug = (value: string | null | undefined) => (value ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const key = slot.key.replace(/^(?:levelupslotgrowth:\d+|creator):(?=slotgrowth:)/, "")
+    .replace(/^class:([^:]+):subclass:[^:]+(?=:feature:[^:]+:(?:metamagic|infusions)$)/, (whole, classId: string) => {
+      const name = slug(classes.find((entry) => slug(entry.classId) === classId)?.className);
+      return name ? `class:${classId}:subclass:${name}` : whole;
+    });
+  return key === slot.key ? slot : { ...slot, key };
+}
+
 export function projectCharacterBuild<T extends Data>(data: T): T & Data {
   if (!isRecord(data.characterBuild)) return data;
   const build = data.characterBuild as CharacterBuild;
@@ -307,7 +332,7 @@ export function projectCharacterBuild<T extends Data>(data: T): T & Data {
       }
       const parent = record.parentId ? active.find((entry) => entry.id === record.parentId) : undefined;
       const acquisitionLevel = parent && ["spell", "cantrip", "invocation"].includes(parent.kind) ? parent.acquiredAt?.classLevel ?? null : level;
-      (result.proficiencies[value.category] ??= []).push({ ...value.entry, buildParentId: record.parentId, buildSelectionValue: record.parentValue, sourceKey: parent?.slot?.key ?? record.source.featureId ?? record.source.ownerId,
+      (result.proficiencies[value.category] ??= []).push({ ...value.entry, buildParentId: record.parentId, buildSelectionValue: record.parentValue, sourceKey: (parent?.slot && currentSlot(parent.slot, build.classes).key) ?? record.source.featureId ?? record.source.ownerId,
         ...(owner ? { classEntryId: owner, level: acquisitionLevel } : {}) });
       continue;
     }
@@ -335,8 +360,16 @@ export function projectCharacterBuild<T extends Data>(data: T): T & Data {
     }
     if (record.kind === "advancement") { result.chosenLevelUpFeats.push(record.value); continue; }
     if (record.kind === "hp-effect") { result.progressionHpEffects.push({ ...(record.value as Data), ...(record.parentId ? {parentId:record.parentId} : {}), ...(owner ? { classEntryId: owner, classLevel: level } : {}) }); continue; }
-    const slot = record.slot;
+    let slot = record.slot && currentSlot(record.slot, build.classes);
     if (!slot) continue;
+    // The editor used to save what a class-granted feat asks for under the feature's name; the rest
+    // of the app names those picks after the feat.
+    if (slot.key?.startsWith("classfeat:")) {
+      const parent = active.find((entry) => entry.id === record.parentId);
+      const featId = parent?.kind === "feat" ? (parent.value as Data).featId : null;
+      // The choice's own id is everything after the last colon.
+      if (featId) slot = { ...slot, key: `extra:${featId}:${slot.key.slice(slot.key.lastIndexOf(":") + 1)}` };
+    }
     if (slot.key != null) {
       const target = result[slot.field] ??= {};
       target[slot.key] = slot.mode === "append" ? [...(target[slot.key] ?? []), ...(record.value as unknown[])] : record.value;

@@ -825,12 +825,13 @@ SpellFeatureChoice = {
   mode: "known" | "prepared" | "spellbook"
   replace?: true
   perNewSlotLevel?: true
+  includedInKnown?: true
   freeCast?: true
   ifKnown?: non-empty string
 }
 ```
 
-`level` and `maxLevel` are mutually exclusive. With neither, the player may pick cantrips and any spell of a level the class has slots for. With `perNewSlotLevel`, `count` is what the feature gives when it is gained; every new spell-slot level after that adds one more spell.
+`level` and `maxLevel` are mutually exclusive. With neither, the player may pick cantrips and any spell of a level the class has slots for. With `perNewSlotLevel`, `count` is what the feature gives when it is gained; every new spell-slot level after that adds one more spell. Set `includedInKnown` when the picks are already part of the class's Spells Known number (the 2014 Bard's Magical Secrets), so the class offers that many fewer; leave it out when they come on top.
 
 ### Subclasses and class-level option groups
 
@@ -1484,6 +1485,9 @@ ChoiceBundleEffect = EffectBase & {
     effects: StructuredEffect[]
   }[]
 }
+
+// The player picks one option when the character is made and keeps it (Giant Ancestry). Do not use it
+// for an option picked at every use (the 2024 Celestial Revelation): describe those in the text.
 
 NarrativeEffect = EffectBase & {
   type: "narrative"

@@ -330,7 +330,8 @@ export function RichSpellsPanel({
     const score = key ? scores[key] : null;
     return Math.floor((((score ?? 10) as number) - 10) / 2);
   }
-  const classSpellAbility = normalizeAbilityKey(classDetail?.spellAbility);
+  // The Arcane Trickster's and Eldritch Knight's ability comes with the subclass, not the class.
+  const classSpellAbility = classSpellcastingStates.find((state) => state.ability)?.ability ?? normalizeAbilityKey(classDetail?.spellAbility);
   const fallbackMentalAbilities = ["int", "wis", "cha"] as const;
   const fallbackSpellAbility = fallbackMentalAbilities.reduce((best, ability) => (abilityModFor(ability) > abilityModFor(best) ? ability : best));
   const spellAbility = classSpellAbility ?? fallbackSpellAbility;
@@ -357,6 +358,10 @@ export function RichSpellsPanel({
     const level = isPactMagic && baseLevel > 0 && maxSpellSlotLevel > 0 ? maxSpellSlotLevel : baseLevel;
     if (!groups.has(level)) groups.set(level, []);
     groups.get(level)!.push(e);
+  }
+  // Slots above the known spells are still there to spend, on a lower spell cast at a higher level.
+  if (!isPactMagic) for (const [level, count] of (levelSlots ?? []).entries()) {
+    if (level > 0 && count > 0 && !groups.has(level)) groups.set(level, []);
   }
 
   function togglePrepared(key: string) {
@@ -608,7 +613,7 @@ export function RichSpellsPanel({
                     </button>
                   </SectionTitle>
 
-                  {!isCollapsed && (
+                  {!isCollapsed && groupEntries.length > 0 && (
                     <>
                       {/* Column headers */}
                       <div hidden={phone} style={{ display: phone ? "none" : "grid", gridTemplateColumns: spellRowGrid, gap: "0 8px", alignItems: "end", marginBottom: 4 }}>

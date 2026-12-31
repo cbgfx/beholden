@@ -81,6 +81,9 @@ export interface BuildLevelUpPayloadArgs {
   invocationFeatChoices?: import("@/domain/character/invocationFeatChoices").InvocationFeatChoiceEntry[];
   allInvocationFeatChoices?: import("@/domain/character/invocationFeatChoices").InvocationFeatChoiceEntry[];
   grantedFeatDetails?: Array<import("@/domain/character/featEffects").FeatEffectDetailLike & { id: string }>;
+  /** Feats this class or its invocations grant, with the options for the spells they let you pick. */
+  classGrantedFeats?: LevelUpFeatDetailLike[];
+  classGrantedFeatSpellOptions?: Record<string, Array<{ id: string; name: string }>>;
   chosenFeatureChoices: Record<string, string[]>;
   expertiseChoices: Array<{ key: string; source: string }>;
   expertiseReplacementChoices?: Array<{ key: string; source: string }>;
@@ -347,10 +350,11 @@ export function deriveLevelUpValidation(args: DeriveLevelUpValidationArgs) {
   const spellsValid = !requirementBlocks(evaluateSpellSelectionRequirement({ selected: chosenSpells, capacity: prepCount, managedOnSheet: Boolean(args.usesFlexiblePreparedSpellsModel), applicable: spellcaster && prepCount > 0 }));
   const invocationsValid = invocCount === 0 || chosenInvocations.length === invocCount;
   const expertiseValid = expertiseChoices.every((choice) => (chosenExpertise[choice.key] ?? []).length === choice.count);
-  const expertiseReplacementValid = expertiseReplacementChoices.every((choice) =>
-    (chosenExpertise[choice.key] ?? []).length === choice.count
-    && (chosenExpertise[`${choice.key}:target`] ?? []).length === choice.count
-  );
+  // Swapping an expertise is optional, but a swap that was started needs both skills.
+  const expertiseReplacementValid = expertiseReplacementChoices.every((choice) => {
+    const picked = (chosenExpertise[choice.key] ?? []).length, given = (chosenExpertise[`${choice.key}:target`] ?? []).length;
+    return picked === given && (picked === 0 || picked === choice.count);
+  });
   const featValid =
     asiMode !== "feat" ||
     (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeGrowthChoiceSelections, type GrowthChoiceDefinition } from "./GrowthChoiceUtils";
+import { getGrowthChoiceDefinitions, sanitizeGrowthChoiceSelections, type GrowthChoiceDefinition } from "./GrowthChoiceUtils";
 
 function maneuverDefinition(): GrowthChoiceDefinition {
   return {
@@ -70,4 +70,11 @@ describe("sanitizeGrowthChoiceSelections", () => {
 
     expect(result[definition.key]).toBeUndefined();
   });
+});
+
+it("files a class's own choice under the class, whatever subclass the character has", () => {
+  const classDetail = { autolevels: [{ level: 2, features: [{ id: "meta", name: "Level 2: Metamagic", talent: { kind: "metamagic" as const, known: { 2: 2 } } }] }] };
+  const keys = [null, "", "Clockwork Sorcery"].map((selectedSubclass) =>
+    getGrowthChoiceDefinitions({ classId: "c_sorcerer", className: "Sorcerer", classDetail, level: 3, selectedSubclass })[0]!.key);
+  expect(new Set(keys)).toEqual(new Set(["class:c-sorcerer:subclass:sorcerer:feature:level-2-metamagic:metamagic"]));
 });

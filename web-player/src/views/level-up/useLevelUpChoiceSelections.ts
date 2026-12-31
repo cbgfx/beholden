@@ -444,10 +444,19 @@ export function useLevelUpChoiceSelections(args: {
   const classCantripNameById = React.useMemo(() => new Map(classCantrips.map((spell) => [String(spell.id), spell.name])), [classCantrips]);
   const classSpellNameById = React.useMemo(() => new Map(classSpells.map((spell) => [String(spell.id), spell.name])), [classSpells]);
   const classInvocationNameById = React.useMemo(() => new Map(classInvocations.map((spell) => [String(spell.id), spell.name])), [classInvocations]);
+  // Spells picked with a class feature at an earlier level (Magical Secrets) are known already too.
+  // One whose own choice is open again now stays available.
+  const earlierFeatureSpellNames = React.useMemo(() => {
+    const open = new Set(classFeatureResolvedSpellChoices.map((choice) => choice.key));
+    const entries = char?.characterData?.proficiencies?.spells;
+    return (Array.isArray(entries) ? entries as Array<{ name: string; sourceKey?: string | null }> : [])
+      .filter((entry) => entry.sourceKey?.startsWith("classfeature:") && !open.has(entry.sourceKey)).map((entry) => entry.name);
+  }, [char, classFeatureResolvedSpellChoices]);
   const globallyChosenSpellChoiceNames = React.useMemo(
     () =>
       new Set([
         ...existingClassSpellNames,
+        ...earlierFeatureSpellNames,
         ...displayedChosenCantrips.map((id) => classCantripNameById.get(id)),
         ...displayedChosenSpells.map((id) => classSpellNameById.get(id)),
         ...displayedChosenInvocations.map((id) => classInvocationNameById.get(id)),
@@ -456,6 +465,7 @@ export function useLevelUpChoiceSelections(args: {
       ].filter((name): name is string => Boolean(name)).map(normalizeSpellName)),
     [
       existingClassSpellNames,
+      earlierFeatureSpellNames,
       displayedChosenCantrips,
       displayedChosenSpells,
       displayedChosenInvocations,

@@ -53,12 +53,14 @@ function partyThresholds2014(playerLevels: number[]): [number, number, number, n
   }, [0, 0, 0, 0]);
 }
 
+/** The 2014 DMG's multiplier for numbers. A party under three or of six and more moves one step along. */
 function encounterMultiplier2014(monsterCount: number, partySize: number): number {
-  const steps = [1, 1.5, 2, 2.5, 3, 4];
-  let index = monsterCount <= 1 ? 0 : monsterCount === 2 ? 1 : monsterCount <= 6 ? 2 : monsterCount <= 10 ? 3 : monsterCount <= 14 ? 4 : 5;
+  // The first and last step are only reached that way: one monster against six, a horde against two.
+  const steps = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
+  let index = monsterCount <= 1 ? 1 : monsterCount === 2 ? 2 : monsterCount <= 6 ? 3 : monsterCount <= 10 ? 4 : monsterCount <= 14 ? 5 : 6;
   if (partySize < 3) index += 1;
   else if (partySize >= 6) index -= 1;
-  return steps[Math.min(steps.length - 1, Math.max(0, index))]!;
+  return steps[index]!;
 }
 
 export function calcEncounterDifficulty(args: {
@@ -85,10 +87,11 @@ export function calcEncounterDifficulty(args: {
     : encounterXp <= 0
       ? "No Hostiles"
       : ruleset === "5e"
-        ? adjustedXp2014 <= thresholds2014[0] ? "Easy"
-          : adjustedXp2014 <= thresholds2014[1] ? "Medium"
-            : adjustedXp2014 <= thresholds2014[2] ? "Hard"
-              : "Deadly"
+        // The highest threshold the encounter reaches; below the lowest one it is still called Easy.
+        ? adjustedXp2014 >= thresholds2014[3] ? "Deadly"
+          : adjustedXp2014 >= thresholds2014[2] ? "Hard"
+            : adjustedXp2014 >= thresholds2014[1] ? "Medium"
+              : "Easy"
       : encounterXp <= lowBudget
         ? "Low"
         : encounterXp <= moderateBudget

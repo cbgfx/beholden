@@ -35,6 +35,17 @@ export function collectSpeciesTraitChoiceBundles(
   );
 }
 
+/** "Giant Ancestry: Fire's Burn": the card says which option this character took, not only what the options were. */
+export function speciesTraitDisplayName(
+  speciesId: string,
+  trait: { name: string; effects?: unknown[] },
+  chosenFeatureChoices: Record<string, string[]> | null | undefined,
+): string {
+  const [bundle] = collectSpeciesTraitChoiceBundles({ id: speciesId, traits: [trait] });
+  const chosen = bundle && bundle.options.find((option) => option.id === chosenFeatureChoices?.[bundle.key]?.[0]);
+  return chosen ? `${trait.name}: ${chosen.label}` : trait.name;
+}
+
 export function resolveSpeciesTraitEffects(
   speciesId: string,
   traitName: string,

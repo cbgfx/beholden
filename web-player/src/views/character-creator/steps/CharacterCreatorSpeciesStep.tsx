@@ -1,4 +1,4 @@
-import { featCategoryMatches, selectableFeats } from "@/domain/character/featCatalog";
+import { featCategoryMatches, selectableFeats, withoutTakenFeats } from "@/domain/character/featCatalog";
 import { translateUi } from "@/i18n";
 import { UiText } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
@@ -153,7 +153,7 @@ function renderSpeciesStep({
         search={raceSearch} setSearch={setRaceSearch} selectedId={selectedRaceId} select={selectRace}
         emptyLabel="No species found in compendium." searchPlaceholder="Search species..." />
 
-      {raceDetail && raceChoices && (raceChoices.hasChosenSize || skillChoice || toolChoice || languageChoice || raceChoices.hasFeatChoice || spellAbilityChoice || abilityChoice) && (
+      {raceDetail && (raceChoices?.hasChosenSize || skillChoice || toolChoice || languageChoice || raceChoices?.hasFeatChoice || spellAbilityChoice || abilityChoice || traitChoiceBundles.length > 0) && (
         <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 18 }}>
           {abilityChoice && (() => {
             const abilityPool = (abilityChoice.from ?? ABILITY_KEYS).map((key) => ({ key, label: ABILITY_LABELS[key as keyof typeof ABILITY_LABELS] ?? key.toUpperCase() }));
@@ -340,7 +340,7 @@ function renderSpeciesStep({
             </div>
           )}
 
-          {raceChoices.hasChosenSize && (
+          {raceChoices?.hasChosenSize && (
             <div>
               <div style={{ ...labelStyle, marginBottom: 8 }}>{<UiText text={"Size"} namespace="playerUi" />} <SourceTag value={raceDetail.name} /></div>
               <div style={{ display: "flex", gap: 8 }}>
@@ -486,7 +486,7 @@ function renderSpeciesStep({
             </div>
           )}
 
-          {raceChoices.hasFeatChoice && (
+          {raceChoices?.hasFeatChoice && (
             <div>
               <div style={{ ...labelStyle, marginBottom: 8 }}>{<UiText text={"Origin Feat"} namespace="playerUi" />} <SourceTag value={raceDetail.name} /></div>
               <input
@@ -604,7 +604,7 @@ export function renderSpeciesFromContext(ctx: CharacterCreatorStepRenderContext)
   // runtime. A species missing `choices` data has no choices to make, not a guess.
   const raceChoices = ctx.raceDetail?.parsedChoices ?? null;
   const allowedFeatIds = new Set(ctx.bgDetail?.proficiencies?.featChoiceFrom ?? []);
-  const originFeats = selectableFeats(ctx.featSummaries, [ctx.form.chosenRaceFeatId]).filter((f) =>
+  const originFeats = withoutTakenFeats(selectableFeats(ctx.featSummaries, [ctx.form.chosenRaceFeatId]), [ctx.form.chosenBgOriginFeatId], [ctx.form.chosenRaceFeatId]).filter((f) =>
     allowedFeatIds.size > 0 ? allowedFeatIds.has(f.id) : featCategoryMatches(f.category, "origin"));
   const filteredFeats = ctx.raceFeatSearch
     ? originFeats.filter((f) => f.name.toLowerCase().includes(ctx.raceFeatSearch.toLowerCase()))

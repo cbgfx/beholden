@@ -424,3 +424,14 @@ test("bulk damage is one undo action", async () => {
     for (const actor of before) assert.equal(after.find((entry: any) => entry.id === actor.id).live.hpCurrent, actor.live.hpCurrent);
   }); db.close();
 });
+
+test("a player sees which ability their Hex is on, and nothing for a condition without one", async () => {
+  const db = seedDb();
+  db.prepare("UPDATE combatants SET live_json = json_set(live_json, '$.conditions', json(?)) WHERE id = 'c-boss'")
+    .run(JSON.stringify([{ key: "hexed", hexAbility: "str", casterId: "char-1" }, { key: "poisoned" }, { note: "no key" }]));
+  await withServer(db, async (call) => {
+    const { body } = await call(PLAYER)("GET", "/api/me/characters/char-1/combat-status");
+    assert.deepEqual(body.combat.engagedEnemies[0].conditions, [{ key: "hexed", hexAbility: "str" }, { key: "poisoned" }]);
+  });
+  db.close();
+});

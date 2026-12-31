@@ -113,33 +113,21 @@ export function normalizeWeaponProficiencyName(name: string): string {
   return normalized.replace(/\s+/g, " ");
 }
 
+const WEAPON_KINDS = /^(?:simple|martial|light|improvised|finesse|thrown|heavy|ranged?|versatile|two[-\s]?handed|special|reach|loading)(?: weapons?)?$/i;
+
+/**
+ * Splits a list of weapon kinds ("Simple, Martial" or "Simple and Martial Weapons") into its parts.
+ * A name that only contains such a word is left whole: a "Light Crossbow" is not every light weapon,
+ * and a Rogue's "Martial Weapons that have the Finesse or Light property" are not every martial one.
+ */
 export function splitWeaponProficiencyNames(name: string): string[] {
-  const normalized = String(name ?? "").trim();
-  if (!normalized) return [];
-  const results = new Set<string>();
-  const lower = normalized.toLowerCase();
-
-  const add = (value: string) => results.add(normalizeWeaponProficiencyName(value));
-
-  // "Martial Ranged Weapons" is one kind of weapon, not every martial and every ranged one.
-  if (/^(?:simple|martial) (?:ranged|melee) weapons$/.test(lower)) return [normalizeWeaponProficiencyName(normalized)];
-  if (/\bsimple\b/.test(lower)) add("Simple");
-  if (/\bmartial\b/.test(lower)) add("Martial");
-  if (/\blight\b/.test(lower)) add("Light");
-  if (/\bimprovised\b/.test(lower)) add("Improvised");
-  if (/\bfinesse\b/.test(lower)) add("Finesse");
-  if (/\bthrown\b/.test(lower)) add("Thrown");
-  if (/\bheavy\b/.test(lower)) add("Heavy");
-  if (/\brange(?:d)?\b/.test(lower)) add("Ranged");
-  if (/\bversatile\b/.test(lower)) add("Versatile");
-  if (/\btwo[-\s]?handed\b|\b2h\b/.test(lower)) add("Two-Handed");
-  if (/\bspecial\b/.test(lower)) add("Special");
-  if (/\breach\b/.test(lower)) add("Reach");
-  if (/\bloading\b/.test(lower)) add("Loading");
-
-  if (results.size > 0) return Array.from(results);
-
-  return [normalizeWeaponProficiencyName(normalized)];
+  const whole = String(name ?? "").trim();
+  if (!whole) return [];
+  const limited = /^(?:(.+?),? and )?((?:simple|martial) weapons (?:that have|with) the .+ propert(?:y|ies))$/i.exec(whole);
+  if (limited) return [...splitWeaponProficiencyNames(limited[1] ?? ""), normalizeWeaponProficiencyName(limited[2]!)];
+  const parts = whole.split(/\s*(?:,|\band\b)\s*/i).filter(Boolean);
+  if (!parts.every((part) => WEAPON_KINDS.test(part))) return [normalizeWeaponProficiencyName(whole)];
+  return Array.from(new Set(parts.map((part) => normalizeWeaponProficiencyName(part.replace(/ weapons?$/i, "")))));
 }
 
 export function normalizeArmorProficiencyName(name: string): string {

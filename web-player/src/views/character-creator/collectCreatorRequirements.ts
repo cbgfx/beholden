@@ -25,6 +25,7 @@ type Args = Pick<ReturnType<typeof useCharacterCreatorDerivedState>,
   "loadStates"
 > & {
   form: FormState;
+  featSummaries: Array<{ id: string; repeatable?: boolean }>;
   isEditing: boolean;
   editSummaryFallback: CreatorEditSummary | null;
   creatorResolvedScores: ReturnType<typeof resolvedScores>;
@@ -41,7 +42,7 @@ type Args = Pick<ReturnType<typeof useCharacterCreatorDerivedState>,
 /** Everything the character still needs, step by step, including options that are still loading. */
 export function collectCreatorRequirements({
   form, isEditing, editSummaryFallback, creatorResolvedScores, invocCount, hpReviewRequired, hpReviewed,
-  invocationFeatChoices, invocationGrantedFeatChoicesValid, allFeatSpellChoiceOptions, featDetailCache,
+  featSummaries, invocationFeatChoices, invocationGrantedFeatChoicesValid, allFeatSpellChoiceOptions, featDetailCache,
   featLoad, classDetail, raceDetail, bgDetail, loadRequirements, classSpellOptionsLoaded,
   loadStates, selectedClassFeatureProficiencyChoices, selectedFeatGrantedAbilityBonuses,
   selectedFeatAbilityMaximums, selectedFeatAbilityProgression, step5SkillList, step5NumSkills,
@@ -63,7 +64,7 @@ export function collectCreatorRequirements({
       })),
     ],
     optionsLoaded: classSpellOptionsLoaded, step5: step5ChoiceState,
-    stepProblems: creatorStepProblems({ form, raceDetail, bgDetail, classDetail, skillOverlaps, original: isEditing ? editSummaryFallback?.original ?? { raceId: form.raceId, bgId: form.bgId } : null }),
+    stepProblems: creatorStepProblems({ form, featSummaries, raceDetail, bgDetail, classDetail, skillOverlaps, original: isEditing ? editSummaryFallback?.original ?? { raceId: form.raceId, bgId: form.bgId } : null }),
     skillsCount: step5NumSkills, skillOptions: step5SkillList,
     invocCount, invocationIds: [...eligibleInvocationIds],
     invocationFeatChoices, invocationGrantedFeatChoicesValid,

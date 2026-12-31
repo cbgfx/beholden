@@ -452,6 +452,8 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
     char,
     canConfirm,
     extraFeatSpellSelectionsValid: allExtraSelectionsValid,
+    classGrantedFeats: invocationGrantedFeatChoices.details,
+    classGrantedFeatSpellOptions: invocationGrantedFeatChoices.spellOptions,
     grantedFeatDetails: [...invocationGrantedFeatChoices.details, ...existingExtraFeatDetails.filter(feat => !invocationGrantedFeatChoices.details.some(other => other.id === feat.id))],
     navigate,
     setError,

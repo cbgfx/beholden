@@ -1,4 +1,4 @@
-import { featCategoryMatches, selectableFeats } from "./featCatalog";
+import { featCategoryMatches, selectableFeats, withoutTakenFeats } from "./featCatalog";
 
 export type InvocationFeatChoiceEntry = {
   key: string;
@@ -55,6 +55,9 @@ export function getInvocationFeatChoices(
   invocations: InvocationLike[],
   selectedInvocationIds: string[],
   feats: FeatSummaryLike[],
+  /** Feats from the species, background, class or level-ups; not the ones these invocations grant. */
+  takenElsewhere: Array<string | null | undefined> = [],
+  selectedOptions: Record<string, string[]> = {},
 ): InvocationFeatChoiceEntry[] {
   const selectedCounts = new Map<string, number>();
   for (const id of selectedInvocationIds) selectedCounts.set(id, (selectedCounts.get(id) ?? 0) + 1);
@@ -68,9 +71,10 @@ export function getInvocationFeatChoices(
       if (countRecord?.kind !== "fixed" || !Number.isInteger(countRecord.value) || Number(countRecord.value) < 1) return [];
       const choiceId = String(effect.choiceId ?? "").trim();
       if (!choiceId) return [];
-      const matchingFeats = selectableFeats(feats).filter((feat) => featCategoryMatches(feat.category, effect.category));
+      const key = `invocation:${choiceId}`;
+      const matchingFeats = withoutTakenFeats(selectableFeats(feats), takenElsewhere, selectedOptions[key]).filter((feat) => featCategoryMatches(feat.category, effect.category));
       return [{
-        key: `invocation:${choiceId}`,
+        key,
         title: "Invocation Feat",
         sourceLabel: invocation.name.replace(/^Invocation:\s*/i, "").trim(),
         count: Number(countRecord.value) * copies,

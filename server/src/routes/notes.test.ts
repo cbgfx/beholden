@@ -247,6 +247,32 @@ test("reordering only touches notes in the scope it was asked about", async () =
   db.close();
 });
 
+test("adventures and their encounters are reordered only as a complete list", async () => {
+  const db = seedDb();
+  const t = Date.now();
+  db.prepare("INSERT INTO adventures (id, campaign_id, name, sort, created_at, updated_at) VALUES ('adv-1b', 'camp-1', 'Chapter Two', 2, ?, ?)").run(t, t);
+  for (const [id, sort] of [["enc-1", 1], ["enc-2", 2]] as const) {
+    db.prepare("INSERT INTO encounters (id, campaign_id, adventure_id, name, status, sort, created_at, updated_at) VALUES (?, 'camp-1', 'adv-1', ?, 'Open', ?, ?, ?)").run(id, id, sort, t, t);
+  }
+  const order = (table: string, parent: string, value: string) => db.prepare(`SELECT id FROM ${table} WHERE ${parent} = ? ORDER BY sort`).pluck().all(value);
+  await withNoteServer(db, async (call) => {
+    const dm = call(DM);
+    const chapters = "/api/campaigns/camp-1/adventures/reorder", fights = "/api/adventures/adv-1/encounters/reorder";
+    // A list from a browser that has not seen the newest entry, names one twice, or names a stranger's.
+    for (const ids of [["adv-1b"], ["adv-1b", "adv-1b"], ["adv-1b", "adv-1", "adv-2"], ["adv-1b", "adv-2"]]) {
+      assert.equal((await dm("POST", chapters, { ids })).status, 400, ids.join());
+    }
+    assert.equal((await dm("POST", fights, { ids: ["enc-2"] })).status, 400);
+    assert.deepEqual(order("adventures", "campaign_id", "camp-1"), ["adv-1", "adv-1b"]);
+
+    assert.equal((await dm("POST", chapters, { ids: ["adv-1b", "adv-1"] })).status, 200);
+    assert.equal((await dm("POST", fights, { ids: ["enc-2", "enc-1"] })).status, 200);
+    assert.deepEqual(order("adventures", "campaign_id", "camp-1"), ["adv-1b", "adv-1"]);
+    assert.deepEqual(order("encounters", "adventure_id", "adv-1"), ["enc-2", "enc-1"]);
+  });
+  db.close();
+});
+
 test("a note with no title of its own is listed by its first line", async () => {
   const db = seedDb();
   await withNoteServer(db, async (call) => {

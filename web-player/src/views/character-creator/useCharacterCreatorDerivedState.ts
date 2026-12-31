@@ -374,7 +374,7 @@ export function useCharacterCreatorDerivedState(args: {
       form.level,
       form.subclass || null,
     ).map((choice) => ({
-      key: `creator:${choice.key}`,
+      key: choice.key,
       title: choice.title,
       sourceLabel: choice.sourceLabel,
       count: choice.count,
@@ -463,7 +463,10 @@ export function useCharacterCreatorDerivedState(args: {
     [featSummaries]
   );
   const levelUpFeatConflict = React.useMemo(() => {
+    // A feat from the species or background counts too: it can't be taken again at a level-up.
     const counts = new Map<string, number>();
+    const levelUpFeatIds = new Set(form.chosenLevelUpFeats.map((entry) => entry.featId));
+    for (const id of new Set([form.chosenRaceFeatId, form.chosenBgOriginFeatId])) if (id && levelUpFeatIds.has(id)) counts.set(id, 1);
     for (const entry of form.chosenLevelUpFeats) {
       if (!entry?.featId) continue;
       counts.set(entry.featId, (counts.get(entry.featId) ?? 0) + 1);
@@ -474,7 +477,7 @@ export function useCharacterCreatorDerivedState(args: {
       if (!detail?.parsed.repeatable) return `Duplicate feat selected: ${featId}`;
     }
     return null;
-  }, [form.chosenLevelUpFeats, levelUpFeatDetails]);
+  }, [form.chosenLevelUpFeats, form.chosenRaceFeatId, form.chosenBgOriginFeatId, levelUpFeatDetails]);
 
   const eligibleInvocationIds = React.useMemo(() => {
     const selectedCantrips = classCantrips.filter((spell) => form.chosenCantrips.includes(spell.id));

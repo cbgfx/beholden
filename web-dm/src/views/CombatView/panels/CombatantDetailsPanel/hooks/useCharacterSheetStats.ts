@@ -11,21 +11,21 @@ import {
 } from "@beholden/shared/domain/monsters";
 import { hasZeroSpeedCondition, SLOW_SPEED_PENALTY } from "@beholden/shared/domain";
 
-/** Zeroes every movement mode (walk/fly/swim/climb/burrow) in a monster's raw speed value —
- * used when a condition sets Speed to 0, so e.g. a flying creature that's Paralyzed doesn't
- * still show its fly speed. The server pre-formats monster speed as a display string (e.g.
- * "walk 0 ft., fly 40 ft. (hover)"), so the common case is zeroing the numbers inside that
+/** Changes every movement mode (walk/fly/swim/climb/burrow) in a monster's raw speed value —
+ * used when a condition sets Speed to 0 or slows it, so e.g. a flying creature that's Paralyzed
+ * doesn't still show its fly speed. The server pre-formats monster speed as a display string
+ * (e.g. "walk 0 ft., fly 40 ft. (hover)"), so the common case is changing the numbers inside that
  * string rather than an object of raw mode values — but the object/number shapes are handled
  * too, since parseSpeedVal/parseSpeedDisplay themselves accept any of the three. */
-function zeroMonsterSpeed(rawSpeed: unknown): unknown {
+function changeMonsterSpeed(rawSpeed: unknown, change: (feet: number) => number): unknown {
   if (rawSpeed == null) return rawSpeed;
-  if (typeof rawSpeed === "number") return 0;
-  if (typeof rawSpeed === "string") return rawSpeed.replace(/\d+(?=\s*ft\.)/gi, "0");
+  if (typeof rawSpeed === "number") return change(rawSpeed);
+  if (typeof rawSpeed === "string") return rawSpeed.replace(/\d+(?=\s*ft\.)/gi, (feet) => String(change(Number(feet))));
   if (typeof rawSpeed === "object") {
     return Object.fromEntries(
       Object.entries(rawSpeed as Record<string, unknown>).map(([mode, value]) => [
         mode,
-        typeof value === "number" ? 0 : typeof value === "string" ? value.replace(/\d+/g, "0") : value,
+        typeof value === "number" ? change(value) : typeof value === "string" ? value.replace(/\d+/g, (feet) => String(change(Number(feet)))) : value,
       ])
     );
   }
@@ -68,7 +68,9 @@ export function useCharacterSheetStats(args: {
     const conditions = combatant.conditions ?? [];
     const zeroSpeed = hasZeroSpeedCondition(conditions);
     const slowed = !zeroSpeed && conditions.some((condition) => condition.key === "slow");
-    const rawSpeed = zeroSpeed ? zeroMonsterSpeed(rawSpeedBase) : rawSpeedBase;
+    const slowDown = (feet: number) => Math.max(0, feet - SLOW_SPEED_PENALTY);
+    const rawSpeed = zeroSpeed ? changeMonsterSpeed(rawSpeedBase, () => 0)
+      : slowed ? changeMonsterSpeed(rawSpeedBase, slowDown) : rawSpeedBase;
 
     const speed = isMonster
       ? parseSpeedVal(rawSpeed)
@@ -77,7 +79,7 @@ export function useCharacterSheetStats(args: {
         : (() => {
             const n = Number(player?.speed);
             const base = Number.isFinite(n) && n >= 0 ? n : 30;
-            return slowed ? Math.max(0, base - SLOW_SPEED_PENALTY) : base;
+            return slowed ? slowDown(base) : base;
           })();
 
     const speedDisplay = isMonster

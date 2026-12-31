@@ -54,6 +54,8 @@ export function useLevelUpSubmit(args: {
   invocationFeatChoices: import("@/domain/character/invocationFeatChoices").InvocationFeatChoiceEntry[];
   allInvocationFeatChoices: import("@/domain/character/invocationFeatChoices").InvocationFeatChoiceEntry[];
   grantedFeatDetails?: BuildLevelUpPayloadArgs["grantedFeatDetails"];
+  classGrantedFeats?: BuildLevelUpPayloadArgs["classGrantedFeats"];
+  classGrantedFeatSpellOptions?: BuildLevelUpPayloadArgs["classGrantedFeatSpellOptions"];
   chosenFeatureChoices: Record<string, string[]>;
   expertiseChoices: Array<{ key: string; source: string }>;
   expertiseReplacementChoices: Array<{ key: string; source: string }>;
@@ -295,6 +297,8 @@ export function useLevelUpSubmit(args: {
         invocationFeatChoices,
         allInvocationFeatChoices,
         grantedFeatDetails,
+        classGrantedFeats: args.classGrantedFeats,
+        classGrantedFeatSpellOptions: args.classGrantedFeatSpellOptions,
         chosenFeatureChoices,
         expertiseChoices,
         expertiseReplacementChoices,

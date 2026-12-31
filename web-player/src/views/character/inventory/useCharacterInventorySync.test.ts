@@ -109,3 +109,12 @@ it("keeps a rolled charge maximum across loads, while a fixed one follows the ca
   const hook = await renderHook(useCharacterInventorySync, { inventory, inventoryContainers: [] });
   expect(hook.result.items.map((item) => [item.charges, item.chargesMax])).toEqual([[12, 12], [4, 10]]);
 });
+
+it("asks for a very large inventory in groups of 250 without missing or repeating an item", async () => {
+  const inventory = Array.from({ length: 620 }, (_, index) => ({ id: `row${index}`, itemId: `i_${index}`, name: `Item ${index}`, source: "compendium", quantity: 1, equipped: false })) as InventoryItem[];
+  await renderHook(useCharacterInventorySync, { inventory, inventoryContainers: [] });
+  // Descriptions are read separately, with includeText.
+  const groups = h.api.mock.calls.map(([, init]) => JSON.parse(init.body)).filter((body) => !body.includeText).map((body) => body.ids as string[]);
+  expect(groups.map((ids) => ids.length)).toEqual([250, 250, 120]);
+  expect(new Set(groups.flat()).size).toBe(620);
+});

@@ -167,8 +167,12 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
     classInvocations,
   });
   const invocationFeatChoices = React.useMemo(
-    () => getInvocationFeatChoices(classInvocations, form.chosenInvocations, featSummaries),
-    [classInvocations, featSummaries, form.chosenInvocations],
+    () => getInvocationFeatChoices(classInvocations, form.chosenInvocations, featSummaries, [
+      form.chosenRaceFeatId, form.chosenBgOriginFeatId, ...Object.values(form.chosenClassFeatIds),
+      ...form.chosenLevelUpFeats.map((entry) => entry.featId),
+    ], form.chosenFeatOptions),
+    [classInvocations, featSummaries, form.chosenInvocations, form.chosenRaceFeatId, form.chosenBgOriginFeatId,
+      form.chosenClassFeatIds, form.chosenLevelUpFeats, form.chosenFeatOptions],
   );
   const invocationGrantedFeatChoices = useInvocationGrantedFeatChoices({
     ruleset: form.ruleset ?? "5.5e",
@@ -278,7 +282,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
   const invocCount = invocTable.length > 0 ? tableValueAtLevel(invocTable, form.level) : 0;
   const currentRequirements = collectCreatorRequirements({
     form, isEditing, editSummaryFallback, creatorResolvedScores, invocCount, hpReviewRequired,
-    hpReviewed: hpReview.reviewed, invocationFeatChoices,
+    hpReviewed: hpReview.reviewed, invocationFeatChoices, featSummaries,
     invocationGrantedFeatChoicesValid: invocationGrantedFeatChoices.valid, allFeatSpellChoiceOptions,
     featDetailCache, featLoad, classDetail, raceDetail, bgDetail, loadRequirements,
     classSpellOptionsLoaded, loadStates: catalogs.loadStates,

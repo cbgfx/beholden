@@ -621,3 +621,42 @@ describe("buildCharacterViewDerivedState", () => {
     expect(state.effectiveAc).toBe(14);
   });
 });
+
+describe("numbers read straight from the rules", () => {
+  it("knows the experience needed for every level", () => {
+    const book = [0, 0, 300, 900, 2_700, 6_500, 14_000, 23_000, 34_000, 48_000, 64_000, 85_000, 100_000, 120_000, 140_000, 165_000, 195_000, 225_000, 265_000, 305_000, 355_000];
+    for (let level = 1; level <= 20; level += 1) {
+      const args = buildArgs();
+      args.char.level = level;
+      const sheet = buildCharacterViewDerivedState(args);
+      expect([level, sheet.xpLevelStart, sheet.xpNeeded]).toEqual([level, book[level], book[level + 1] ?? 0]);
+    }
+  });
+
+  it("works out each spellcasting class's save DC and attack bonus from its own ability", () => {
+    const args = buildArgs();
+    args.char.level = 9;
+    args.char.intScore = 18;
+    args.char.wisScore = 13;
+    const detail = (id: string, name: string, spellAbility: string) => ({ id, name, hd: 8, spellAbility, slotsReset: "L", autolevels: [], preparation: "prepared" });
+    args.classSelections = [
+      { entry: { id: "w", classId: "c_wizard", className: "Wizard", level: 5, subclass: null }, detail: detail("c_wizard", "Wizard", "int") },
+      { entry: { id: "d", classId: "c_druid", className: "Druid", level: 4, subclass: null }, detail: detail("c_druid", "Druid", "wis") },
+    ] as unknown as CharacterViewDerivedStateArgs["classSelections"];
+    // Level 9: proficiency +4. Intelligence 18 is +4 and Wisdom 13 is +1.
+    expect(buildCharacterViewDerivedState(args).classSpellcastingStates.map((state) => [state.className, state.saveDc, state.attackBonus]))
+      .toEqual([["Wizard", 16, 8], ["Druid", 13, 5]]);
+  });
+
+  it("limits what Dexterity adds to medium armor, and gives heavy armor none", () => {
+    const wearing = (type: string, dex: number) => {
+      const args = buildArgs();
+      args.char.dexScore = dex;
+      args.char.overrides = { tempHp: 0, acBonus: 0, hpMaxBonus: 0 };
+      args.char.characterData!.inventory = [{ id: "armor", name: "Armor", quantity: 1, equipped: true, equipState: "worn", type, ac: 14 }] as never;
+      return buildCharacterViewDerivedState(args).effectiveAc;
+    };
+    expect([wearing("Light Armor", 18), wearing("Medium Armor", 18), wearing("Heavy Armor", 18)]).toEqual([18, 16, 14]);
+    expect([wearing("Light Armor", 12), wearing("Medium Armor", 12), wearing("Heavy Armor", 12)]).toEqual([15, 15, 14]);
+  });
+});

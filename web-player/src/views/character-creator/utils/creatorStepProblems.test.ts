@@ -18,6 +18,17 @@ const assigned = { str: 0, dex: 1, con: 2, int: 3, wis: 4, cha: 5 };
 const ids = (problems: Array<{ id: string }>) => problems.map((problem) => problem.id);
 
 describe("required choices that step buttons could skip", () => {
+  it("asks for another species feat when the background gives the same one", () => {
+    const problems = (raceFeat: string | null, repeatable = false) => ids(creatorStepProblems({
+      form: { ...blank(), chosenRaceFeatId: raceFeat, chosenBgOriginFeatId: "f_alert" }, raceDetail: null, bgDetail: null,
+      skillOverlaps: [], original: { raceId: "human", bgId: "soldier" }, featSummaries: [{ id: "f_alert", repeatable }],
+    }));
+    expect(problems("f_alert")).toEqual(["same-origin-feat"]);
+    expect(problems("f_alert", true)).toEqual([]);
+    expect(problems("f_lucky")).toEqual([]);
+    expect(problems(null)).toEqual([]);
+  });
+
   it("lists every missing species, background and ability score choice", () => {
     const problems = creatorStepProblems({ form: blank(), raceDetail: human, bgDetail: soldier, skillOverlaps: [], original: null });
     expect(problems.map(({ id, step }) => [id, step])).toEqual([
@@ -104,4 +115,14 @@ describe("step ticks", () => {
     expect([...incompleteSteps([todo(2)])].sort((a, b) => a - b)).toEqual([2, 6, 7, 8, 9]);
     expect(incompleteSteps([todo(1)]).size).toBe(12);
   });
+});
+
+it("asks for background abilities in either way of spreading them, and only when the background gives any", () => {
+  const check = (mode: "split" | "even", bonuses: Record<string, number>, background = soldier) =>
+    ids(backgroundProblems({ ...blank(), bgAbilityMode: mode, bgAbilityBonuses: bonuses }, background));
+  expect(check("split", { str: 2, con: 1 })).toEqual([]);
+  expect(check("split", { str: 1, dex: 1, con: 1 })).toEqual(["background-abilities"]);
+  expect(check("even", { str: 1, dex: 1, con: 1 })).toEqual([]);
+  // A 5e background has no ability increases at all.
+  expect(check("split", {}, { ...soldier, proficiencies: { ...soldier.proficiencies!, abilityScores: [] } })).toEqual([]);
 });

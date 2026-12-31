@@ -11,7 +11,7 @@ import {
 } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import type { CreatorFeatureLike } from "@/views/character-creator/utils/CharacterCreatorClassCoreUtils";
 import { featureSelectionState } from "@beholden/shared/domain/classFeatureChoices";
-import { resolveSpeciesTraitEffects } from "@/domain/character/speciesTraitChoices";
+import { resolveSpeciesTraitEffects, speciesTraitDisplayName } from "@/domain/character/speciesTraitChoices";
 
 interface CharacterFeatureLike {
   companionScaling?: import("@beholden/shared/domain/compendium/grandCompendiumSchemas").CompanionScaling | import("@beholden/shared/domain/compendium/grandCompendiumSchemas").CompanionScaling[];
@@ -311,7 +311,7 @@ export function buildAppliedCharacterFeatures(args: BuildAppliedCharacterFeature
     addFeature({
       id: `race:${raceDetail?.id}:${trait.name}`,
       kind: "species",
-      name: trait.name,
+      name: speciesTraitDisplayName(String(raceDetail?.id ?? ""), trait, charData?.chosenFeatureChoices),
       text: trait.text,
       preparedSpellProgression: trait.preparedSpellProgression,
       scalingRolls: trait.scalingRolls,

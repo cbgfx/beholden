@@ -181,7 +181,7 @@ export function restoreBattleSmithFacts(entry: JsonRecord): JsonRecord {
           && list(effect.grants).some(value => /^martial weapons$/i.test(String(value))));
         const intelligence = effects.some(effect => effect.type === "attack" && effect.mode === "weapon_ability_override" && effect.ability === "int");
         const missing = [
-          ...(!martial ? [{ type: "proficiency_grant", category: "weapon", grants: ["Martial weapons"] }] : []),
+          ...(!martial ? [{ type: "proficiency_grant", category: "weapon", grants: ["Martial Weapons"] }] : []),
           ...(!intelligence ? [{ type: "attack", mode: "weapon_ability_override", ability: "int", gate: { weaponFilters: ["magic_weapon"] } }] : []),
         ];
         if (missing.length) feature = { ...feature, effects: [...effects, ...missing] };

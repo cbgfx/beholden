@@ -60,11 +60,13 @@ export function ClassFeaturesPanel(props: {
       class: [], race: [], background: [], feats: [],
     };
     for (const feature of classFeaturesList) groups[getGroup(feature.id)].push(feature);
-    const sort = (arr: typeof classFeaturesList) => arr.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    // Numbers count as numbers, so "Level 10: ..." comes after "Level 2: ...".
+    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true });
+    const sort = (arr: typeof classFeaturesList) => arr.sort(byName);
     groups.class.sort((a, b) => {
       const aOrder = classOrder.get(getClassEntryId(a.id) ?? "") ?? Number.MAX_SAFE_INTEGER;
       const bOrder = classOrder.get(getClassEntryId(b.id) ?? "") ?? Number.MAX_SAFE_INTEGER;
-      return aOrder - bOrder || a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+      return aOrder - bOrder || byName(a, b);
     });
     return { class: groups.class, race: sort(groups.race), background: sort(groups.background), feats: sort(groups.feats) };
   }, [classFeaturesList, classOrder]);

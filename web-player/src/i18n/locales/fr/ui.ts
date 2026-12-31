@@ -377,7 +377,7 @@ export default {
   "Expend slot": "Dépenser un emplacement",
   "Expertise": "Expertise",
   "Expertise at Level {{value1}}": "Expertise au niveau {{value1}}",
-  "Expertise Replacement at Level {{value1}}": "Remplacement d’expertise au niveau {{value1}}",
+  "Expertise Replacement at Level {{value1}} (optional)": "Remplacement d’expertise au niveau {{value1}} (facultatif)",
   "Export character": "Exporter le personnage",
   "Facility": "Installation",
   "Facility Details": "Détails de l'installation",

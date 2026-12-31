@@ -147,7 +147,7 @@ export function LevelUpChoicesStep({ char, model }: { char: LevelUpCharacter; mo
       )}
 
       {expertiseReplacementChoices.length > 0 && (
-        <Section title={translateUi("Expertise Replacement at Level {{value1}}", { value1: nextLevel })} accent={accentColor}>
+        <Section title={translateUi("Expertise Replacement at Level {{value1}} (optional)", { value1: nextLevel })} accent={accentColor}>
           <ExpertiseReplacementSection
             accentColor={accentColor}
             replacementChoices={expertiseReplacementChoices}

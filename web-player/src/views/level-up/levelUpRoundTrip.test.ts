@@ -1,3 +1,4 @@
+import { projectCharacterBuild } from "@beholden/shared/domain/characterBuild";
 import { expect, it } from "vitest";
 import { buildClassLevelReduction } from "@beholden/shared/domain/progressionReduction";
 import { buildLevelUpPayload } from "./buildLevelUpPayload";
@@ -114,6 +115,31 @@ it.each([true,false])("preserves damage when a current Tough grant grows, includ
   expect(back.characterData.extraFeatIds).toEqual(["tough"]);
 });
 
+// Blessed Warrior taken at a level-up: the cantrips were remembered, but never reached the sheet.
+it("puts what a class-granted feat gives on the sheet, once, and takes it off again", () => {
+  const args = input(), base = args.chosenFeatDetail!;
+  const choices = [{ id: "cantrips", type: "spell", count: 1, options: ["Cleric"], level: 0 }, { id: "tool", type: "proficiency", count: 1, options: ["Drum"] }];
+  const feat = { ...base, id: "blessed", name: "Blessed Warrior", parsed: { ...base.parsed, choices, grants: { ...base.parsed.grants, abilityIncreases: {}, skills: ["Arcana"] } } } as typeof base;
+  const choice = { key: "invocation:lesson", title: "Lessons", sourceLabel: "Lessons", count: 1, options: [{ id: "blessed", name: "Blessed Warrior" }, { id: "plain", name: "Plain" }] };
+  const invocation = { id: "lessons", prerequisite: { level: 2 }, effects: [{ type: "feat_choice", mode: "learn", choiceId: "lesson", count: { value: 1 } }] };
+  const up = (char: typeof args.char, cantrip: string, details = [feat], picked = "blessed") => buildLevelUpPayload({ ...args, char, asiMode: null, chosenFeatDetail: null, featAbilityBonuses: {},
+    chosenInvocations: ["lessons"], invocationFeatChoices: [choice], invocationDefinitions: [invocation], classGrantedFeats: details,
+    chosenFeatOptions: { [choice.key]: [picked], ...(picked === "blessed" ? { "extra:blessed:cantrips": [cantrip], "extra:blessed:tool": ["Drum"] } : {}) },
+    classGrantedFeatSpellOptions: { "extra:blessed:cantrips": [{ id: "s_light", name: "Light" }, { id: "s_mending", name: "Mending" }] } });
+  const granted = (data: any) => Object.fromEntries(["spells", "skills", "tools"].map((category) => [category,
+    data.proficiencies[category].filter((entry: any) => entry.featId === "blessed").map((entry: any) => entry.name)]));
+
+  const first = up(args.char, "s_light");
+  expect(granted(first.characterData)).toEqual({ spells: ["Light"], skills: ["Arcana"], tools: ["Drum"] });
+  const after = { ...args.char, characterData: first.characterData } as typeof args.char;
+  expect(granted(up(after, "s_mending").characterData)).toEqual({ spells: ["Mending"], skills: ["Arcana"], tools: ["Drum"] });
+  expect(granted(up(after, "", [], "plain").characterData)).toEqual({ spells: [], skills: [], tools: [] });
+
+  const back = reduce(first);
+  if ("error" in back) throw Error(back.error);
+  expect(granted(projectCharacterBuild(back.characterData))).toEqual({ spells: [], skills: [], tools: [] });
+});
+
 it("applies a fixed Epic Boon increase above 20 and records a reversible increase", () => {
   const args = input(20);
   const detail = { ...args.chosenFeatDetail!, parsed: { ...args.chosenFeatDetail!.parsed, category: "E", grants: { ...args.chosenFeatDetail!.parsed.grants, abilityIncreases: { constitution: 1 } } } };
@@ -183,4 +209,44 @@ it('B3: a sheet-added Tough without an editor save grows once and reverses witho
   const back=reduce(payload);if('error'in back)throw Error(back.error);
   expect(back.hpCurrent).toBe(13);
   expect(back.characterData.extraFeatIds).toEqual(['tough']);
+});
+
+// Bardic Versatility trades one expertise for another. It used to add the new one and keep the old.
+it.each([["saved with its choice", { sourceKey: "classexpertise:3:Expertise", classEntryId: "fighter" }], ["saved without its choice, as level-up used to", {}]])(
+  "swaps an expertise %s and gives the old one back on levelling down", (_label, link) => {
+    const levels = [
+      { level: 3, features: [{ id: "expertise", name: "Expertise", choices: [{ kind: "expertise", known: { 3: 2, 10: 4 } }] }] },
+      { level: 4, features: [{ id: "versatility", name: "Bardic Versatility", choices: [{ kind: "expertise", known: { 4: 1 }, replace: true }] }] },
+    ];
+    const args = input(10);
+    args.char = { className: "Bard", hpMax: 15, hpCurrent: 15, characterData: withCharacterBuild({
+      classes: [{ id: "fighter", classId: "c_bard", className: "Bard", level: 3 }],
+      chosenFeatOptions: { "classexpertise:3:Expertise": ["Stealth", "Deception"] },
+      proficiencies: { expertise: ["Stealth", "Deception"].map((name) => ({ name, source: "Expertise", ...link })) },
+    }, { classes: [{ owner: "fighter", detail: { id: "c_bard", levels } }], talents: [] } as never) };
+    Object.assign(args, { nextLevel: 4, nextClassLevel: 4, asiMode: null, chosenFeatDetail: null, chosenFeatOptions: {}, featAbilityBonuses: {},
+      classDetailName: "Bard", classDetail: { id: "c_bard", levels },
+      expertiseReplacementChoices: [{ key: "classexpertise:4:Bardic Versatility", source: "Bardic Versatility" }],
+      chosenExpertise: { "classexpertise:3:Expertise": ["Stealth", "Deception"], "classexpertise:4:Bardic Versatility:target": ["Deception"], "classexpertise:4:Bardic Versatility": ["Insight"] } });
+    const payload = buildLevelUpPayload(args), data = payload.characterData as Record<string, any>;
+    const names = (value: Record<string, any>) => value.proficiencies.expertise.map((entry: { name: string }) => entry.name).sort();
+    expect(names(data)).toEqual(["Insight", "Stealth"]);
+    expect(data.chosenFeatOptions).toEqual({ "classexpertise:3:Expertise": ["Stealth", "Insight"] });
+    const back = buildClassLevelReduction({ classEntryId: "fighter", classes: data.classes, characterData: data, level: 4,
+      hpMax: Number(payload.hpMax), hpCurrent: Number(payload.hpCurrent) });
+    if ("error" in back) throw new Error(back.error);
+    expect(names(back.characterData)).toEqual(["Deception", "Stealth"]);
+  });
+
+it("takes back the expertise a level gave when that level is removed", () => {
+  const levels = [{ level: 2, features: [{ id: "expertise", name: "Level 2: Expertise", choices: [{ kind: "expertise", known: { 2: 2 } }] }] }];
+  const key = "classexpertise:2:Level 2: Expertise", args = input(10);
+  Object.assign(args, { asiMode: null, chosenFeatDetail: null, chosenFeatOptions: {}, featAbilityBonuses: {}, classDetail: { id: "c_bard", levels },
+    expertiseChoices: [{ key, source: "Level 2: Expertise" }], chosenExpertise: { [key]: ["Stealth", "Insight"] } });
+  const payload = buildLevelUpPayload(args), data = payload.characterData as Record<string, any>;
+  expect(data.proficiencies.expertise).toHaveLength(2);
+  const back = buildClassLevelReduction({ classEntryId: "fighter", classes: data.classes, characterData: data, level: 2,
+    hpMax: Number(payload.hpMax), hpCurrent: Number(payload.hpCurrent) });
+  if ("error" in back) throw new Error(back.error);
+  expect((back.characterData.proficiencies as any).expertise).toEqual([]);
 });

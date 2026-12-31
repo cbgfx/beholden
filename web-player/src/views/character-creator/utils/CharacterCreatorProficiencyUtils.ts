@@ -5,6 +5,7 @@ import {
 } from "../constants/CharacterCreatorConstants";
 import {
   getClassExpertiseChoices,
+  getSlotLevelTriggeredSpellChoicesUpToLevel,
 } from "./CharacterCreatorUtils";
 import {
   dedupeTaggedItems,
@@ -37,7 +38,6 @@ import type { ProficiencyMap, TaggedItem } from "@/views/character/CharacterShee
 import {
   parseAppliedClassFeatureEffects,
   parseAppliedSpeciesTraitEffects,
-  getWeaponMasteryChoice,
 } from "./CharacterCreatorClassFeatureUtils";
 import type {
   CreatorBackgroundFeatLike,
@@ -217,10 +217,6 @@ export function buildProficiencyMap(args: {
     form.chosenSkills.forEach((name) => skills.push({ name, source: className }));
     const classLanguages = getClassLanguages(classDetail, form.level, form.subclass);
     classLanguages?.fixed.forEach((name) => pushLanguage(name, classLanguages.source));
-    const masteryChoice = getWeaponMasteryChoice(classDetail, form.level);
-    if (masteryChoice) {
-      form.chosenWeaponMasteries.forEach((name) => weapons.push({ name, source: masteryChoice.source }));
-    }
 
     const parsedClassFeatures = parseAppliedClassFeatureEffects(classDetail, form.level, form.subclass ?? null, form.chosenOptionals, form.chosenFeatureChoices);
     const classFeatureGrants = collectTaggedGrantsFromEffects(parsedClassFeatures);
@@ -262,6 +258,12 @@ export function buildProficiencyMap(args: {
         : classSpells;
       resolveSelectedSpellOptionEntries(form.chosenFeatOptions[key] ?? [], spellChoiceOptionsByKey[key] ?? fallbackOptions)
         .forEach((spell) => spells.push({ id: String(spell.id), name: spell.name, source: choice.source.name, level: choice.source.level, sourceKey: key, featureId: choice.source.rawFeatureId ?? undefined }));
+    });
+
+    // A Wizard's Savant feature adds one spell whenever a new spell-slot level opens.
+    getSlotLevelTriggeredSpellChoicesUpToLevel(classDetail as unknown as Parameters<typeof getSlotLevelTriggeredSpellChoicesUpToLevel>[0], form.level, form.subclass || null).forEach((choice) => {
+      resolveSelectedSpellOptionEntries(form.chosenFeatOptions[choice.key] ?? [], spellChoiceOptionsByKey[choice.key] ?? classSpells)
+        .forEach((spell) => spells.push({ id: String(spell.id), name: spell.name, source: choice.sourceLabel, level: choice.triggerLevel, sourceKey: choice.key }));
     });
 
     for (const [featureName, feat] of Object.entries(classFeatDetails)) {

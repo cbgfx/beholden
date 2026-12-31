@@ -45,7 +45,8 @@ function progressionFor(selection: MulticlassSpellcastingClass): { progression: 
     ? selection.detail.subclassDetails?.[selectedSubclass]
       ?? Object.values(selection.detail.subclassDetails ?? {}).find((value) => typeof value !== "string" && value.name === selectedSubclass)
     : null;
-  if (subclass && typeof subclass !== "string" && subclass.spellcasting?.contribution === "third") {
+  // A subclass that brings its own spellcasting is a third caster in both editions, marked or not.
+  if (subclass && typeof subclass !== "string" && subclass.spellcasting) {
     return { progression: "third" };
   }
   if (selection.detail.slotsReset === "S") return { progression: "pact" };
@@ -69,7 +70,9 @@ function ownSlotProgression(selection: MulticlassSpellcastingClass): number[] | 
     : null;
   if (!subclass || typeof subclass === "string") return null;
   const rows = subclass.spellcasting?.progression ?? [];
-  return [...rows].reverse().find((row) => row.level <= selection.entry.level)?.slots ?? null;
+  // A subclass's table starts with the 1st-level slots; index 0 stays free for the cantrips.
+  const slots = [...rows].reverse().find((row) => row.level <= selection.entry.level && row.slots)?.slots;
+  return slots ? [0, ...slots] : null;
 }
 
 /**

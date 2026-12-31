@@ -3,7 +3,7 @@ import React from "react";
 import { C } from "@/lib/theme";
 import { SectionTitle } from "@/ui/SectionTitle";
 import { abilityMod, formatModifier } from "@/views/character/CharacterSheetUtils";
-import { normalizeChoiceKey } from "@/views/character-creator/utils/CharacterCreatorUtils";
+import { isClassExpertiseKey, normalizeChoiceKey } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import { ABILITY_KEYS, ABILITY_LABELS } from "@/views/character-creator/constants/CharacterCreatorConstants";
 import type { HpChoice } from "@/views/level-up/LevelUpTypes";
 
@@ -302,6 +302,10 @@ export function ExpertiseReplacementSection(props: {
         const target = chosenExpertise[targetKey]?.[0] ?? null;
         const selected = chosenExpertise[choice.key] ?? [];
         const proficientSkillKeys = new Set(proficientSkills.map((skill) => normalizeChoiceKey(skill)));
+        // Only the skills chosen for the class's own Expertise can be traded, not one from a feat.
+        const replaceable = existingExpertise.filter((skill) => Object.entries(chosenExpertise).some(([key, names]) =>
+          isClassExpertiseKey(key) && !replacementChoices.some((entry) => key === entry.key || key === `${entry.key}:target`)
+          && names.some((name) => normalizeChoiceKey(name) === normalizeChoiceKey(skill))));
         const existingExpertiseKeys = new Set(existingExpertise.map((skill) => normalizeChoiceKey(skill)));
         const newSkillOptions = (choice.options ?? proficientSkills)
           .filter((skill) => proficientSkillKeys.has(normalizeChoiceKey(skill)))
@@ -315,7 +319,7 @@ export function ExpertiseReplacementSection(props: {
             <div style={{ fontSize: "var(--fs-body)", fontWeight: 800, color: C.text, marginBottom: 8 }}>{choice.source}</div>
             <div style={{ fontSize: "var(--fs-small)", color: C.muted, marginBottom: 6 }}>{translateUi("Replace this Expertise:")}</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-              {existingExpertise.map((skill) => (
+              {replaceable.map((skill) => (
                 <ChoiceBtn
                   key={skill}
                   active={target !== null && normalizeChoiceKey(target) === normalizeChoiceKey(skill)}

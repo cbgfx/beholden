@@ -28,6 +28,18 @@ describe("Invocation Feat choices", () => {
     expect(selectedInvocationFeatIds(choices, { "invocation:lessons_origin_feat": ["f_actor", "f_alert"] })).toEqual(["f_alert"]);
   });
 
+  it("leaves out a feat the character already has, unless it may be repeated or was picked here", () => {
+    const feats = [
+      { id: "f_alert", name: "Alert", category: "O" },
+      { id: "f_lucky", name: "Lucky", category: "O" },
+      { id: "f_skilled", name: "Skilled", category: "O", repeatable: true },
+    ];
+    const offered = (taken: string[], picked: string[] = []) =>
+      getInvocationFeatChoices([lessons], [lessons.id], feats, taken, { "invocation:lessons_origin_feat": picked })[0].options.map((feat) => feat.id);
+    expect(offered(["f_alert", "f_skilled"])).toEqual(["f_lucky", "f_skilled"]);
+    expect(offered(["f_alert"], ["f_alert"])).toEqual(["f_alert", "f_lucky", "f_skilled"]);
+  });
+
   it("has no choice when the Invocation is not selected", () => {
     expect(getInvocationFeatChoices([lessons], [], [{ id: "f_alert", name: "Alert", category: "Origin" }])).toEqual([]);
   });

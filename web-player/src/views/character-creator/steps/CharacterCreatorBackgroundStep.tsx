@@ -1,4 +1,4 @@
-import { featCategoryMatches, selectableFeats } from "@/domain/character/featCatalog";
+import { featCategoryMatches, selectableFeats, withoutTakenFeats } from "@/domain/character/featCatalog";
 import { translateUi } from "@/i18n";
 import { UiText } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
@@ -624,7 +624,7 @@ export function renderBackgroundFromContext(ctx: CharacterCreatorStepRenderConte
     ? availableBackgrounds.filter((b) => b.name.toLowerCase().includes(ctx.bgSearch.toLowerCase()))
     : availableBackgrounds;
   const equipmentOptions = parseStartingEquipmentOptions(ctx.bgDetail?.equipmentOptions);
-  const originFeats = selectableFeats(ctx.featSummaries, [ctx.form.chosenBgOriginFeatId])
+  const originFeats = withoutTakenFeats(selectableFeats(ctx.featSummaries, [ctx.form.chosenBgOriginFeatId]), [ctx.form.chosenRaceFeatId], [ctx.form.chosenBgOriginFeatId])
     .filter((f) => featCategoryMatches(f.category, "origin"));
   const filteredBgFeats = ctx.bgOriginFeatSearch
     ? originFeats.filter((f) => f.name.toLowerCase().includes(ctx.bgOriginFeatSearch.toLowerCase()))

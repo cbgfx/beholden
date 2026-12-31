@@ -50,3 +50,17 @@ it("shows a Ranger's saved enemy and terrain when their real feature entries are
     expect(host.textContent).toContain("Favored Enemy: Fey"); expect(host.textContent).toContain("Favored Terrain: Coast");
   } finally { await act(async () => root.unmount()); }
 });
+
+it("orders class features by level, with level 10 after level 2", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div"), root = createRoot(host);
+  const names = ["Level 10: Retaliation", "Level 2: Reckless Attack", "Level 1: Rage"];
+  try {
+    await act(async () => root.render(<ClassFeaturesPanel accentColor="#fff" characterData={{}}
+      classFeaturesList={names.map((name, index) => ({ id: `class:barbarian:${index}`, name, text: "text" }))}
+      expandedClassFeatureIds={[]} onToggleClassFeatureExpanded={() => {}} onRemoveExtraFeat={async () => {}} />));
+    const positions = ["Level 1:", "Level 2:", "Level 10:"].map((level) => host.textContent!.indexOf(level));
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(positions).not.toContain(-1);
+  } finally { await act(async () => root.unmount()); vi.unstubAllGlobals(); }
+});

@@ -102,3 +102,40 @@ it("leaves the player where they are when a save finishes after they left the pa
   expect(mocks.api).toHaveBeenCalledTimes(1);
   expect(input.navigate).not.toHaveBeenCalled();
 });
+
+/** The character data as it would be stored, with the build turned back into plain fields. */
+async function savedData(overrides: Partial<Args>) {
+  const hook = await renderHook(() => useLevelUpSubmit(args(overrides)));
+  await act(async () => { await hook.result.confirm(); });
+  expect(mocks.api).toHaveBeenCalledTimes(1);
+  return projectCharacterBuild(JSON.parse(mocks.api.mock.calls[0][1].body).characterData) as Record<string, any>;
+}
+
+it("saves every kind of proficiency a class feature lets you choose, each in its own list", async () => {
+  const kinds = { skill: "Stealth", tool: "Drum", language: "Elvish", armor: "Heavy Armor", weapon: "Longsword", saving_throw: "Wisdom" } as const;
+  const data = await savedData({
+    classFeatureProficiencyChoices: Object.keys(kinds).map((category) => ({ key: `pick:${category}`, category: category as keyof typeof kinds, sourceLabel: "Training" })),
+    chosenFeatureChoices: Object.fromEntries(Object.entries(kinds).map(([category, name]) => [`pick:${category}`, [name]])),
+  });
+  const names = (list: string) => (data.proficiencies[list] ?? []).map((entry: { name: string }) => entry.name);
+  expect({ skills: names("skills"), tools: names("tools"), languages: names("languages"), armor: names("armor"), weapons: names("weapons"), saves: names("saves") })
+    .toEqual({ skills: ["Stealth"], tools: ["Drum"], languages: ["Elvish"], armor: ["Heavy Armor"], weapons: ["Longsword"], saves: ["Wisdom"] });
+});
+
+it.each([["roll", 6], ["manual", 6], ["average", null]] as const)("records the die only when one was rolled (%s)", async (hpChoice, recorded) => {
+  const data = await savedData({ hpChoice, physicalDieResult: 6 });
+  expect(data.hpProgressionHistory.at(-1)).toMatchObject({ hpMethod: hpChoice, hitDieResult: recorded });
+});
+
+it("saves a feature's spell pick, but not a pick that only refers to a spell", async () => {
+  const option = { id: "s_light", name: "Light" };
+  const choice = (key: string, grantsSpell?: boolean) => ({ key, title: key, sourceLabel: key, count: 1, level: 0, options: [], ...(grantsSpell === undefined ? {} : { grantsSpell }) });
+  const data = await savedData({
+    chosenFeatOptions: { feature: ["s_light"], reference: ["s_fire"] },
+    classFeatureResolvedSpellChoices: [choice("feature")] as never, classFeatureSpellChoiceOptions: { feature: [option] },
+    invocationResolvedSpellChoices: [choice("reference", false)] as never, invocationSpellChoiceOptions: { reference: [{ id: "s_fire", name: "Fire Bolt" }] },
+  });
+  const spells = data.proficiencies.spells.map((entry: { name: string }) => entry.name);
+  expect(spells).toContain("Light");
+  expect(spells).not.toContain("Fire Bolt");
+});

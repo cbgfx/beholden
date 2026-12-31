@@ -280,7 +280,8 @@ export function useLevelUpDerivedState(args: {
         nextClassLevel,
         subclass || primaryClassEntry?.subclass || null,
       ).map((choice) => ({
-        key: `levelupslotgrowth:${nextLevel}:${choice.key}`,
+        // The same key the editor uses, so it recognises a spell chosen here.
+        key: choice.key,
         title: choice.title,
         sourceLabel: choice.sourceLabel,
         count: choice.count,
@@ -292,7 +293,7 @@ export function useLevelUpDerivedState(args: {
         schools: choice.schools,
         ritualOnly: false,
       })),
-    [classDetail, nextClassLevel, nextLevel, primaryClassEntry?.subclass, subclass]
+    [classDetail, nextClassLevel, primaryClassEntry?.subclass, subclass]
   );
   const spellChoiceReplacements = React.useMemo(
     () => getSpellChoiceReplacements({
@@ -525,10 +526,22 @@ export function useLevelUpDerivedState(args: {
         ...[char?.characterData?.chosenRaceFeatId, char?.characterData?.chosenBgOriginFeatId].filter((id): id is string => Boolean(id)),
       ], chosenFeatOptions),
     [mergedAutolevels, targetClassEntryId, nextClassLevel, featSummaries, classDetail?.name, subclass, primaryClassEntry?.subclass, chosenOptionals, selectedClassChoiceFeatureIds, char?.characterData, chosenFeatOptions]);
+  // Every feat the character has, or is taking at this level, that an invocation didn't grant.
+  const featsFromElsewhere = React.useMemo((): Array<string | null | undefined> => {
+    const data = char?.characterData;
+    const fromInvocations = new Set(Object.entries(data?.chosenFeatOptions ?? {})
+      .flatMap(([key, values]) => key.startsWith("invocation:") ? values : []));
+    return [
+      data?.chosenRaceFeatId as string | null | undefined, data?.chosenBgOriginFeatId as string | null | undefined, chosenFeatDetail?.id,
+      ...Object.values(data?.chosenClassFeatIds ?? {}) as string[],
+      ...(data?.chosenLevelUpFeats ?? []).map((entry) => entry.featId),
+      ...(data?.extraFeatIds ?? []).filter((id) => !fromInvocations.has(id)),
+    ];
+  }, [char?.characterData, chosenFeatDetail?.id]);
   const invocationFeatChoices = React.useMemo(
-    () => [...getInvocationFeatChoices(classInvocations, chosenInvocations, featSummaries),
+    () => [...getInvocationFeatChoices(classInvocations, chosenInvocations, featSummaries, featsFromElsewhere, chosenFeatOptions),
       ...classGrantedFeatChoices.filter((choice) => choice.classLevel === nextClassLevel || Boolean(chosenFeatOptions[choice.key]?.length) || Boolean(char?.characterData?.chosenFeatOptions?.[choice.key]?.length))],
-    [classInvocations, chosenInvocations, featSummaries, classGrantedFeatChoices, nextClassLevel, chosenFeatOptions, char?.characterData?.chosenFeatOptions],
+    [classInvocations, chosenInvocations, featSummaries, featsFromElsewhere, classGrantedFeatChoices, nextClassLevel, chosenFeatOptions, char?.characterData?.chosenFeatOptions],
   );
   const allInvocationFeatChoices = React.useMemo(
     () => [...getInvocationFeatChoices(classInvocations, classInvocations.map((invocation) => invocation.id), featSummaries), ...classGrantedFeatChoices],

@@ -128,3 +128,28 @@ test("the same item ID can coexist in different rulesets", async () => {
     assert.equal((await call("GET", `/api/compendium/items/${id}?ruleset=5.5e`)).body.ruleset, "5.5e");
   });
 });
+
+// Class kits, treasure and Replicate Magic Item all find items through this route. Taking the
+// other edition's copy, or "Flame Blade +1" for "Flame Blade", would put the wrong item in a pack.
+test("a name lookup prefers the exact name and stays in its own edition", async () => {
+  await withServer(async (call) => {
+    const save = (name: string, ruleset: "5e" | "5.5e") =>
+      call("POST", "/api/compendium/items", { ...flameBlade(), name, ruleset, description: [`${name} in ${ruleset}`] }, true);
+    for (const [name, ruleset] of [["Flame Blade", "5e"], ["Flame Blade", "5.5e"], ["Flame Blade of Ages", "5.5e"], ["Old Lantern", "5e"]] as const)
+      assert.equal((await save(name, ruleset)).status, 200);
+    const lookup = async (body: unknown) => (await call("POST", "/api/compendium/items/lookup", body)).body.rows
+      .map((row: any) => `${row.name} ${row.ruleset}`);
+
+    assert.deepEqual(await lookup({ names: ["flame blade"], ruleset: "5e" }), ["Flame Blade 5e"]);
+    assert.deepEqual(await lookup({ names: ["FLAME BLADE"], ruleset: "5.5e" }), ["Flame Blade 5.5e"]);
+    assert.deepEqual(await lookup({ names: ["Flame Blade"] }), ["Flame Blade 5.5e"], "without an edition the newer one wins");
+    assert.deepEqual(await lookup({ names: ["Flame Blade of"], ruleset: "5.5e" }), ["Flame Blade of Ages 5.5e"]);
+    assert.deepEqual(await lookup({ names: ["Old Lantern"], ruleset: "5.5e" }), [], "an item of the other edition is not a match");
+
+    // The same item asked for twice, by ID and by name, comes back once, with its own edition's text.
+    const id = (await call("POST", "/api/compendium/items/lookup", { names: ["Flame Blade"], ruleset: "5e" })).body.rows[0].id;
+    const { rows } = (await call("POST", "/api/compendium/items/lookup", { ids: [id, id], names: ["Flame Blade"], ruleset: "5e", includeText: true })).body;
+    assert.equal(rows.length, 1);
+    assert.deepEqual(rows[0].text, ["Flame Blade in 5e"]);
+  });
+});

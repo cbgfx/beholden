@@ -92,11 +92,16 @@ export function creatorStepProblems(args: {
   bgDetail: BgDetail | null;
   classDetail?: Pick<CreatorClassDetailLike, "equipmentOptions"> | null;
   skillOverlaps: SkillOverlap[];
+  featSummaries?: Array<{ id: string; repeatable?: boolean }>;
   /** Null when creating; the saved species and background when editing. */
   original: { raceId: string; bgId: string } | null;
 }): StepProblem[] {
   const { form, raceDetail, bgDetail, skillOverlaps, original } = args;
+  // A species feat picked first can turn out to be the one the background gives.
+  const sameFeat = Boolean(form.chosenRaceFeatId) && form.chosenRaceFeatId === form.chosenBgOriginFeatId
+    && !args.featSummaries?.find((feat) => feat.id === form.chosenRaceFeatId)?.repeatable;
   return [
+    ...list(3, [["same-origin-feat", sameFeat, "Your background already gives this feat. Choose another species feat."]]),
     ...(!original || form.raceId !== original.raceId ? speciesProblems(form, raceDetail) : []),
     ...(!original || form.bgId !== original.bgId
       ? backgroundProblems(form, bgDetail).filter((problem) => !original || problem.id !== "background-equipment")

@@ -10,6 +10,7 @@ export {
   getFeatChoiceOptions,
   getSubclassList,
   getSubclassLevel,
+  isClassExpertiseKey,
   isSubclassChoiceFeature,
   normalizeChoiceKey,
   parseSkillList,

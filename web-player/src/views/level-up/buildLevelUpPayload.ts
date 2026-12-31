@@ -3,6 +3,7 @@ import { readClassSpellSelection } from "@/domain/character/classSpellSelections
 import { levelUpConstitutionHp } from "@beholden/shared/domain/progressionHp";
 import { normalizeSpellTrackingKey } from "@/views/character/CharacterSheetUtils";
 import { carryPreparedSpells } from "@beholden/shared/domain/spellPreparation";
+import { isClassExpertiseKey, normalizeChoiceKey } from "@/views/character-creator/utils/CharacterCreatorUtils";
 import { collectFeatTaggedEntries } from "@/views/character-creator/utils/FeatGrantUtils";
 import { resolveFeatSpellEntries } from "@/views/character-creator/utils/FeatSpellcastingUtils";
 import { deriveFeatAbilityMaximums, type BuildLevelUpPayloadArgs } from "./LevelUpUtils";
@@ -75,16 +76,16 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
   const multiclassProficiencies = args.isAddingClass ? args.multiclassProficiencies : undefined;
   const multiclassTagged = (names: string[] | undefined) => (names ?? []).map((name) => ({ name, source: classSource, sourceKey: `class:${targetClassEntryId}` }));
   const selectedExpertiseEntries = expertiseChoices.flatMap((choice) =>
-    (chosenExpertise[choice.key] ?? []).map((name) => ({ name, source: choice.source }))
+    (chosenExpertise[choice.key] ?? []).map((name) => ({ name, source: choice.source, sourceKey: choice.key, classEntryId: targetClassEntryId }))
   );
-  const replacedExpertiseNames = new Set(
-    expertiseReplacementChoices
-      .flatMap((choice) => chosenExpertise[`${choice.key}:target`] ?? [])
-      .map((name) => name.trim().toLowerCase())
-  );
-  const selectedExpertiseReplacementEntries = expertiseReplacementChoices.flatMap((choice) =>
-    (chosenExpertise[choice.key] ?? []).map((name) => ({ name, source: choice.source }))
-  );
+  // A swapped expertise (Bardic Versatility) takes the old skill's place in the choice it was made
+  // with. Kept as a pick of its own, it would come on top of the old one.
+  const expertiseSwaps = expertiseReplacementChoices.flatMap((choice) => {
+    const from = chosenExpertise[`${choice.key}:target`]?.[0], to = chosenExpertise[choice.key]?.[0];
+    return from && to && normalizeChoiceKey(from) !== normalizeChoiceKey(to) ? [{ from, to }] : [];
+  });
+  const swapExpertise = (name: string) =>
+    expertiseSwaps.find((swap) => normalizeChoiceKey(swap.from) === normalizeChoiceKey(name))?.to ?? name;
   const existingChosenOptionals = Array.isArray(char.characterData?.chosenOptionals) ? char.characterData.chosenOptionals : [];
   const nextChosenOptionals = [fightingStyleReplacementChoice, pactBoonReplacementChoice].reduce(
     (optionals, choice) => applyExclusiveGroupReplacement({
@@ -139,6 +140,13 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
     ...chosenExpertise,
     ...chosenFeatOptions,
   };
+  for (const choice of expertiseReplacementChoices) {
+    delete nextChosenFeatOptions[choice.key];
+    delete nextChosenFeatOptions[`${choice.key}:target`];
+  }
+  for (const [key, names] of Object.entries(nextChosenFeatOptions)) {
+    if (expertiseSwaps.length > 0 && isClassExpertiseKey(key)) nextChosenFeatOptions[key] = names.map(swapExpertise);
+  }
   const activeInvocationFeatChoiceKeys = new Set(invocationFeatChoices.map((choice) => choice.key));
   for (const choice of allInvocationFeatChoices) {
     if (!activeInvocationFeatChoiceKeys.has(choice.key)) delete nextChosenFeatOptions[choice.key];
@@ -152,6 +160,23 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
     ...((char.characterData?.extraFeatIds ?? []) as string[]).filter((id) => !previousInvocationGrantedFeatIds.includes(id)),
     ...invocationGrantedFeatIds,
   ]));
+
+  // What those feats give (Blessed Warrior's cantrips, Skilled's proficiencies) goes onto the sheet
+  // here. Their old entries are replaced, so a changed pick or a feat that was given up disappears.
+  const entriesOfClassGrantedFeats = (args.classGrantedFeats ?? []).filter((feat) => invocationGrantedFeatIds.includes(feat.id)).map((feat) => {
+    const getChoiceKey = (choice: { id: string }) => `extra:${feat.id}:${choice.id}`;
+    const { spells: _spells, ...grants } = collectFeatTaggedEntries({ feat, selectedChoices: nextChosenFeatOptions, getChoiceKey });
+    return { ...grants, spells: resolveFeatSpellEntries({ feat, selectedChoices: nextChosenFeatOptions, getChoiceKey, spellChoiceOptionsByKey: args.classGrantedFeatSpellOptions }) };
+  });
+  const replacedFeatIds = new Set([
+    ...previousInvocationGrantedFeatIds.filter((id) => !invocationGrantedFeatIds.includes(id)),
+    ...(args.classGrantedFeats ?? []).map((feat) => feat.id),
+  ]);
+  type GrantedCategory = keyof (typeof entriesOfClassGrantedFeats)[number];
+  const withClassGrantedFeats = <T extends object>(category: GrantedCategory, entries: T[]): T[] => [
+    ...entries.filter((entry) => !replacedFeatIds.has(String((entry as { featId?: string }).featId ?? ""))),
+    ...entriesOfClassGrantedFeats.flatMap((feat) => feat[category] as unknown as T[]),
+  ];
 
   const existingLevelUpFeats = Array.isArray(char.characterData?.chosenLevelUpFeats) ? char.characterData?.chosenLevelUpFeats : [];
   const asiAbilityBonuses = appliedBonuses(asiStats, false);
@@ -330,10 +355,13 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
       ],
       expertise: [
         ...existingExpertiseEntries
-          .filter((entry) => !expertiseChoices.some((choice) => choice.source === entry.source) && entry.source !== featSourceLabel)
-          .filter((entry) => !replacedExpertiseNames.has(String(entry.name ?? "").trim().toLowerCase())),
+          .filter((entry) => !expertiseChoices.some((choice) => choice.key === entry.sourceKey) && entry.source !== featSourceLabel)
+          .map((entry) => {
+            const name = String(entry.name ?? ""), next = swapExpertise(name);
+            // The link to the old skill's record goes with the old skill.
+            return next === name ? entry : { ...entry, name: next, buildSelectionValue: undefined };
+          }),
         ...selectedExpertiseEntries,
-        ...selectedExpertiseReplacementEntries,
         ...(selectedFeatEntries?.expertise ?? []),
       ],
       maneuvers: selectedManeuverEntries.length > 0 || (selectedFeatEntries?.maneuvers.length ?? 0) > 0
@@ -363,6 +391,11 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
         : existingPlanEntries,
     },
   };
+  const nextProficiencies = nextCharacterData.proficiencies as Record<string, object[]>;
+  for (const category of ["skills", "tools", "languages", "armor", "weapons", "saves", "expertise", "maneuvers"] as const)
+    nextProficiencies[category] = withClassGrantedFeats(category, nextProficiencies[category] ?? []);
+  nextProficiencies.spells = carryPreparedSpells(
+    withClassGrantedFeats("spells", nextCharacterData.proficiencies.spells), nextCharacterData.proficiencies.spells);
 
   const payload: Record<string, unknown> = {
     progressionClassEntryId: targetClassEntryId,

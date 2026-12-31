@@ -14,3 +14,9 @@ it("turns the old counts of dice left into dice spent, once", () => {
   expect(foldLegacyHitDice({ hitDiceCurrentBySize: { "8": 1 }, hitDiceCurrent: 3 }, maximum)).toEqual({ hitDiceSpent: { "8": 2 } });
   expect(foldLegacyHitDice({ hitDiceSpent: { "8": 2 } }, maximum)).toBeNull();
 });
+
+it("uses an old total only when all the dice are the same size", () => {
+  expect(foldLegacyHitDice({ hitDiceCurrent: 1 }, new Map([[8, 3]]))).toEqual({ hitDiceSpent: { "8": 2 } });
+  // With two sizes nobody can say which dice the total meant, so nothing counts as spent.
+  expect(foldLegacyHitDice({ hitDiceCurrent: 1 }, maximum)?.hitDiceSpent ?? {}).toEqual({});
+});
