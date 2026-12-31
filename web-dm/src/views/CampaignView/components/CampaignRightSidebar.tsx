@@ -2,11 +2,12 @@ import type { WorkspacePanel } from "@/layout/workspace/DmWorkspace";
 import { CampaignNotesPanel } from "@/views/CampaignView/panels/CampaignNotesPanel";
 import { AdventureNotesPanel } from "@/views/CampaignView/panels/AdventureNotesPanel";
 import { SharedNotesPanel } from "@/views/CampaignView/panels/SharedNotesPanel";
-import type { Note, CampaignCharacter } from "@/domain/types/domain";
+import type { BoardColumn, Note, CampaignCharacter } from "@/domain/types/domain";
 
 export function buildCampaignRightPanels(props: {
   selectedAdventureId: string | null;
   campaignNotes: Note[];
+  boardColumns: BoardColumn[];
   adventureNotes: Note[];
   expandedNoteIds: string[];
   onToggleNote: (noteId: string) => void;
@@ -32,7 +33,9 @@ export function buildCampaignRightPanels(props: {
       column: 2,
       content: (
         <CampaignNotesPanel
+          campaignId={props.campaignId}
           notes={props.campaignNotes}
+          columns={props.boardColumns}
           expandedNoteIds={props.expandedNoteIds}
           onToggle={props.onToggleNote}
           onAdd={props.onAddCampaignNote}

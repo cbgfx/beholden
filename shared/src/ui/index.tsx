@@ -15,6 +15,7 @@ export { MiniStat } from "./MiniStat";
 export { EmptyState } from "./EmptyState";
 export { NoteRow, NoteContent, MarkdownRichText } from "./NoteRow";
 export { NoteList } from "./NoteList";
+export { DoneCircle } from "./Checklist";
 export { DragHandleGrip } from "./DragHandleGrip";
 export { DragGhostCard } from "./DragGhostCard";
 export { NoteEditorFields } from "./NoteEditorFields";

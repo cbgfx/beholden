@@ -117,6 +117,7 @@ export interface StoredNoteState {
   text: string;
   /** The title came from the note's first line, because the note has none of its own. */
   titleIsDerived: boolean;
+  done: boolean;
 }
 
 export interface StoredTreasureState {
@@ -239,6 +240,9 @@ export interface StoredNote extends Timestamps {
   title: string;
   text: string;
   titleIsDerived: boolean;
+  done: boolean;
+  /** Where a campaign note sits on the plot board. Null is the first column. */
+  boardColumnId: string | null;
   sort: number;
 }
 

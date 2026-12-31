@@ -36,7 +36,7 @@ describe("switching campaigns", () => {
 
 
 describe("note summary refreshes", () => {
-  const note = { id: "n1", scope: "campaign", scopeId: "c1", title: "Notes", titleIsDerived: false, text: "Open body", order: 0, updatedAt: 10, bodyLoaded: true } as const;
+  const note = { id: "n1", scope: "campaign", scopeId: "c1", title: "Notes", titleIsDerived: false, done: false, boardColumnId: null, text: "Open body", order: 0, updatedAt: 10, bodyLoaded: true } as const;
   for (const [field, type] of [["campaignNotes", "setCampaignNotes"], ["adventureNotes", "setAdventureNotes"]] as const) {
     it(`preserves a loaded body and expansion during ${type}`, () => {
       const state = { ...initialState, [field]: [note], expandedNoteIds: [note.id] };

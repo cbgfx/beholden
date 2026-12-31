@@ -17,8 +17,11 @@ export function ModalFrame(props: {
   isOpen: boolean;
   title: React.ReactNode;
   onClose: () => void;
-  width?: number;
-  height?: number | "auto";
+  width?: number | string;
+  /** "auto" is as tall as the content. */
+  height?: number | string;
+  /** Lower it for a popup that a drawer has to open on top of. */
+  zIndex?: number;
   children: React.ReactNode;
   colors?: {
     scrim: string;
@@ -146,7 +149,7 @@ export function ModalFrame(props: {
               right: "auto",
             }
           : {}),
-        zIndex: 2000,
+        zIndex: props.zIndex ?? 2000,
         background: colors.scrim,
         display: "flex",
         alignItems: "center",

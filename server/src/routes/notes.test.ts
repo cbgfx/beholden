@@ -18,6 +18,8 @@ import { zodErrorMiddleware } from "../lib/validate.js";
 import { displayNoteTitle } from "../lib/dbConverters.js";
 import type { ServerContext } from "../server/context.js";
 import { registerNoteRoutes } from "./notes.js";
+import { registerPlotBoardRoutes } from "./plotBoard.js";
+import { mergeOrder, registerPlotBoardFileRoutes } from "./plotBoardFile.js";
 import { registerReorderRoutes } from "./reorder.js";
 
 type Actor = { userId: string; username: string; isAdmin: boolean };
@@ -78,6 +80,8 @@ async function withNoteServer(db: Database.Database, run: (call: (actor: Actor) 
     helpers: { now: () => Date.now(), uid: () => `note-${++counter}` },
   } as unknown as ServerContext;
   registerNoteRoutes(app, ctx);
+  registerPlotBoardRoutes(app, ctx);
+  registerPlotBoardFileRoutes(app, ctx);
   registerReorderRoutes(app, ctx);
   // The real server turns a rejected body into a 400 the same way.
   app.use(zodErrorMiddleware);
@@ -284,4 +288,192 @@ test("a note has a size, and something too big is refused rather than stored", a
     assert.equal(textOf((await dm("GET", `/api/notes/${accepted.body.id}`)).body).length, 100_000);
   });
   db.close();
+});
+
+test("the board has columns of its own, holding campaign notes and never adventure notes", async () => {
+  const db = seedDb();
+  db.pragma("foreign_keys = ON");
+  await withNoteServer(db, async (call) => {
+    const dm = call(DM);
+    const board = "/api/campaigns/camp-1/board";
+    const column = async (name: string) => (await dm("POST", `${board}/columns`, { name })).body.id as string;
+    const one = await column("Chapter 1");
+    const two = await column("Chapter 2");
+    const card = async (title: string, boardColumnId?: string) =>
+      (await dm("POST", "/api/campaigns/camp-1/notes", { title, boardColumnId })).body.id as string;
+    const a = await card("A");
+    await card("B", one);
+    const c = await card("C", one);
+    const adventureNote = (await dm("POST", "/api/adventures/adv-1/notes", { title: "Not here" })).body.id;
+    const read = async () => {
+      const { columns, notes } = (await dm("GET", board)).body;
+      const inColumn = (id: string | null) => notes.filter((note: any) => note.content.boardColumnId === id).map(titleOf).join("");
+      return [["", inColumn(null)], ...columns.map((entry: any) => [entry.name, inColumn(entry.id)])];
+    };
+    assert.deepEqual(await read(), [["", "A"], ["Chapter 1", "BC"], ["Chapter 2", ""]]);
+
+    // Dropped in front of a card, marked done, edited: it stays where it is and stays done.
+    assert.equal((await dm("PUT", `/api/notes/${a}`, { done: true })).body.content.done, true);
+    assert.equal((await dm("POST", `/api/notes/${a}/move`, { columnId: one, beforeId: c })).status, 200);
+    assert.equal((await dm("PUT", `/api/notes/${a}`, { text: "Edited" })).body.content.done, true);
+    assert.deepEqual(await read(), [["", ""], ["Chapter 1", "BAC"], ["Chapter 2", ""]]);
+    assert.equal((await dm("POST", `/api/notes/${adventureNote}/move`, { columnId: one })).status, 400);
+
+    await dm("PUT", `${board}/columns/${two}`, { name: "Finale" });
+    assert.equal((await dm("POST", `${board}/columns/reorder`, { ids: [two] })).status, 400);
+    await dm("POST", `${board}/columns/reorder`, { ids: [two, one] });
+    assert.deepEqual((await read()).map(([name]) => name), ["", "Finale", "Chapter 1"]);
+
+    // Columns are shown or hidden on the campaign page one by one, or all but one at once.
+    const hidden = async () => (await dm("GET", `${board}/columns`)).body.filter((entry: any) => entry.hidden).map((entry: any) => entry.name);
+    await dm("PUT", `${board}/columns/${one}`, { hidden: true });
+    await dm("PUT", `${board}/columns/${one}`, { name: "Chapter 1" });
+    assert.deepEqual(await hidden(), ["Chapter 1"], "renaming leaves it hidden");
+    await dm("PUT", `${board}/columns/${one}`, { hidden: false });
+    assert.deepEqual(await hidden(), []);
+    // The lists the campaign page reads say which column each note is in.
+    const listed = (await dm("GET", "/api/campaigns/camp-1/notes?view=list")).body;
+    assert.ok(listed.length === 3 && listed.every((note: any) => note.content.boardColumnId === one));
+
+    // Deleting a column deletes the notes in it, and only those.
+    await card("Kept");
+    await card("Also kept", two);
+    await dm("DELETE", `${board}/columns/${one}`);
+    assert.deepEqual(await read(), [["", "Kept"], ["Finale", "Also kept"]]);
+    assert.equal(db.prepare("SELECT COUNT(*) FROM notes WHERE id = ?").pluck().get(a), 0);
+    assert.equal((await dm("GET", `/api/notes/${adventureNote}`)).status, 200);
+    assert.equal(db.prepare("SELECT COUNT(*) FROM adventures WHERE campaign_id = 'camp-1'").pluck().get(), 1);
+  });
+});
+
+test("the board is the DM's alone and stays inside one campaign", async () => {
+  const db = seedDb();
+  await withNoteServer(db, async (call) => {
+    const board = "/api/campaigns/camp-1/board";
+    const column = (await call(DM)("POST", `${board}/columns`, { name: "Mine" })).body.id;
+    const id = (await call(DM)("POST", "/api/campaigns/camp-1/notes", { title: "Secret" })).body.id;
+    for (const actor of [PLAYER, OUTSIDER]) {
+      const as = call(actor);
+      for (const [method, path, body] of [
+        ["GET", board], ["GET", `${board}/columns`], ["POST", `${board}/columns`, { name: "x" }], ["PUT", `${board}/columns/${column}`, { name: "x" }],
+        ["DELETE", `${board}/columns/${column}`], ["POST", `${board}/columns/reorder`, { ids: [column] }], ["POST", `/api/notes/${id}/move`, { columnId: column }],
+      ] as const) assert.equal((await as(method, path, body)).status, 403, `${method} ${path}`);
+    }
+    // The other campaign's DM cannot reach this column through their own campaign.
+    const other = call(OUTSIDER);
+    assert.equal((await other("PUT", `/api/campaigns/camp-2/board/columns/${column}`, { name: "x" })).status, 404);
+    assert.equal((await other("DELETE", `/api/campaigns/camp-2/board/columns/${column}`)).status, 404);
+    assert.equal((await other("POST", "/api/campaigns/camp-2/notes", { title: "x", boardColumnId: column })).status, 400);
+    const theirs = (await other("POST", "/api/campaigns/camp-2/notes", { title: "x" })).body.id;
+    assert.equal((await other("POST", `/api/notes/${theirs}/move`, { columnId: column })).status, 400);
+  });
+});
+
+test("a board file carries the whole board to another campaign, and importing it again changes nothing", async () => {
+  const db = seedDb();
+  db.pragma("foreign_keys = ON");
+  db.prepare("INSERT INTO campaign_membership (id, campaign_id, user_id, role, created_at, updated_at) VALUES ('m4', 'camp-2', 'dm', 'dm', 1, 1)").run();
+  await withNoteServer(db, async (call) => {
+    const dm = call(DM);
+    const from = "/api/campaigns/camp-1";
+    const to = "/api/campaigns/camp-2";
+    const one = (await dm("POST", `${from}/board/columns`, { name: "Chapter 1" })).body.id;
+    const empty = (await dm("POST", `${from}/board/columns`, { name: "Empty" })).body.id;
+    await dm("PUT", `${from}/board/columns/${one}`, { hidden: true });
+    const a = (await dm("POST", `${from}/notes`, { title: "World truths", text: "Magic is fading." })).body.id;
+    const b = (await dm("POST", `${from}/notes`, { title: "B", text: "- [x] Seen", boardColumnId: one })).body.id;
+    const c = (await dm("POST", `${from}/notes`, { text: "First line names it", boardColumnId: one })).body.id;
+    await dm("PUT", `/api/notes/${b}`, { done: true });
+    await dm("POST", "/api/adventures/adv-1/notes", { title: "Adventure note" });
+
+    const file = (await dm("GET", `${from}/board/export`)).body;
+    assert.deepEqual(file, {
+      format: "beholden.board", version: 1,
+      board: {
+        cards: [{ id: a, title: "World truths", text: "Magic is fading.", done: false }],
+        columns: [
+          { id: one, name: "Chapter 1", hidden: true, cards: [{ id: b, title: "B", text: "- [x] Seen", done: true }, { id: c, title: "Note", text: "First line names it", done: false }] },
+          { id: empty, name: "Empty", hidden: false, cards: [] },
+        ],
+      },
+    });
+    // On the same board, and on another one, where the ids belong to someone else's cards.
+    assert.deepEqual((await dm("POST", `${from}/board/import`, file)).body, { columns: 0, cards: 0, updated: 0, unchanged: 3 });
+    assert.deepEqual((await dm("POST", `${to}/board/import`, file)).body, { columns: 2, cards: 3, updated: 0, unchanged: 0 });
+    assert.deepEqual((await dm("POST", `${to}/board/import`, file)).body, { columns: 0, cards: 0, updated: 0, unchanged: 3 });
+    const withoutIds = (value: unknown) => JSON.parse(JSON.stringify(value, (key, entry) => (key === "id" ? undefined : entry)));
+    const copy = (await dm("GET", `${to}/board/export`)).body;
+    assert.deepEqual(withoutIds(copy), withoutIds(file));
+    assert.notEqual(copy.board.cards[0].id, a);
+    assert.deepEqual((await dm("GET", `${from}/board/export`)).body, file, "the first campaign is untouched");
+
+    // New cards for a column that is already there join it, whatever its capitals.
+    const more = { format: "beholden.board", version: 1, board: { columns: [{ name: " chapter 1", cards: [{ title: "C" }] }] } };
+    assert.deepEqual((await dm("POST", `${to}/board/import`, more)).body, { columns: 0, cards: 1, updated: 0, unchanged: 0 });
+    assert.deepEqual((await dm("GET", `${to}/board/export`)).body.board.columns[0].cards.map((card: any) => card.title), ["B", "Note", "C"]);
+  });
+});
+
+test("a rewritten board updates its own cards and columns, and leaves alone what it does not mention", async () => {
+  const db = seedDb();
+  db.pragma("foreign_keys = ON");
+  await withNoteServer(db, async (call) => {
+    const dm = call(DM);
+    const url = "/api/campaigns/camp-1/board";
+    const column = async (name: string) => (await dm("POST", `${url}/columns`, { name })).body.id as string;
+    const one = await column("Chapter 1");
+    const two = await column("Chapter 2");
+    const card = async (title: string, boardColumnId: string) =>
+      (await dm("POST", "/api/campaigns/camp-1/notes", { title, text: `About ${title}`, boardColumnId })).body.id as string;
+    const [a, b, c] = [await card("A", one), await card("B", one), await card("C", one)];
+    const d = await card("D", two);
+    const adventureNote = (await dm("POST", "/api/adventures/adv-1/notes", { title: "Not a card" })).body.id;
+
+    const rewritten = { format: "beholden.board", version: 1, board: { columns: [
+      { id: two, name: "Finale", cards: [{ id: a, title: "A, rewritten" }, { id: d, text: "New text", done: true }] },
+      { id: one, name: "Chapter 1", cards: [{ id: c }, { title: "New" }, { id: adventureNote, title: "Added, not taken" }] },
+    ] } };
+    assert.deepEqual((await dm("POST", `${url}/import`, rewritten)).body, { columns: 0, cards: 2, updated: 3, unchanged: 1 });
+    const { board } = (await dm("GET", `${url}/export`)).body;
+    assert.deepEqual(board.columns.map((entry: any) => [entry.id, entry.name]), [[two, "Finale"], [one, "Chapter 1"]]);
+    assert.deepEqual(board.columns[0].cards, [
+      { id: a, title: "A, rewritten", text: "About A", done: false },
+      { id: d, title: "D", text: "New text", done: true },
+    ]);
+    assert.deepEqual(board.columns[1].cards.map((entry: any) => entry.title), ["B", "C", "New", "Added, not taken"]);
+    assert.equal(board.columns[1].cards[0].id, b);
+    assert.equal((await dm("GET", "/api/adventures/adv-1/notes")).body.length, 1);
+  });
+});
+
+test("a file's order is fitted into the board's", () => {
+  const merge = (current: string, file: string, added = "") => mergeOrder([...current], [...file], (id) => added.includes(id)).join("");
+  assert.equal(merge("abc", "cab"), "cab");
+  assert.equal(merge("abcd", "ac"), "abcd", "already in order");
+  assert.equal(merge("abcd", "db"), "acdb");
+  assert.equal(merge("abc", "axb", "x"), "axbc");
+  assert.equal(merge("abc", "xb", "x"), "axbc");
+  assert.equal(merge("abc", "xy", "xy"), "abcxy");
+});
+
+test("a bad board file says what is wrong and imports nothing, and only the DM may use one", async () => {
+  const db = seedDb();
+  await withNoteServer(db, async (call) => {
+    const url = "/api/campaigns/camp-1/board";
+    const file = (board: unknown) => ({ format: "beholden.board", version: 1, board });
+    for (const [body, message] of [
+      [{ format: "beholden.adventure", version: 2, adventure: {} }, /not a plot board file/u],
+      [{ ...file({}), version: 9 }, /not supported/u],
+      [file({ cards: [{ title: "Fine" }], columns: [{ name: "A", notes: [] }] }), /board\.columns\.0: .*notes/u],
+      [file({ cards: [{ title: "Fine" }, { title: " " }] }), /board\.cards\.1: A card needs a title or text/u],
+      [file({ cards: [{ id: "x", title: "One" }], columns: [{ name: "A", cards: [{ id: "x", title: "Two" }] }] }), /Two cards have the id "x"/u],
+    ] as const) {
+      const response = await call(DM)("POST", `${url}/import`, body);
+      assert.equal(response.status, 400);
+      assert.match(response.body.message, message);
+    }
+    assert.equal(db.prepare("SELECT COUNT(*) FROM notes").pluck().get(), 0);
+    assert.equal((await call(PLAYER)("GET", `${url}/export`)).status, 403);
+    assert.equal((await call(PLAYER)("POST", `${url}/import`, file({}))).status, 403);
+  });
 });

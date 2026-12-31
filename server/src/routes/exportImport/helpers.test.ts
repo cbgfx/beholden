@@ -189,3 +189,20 @@ test("database triggers prevent cross-campaign scoped parents", () => {
     assert.throws(() => db.prepare("INSERT INTO notes (id,campaign_id,adventure_id,created_at,updated_at) VALUES ('n1','c2','a1',?,?)").run(now, now), /scope mismatch/u);
   });
 });
+
+test("campaign import restores the plot board and which notes are done", () => {
+  withDb((db) => {
+    importCampaignDocument(db, v3({
+      campaign: { id: "campaign-1", name: "Campaign" },
+      boardColumns: { col: { id: "col", name: "Chapter 1", hidden: true, sort: 1 } },
+      notes: { a: { id: "a", title: "Played", done: true, boardColumnId: "col" }, b: { id: "b", title: "From an older file" } },
+    }), () => "generated-id");
+    assert.deepEqual(
+      db.prepare("SELECT n.done, c.name, c.hidden FROM notes n LEFT JOIN board_columns c ON c.id = n.board_column_id ORDER BY n.id").raw().all(),
+      [[1, "Chapter 1", 1], [0, null, null]],
+    );
+    assert.throws(() => importCampaignDocument(db, v3({
+      campaign: { id: "campaign-1", name: "Campaign" }, notes: { a: { id: "a", boardColumnId: "missing" } },
+    }), () => "generated-id"), /board column outside/u);
+  });
+});

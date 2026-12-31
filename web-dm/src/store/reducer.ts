@@ -39,6 +39,7 @@ export function reducer(state: State, action: Action): State {
           inpcs: [],
           combatants: [],
           campaignNotes: [],
+          boardColumns: [],
           adventureNotes: [],
           campaignTreasure: [],
           adventureTreasure: [],
@@ -169,6 +170,9 @@ export function reducer(state: State, action: Action): State {
 
     case "mergeMonsterDetails":
       return { ...state, monsterDetails: { ...state.monsterDetails, ...action.patch } };
+
+    case "setBoardColumns":
+      return { ...state, boardColumns: action.columns };
 
     case "setCampaignNotes":
       return { ...state, campaignNotes: reconcileNotes(state.campaignNotes, action.notes) };

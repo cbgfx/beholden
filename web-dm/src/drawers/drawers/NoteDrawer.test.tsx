@@ -11,7 +11,9 @@ const mocks = vi.hoisted(() => ({
   api: vi.fn(),
   fetchNoteById: vi.fn(),
   fetchRecords: vi.fn(),
-  state: { campaignNotes: [] as unknown[], adventureNotes: [] as unknown[], campaigns: [] as unknown[], selectedCampaignId: "camp-1" },
+  moveNote: vi.fn(),
+  confirm: vi.fn(),
+  state: { campaignNotes: [] as unknown[], boardColumns: [] as unknown[], adventureNotes: [] as unknown[], campaigns: [] as unknown[], selectedCampaignId: "camp-1" },
 }));
 
 vi.mock("@/services/api", () => ({ api: mocks.api, jsonInit: (method: string, body: unknown) => ({ method, body }) }));
@@ -19,8 +21,10 @@ vi.mock("@/services/collectionApi", () => ({
   fetchNoteById: mocks.fetchNoteById,
   createCampaignNote: vi.fn(),
   createAdventureNote: vi.fn(),
+  moveNote: mocks.moveNote,
 }));
 vi.mock("@/services/binderLoreApi", () => ({ fetchBinderRecordOptions: mocks.fetchRecords }));
+vi.mock("@/confirm/ConfirmContext", () => ({ useConfirm: () => mocks.confirm }));
 vi.mock("@/store", () => ({ useStore: () => ({ state: mocks.state }) }));
 vi.mock("@beholden/shared/i18n/useUiTranslation", () => ({
   useUiTranslation: () => (text: string) => text,
@@ -36,7 +40,7 @@ const note = (over: Partial<{ id: string; title: string; titleIsDerived: boolean
   scope: "campaign" as const,
   scopeId: "camp-1",
   title: "The cult",
-  titleIsDerived: false,
+  titleIsDerived: false, done: false, boardColumnId: null,
   text: "They meet at midnight.",
   order: 1,
   ...over,
@@ -76,7 +80,7 @@ beforeEach(() => {
   root = createRoot(host);
   mocks.api.mockReset().mockResolvedValue(null);
   mocks.fetchNoteById.mockReset().mockResolvedValue(note());
-  mocks.state = { campaignNotes: [note()], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
+  mocks.state = { campaignNotes: [note()], boardColumns: [], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
 });
 
 afterEach(async () => {
@@ -95,7 +99,7 @@ it("keeps what the DM has typed when the note list is refreshed underneath them"
 
   // Something else in the campaign changes: a new list arrives, same note, old title.
   await act(async () => {
-    mocks.state = { campaignNotes: [note(), note({ id: "note-2", title: "Somebody else's note" })], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
+    mocks.state = { campaignNotes: [note(), note({ id: "note-2", title: "Somebody else's note" })], boardColumns: [], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
     root.render(<Harness />);
   });
 
@@ -103,19 +107,19 @@ it("keeps what the DM has typed when the note list is refreshed underneath them"
 });
 
 it("fills the boxes once the note list arrives, rather than showing an empty editor", async () => {
-  mocks.state = { campaignNotes: [], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
+  mocks.state = { campaignNotes: [], boardColumns: [], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
   await act(async () => { root.render(<Harness />); });
   expect(titleInput().value).toBe("");
 
   await act(async () => {
-    mocks.state = { campaignNotes: [note()], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
+    mocks.state = { campaignNotes: [note()], boardColumns: [], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
     root.render(<Harness />);
   });
   expect(titleInput().value).toBe("The cult");
 });
 
 it("leaves the title box empty for a note that has none of its own", async () => {
-  mocks.state = { campaignNotes: [note({ title: "Ambush at the ford", titleIsDerived: true })], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
+  mocks.state = { campaignNotes: [note({ title: "Ambush at the ford", titleIsDerived: true })], boardColumns: [], adventureNotes: [], campaigns: [], selectedCampaignId: "camp-1" };
   await act(async () => { root.render(<Harness />); });
 
   // The first line of the text is what the list shows, so it belongs in the placeholder: typing
@@ -176,4 +180,34 @@ it("keeps notes editable without mentions when the Binder cannot be read", async
 
   expect(host.querySelector('[role="combobox"]')).toBeNull();
   expect(textBox()?.textContent).toContain("They meet at midnight.");
+});
+
+it("moves the note to another column, but only when one was picked", async () => {
+  mocks.api.mockResolvedValue({});
+  mocks.moveNote.mockResolvedValue({});
+  mocks.state = { ...mocks.state, campaignNotes: [note()], boardColumns: [{ id: "col-1", name: "Chapter 1", hidden: false }], adventureNotes: []} as never;
+  await act(async () => root.render(<Harness />));
+  await act(async () => saveButton().click());
+  expect(mocks.moveNote).not.toHaveBeenCalled();
+  const select = host.querySelector("select")!;
+  await act(async () => {
+    select.value = "col-1";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await act(async () => saveButton().click());
+  expect(mocks.moveNote).toHaveBeenCalledWith("note-1", "col-1");
+});
+
+it("deletes the note only after a yes", async () => {
+  mocks.api.mockReset().mockResolvedValue({});
+  mocks.state = { ...mocks.state, campaignNotes: [note()], adventureNotes: [] } as never;
+  const onClose = vi.fn();
+  await act(async () => root.render(<Harness onClose={onClose} />));
+  const click = () => act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Delete")!.click());
+  mocks.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  await click();
+  expect(mocks.api).not.toHaveBeenCalled();
+  await click();
+  expect(mocks.api).toHaveBeenCalledWith("/api/notes/note-1", { method: "DELETE" });
+  expect(onClose).toHaveBeenCalled();
 });

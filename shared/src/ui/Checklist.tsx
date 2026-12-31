@@ -5,8 +5,41 @@ export type ChecklistRow = { line: number; checked: boolean; text: string; conte
 
 const ACCENT = "var(--campaign-accent, var(--accent))";
 
-/** One item, marked with the same circle as a prepared spell on the character sheet: an outline while
- * open, filled once done. Clicking anywhere on the row changes it, except on a link. */
+/** The round mark for "done", the same one a prepared spell has on the character sheet: an outline
+ * while open, filled once done. Without `onToggle`, a click is left for whatever contains it. */
+export function DoneCircle(props: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onToggle?: (checked: boolean) => void;
+}) {
+  const { checked, onToggle } = props;
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={props.label}
+      disabled={props.disabled}
+      onClick={onToggle ? (event) => {
+        event.stopPropagation();
+        onToggle(!checked);
+      } : undefined}
+      style={{
+        flexShrink: 0,
+        width: 20,
+        height: 20,
+        padding: 0,
+        borderRadius: "50%",
+        border: `2px solid ${checked ? ACCENT : "rgba(255,255,255,0.25)"}`,
+        background: checked ? ACCENT : "transparent",
+        cursor: props.disabled ? "inherit" : "pointer",
+      }}
+    />
+  );
+}
+
+/** One item, marked with a DoneCircle. Clicking anywhere on the row changes it, except on a link. */
 export function ChecklistToggle(props: {
   label: string;
   checked: boolean;
@@ -31,23 +64,7 @@ export function ChecklistToggle(props: {
       }}
     >
       {/* The circle is the real control, for keyboards and screen readers. Its click reaches the row. */}
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={checked}
-        aria-label={props.label}
-        disabled={!onToggle}
-        style={{
-          flexShrink: 0,
-          width: 20,
-          height: 20,
-          padding: 0,
-          borderRadius: "50%",
-          border: `2px solid ${checked ? ACCENT : "rgba(255,255,255,0.25)"}`,
-          background: checked ? ACCENT : "transparent",
-          cursor: "inherit",
-        }}
-      />
+      <DoneCircle label={props.label} checked={checked} disabled={!onToggle} />
       <span style={{ minWidth: 0, overflowWrap: "anywhere", ...(checked ? { textDecoration: "line-through", opacity: 0.6 } : {}) }}>
         {props.children}
       </span>

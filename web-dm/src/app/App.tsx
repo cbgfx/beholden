@@ -24,6 +24,7 @@ import { BinderNameModal } from "@/views/HomeView/BinderNameModal";
 const HomeView = React.lazy(() => import("@/views/HomeView").then(m => ({ default: m.HomeView })));
 const CompendiumView = React.lazy(() => import("@/views/CompendiumView/CompendiumView").then(m => ({ default: m.CompendiumView })));
 const CampaignView = React.lazy(() => import("@/views/CampaignView/CampaignView").then(m => ({ default: m.CampaignView })));
+const PlotBoardView = React.lazy(() => import("@/views/PlotBoard/PlotBoardView").then(m => ({ default: m.PlotBoardView })));
 const CombatView = React.lazy(() => import("@/views/CombatView/CombatView").then(m => ({ default: m.CombatView })));
 const CombatRosterView = React.lazy(() => import("@/views/CombatRosterView/CombatRosterView").then(m => ({ default: m.CombatRosterView })));
 const AboutView = React.lazy(() => import("@/views/Info/AboutView").then(m => ({ default: m.AboutView })));
@@ -63,6 +64,7 @@ function AppInner() {
   // /campaign/:campaignId, /campaign/:campaignId/roster/:encounterId, or
   // /campaign/:campaignId/combat/:encounterId URL.
   const matchCampaignExact = useMatch("/campaign/:campaignId");
+  const plotBoardOpen = Boolean(useMatch("/campaign/:campaignId/board"));
   const matchCampaignSub   = useMatch("/campaign/:campaignId/*");
   const routeCampaignId = matchCampaignExact?.params.campaignId ?? matchCampaignSub?.params.campaignId ?? null;
   const onCampaignRoute = Boolean(matchCampaignExact || matchCampaignSub);
@@ -247,11 +249,12 @@ function AppInner() {
         />
 
         <Route
-          path="/campaign/:campaignId"
+          path="/campaign/:campaignId/board?"
           element={
             !campaignsLoaded ? null : !hasCampaigns ? (
               <Navigate to="/" replace />
             ) : (
+              <>
               <CampaignView
                 onCreateAdventure={() => dispatch({ type: "openDrawer", drawer: { type: "createAdventure", campaignId: state.selectedCampaignId } })}
                 onCreateEncounter={() => {
@@ -285,6 +288,9 @@ function AppInner() {
                 onReorderCampaignNotes={reorderCampaignNotes}
                 onReorderAdventureNotes={reorderAdventureNotes}
               />
+              {/* The board has an address of its own, so a refresh keeps it open and Back closes it. */}
+              {plotBoardOpen ? <React.Suspense fallback={null}><PlotBoardView /></React.Suspense> : null}
+              </>
   )}
           />
           <Route path="/campaign/:campaignId/roster/:encounterId" element={<CombatRosterView />} />

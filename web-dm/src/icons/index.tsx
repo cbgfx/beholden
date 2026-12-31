@@ -16,6 +16,22 @@ export const IconCamera = (p: Omit<SvgIconProps, "svg">) => (
   />
 );
 
+const outline = (shape: string) =>
+  `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
+
+/** Three columns of cards. */
+export const IconBoard = (p: Omit<SvgIconProps, "svg">) => (
+  <Icon svg={outline('<rect x="3" y="4" width="4.5" height="16" rx="1"/><rect x="9.75" y="4" width="4.5" height="10" rx="1"/><rect x="16.5" y="4" width="4.5" height="13" rx="1"/>')} {...p} />
+);
+
+export const IconEye = (p: Omit<SvgIconProps, "svg">) => (
+  <Icon svg={outline('<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>')} {...p} />
+);
+
+export const IconEyeOff = (p: Omit<SvgIconProps, "svg">) => (
+  <Icon svg={outline('<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 21 21 3"/>')} {...p} />
+);
+
 export const IconClose = (p: Omit<SvgIconProps, "svg">) => (
   <Icon
     svg={'<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M18.3 5.71a1 1 0 0 1 0 1.41L13.41 12l4.89 4.88a1 1 0 1 1-1.41 1.42L12 13.41l-4.88 4.89a1 1 0 1 1-1.42-1.41L10.59 12 5.7 7.12a1 1 0 0 1 1.41-1.41L12 10.59l4.88-4.88a1 1 0 0 1 1.42 0z"/></svg>'}

@@ -109,11 +109,15 @@ const INpc = z.object({
   ...Timestamps,
 });
 
+const BoardColumn = z.object({ id: Id, name: z.string(), hidden: z.boolean().default(false), sort: Int.default(0), createdAt: Timestamp.optional() });
+
 const Note = z.object({
   id: Id,
   adventureId: Id.nullable().default(null),
   title: z.string().default(""),
   text: z.string().default(""),
+  done: z.boolean().default(false),
+  boardColumnId: Id.nullable().default(null),
   sort: Int.default(0),
   ...Timestamps,
 });
@@ -223,6 +227,7 @@ export const CampaignDocumentV3Schema = z.object({
   encounters: collection(Encounter),
   players: collection(Player),
   inpcs: collection(INpc),
+  boardColumns: collection(BoardColumn),
   notes: collection(Note),
   partyInventory: collection(PartyInventoryItem),
   treasure: collection(Treasure),
@@ -234,7 +239,7 @@ export const CampaignDocumentV3Schema = z.object({
   // Reference topology is checked here, before the importer opens its write transaction.
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
 
-  const collections = ["adventures", "encounters", "players", "inpcs", "notes", "partyInventory", "treasure", "conditions", "bastions"] as const;
+  const collections = ["adventures", "encounters", "players", "inpcs", "boardColumns", "notes", "partyInventory", "treasure", "conditions", "bastions"] as const;
   for (const name of collections) {
     for (const [key, entry] of Object.entries(doc[name])) {
       if (entry.id !== key) issue([name, key, "id"], `${name} entry is keyed "${key}" but has id "${entry.id}".`);
@@ -249,6 +254,7 @@ export const CampaignDocumentV3Schema = z.object({
   }
   for (const [key, note] of Object.entries(doc.notes)) {
     if (note.adventureId && !doc.adventures[note.adventureId]) issue(["notes", key, "adventureId"], "Note references an adventure outside this import.");
+    if (note.boardColumnId && !doc.boardColumns[note.boardColumnId]) issue(["notes", key, "boardColumnId"], "Note references a board column outside this import.");
   }
   for (const [key, entry] of Object.entries(doc.treasure)) {
     if (entry.adventureId && !doc.adventures[entry.adventureId]) issue(["treasure", key, "adventureId"], "Treasure references an adventure outside this import.");

@@ -234,6 +234,7 @@ function readNoteState(row: Record<string, unknown>): StoredNoteState {
     title,
     text,
     titleIsDerived: title !== row.title,
+    done: Boolean(row.done),
   };
 }
 
@@ -461,6 +462,8 @@ export function rowToNote(row: Record<string, unknown>): StoredNote {
     title: note.title,
     text: note.text,
     titleIsDerived: note.titleIsDerived,
+    done: note.done,
+    boardColumnId: (row.board_column_id as string | null) ?? null,
     sort: row.sort as number,
     ...readTimestamps(row),
   };

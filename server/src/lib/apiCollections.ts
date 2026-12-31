@@ -28,6 +28,8 @@ export function toNoteSummaryDto(row: Record<string, unknown>): NoteDto {
       title: displayTitle,
       text: "",
       titleIsDerived: displayTitle !== row.raw_title,
+      done: Boolean(row.done),
+      boardColumnId: (row.board_column_id as string | null) ?? null,
     },
     meta: { sort: (row.sort as number) ?? 0 },
   };
@@ -47,6 +49,8 @@ export function toNoteDto(note: StoredNote): NoteDto {
       title: note.title,
       text: note.text,
       titleIsDerived: note.titleIsDerived,
+      done: note.done,
+      boardColumnId: note.boardColumnId,
     },
     meta: {
       sort: note.sort,

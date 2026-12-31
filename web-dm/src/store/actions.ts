@@ -1,4 +1,4 @@
-import type { Adventure, Campaign, CampaignCharacter, Encounter, EncounterActor, INpc, Meta, Note, TreasureEntry } from "@/domain/types/domain";
+import type { Adventure, BoardColumn, Campaign, CampaignCharacter, Encounter, EncounterActor, INpc, Meta, Note, TreasureEntry } from "@/domain/types/domain";
 import type { MonsterDetail } from "@/domain/types/compendium";
 import type { DrawerState } from "@/store/state";
 
@@ -28,6 +28,7 @@ export type Action =
   | { type: "removeCombatant"; combatantId: string }
   | { type: "mergeMonsterDetails"; patch: Record<string, MonsterDetail> }
   | { type: "setCampaignNotes"; notes: Note[] }
+  | { type: "setBoardColumns"; columns: BoardColumn[] }
   | { type: "setAdventureNotes"; notes: Note[] }
   | { type: "upsertCampaignNote"; note: Note }
   | { type: "removeCampaignNote"; noteId: string }

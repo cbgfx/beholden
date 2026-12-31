@@ -9,6 +9,7 @@ import {
   fetchAdventureNotesList,
   fetchAdventureTreasureList,
   fetchNoteById,
+  fetchBoardColumns,
   fetchCampaignNotesList,
   fetchCampaignTreasureList,
   fetchEncounterTreasureList,
@@ -220,7 +221,9 @@ export function useAppWebSocket({
       }
       if (payload.adventureId === null) {
         enqueue(`refresh:campaign-notes:${selectedCampaignId}`, async () => {
-          const notes = await fetchCampaignNotesList(selectedCampaignId);
+          // Changes to the plot board's columns are announced this way too.
+          const [notes, columns] = await Promise.all([fetchCampaignNotesList(selectedCampaignId), fetchBoardColumns(selectedCampaignId)]);
+          dispatch({ type: "setBoardColumns", columns });
           dispatch({ type: "setCampaignNotes", notes: notes as Note[] });
         });
       } else if (typeof payload.adventureId === "string" && payload.adventureId === selectedAdventureId) {

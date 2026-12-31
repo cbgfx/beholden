@@ -64,6 +64,8 @@ import { registerInpcRoutes } from "../routes/inpcs.js";
 import { registerAdventureRoutes } from "../routes/adventures.js";
 import { registerEncounterRoutes } from "../routes/encounters.js";
 import { registerNoteRoutes } from "../routes/notes.js";
+import { registerPlotBoardRoutes } from "../routes/plotBoard.js";
+import { registerPlotBoardFileRoutes } from "../routes/plotBoardFile.js";
 import { registerCombatRoutes } from "../routes/combat/core.js";
 import { registerReorderRoutes } from "../routes/reorder.js";
 import { registerTreasureRoutes } from "../routes/treasure/core.js";
@@ -235,6 +237,8 @@ export function createServer() {
   registerAdventureRoutes(app, ctx);
   registerEncounterRoutes(app, ctx);
   registerNoteRoutes(app, ctx);
+  registerPlotBoardRoutes(app, ctx);
+  registerPlotBoardFileRoutes(app, ctx);
   registerSharedNotesRoutes(app, ctx);
   registerCombatRoutes(app, ctx);
   registerReorderRoutes(app, ctx);

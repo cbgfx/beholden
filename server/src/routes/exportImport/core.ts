@@ -67,6 +67,10 @@ export function registerExportImportRoutes(app: Express, ctx: ServerContext) {
         .map(rowToINpc)
         .map((npc) => [npc.id, npc]),
     );
+    const boardColumns = Object.fromEntries(
+      (db.prepare("SELECT id, name, hidden, sort, created_at AS createdAt FROM board_columns WHERE campaign_id = ?").all(campaignId) as Array<{ id: string; hidden: number }>)
+        .map((column) => [column.id, { ...column, hidden: column.hidden === 1 }]),
+    );
     const notes = Object.fromEntries(
       (db.prepare(`SELECT ${NOTE_COLS} FROM notes WHERE campaign_id = ?`).all(campaignId) as Record<string, unknown>[])
         .map(rowToNote)
@@ -148,6 +152,7 @@ export function registerExportImportRoutes(app: Express, ctx: ServerContext) {
       encounters,
       players,
       inpcs,
+      boardColumns,
       notes,
       partyInventory,
       treasure,

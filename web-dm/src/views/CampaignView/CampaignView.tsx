@@ -205,6 +205,7 @@ export function CampaignView(props: {
         ...buildCampaignRightPanels({
           selectedAdventureId: selectedAdventureId,
           campaignNotes: campaignNotes,
+          boardColumns: state.boardColumns,
           adventureNotes: adventureNotes,
           expandedNoteIds: expandedNoteIds,
           onToggleNote: handleToggleNote,

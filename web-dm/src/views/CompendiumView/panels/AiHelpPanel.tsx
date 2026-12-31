@@ -33,7 +33,7 @@ export function AiHelpPanel() {
       <div style={{ display: "flex", flexDirection: "column", gap: 20, paddingBottom: 8 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8, lineHeight: 1.5 }}>
           <p style={{ margin: 0, color: theme.colors.text }}>
-            {translateUi("Give this guide to any AI assistant to generate valid Beholden import files — adventures, characters, monsters, items, spells, and more. The guide tells the AI exactly what fields, formats, and rules Beholden expects.")}
+            {translateUi("Give this guide to any AI assistant to generate valid Beholden import files — adventures, plot boards, characters, monsters, items, spells, and more. The guide tells the AI exactly what fields, formats, and rules Beholden expects.")}
           </p>
           <p style={{ margin: 0, color: theme.colors.muted, fontSize: "var(--fs-small)" }}>
             {translateUi("Start a new AI conversation, paste the guide, then describe what you want to create. The AI will produce JSON you can import directly into Beholden.")}

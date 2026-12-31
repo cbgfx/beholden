@@ -6,6 +6,7 @@ import {
   type NoteDto,
   type TreasureDto,
 } from "@beholden/shared/api";
+import type { BoardColumn } from "@/domain/types/domain";
 import { api, jsonInit } from "@/services/api";
 
 export type TreasureListRow = {
@@ -60,6 +61,23 @@ export function fetchNoteById(noteId: string): Promise<FlatNoteDto> {
   return api<NoteDto>(`/api/notes/${noteId}`).then((row) => ({ ...flattenNoteDto(row), bodyLoaded: true }));
 }
 
+export type PlotBoard = { columns: BoardColumn[]; notes: FlatNoteDto[] };
+
+/** The columns and every campaign note, text included. */
+export function fetchPlotBoard(campaignId: string): Promise<PlotBoard> {
+  return api<{ columns: BoardColumn[]; notes: NoteDto[] }>(`/api/campaigns/${campaignId}/board`)
+    .then(({ columns, notes }) => ({ columns, notes: notes.map(flattenNoteDto) }));
+}
+
+export function fetchBoardColumns(campaignId: string): Promise<BoardColumn[]> {
+  return api<BoardColumn[]>(`/api/campaigns/${campaignId}/board/columns`);
+}
+
+/** Moves a card to a column, null being the first: in front of `beforeId`, or at the end. */
+export function moveNote(noteId: string, columnId: string | null, beforeId: string | null = null): Promise<unknown> {
+  return api(`/api/notes/${noteId}/move`, jsonInit("POST", { columnId, beforeId }));
+}
+
 export function fetchCampaignTreasureList(
   campaignId: string,
   signal?: AbortSignal,
@@ -91,7 +109,7 @@ export function fetchTreasureById(treasureId: string): Promise<FlatTreasureDto> 
   return api<TreasureDto>(`/api/treasure/${treasureId}`).then(flattenTreasureDto);
 }
 
-export function createCampaignNote(campaignId: string, body: { title: string; text: string }) {
+export function createCampaignNote(campaignId: string, body: { title: string; text: string; boardColumnId: string | null }) {
   return api<NoteDto>(`/api/campaigns/${campaignId}/notes`, jsonInit("POST", body)).then(
     flattenNoteDto,
   );

@@ -10,6 +10,7 @@ import {
   rowToCampaignCharacter,
   rowToINpc,
 } from "../../lib/db.js";
+import { readBoardColumns } from "../campaignNotes.js";
 import { toCampaignCharacterDto } from "../../lib/apiActors.js";
 import { withAbsoluteImageUrl } from "../../lib/routeImageUrl.js";
 import { dmOrAdmin } from "../../middleware/campaignAuth.js";
@@ -38,7 +39,7 @@ function readPlayers(ctx: ServerContext, req: Request, campaignId: string) {
 function readNoteSummaries(ctx: ServerContext, campaignId: string) {
   const rows = ctx.db.prepare(`
     SELECT id, campaign_id, NULL AS adventure_id,
-           note_display_title(title, text) AS title, title AS raw_title, sort, updated_at
+           note_display_title(title, text) AS title, title AS raw_title, done, board_column_id, sort, updated_at
     FROM notes
     WHERE campaign_id = ? AND adventure_id IS NULL
     ORDER BY COALESCE(sort, 9999) ASC, updated_at DESC
@@ -106,6 +107,7 @@ export function registerCampaignBootstrapRoute(app: Express, ctx: ServerContext)
       players: readPlayers(ctx, req, campaignId),
       inpcs: inpcs.map(rowToINpc),
       notes: readNoteSummaries(ctx, campaignId),
+      boardColumns: readBoardColumns(ctx.db, campaignId),
       treasure: readTreasureSummaries(ctx, campaignId),
     });
   });

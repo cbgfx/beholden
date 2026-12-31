@@ -172,6 +172,10 @@ export interface Note {
   title: string;
   /** True when `title` came from the text, so the editor knows not to write it back as a title. */
   titleIsDerived: boolean;
+  /** Marked done on the plot board. */
+  done: boolean;
+  /** The plot board column a campaign note is in. Null is the first one, "Campaign Notes". */
+  boardColumnId: string | null;
   text: string;
   order: number;
 }
@@ -218,3 +222,6 @@ export interface AddMonsterOptions {
   /** Optional attack overrides to apply */
   attackOverrides?: Record<string, AttackOverride>;
 }
+
+/** A plot board column. A `hidden` one keeps its notes off the campaign page. */
+export type BoardColumn = { id: string; name: string; hidden: boolean };

@@ -214,12 +214,17 @@ export function importCampaignDocument(db: Db, raw: unknown, uid: () => string):
       );
     }
 
+    for (const column of Object.values(doc.boardColumns)) {
+      db.prepare("INSERT INTO board_columns (id, campaign_id, name, hidden, sort, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+        .run(column.id, campaignId, column.name, column.hidden ? 1 : 0, column.sort, column.createdAt ?? now);
+    }
+
     for (const note of Object.values(doc.notes)) {
       db.prepare(`
-        INSERT INTO notes (id, campaign_id, adventure_id, title, text, sort, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO notes (id, campaign_id, adventure_id, title, text, done, board_column_id, sort, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
-        note.id, campaignId, note.adventureId, note.title, note.text, note.sort,
+        note.id, campaignId, note.adventureId, note.title, note.text, note.done ? 1 : 0, note.boardColumnId, note.sort,
         note.createdAt ?? now, note.updatedAt ?? now,
       );
     }

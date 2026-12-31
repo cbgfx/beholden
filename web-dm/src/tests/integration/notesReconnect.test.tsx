@@ -21,7 +21,7 @@ import { useAppWebSocket } from "@/app/useAppWebSocket";
 import { CampaignView } from "@/views/CampaignView/CampaignView";
 import { NoteDrawer } from "@/drawers/drawers/NoteDrawer";
 import type { Note } from "@/domain/types/domain";
-const note = (text = "Saved body", updatedAt = 10): Note => ({ id: "n1", scope: "campaign", scopeId: "c1", title: "Table notes", titleIsDerived: false, text, order: 0, updatedAt, bodyLoaded: true });
+const note = (text = "Saved body", updatedAt = 10): Note => ({ id: "n1", scope: "campaign", scopeId: "c1", title: "Table notes", titleIsDerived: false, done: false, boardColumnId: null, text, order: 0, updatedAt, bodyLoaded: true });
 const noop = () => {};
 const callbacks = { onCreateAdventure: noop, onCreateEncounter: noop, onEditAdventure: noop, onDeleteAdventure: noop, onEditEncounter: noop, onDuplicateEncounter: noop, onDeleteEncounter: noop, onAddCampaignNote: noop, onAddAdventureNote: noop, onEditCampaignNote: noop, onDeleteCampaignNote: noop, onEditAdventureNote: noop, onDeleteAdventureNote: noop, onFullRest: noop, onCreatePlayer: noop, onEditPlayer: noop, onDeletePlayer: noop, onAddPlayerToEncounter: noop, onAddINpcFromMonster: noop, onEditINpc: noop, onDeleteINpc: noop, onAddINpcToEncounter: noop, onReorderAdventures: noop, onReorderEncounters: noop, onExportAdventure: noop, onImportAdventure: noop, onReorderCampaignNotes: noop, onReorderAdventureNotes: noop };
 let store: ReturnType<typeof useStore>;
@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.useRealTimers(); });
 async function reconnect() { await act(async () => { for (const handler of h.handlers) handler({ type: "ws:reconnected" }); await vi.advanceTimersByTimeAsync(250); }); }
-const bootstrap = (notes: Note[]) => ({ adventures: [], players: [], inpcs: [], notes, treasure: [] });
+const bootstrap = (notes: Note[]) => ({ adventures: [], players: [], inpcs: [], notes, boardColumns: [], treasure: [] });
 async function openDraft() {
   await act(async () => root.render(<MemoryRouter><StoreProvider><Screen /></StoreProvider></MemoryRouter>));
   await act(async () => { [...host.querySelectorAll("button")].find(b => b.textContent === "Table notes")!.click(); });

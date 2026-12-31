@@ -53,7 +53,7 @@ test("campaign bootstrap enforces access and returns its stable collection shape
   const allowed = await fetch(url, { headers: { "x-test-user": "admin" } });
   assert.equal(allowed.status, 200);
   const body = await allowed.json() as Record<string, unknown>;
-  assert.deepEqual(Object.keys(body).sort(), ["adventures", "inpcs", "notes", "players", "treasure"]);
+  assert.deepEqual(Object.keys(body).sort(), ["adventures", "boardColumns", "inpcs", "notes", "players", "treasure"]);
   for (const value of Object.values(body)) assert(Array.isArray(value));
   // Notes go out in the same nested shape everywhere, with the text left out of a list view.
   const note = (body.notes as Array<{ content: { title: string; text: string; titleIsDerived: boolean } }>)[0];

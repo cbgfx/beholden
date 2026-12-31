@@ -14,6 +14,10 @@ interface NoteContentDto {
    * note quietly stops following its own first line.
    */
   titleIsDerived: boolean;
+  /** Marked done on the plot board. */
+  done: boolean;
+  /** The plot board column a campaign note is in. Null is the first one, "Campaign Notes". */
+  boardColumnId: string | null;
 }
 
 interface NoteMetaDto {
@@ -35,6 +39,8 @@ export interface FlatNoteDto {
   scopeId: string;
   title: string;
   titleIsDerived: boolean;
+  done: boolean;
+  boardColumnId: string | null;
   text: string;
   order: number;
   createdAt?: number;
@@ -150,6 +156,8 @@ export function flattenNoteDto(dto: NoteDto): FlatNoteDto {
     scopeId: dto.scope.adventureId ?? dto.scope.campaignId,
     title: dto.content.title,
     titleIsDerived: dto.content.titleIsDerived,
+    done: dto.content.done,
+    boardColumnId: dto.content.boardColumnId,
     text: dto.content.text,
     order: dto.meta.sort,
   };

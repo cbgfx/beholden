@@ -1,12 +1,14 @@
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { Button } from "@/ui/Button";
+import { Select } from "@/ui/Select";
 import { api, jsonInit } from "@/services/api";
-import { createAdventureNote, createCampaignNote, fetchNoteById } from "@/services/collectionApi";
+import { createAdventureNote, createCampaignNote, fetchNoteById, moveNote } from "@/services/collectionApi";
 import { useStore, type DrawerState } from "@/store";
 import type { DrawerContent } from "@/drawers/types";
 import { theme } from "@/theme/theme";
 import { NoteEditorFields } from "@beholden/shared/ui";
+import { useConfirm } from "@/confirm/ConfirmContext";
 import { useBinderMentions } from "@/drawers/useBinderMentions";
 
 type NoteDrawerState = Exclude<Extract<DrawerState, { type: "note" } | { type: "editNote"; noteId: string }>, null>;
@@ -19,6 +21,7 @@ export function NoteDrawer(props: {
 }): DrawerContent {
   const translateUi = useUiTranslation("dmUi");
   const { state } = useStore();
+  const confirm = useConfirm();
   const mentions = useBinderMentions(state.campaigns.find((campaign) => campaign.id === state.selectedCampaignId)?.binderId);
   const draftKey = `campaign-note-draft:${props.drawer.type === "editNote" ? props.drawer.noteId : `${props.drawer.scope}:${props.drawer.scope === "campaign" ? props.drawer.campaignId : props.drawer.adventureId}`}`;
   const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(draftKey) ?? "null") as { title: string; text: string } | null; } catch { return null; } };
@@ -41,6 +44,13 @@ export function NoteDrawer(props: {
   const loaded = React.useRef<{ title: string; text: string }>({ title: "", text: "" });
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // The plot board column of a campaign note, "" being the first. Null means nobody picked one, so
+  // a save cannot undo a move made elsewhere in the meantime.
+  const drawer = props.drawer;
+  const openNote = drawer.type === "editNote" ? state.campaignNotes.find((note) => note.id === drawer.noteId) : undefined;
+  const isCampaignNote = drawer.type === "note" ? drawer.scope === "campaign" : openNote !== undefined;
+  const [place, setPlace] = React.useState<string | null>(null);
+  const currentPlace = openNote?.boardColumnId ?? "";
 
   React.useEffect(() => {
     const d = props.drawer;
@@ -108,7 +118,7 @@ export function NoteDrawer(props: {
         const t = title.trim() || "Note";
         const body = text ?? "";
         if (d.scope === "campaign") {
-          await createCampaignNote(d.campaignId, { title: t, text: body });
+          await createCampaignNote(d.campaignId, { title: t, text: body, boardColumnId: place || null });
         } else {
           const aid = d.adventureId!;
           await createAdventureNote(aid, { title: t, text: body });
@@ -127,6 +137,7 @@ export function NoteDrawer(props: {
       if (Object.keys(changes).length > 0) {
         await api(`/api/notes/${d.noteId}`, jsonInit("PUT", changes));
       }
+      if (place !== null && place !== currentPlace) await moveNote(d.noteId, place || null);
       clearDraft();
       props.close();
     } catch (cause) {
@@ -135,13 +146,38 @@ export function NoteDrawer(props: {
       setSaving(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props, text, title, translateUi, draftKey]);
+  }, [props, text, title, place, currentPlace, translateUi, draftKey]);
+
+  async function remove(noteId: string) {
+    if (!(await confirm({
+      title: translateUi("Delete note"),
+      message: translateUi("Delete this note? This cannot be undone."),
+      intent: "danger",
+    }))) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await api(`/api/notes/${noteId}`, { method: "DELETE" });
+      clearDraft();
+      props.close();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : translateUi("Could not save this note."));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return {
     body: (
       <div style={{ display: "grid", gap: 10 }}>
         {loading ? <div style={{ fontSize: "var(--fs-small)", opacity: 0.7 }}>{translateUi("Loading note content...")}</div> : null}
         {error ? <div role="alert" style={{ fontSize: "var(--fs-small)", color: theme.colors.red }}>{error} {translateUi("Your draft is kept. Try saving again.")}</div> : null}
+        {isCampaignNote && state.boardColumns.length ? (
+          <Select aria-label={translateUi("Column")} title={translateUi("Column")} value={place ?? currentPlace} onChange={(event) => setPlace(event.target.value)}>
+            <option value="">{translateUi("Campaign Notes")}</option>
+            {state.boardColumns.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
+          </Select>
+        ) : null}
         <NoteEditorFields
           {...(derivedTitle ? { titlePlaceholder: derivedTitle } : {})}
           title={title}
@@ -160,6 +196,11 @@ export function NoteDrawer(props: {
     ),
     footer: (
       <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+        {props.drawer.type === "editNote" ? (
+          <Button variant="danger" disabled={saving} style={{ marginRight: "auto" }} onClick={() => { if (props.drawer.type === "editNote") void remove(props.drawer.noteId); }}>
+            {translateUi("Delete")}
+          </Button>
+        ) : null}
         <Button variant="ghost" disabled={saving} onClick={() => { clearDraft(); props.close(); }}>
           {translateUi("Cancel")}
         </Button>

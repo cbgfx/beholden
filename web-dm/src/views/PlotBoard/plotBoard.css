@@ -1,0 +1,133 @@
+/* The board fills its popup: columns scroll sideways, and each column scrolls its own cards. */
+.plot-board {
+  --plot-accent: var(--campaign-accent, var(--accent));
+  /* Every surface is the popup's own slate, a little lighter at each step: column, card, hover.
+     Tinted with the muted text colour because plain white turns brownish on these blues. */
+  --plot-column-bg: color-mix(in srgb, var(--muted) 5%, transparent);
+  --plot-card-bg: color-mix(in srgb, var(--muted) 8%, transparent);
+  --plot-hover-bg: color-mix(in srgb, var(--muted) 13%, transparent);
+  --plot-line: color-mix(in srgb, var(--muted) 16%, transparent);
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 16px 0;
+  box-sizing: border-box;
+  font-size: var(--fs-medium);
+}
+.plot-board.is-moving, .plot-board.is-moving * { cursor: grabbing !important; user-select: none; }
+.plot-loading { padding: 24px; color: var(--muted); }
+.plot-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.plot-files { display: flex; gap: 4px; margin-left: auto; }
+.plot-muted { color: var(--muted); font-size: var(--fs-small); }
+.plot-error { color: var(--danger); }
+
+:where(.plot-board) button { font: inherit; color: inherit; }
+.plot-board :is(button, a):focus-visible { outline: 2px solid var(--plot-accent); outline-offset: -2px; }
+
+.plot-columns {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+.plot-column, .plot-new-column { flex: 0 0 min(300px, 100%); box-sizing: border-box; }
+.plot-column {
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid transparent;
+  border-radius: var(--radius-panel);
+  background: var(--plot-column-bg);
+}
+.plot-column.is-target { border-color: color-mix(in srgb, var(--plot-accent) 60%, transparent); }
+.plot-column.is-dragging { opacity: 0.4; }
+.plot-column > header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px 8px; padding: 10px 8px 8px 12px; }
+.plot-column > header.is-draggable { cursor: grab; }
+/* Leaves room for the fold button beside it, and pushes the tools onto a line of their own. */
+.plot-column-name {
+  flex: 1 1 calc(100% - 40px);
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.plot-board .plot-column-name { font-size: var(--fs-body); font-weight: 800; color: var(--plot-accent); }
+button.plot-column-name { cursor: inherit; }
+.plot-count { padding: 2px 0; font-size: var(--fs-small); font-variant-numeric: tabular-nums; opacity: 0.7; }
+.plot-icon-button { padding: 0 6px; border: 0; background: transparent; cursor: pointer; opacity: 0.6; display: inline-flex; align-items: center; min-height: 23px; }
+.plot-icon-button.is-off { opacity: 0.35; }
+.plot-icon-button:is(:hover, :focus-visible) { opacity: 1; }
+.plot-column-tools { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; min-height: 24px; }
+.plot-column-tools .plot-count { margin-right: auto; }
+/* Only on hover, or when reached by keyboard. Touch screens have no hover, so there it stays. */
+@media (hover: hover) {
+  .plot-column:not(:hover, :focus-within) .plot-column-delete { opacity: 0; }
+}
+.plot-progress { height: 3px; margin: 0 12px 8px; border-radius: 2px; overflow: hidden; background: var(--plot-line); }
+.plot-progress > div { height: 100%; background: var(--plot-accent); transition: width 200ms ease; }
+
+.plot-column.is-collapsed { flex-basis: 44px; }
+.plot-column.is-collapsed > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.plot-column-side-name { writing-mode: vertical-rl; max-height: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+
+.plot-cards { min-height: 12px; display: flex; flex-direction: column; gap: 8px; padding: 0 8px; overflow-y: auto; }
+.plot-card {
+  flex: 0 0 auto;
+  padding: 9px 10px;
+  border: 1px solid var(--plot-line);
+  border-radius: var(--radius-ctrl);
+  background: var(--plot-card-bg);
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+.plot-card:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--plot-accent) 55%, transparent); background: var(--plot-hover-bg); }
+.plot-card.is-dragging { opacity: 0.35; }
+.plot-card.is-done :is(.plot-card-title, .plot-card-preview) { opacity: 0.5; }
+.plot-card.is-done .plot-card-title { text-decoration: line-through; }
+.plot-card-head { display: flex; align-items: flex-start; gap: 8px; }
+.plot-card-title { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; overflow-wrap: anywhere; cursor: inherit; }
+.plot-board .plot-card-title { font-weight: 650; line-height: 20px; }
+.plot-card-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 6px 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.plot-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: var(--fs-small); }
+.plot-chip { padding: 1px 8px; border: 1px solid var(--plot-line); border-radius: 5px; background: transparent; cursor: pointer; }
+.plot-chip.is-complete { border-color: var(--plot-accent); color: var(--plot-accent); }
+.plot-mention { padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, var(--plot-accent) 12%, transparent); color: var(--plot-accent); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+[data-board-checklist] { cursor: default; font-size: var(--fs-small); }
+.plot-hidden-count { padding: 2px 4px; }
+
+/* Takes no room, so the cards do not shift under the pointer while something is dragged past. */
+.plot-drop-line { flex: 0 0 auto; height: 4px; margin: -6px 0; border-radius: 2px; background: var(--plot-accent); }
+.plot-column-line { flex: 0 0 4px; align-self: stretch; margin: 0 -8px; border-radius: 2px; background: var(--plot-accent); }
+
+.plot-add { padding: 8px; }
+.plot-add-button { width: 100%; padding: 10px 12px; border: 0; border-radius: var(--radius-panel); background: transparent; text-align: left; cursor: pointer; opacity: 0.7; }
+.plot-add-button:is(:hover, :focus-visible) { opacity: 1; background: var(--plot-hover-bg); }
+/* Lines up with the cards above it: same width, same corners, same gap. */
+.plot-column > .plot-add-button { flex: 0 0 auto; width: calc(100% - 16px); margin: 8px; padding: 8px 11px; border-radius: var(--radius-ctrl); }
+.plot-new-column .plot-add-button:not(:hover, :focus-visible) { background: var(--plot-column-bg); }

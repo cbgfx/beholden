@@ -8,7 +8,7 @@ Last verified against the application schemas, importers, and structured-effect 
 
 When asked to create Beholden content:
 
-1. Determine whether the requested output is an **adventure import**, **character import**, or category-specific **Beholden Compendium batch**.
+1. Determine whether the requested output is an **adventure import**, **plot board import**, **character import**, or category-specific **Beholden Compendium batch**.
 2. Preserve the user's creative decisions. Fill only genuinely missing implementation details.
 3. Follow the exact field names, types, nesting, and limitations in this guide.
 4. Every compendium entry requires an explicit stable `id`. Derive it once from the entry name using the prefix rules below, then use that exact ID for every reference.
@@ -25,6 +25,7 @@ When asked to create Beholden content:
 | Request | Output | Can be uploaded directly? |
 |---|---|---|
 | Adventure, encounter set, adventure notes, or adventure treasure | Adventure import JSON with embedded compendium batches | Yes, through the campaign's Adventures panel → **Import adventure** |
+| Campaign Notes, plot board, chapter outline, or story beats | Plot board import JSON | Yes, through the campaign's Campaign Notes panel → board icon → **Import board** |
 | Player-owned character | Character import JSON | Yes, through **My Characters → Import** |
 | Monsters, items, spells, class talents, classes, species, backgrounds, feats, decks, or bastions | Category-specific Beholden Compendium JSON | Yes, through **Compendium → Import → Import now** |
 | Custom treasure used only by one adventure | Put it in the adventure's `treasure` array | Yes, as part of the adventure |
@@ -2058,6 +2059,187 @@ Before returning the file, verify:
 
 ---
 
+# Plot board import
+
+A plot board is the DM's outline of a campaign, in the style of Trello: columns the DM names, each holding cards. Use it for the shape of the story: what happens, in what order, and what is still open. DMs open it from the board icon on the campaign's **Campaign Notes** panel, and import the file there with **Import board**.
+
+A board is not an adventure. It holds no encounters, combatants, treasure, or compendium entries, and its columns do not create adventures. When the user wants something to run at the table, make an adventure import. When they want both, return two separate files.
+
+## Chapters in the Plot Board and Campaign Notes
+
+For a request like ?Organize this adventure into chapters on my Plot Board and in Campaign Notes,? produce **one** `beholden.board` file. Both views use the same campaign notes. Import the file once. An adventure supplied as source material does not need to be imported again.
+
+1. Put facts that span chapters in `board.cards`. These appear in the fixed **Campaign Notes** column and above the chapter headings on the campaign page. Leave this array empty when there are no shared notes.
+2. Create one entry in `board.columns` per chapter, in story order. Preserve the user's chapter titles and divisions. If the source has no chapters, split at major changes of goal or location and give each part a distinct name such as ?Chapter 2: The Blightspawn?.
+3. Put each scene, clue, decision, or unresolved thread in its chapter's `cards` array, in play order. Use a checklist for the steps within a scene. Where the source gives a lead into the next chapter, include it on the card where the party can discover it.
+4. Keep each note in one place. A chapter name belongs in the column's `name`, so there is no need to repeat it on every card or copy the cards into `board.cards`.
+
+On the campaign page, each visible chapter with at least one unfinished card gets a collapsible heading. Empty chapters, hidden chapters, and completed cards stay off that page. For a new outline, leave all chapters visible unless asked otherwise. If the DM wants only the current chapter on the campaign page, set `hidden: true` on the other chapters. They remain on the Plot Board.
+
+## Board shape
+
+```json
+{
+  "format": "beholden.board",
+  "version": 1,
+  "board": {
+    "cards": [],
+    "columns": [
+      {
+        "name": "Chapter 1: In Service to the Crown",
+        "hidden": false,
+        "cards": []
+      }
+    ]
+  }
+}
+```
+
+| Field | Type | Required | Guidance |
+|---|---|---:|---|
+| `format` | string | yes | Exactly `"beholden.board"` |
+| `version` | number | yes | Exactly `1` |
+| `board.cards` | card[] | no | Defaults to `[]`. Cards for the board's fixed first column, **Campaign Notes**: facts that matter throughout the campaign |
+| `board.columns` | column[] | no | Defaults to `[]`. The DM's own columns, from left to right |
+
+Each column:
+
+| Field | Type | Required | Guidance |
+|---|---|---:|---|
+| `id` | string | no | Only from an export. See **Changing an existing board** |
+| `name` | string | yes | 1–200 characters. Use the user's own names. Columns may be chapters, acts, places, factions, or anything else |
+| `hidden` | boolean | no | Defaults to `false`. `true` keeps the column's cards off the campaign page; the board still shows them. Use it only when asked |
+| `cards` | card[] | no | Defaults to `[]`. From top to bottom |
+
+Array order is the order on the board. There is no `sort` field. Unlike in other imports, an unknown or misspelled field is an error.
+
+Do not add a column named "Campaign Notes". Put those cards in `board.cards`.
+
+## Cards
+
+```json
+{
+  "title": "The Wanted Signs",
+  "text": "Posters of the party appear overnight. **Truth:** the guild paid for them.\n- [ ] The party sees a poster\n- [ ] Someone recognizes them\n- [ ] They learn who paid",
+  "done": false
+}
+```
+
+| Field | Type | Required | Guidance |
+|---|---|---:|---|
+| `id` | string | no | Only from an export. See **Changing an existing board** |
+| `title` | string | yes | Up to 500 characters, but keep it to a few words: it is what the DM scans for |
+| `text` | string | no | Defaults to `""`. The same formatting as adventure notes; see **Note formatting**. Encode line breaks as `\n` |
+| `done` | boolean | no | Defaults to `false`. `true` means this has already been played, and takes the card off the campaign page. Use it only when the user says so |
+
+Writing good cards:
+
+- One card is one beat, scene, clue, secret, or open question. Split a card that covers several.
+- Start `text` with one or two sentences that remind the DM what the card is about. The board previews only the first few lines.
+- Use the checklist for what has to happen or be found on that card. Leave it out when there is nothing to tick.
+- Leave out read-aloud text and full stat blocks. They belong in an adventure.
+
+## Changing an existing board
+
+Boards exported from Beholden have an `id` on every column and card. The `id` is what lets the DM import your version straight over the old one: Beholden finds the card by its `id` and updates it, however much you rewrote it.
+
+- **Keep every `id` exactly as it is** on the column or card it came with, also when you rename, rewrite, or reorder it, or move the card to another column.
+- **Never invent an `id`**, and never copy one to a second card. New columns and cards have no `id`.
+- When you split a card, one part keeps the `id` and the others have none. When you merge cards, keep one `id`.
+- You may leave out cards and columns you did not change; they stay as they are. In a column or card with an `id`, any optional field you leave out also stays as it is, and so does a card's `title`. Always give the column's `name`.
+- To move a card, list it under its new column with its `id`.
+- An import never deletes anything. When a card should go, tell the user which one so they can delete it on the board.
+- Leave `done`, and ticked checklist items, as they are unless asked: they record what has been played.
+
+This example renames a column, rewrites one of its cards, and adds another:
+
+```json
+{
+  "format": "beholden.board",
+  "version": 1,
+  "board": {
+    "columns": [
+      {
+        "id": "4f0c2a51-7d1e-4b0f-9a53-0d6f7f1c2b10",
+        "name": "Chapter 2: The Rot",
+        "cards": [
+          {
+            "id": "b7e19c3d-2f64-4c1a-8f0e-5a9d3e6c7f21",
+            "title": "The dying orchard",
+            "text": "Every tree died in one night, and the farmers blame the party.\n- [ ] They calm the farmers\n- [ ] They find Darion's camp"
+          },
+          {
+            "title": "The farmer who saw him",
+            "text": "Old Maren hid Darion in her cellar and will only admit it to someone she trusts."
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Without an `id`, a column whose name is already on the board, ignoring capitals, receives the cards at its end, and a card identical to one already in that column is skipped.
+
+## Complete board example
+
+```json
+{
+  "format": "beholden.board",
+  "version": 1,
+  "board": {
+    "cards": [
+      {
+        "title": "What the King is hiding",
+        "text": "The King's missing heir, Darion, was not taken. He ran, because he learned what keeps the King alive."
+      }
+    ],
+    "columns": [
+      {
+        "name": "Chapter 1: In Service to the Crown",
+        "cards": [
+          {
+            "title": "The King's Request",
+            "text": "The King hires the party to bring Darion home quietly.\n- [ ] They meet the King\n- [ ] They notice he never eats\n- [ ] They accept the job"
+          },
+          {
+            "title": "The Smear Campaign",
+            "text": "Someone at court wants the search to fail and turns the town against the party.\n- [ ] A shopkeeper refuses to serve them\n- [ ] They trace the rumors to the royal steward"
+          }
+        ]
+      },
+      {
+        "name": "Chapter 2: The Blightspawn",
+        "cards": [
+          {
+            "title": "The dying orchard",
+            "text": "Darion's trail leads through farmland that is rotting from the roots up. The rot spreads whenever the King recovers.\n- [ ] They find Darion's camp\n- [ ] They link the rot to the King"
+          },
+          {
+            "title": "Open question: who warned Darion?",
+            "text": "Decide before the party reaches his camp. The steward and the court physician both had the chance."
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+## Board final check
+
+- `format` is `"beholden.board"` and `version` is exactly `1`;
+- every requested chapter has its own column in order, with a distinct name even when compared without regard to case;
+- each chapter intended to appear in Campaign Notes is visible and has at least one unfinished card;
+- `board.cards` contains only general notes, with no duplicate chapter cards;
+- every card has a short `title`;
+- cards use only `id`, `title`, `text`, and `done`; columns use only `id`, `name`, `hidden`, and `cards`;
+- checklist items are at the end of `text`, one per line;
+- nothing is marked `done` unless the user said it was played;
+- when changing an exported board, every kept column and card still has its own `id`, and nothing new has one.
+
+---
+
 # Standalone item batch
 
 Items use the same native batch pipeline as every other compendium category. The file can be imported directly through **Compendium → Import → Import now**, embedded in an adventure's `compendium` array, or exported again after editing in Beholden.
@@ -2905,6 +3087,14 @@ Do not invent spell or feature IDs. Without the user's compendium/catalog contex
 After giving this guide to the AI, use a request like:
 
 > Using the Beholden guide, turn everything we designed in this conversation into a complete version 2 adventure import. The party is level 5 with four characters. Preserve our story decisions, add runnable DM notes and tactics where needed, embed native compendium batches for every new monster, item, or spell the adventure needs, validate every reference, and output only the final JSON code block.
+
+For a plot board:
+
+> Using the Beholden guide, turn the plot we outlined in this conversation into a Beholden plot board import. Make one column per chapter, using our chapter names, and one card per story beat, clue, or open question. Give each card a short title, a sentence or two of context, and a checklist of what has to happen. Output only the final JSON code block.
+
+To rework a board, export it and send the file along with:
+
+> Using the Beholden guide, rework Chapter 2 of this plot board as we discussed. Keep the id of every column and card you keep, leave new ones without an id, and output only the final JSON code block. If any cards should be deleted, list them after it.
 
 For an item:
 

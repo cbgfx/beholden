@@ -11,7 +11,7 @@ vi.mock("@/services/collectionApi", () => ({ fetchNoteById: mocks.fetchNoteById 
 import type { Note } from "@/domain/types/domain";
 import { useNoteChecklist } from "./useNoteChecklist";
 
-const note = { id: "n1", scope: "adventure", scopeId: "a1", title: "Smear Campaign", titleIsDerived: false, text: "- [ ] A\n- [ ] B", order: 0 } as Note;
+const note = { id: "n1", scope: "adventure", scopeId: "a1", title: "Smear Campaign", titleIsDerived: false, done: false, boardColumnId: null, text: "- [ ] A\n- [ ] B", order: 0 } as Note;
 const dispatch = vi.fn();
 let tick: ReturnType<typeof useNoteChecklist>;
 function Harness() { tick = useNoteChecklist([note], dispatch); return null; }

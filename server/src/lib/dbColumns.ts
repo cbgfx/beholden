@@ -28,7 +28,7 @@ export const INPC_COLS =
   "hp_max, hp_current, hp_details, ac, ac_details, sort, created_at, updated_at";
 
 export const NOTE_COLS =
-  "id, campaign_id, adventure_id, title, text, sort, created_at, updated_at";
+  "id, campaign_id, adventure_id, title, text, done, board_column_id, sort, created_at, updated_at";
 
 export const TREASURE_COLS =
   "id, campaign_id, adventure_id, encounter_id, source, item_id, name, rarity, type, type_key, " +

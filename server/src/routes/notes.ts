@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readCampaignNotes } from "./campaignNotes.js";
 import type { Express } from "express";
 import type { ServerContext } from "../server/context.js";
 import { parseBody } from "../lib/validate.js";
@@ -14,9 +15,15 @@ const NoteCreateBody = z.object({
   text: z.string().max(200_000).optional(),
 });
 
+const CampaignNoteCreateBody = NoteCreateBody.extend({
+  /** The plot board column a new card is added to. */
+  boardColumnId: z.string().min(1).nullable().default(null),
+});
+
 const NoteUpdateBody = z.object({
   title: z.string().trim().max(500).optional(),
   text: z.string().max(200_000).optional(),
+  done: z.boolean().optional(),
 });
 
 /**
@@ -58,19 +65,14 @@ export function registerNoteRoutes(app: Express, ctx: ServerContext) {
     if (isListView(req.query.view)) {
       const rows = db.prepare(`
         SELECT id, campaign_id, NULL AS adventure_id,
-               note_display_title(title, text) AS title, title AS raw_title, sort, updated_at
+               note_display_title(title, text) AS title, title AS raw_title, done, board_column_id, sort, updated_at
         FROM notes
         WHERE campaign_id = ? AND adventure_id IS NULL
         ORDER BY COALESCE(sort, 9999) ASC, updated_at DESC
       `).all(campaignId) as Array<Record<string, unknown>>;
       return res.json(rows.map(toNoteSummaryDto));
     }
-    const rows = db
-      .prepare(
-        `SELECT ${NOTE_COLS} FROM notes WHERE campaign_id = ? AND adventure_id IS NULL ORDER BY COALESCE(sort, 9999) ASC, updated_at DESC`
-      )
-      .all(campaignId) as Record<string, unknown>[];
-    const notes = rows.map(rowToNote);
+    const notes = readCampaignNotes(db, campaignId);
     res.json(notes.map(toNoteDto));
   });
 
@@ -81,7 +83,7 @@ export function registerNoteRoutes(app: Express, ctx: ServerContext) {
     if (isListView(req.query.view)) {
       const rows = db.prepare(`
         SELECT id, campaign_id, adventure_id,
-               note_display_title(title, text) AS title, title AS raw_title, sort, updated_at
+               note_display_title(title, text) AS title, title AS raw_title, done, board_column_id, sort, updated_at
         FROM notes
         WHERE adventure_id = ?
         ORDER BY COALESCE(sort, 9999) ASC, updated_at DESC
@@ -112,15 +114,18 @@ export function registerNoteRoutes(app: Express, ctx: ServerContext) {
   app.post("/api/campaigns/:campaignId/notes", dmOrAdmin(db), (req, res) => {
     const campaignId = requireParam(req, res, "campaignId");
     if (!campaignId) return;
-    const body = parseBody(NoteCreateBody, req);
+    const body = parseBody(CampaignNoteCreateBody, req);
+    const { boardColumnId } = body;
+    if (boardColumnId !== null && !db.prepare("SELECT 1 FROM board_columns WHERE id = ? AND campaign_id = ?").get(boardColumnId, campaignId))
+      return res.status(400).json({ ok: false, message: "That column is not on this board." });
     const title = body.title || "Note";
     const text = body.text ?? "";
     const id = uid();
     const t = now();
     const sort = nextSortFor(db, "notes", "campaign_id", campaignId);
     db.prepare(
-      "INSERT INTO notes (id, campaign_id, adventure_id, title, text, sort, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, ?, ?, ?)"
-    ).run(id, campaignId, title, text, sort, t, t);
+      "INSERT INTO notes (id, campaign_id, adventure_id, title, text, board_column_id, sort, created_at, updated_at) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)"
+    ).run(id, campaignId, title, text, boardColumnId, sort, t, t);
     const row = db
       .prepare(`SELECT ${NOTE_COLS} FROM notes WHERE id = ?`)
       .get(id) as Record<string, unknown>;
@@ -174,7 +179,8 @@ export function registerNoteRoutes(app: Express, ctx: ServerContext) {
     const title = body.title || (noteRow.title as string);
     const text = body.text ?? n.text;
     const t = now();
-    db.prepare("UPDATE notes SET title=?, text=?, updated_at=? WHERE id=?").run(title, text, t, noteId);
+    const done = body.done ?? n.done;
+    db.prepare("UPDATE notes SET title=?, text=?, done=?, updated_at=? WHERE id=?").run(title, text, done ? 1 : 0, t, noteId);
     const row = db
       .prepare(`SELECT ${NOTE_COLS} FROM notes WHERE id = ?`)
       .get(noteId) as Record<string, unknown>;

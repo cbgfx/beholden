@@ -1,4 +1,4 @@
-import type { Adventure, Campaign, CampaignCharacter, Encounter, EncounterActor, INpc, Meta, Note, TreasureEntry } from "@/domain/types/domain";
+import type { Adventure, BoardColumn, Campaign, CampaignCharacter, Encounter, EncounterActor, INpc, Meta, Note, TreasureEntry } from "@/domain/types/domain";
 import type { MonsterDetail } from "@/domain/types/compendium";
 
 export type DrawerState =
@@ -37,6 +37,8 @@ export type State = {
   // Cached compendium monster details keyed by monster id.
   monsterDetails: Record<string, MonsterDetail>;
   campaignNotes: Note[];
+  /** The plot board's own columns, in order. "Campaign Notes" is not one of them. */
+  boardColumns: BoardColumn[];
   adventureNotes: Note[];
   campaignTreasure: TreasureEntry[];
   adventureTreasure: TreasureEntry[];
@@ -58,6 +60,7 @@ export const initialState: State = {
   combatants: [],
   monsterDetails: {},
   campaignNotes: [],
+  boardColumns: [],
   adventureNotes: [],
   campaignTreasure: [],
   adventureTreasure: [],

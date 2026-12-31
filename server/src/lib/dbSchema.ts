@@ -110,12 +110,27 @@ CREATE TABLE IF NOT EXISTS inpcs (
   updated_at INTEGER NOT NULL
 );
 
+-- The plot board's columns. They belong to the campaign and have nothing to do with adventures.
+CREATE TABLE IF NOT EXISTS board_columns (
+  id TEXT PRIMARY KEY,
+  campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  -- Hidden columns keep their notes off the campaign page. The board always shows them.
+  hidden INTEGER NOT NULL DEFAULT 0 CHECK(hidden IN (0, 1)),
+  sort INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS notes (
   id TEXT PRIMARY KEY,
   campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
   adventure_id TEXT,
   title TEXT NOT NULL DEFAULT 'Note',
   text TEXT NOT NULL DEFAULT '',
+  -- Marked done on the plot board, which also takes a campaign note off the campaign page.
+  done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0, 1)),
+  -- Where a campaign note sits on the plot board. Null is the first column.
+  board_column_id TEXT REFERENCES board_columns(id) ON DELETE SET NULL,
   sort INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,

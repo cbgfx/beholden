@@ -13,6 +13,7 @@ import { ensureSteelDefenders } from "../services/compendium/nativeCompendiumImp
 import { migrateSpellFactCorrections } from "../services/compendium/spellFactCorrections.js";
 import { ensureTreasureEncounterColumn } from "./migrations/treasureEncounterColumnMigration.js";
 import { ensureEncounterXpAwardedColumn } from "./migrations/encounterXpAwardedMigration.js";
+import { ensureNoteBoardColumns } from "./migrations/noteBoardMigration.js";
 import { ensureTreasureFollowsEncounterDelete } from "./migrations/treasureEncounterCascadeMigration.js";
 import { ensurePartyInventoryPayloadColumn } from "./migrations/partyInventoryPayloadColumnMigration.js";
 import { ensureUserLastLoginColumn } from "./migrations/userLastLoginColumnMigration.js";
@@ -118,6 +119,7 @@ export function openDb(dbPath: string): Db {
   ensureCampaignRulesetColumn(db);
   ensureTreasureEncounterColumn(db);
   ensureEncounterXpAwardedColumn(db);
+  ensureNoteBoardColumns(db);
   ensureTreasureFollowsEncounterDelete(db);
   ensurePartyInventoryPayloadColumn(db);
   ensureUserLastLoginColumn(db);

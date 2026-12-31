@@ -37,6 +37,7 @@ export function useCampaignDataRefresh(dispatch: Dispatch<Action>, scopeKey?: st
     dispatch({ type: "setAdventures", adventures: data.adventures });
     dispatch({ type: "setPlayers", players: data.players });
     dispatch({ type: "setINpcs", inpcs: data.inpcs });
+    dispatch({ type: "setBoardColumns", columns: data.boardColumns });
     dispatch({ type: "setCampaignNotes", notes: data.notes });
     dispatch({ type: "setCampaignTreasure", treasure: data.treasure });
   }, [dispatch]);

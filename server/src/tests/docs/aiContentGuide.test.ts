@@ -8,6 +8,7 @@
  *
  * - compendium entries and batches: the Grand compendium schemas and batch/document parsers
  * - adventures and adventure fragments: POST /api/campaigns/:id/adventures/import
+ * - plot boards and single cards: POST /api/campaigns/:id/board/import
  * - the character example and character fragments: POST /api/me/characters
  *
  * Every JSON block must be covered by one of the checks, so a new example added to the guide
@@ -27,6 +28,8 @@ import { openDb, type Db } from "../../lib/db.js";
 import { signToken, testAuth } from "../../tests/helpers/testAuth.js";
 import { zodErrorMiddleware } from "../../lib/validate.js";
 import { registerAdventureRoutes } from "../../routes/adventures.js";
+import { readBoardColumns, readCampaignNotes } from "../../routes/campaignNotes.js";
+import { registerPlotBoardFileRoutes } from "../../routes/plotBoardFile.js";
 import { registerCharacterRoutes } from "../../routes/characters/core.js";
 import { parseNativeCompendiumBatch, parseNativeCompendiumDocument } from "../../services/compendium/nativeCompendiumParsing.js";
 import { seedDefaultSrdCompendium } from "../../services/compendium/defaultSrdCompendium.js";
@@ -96,6 +99,11 @@ const thrown = (run: () => unknown): string | null => {
 
 const importAdventure = async (document: unknown): Promise<string | null> => {
   const response = await post("/api/campaigns/guide-campaign/adventures/import", document);
+  return response.status === 200 ? null : JSON.stringify(response.body);
+};
+
+const importBoard = async (document: unknown): Promise<string | null> => {
+  const response = await post("/api/campaigns/guide-campaign/board/import", document);
   return response.status === 200 ? null : JSON.stringify(response.body);
 };
 
@@ -177,6 +185,14 @@ describe("docs/guides/ai-content.md examples are accepted by the real importers"
       validate: (block) => importAdventure(adventure({ treasure: [block.json] })),
     },
 
+    // MARK: - Plot boards
+    { name: "board document", covers: (block) => block.json.format === "beholden.board", minimum: 3, validate: (block) => importBoard(block.json) },
+    {
+      name: "board card",
+      covers: (block) => block.h1 === "# Plot board import" && block.h2 === "## Cards",
+      validate: (block) => importBoard({ format: "beholden.board", version: 1, board: { cards: [block.json] } }),
+    },
+
     // MARK: - Characters
     {
       name: "character document",
@@ -220,6 +236,7 @@ describe("docs/guides/ai-content.md examples are accepted by the real importers"
     app.use(express.json({ limit: "10mb" }));
     app.use("/api", testAuth);
     registerAdventureRoutes(app, ctx);
+    registerPlotBoardFileRoutes(app, ctx);
     registerCharacterRoutes(app, ctx);
     app.use(zodErrorMiddleware);
     server = http.createServer(app);
@@ -245,6 +262,26 @@ describe("docs/guides/ai-content.md examples are accepted by the real importers"
       assert.deepEqual(problems, []);
     });
   }
+
+  it("imports the complete board as general campaign notes and separate visible chapters", async () => {
+    const example = blocks.find((block) => block.h2 === "## Complete board example");
+    assert.ok(example);
+    const campaignId = "guide-chapters";
+    db.prepare("INSERT INTO campaigns (id, name, ruleset, created_at, updated_at) VALUES (?, 'Chapters', '5.5e', 1, 1)").run(campaignId);
+    const response = await post(`/api/campaigns/${campaignId}/board/import`, example.json);
+    assert.equal(response.status, 200);
+
+    const notes = readCampaignNotes(db, campaignId);
+    const titles = (id: string | null) => notes
+      .filter((note) => note.boardColumnId === id && !note.done)
+      .map((note) => note.title);
+    const chapters = readBoardColumns(db, campaignId).filter((column) => !column.hidden);
+    assert.deepEqual(titles(null), ["What the King is hiding"]);
+    assert.deepEqual(chapters.map(({ id, name }) => [name, titles(id)]), [
+      ["Chapter 1: In Service to the Crown", ["The King's Request", "The Smear Campaign"]],
+      ["Chapter 2: The Blightspawn", ["The dying orchard", "Open question: who warned Darion?"]],
+    ]);
+  });
 
   it("every JSON example in the guide is covered by one of the checks above", () => {
     const unchecked = blocks.filter((block) => !checks.some((check) => check.covers(block)));
