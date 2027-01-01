@@ -223,6 +223,8 @@ export function registerLoreRoutes(app: Express, ctx: ServerContext) {
         : typeof prerequisiteRule?.level === "number" ? prerequisiteRule.level : null;
       // Blessed Warrior is a Paladin's Fighting Style, Druidic Warrior a Ranger's.
       const requiredClass = typeof prerequisiteRule?.class === "string" ? prerequisiteRule.class : null;
+      // A character can have only one dragonmark.
+      const noneOfFeats = Array.isArray(prerequisiteRule?.noneOfFeats) ? prerequisiteRule.noneOfFeats : [];
       const category = data.category ?? parsed?.category ?? null;
       const abilityNames = new Map([
         ["str", "Strength"],
@@ -248,6 +250,7 @@ export function registerLoreRoutes(app: Express, ctx: ServerContext) {
         ...(includeField(fields, "prerequisite") ? { prerequisite } : {}),
         ...(includeField(fields, "minimumlevel") ? { minimumLevel } : {}),
         ...(includeField(fields, "requiredclass") ? { requiredClass } : {}),
+        ...(includeField(fields, "noneoffeats") ? { noneOfFeats } : {}),
         ...(includeField(fields, "repeatable") ? { repeatable: Boolean(parsed?.repeatable) } : {}),
         ...(includeField(fields, "aliasof") ? { aliasOf: data.aliasOf ?? null } : {}),
         ...(includeField(fields, "source") ? { source: parsed?.source ?? null } : {}),

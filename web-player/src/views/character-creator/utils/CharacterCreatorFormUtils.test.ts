@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { campaignSelectionHasBinder, deriveRaceAbilityBonuses, getClassFeatChoices, getOptionalGroups, getPrimaryAbilityKeys, initForm, pointBuySpent, resolvedScores } from "./CharacterCreatorFormUtils";
+import { campaignSelectionHasBinder, deriveRaceAbilityBonuses, getClassFeatChoices, getOptionalGroups, getPrimaryAbilityKeys, initForm, pointBuySpent, resolvedScores, scoresBeforeEachLevelUpChoice, type CreatorAbilityStep, type FormState } from "./CharacterCreatorFormUtils";
+import { validAsiAllocation } from "@beholden/shared/domain/progressionRequirements";
 import type { ClassDetail } from "./CharacterCreatorTypes";
 
 function classDetail(overrides: Partial<ClassDetail>): ClassDetail {
@@ -183,4 +184,25 @@ describe("resolvedScores with race bonuses", () => {
     const scores = resolvedScores(form, undefined, { con: 5 });
     expect(scores.con).toBe(20);
   });
+});
+
+it("judges an ability score increase by the scores at that level, not by feats taken later", () => {
+  // Wisdom 15 +1 (background), +2 at 8 and +2 at 16 makes 20. The feat at 19 adds nothing any more.
+  const form = { ...initForm(null, new URLSearchParams()), ruleset: "5.5e" as const, level: 19, abilityMethod: "pointbuy" as const,
+    pbScores: { str: 8, dex: 14, con: 13, int: 8, wis: 15, cha: 8 }, bgAbilityBonuses: { wis: 1 },
+    chosenLevelUpFeats: [
+      { level: 4, type: "feat" as const, featId: "early" }, { level: 8, type: "asi" as const, abilityBonuses: { wis: 2 } },
+      { level: 16, type: "asi" as const, abilityBonuses: { wis: 2 } }, { level: 19, type: "feat" as const, featId: "late" },
+    ] } as FormState;
+  const progression: CreatorAbilityStep[] = [
+    { level: 4, bonuses: { dex: 1 }, maximums: {} }, { level: 8, bonuses: { wis: 2 }, maximums: {} },
+    { level: 16, bonuses: { wis: 2 }, maximums: {} }, { level: 19, bonuses: { wis: 1 }, maximums: {} },
+  ];
+  const before = scoresBeforeEachLevelUpChoice(form, [4, 8, 16, 19], { dex: 1, wis: 1, con: 1 }, {}, {}, progression);
+  expect(before[4]).toMatchObject({ dex: 14, wis: 16, con: 14 }); // the +1 Constitution belongs to no level
+  expect(before[8]).toMatchObject({ dex: 15, wis: 16 });
+  expect(before[16]).toMatchObject({ dex: 15, wis: 18 });
+  expect(before[19]).toMatchObject({ wis: 20 });
+  expect(validAsiAllocation({ wis: 2 }, before[16])).toBe(true);
+  expect(validAsiAllocation({ wis: 1, dex: 1 }, before[19])).toBe(false);
 });

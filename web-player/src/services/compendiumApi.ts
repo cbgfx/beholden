@@ -10,6 +10,7 @@ type CatalogFields =
   | "prerequisite"
   | "minimumLevel"
   | "requiredClass"
+  | "noneOfFeats"
   | "repeatable"
   | "aliasOf"
   | "abilities";
@@ -54,6 +55,8 @@ export type FeatCatalogRow = {
   minimumLevel?: number | null;
   /** Only members of this class may take the feat. */
   requiredClass?: string | null;
+  /** Feats that can't be combined with this one, such as the other dragonmarks. */
+  noneOfFeats?: string[];
   repeatable?: boolean;
   /** Set when this record duplicates another feat; see selectableFeats. */
   aliasOf?: string | null;
@@ -79,6 +82,7 @@ export function fetchFeatCatalog(ruleset?: Ruleset, fields: readonly CatalogFiel
   "prerequisite",
   "minimumLevel",
   "requiredClass",
+  "noneOfFeats",
   "repeatable",
   "aliasOf",
   "abilities",

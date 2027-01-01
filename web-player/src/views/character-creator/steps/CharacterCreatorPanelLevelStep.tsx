@@ -1,6 +1,6 @@
 import { selectableFeats } from "@/domain/character/featCatalog";
 import { featMeetsLevelPrerequisite } from "@beholden/shared/domain/featEligibility";
-import { scoresBeforeEachAsi, validAsiAllocation } from "@beholden/shared/domain/progressionRequirements";
+import { validAsiAllocation } from "@beholden/shared/domain/progressionRequirements";
 import { UiText } from "@beholden/shared/i18n/useUiTranslation";
 import React from "react";
 import { Select } from "@/ui/Select";
@@ -24,7 +24,7 @@ import {
   sourceTagStyle,
 } from "../shared/CharacterCreatorStyles";
 import { PreparedSpellProgressionBlock } from "@/views/character/CharacterViewParts";
-import { deriveRaceAbilityBonuses, getOptionalGroups, resolvedScores } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
+import { deriveRaceAbilityBonuses, getOptionalGroups, scoresBeforeEachLevelUpChoice } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
 import type { CharacterCreatorStepRenderContext, StepRenderResult } from "./CharacterCreatorStepContext";
 
 interface OptionalGroupLike {
@@ -389,8 +389,7 @@ export function renderLevelFromContext(ctx: CharacterCreatorStepRenderContext): 
     : [];
   const classEquipmentOptions = parseStartingEquipmentOptions(ctx.classDetail?.equipmentOptions);
   const raceAbilityBonusesForLevelStep = deriveRaceAbilityBonuses(ctx.raceDetail, ctx.raceDetail?.parsedChoices?.abilityScoreChoice, ctx.form);
-  const scoresBeforeLevelUpAsi = resolvedScores(ctx.form, ctx.selectedFeatGrantedAbilityBonuses, raceAbilityBonusesForLevelStep, ctx.selectedFeatAbilityMaximums, ctx.selectedFeatAbilityProgression?.filter((step) => ctx.form.chosenLevelUpFeats.some((entry) => entry.level === step.level && entry.type === "feat")));
-  const levelUpScores = scoresBeforeEachAsi(scoresBeforeLevelUpAsi, ctx.levelUpFeatLevels, ctx.form.chosenLevelUpFeats);
+  const levelUpScores = scoresBeforeEachLevelUpChoice(ctx.form, ctx.levelUpFeatLevels, ctx.selectedFeatGrantedAbilityBonuses, raceAbilityBonusesForLevelStep, ctx.selectedFeatAbilityMaximums ?? {}, ctx.selectedFeatAbilityProgression ?? []);
   function toggleOptional(selectionNames: string[], exclusive: boolean, groupFeatures: string[]) {
     ctx.setForm((f) => {
       let next = [...f.chosenOptionals];

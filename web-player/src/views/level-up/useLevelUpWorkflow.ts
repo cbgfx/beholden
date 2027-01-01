@@ -10,13 +10,15 @@ import {
   type LevelUpBlockerKey,
 } from "@/views/level-up/LevelUpUtils";
 import { deriveFeatHitPointMaxBonus, withMissingFeatHpEffects } from "@/domain/character/featEffects";
+import { useFeatListedSpells, withFeatListedSpells } from "@/views/shared/useFeatListedSpells";
 import { useLevelUpInitialData } from "@/views/level-up/useLevelUpInitialData";
 import { useLevelUpDerivedState } from "@/views/level-up/useLevelUpDerivedState";
 import { useLevelUpChoiceSelections } from "@/views/level-up/useLevelUpChoiceSelections";
 import { useLevelUpSelectionSanitizers } from "@/views/level-up/useLevelUpSelectionSanitizers";
 import { useLevelUpSubmit } from "@/views/level-up/useLevelUpSubmit";
 import { useLevelUpActions } from "@/views/level-up/useLevelUpActions";
-import { describeMulticlassRequirement, multiclassRequirementMet } from "@/domain/character/multiclassEligibility";
+import { describeMulticlassRequirement, multiclassRequirementMet, multiclassSkillOptions } from "@/domain/character/multiclassEligibility";
+import { ALL_SKILLS } from "@/views/character/CharacterSheetConstants";
 import type { NavigateFunction } from "react-router-dom";
 import { levelUpBlockerText } from "./levelUpBlockerText";
 import { useExtraFeatDetails } from "./useExtraFeatDetails";
@@ -65,9 +67,9 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
     setChosenFeatId,
     chosenFeatDetail: loadedChosenFeatDetail,
     classCantrips,
-    classSpells,
+    classSpells: ownClassSpells,
     classInvocations,
-    classSpellOptionsLoaded,
+    classSpellOptionsLoaded: ownClassSpellOptionsLoaded,
   } = useLevelUpInitialData(id);
 
   const [invocationReplacementIndex, setInvocationReplacementIndex] = useState<number | null>(null);
@@ -96,6 +98,17 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
     setAsiStats({});
     setChosenFeatId("");
   }, [targetClassKey, setChosenFeatId]);
+  const savedData = char?.characterData;
+  const featListedSpells = useFeatListedSpells({
+    classSpells: ownClassSpells,
+    feats: [chosenFeatDetail],
+    featIds: [savedData?.chosenRaceFeatId, savedData?.chosenBgOriginFeatId, ...Object.values(savedData?.chosenClassFeatIds ?? {}),
+      ...(savedData?.chosenLevelUpFeats ?? []).map((entry) => entry.featId), ...(savedData?.extraFeatIds ?? [])]
+      .filter((featId): featId is string => typeof featId === "string"),
+    ruleset: char?.ruleset,
+  });
+  const classSpells = featListedSpells.classSpells;
+  const classSpellOptionsLoaded = ownClassSpellOptionsLoaded && featListedSpells.loaded;
   const [chosenMulticlassSkills, setChosenMulticlassSkills] = useState<string[]>([]);
   const [chosenMulticlassTools, setChosenMulticlassTools] = useState<string[]>([]);
   React.useEffect(() => {
@@ -159,7 +172,7 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
     allInvocationFeatChoices,
     allowedInvocationIds,
     featSpellChoiceOptions,
-    classFeatureSpellChoiceOptions,
+    classFeatureSpellChoiceOptions: ownClassFeatureSpellChoiceOptions,
     invocationSpellChoiceOptions,
     growthOptionEntriesByKey,
   } = useLevelUpDerivedState({
@@ -179,7 +192,14 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
     featSummaries,
     classCantrips,
     classInvocations,
+    chosenMulticlassSkills,
   });
+
+  const classFeatureSpellChoiceOptions = React.useMemo(
+    () => withFeatListedSpells(ownClassFeatureSpellChoiceOptions, classFeatureResolvedSpellChoices,
+      { classDetail, listedSpells: featListedSpells.listedSpells, loaded: featListedSpells.loaded }),
+    [ownClassFeatureSpellChoiceOptions, classFeatureResolvedSpellChoices, classDetail, featListedSpells.listedSpells, featListedSpells.loaded],
+  );
 
   useLevelUpSelectionSanitizers({
     char,
@@ -306,6 +326,9 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
   const existingFeatIds = new Set([...(char?.characterData?.extraFeatIds ?? []),
     ...(char?.characterData?.chosenLevelUpFeats ?? []).flatMap((entry) => entry.featId ? [entry.featId] : []),
     char?.characterData?.chosenRaceFeatId, char?.characterData?.chosenBgOriginFeatId].filter(Boolean));
+  // Feats an invocation grants count as they are picked now, not as they were saved.
+  const savedInvocationFeatIds = React.useMemo(() => new Set(Object.entries(char?.characterData?.chosenFeatOptions ?? {})
+    .flatMap(([key, values]) => key.startsWith("invocation:") ? values : [])), [char?.characterData?.chosenFeatOptions]);
   const newGrantedFeatHp = deriveFeatHitPointMaxBonus(invocationGrantedFeatChoices.details.filter((feat) => !existingFeatIds.has(feat.id)), nextLevel);
 
   const { filteredFeatSummaries, featPrereqsMet, featRepeatableValid, canConfirm: baseCanConfirm, blockers: baseBlockers } = React.useMemo(
@@ -344,7 +367,8 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
           char?.characterData?.chosenRaceFeatId,
           char?.characterData?.chosenBgOriginFeatId,
           ...Object.values(char?.characterData?.chosenClassFeatIds ?? {}),
-          ...(char?.characterData?.extraFeatIds ?? []),
+          ...(char?.characterData?.extraFeatIds ?? []).filter((id) => !savedInvocationFeatIds.has(id)),
+          ...invocationGrantedFeatChoices.featIds,
         ].map((value) => String(value ?? "")).filter(Boolean),
       }),
     [
@@ -376,6 +400,8 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
       char?.characterData?.chosenBgOriginFeatId,
       char?.characterData?.chosenClassFeatIds,
       char?.characterData?.extraFeatIds,
+      savedInvocationFeatIds,
+      invocationGrantedFeatChoices.featIds,
       baseScores,
       charProficiencies,
       featSearch,
@@ -397,7 +423,8 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
   }, [baseScores, classDetail, classEntries, isAddingClass, ownedClassDetails]);
   const multiclassEligible = (!isAddingClass || classEntries.every((entry) => Boolean(ownedClassDetails[entry.id])))
     && multiclassRequirements.every((requirement) => requirement.met);
-  const multiclassSkillCount = isAddingClass ? classDetail?.multiclass?.skills?.choose ?? 0 : 0;
+  const multiclassSkillChoices = multiclassSkillOptions(classDetail?.multiclass?.skills?.from, ALL_SKILLS.map((skill) => skill.name), proficientSkills);
+  const multiclassSkillCount = isAddingClass ? Math.min(classDetail?.multiclass?.skills?.choose ?? 0, multiclassSkillChoices.length) : 0;
   const multiclassToolCount = isAddingClass ? (classDetail?.multiclass?.tools?.choices ?? []).reduce((sum, choice) => sum + choice.count, 0) : 0;
   const multiclassChoicesComplete = chosenMulticlassSkills.length === multiclassSkillCount && chosenMulticlassTools.length === multiclassToolCount;
   const classChoicesComplete = classChoiceGroups.every((group) => group.options.some((option) => option.id === chosenFeatureChoices[group.key]?.[0]));
@@ -543,7 +570,7 @@ export function useLevelUpWorkflow(id: string | undefined, navigate: NavigateFun
     effectiveChosenCantrips, effectiveChosenSpells, effectiveChosenInvocations, globallyChosenSpellChoiceIds,
     globallyChosenSpellChoiceNames, invocationGrantedFeatChoices, allExtraSelectionsValid, existingHpEffects,
     newGrantedFeatHp, filteredFeatSummaries, featPrereqsMet, featRepeatableValid, multiclassRequirements,
-    multiclassEligible, multiclassSkillCount, multiclassToolCount, multiclassChoicesComplete,
+    multiclassEligible, multiclassSkillChoices, multiclassSkillCount, multiclassToolCount, multiclassChoicesComplete,
     blockerText, availableCantripChoices, availableSpellChoices, availableInvocationChoices, toggleAsiPoint,
     clearAsi, toggleSelection, toggleMultiChoice, resetHpToAverage, rollHp, chooseHpManual, saving, confirm,
   };

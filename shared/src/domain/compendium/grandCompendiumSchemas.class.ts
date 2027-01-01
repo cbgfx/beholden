@@ -91,6 +91,8 @@ const ClassFeatureChoiceSchema = z.discriminatedUnion("kind", [
     count: z.number().int().positive().default(1),
   }).strict(),
   z.object({
+    /** Needed when another class has a choice under the same feature id: picks are saved under it. */
+    id: CLASS_FEATURE_ID.optional(),
     kind: z.literal("proficiency"),
     category: z.enum(["skill", "tool", "language", "saving_throw"]),
     count: z.number().int().positive(),

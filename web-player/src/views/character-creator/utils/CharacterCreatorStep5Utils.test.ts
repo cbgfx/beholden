@@ -60,3 +60,11 @@ it("still offers a chosen Origin Feat when it is not one of the fixed background
   const state = getStep5ChoiceState(args({ bgDetail: { name: "Archaeologist" } }));
   expect(state.bgFeatChoices.map(({ key }) => key)).toEqual(["bg:Skilled:proficiencies"]);
 });
+
+it("leaves a feat's spellcasting ability to the spells step, so it is asked only once", () => {
+  const mark: ParsedFeatDetailLike = { ...skilled, name: "Mark of Storm", parsed: { ...skilled.parsed, spellcastingAbilityFromChoiceId: "ability",
+    choices: [{ id: "ability", type: "spellcasting_ability", count: 1, options: ["Intelligence", "Wisdom", "Charisma"] }] } };
+  const state = getStep5ChoiceState(args({ bgDetail: { name: "Heir" }, bgOriginFeatDetail: mark }));
+  expect(state.allFeatChoices).toEqual([]);
+  expect(state.missingFeatOptionSelections).toBe(false);
+});

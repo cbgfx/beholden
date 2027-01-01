@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyCharacterBuildCommand, characterBuildProblem, projectCharacterBuild, stripCharacterBuildViews, type CharacterBuild } from "@beholden/shared/domain/characterBuild";
+import { applyCharacterBuildCommand, characterBuildProblem, projectCharacterBuild, reconcileCharacterBuild, stripCharacterBuildViews, type CharacterBuild } from "@beholden/shared/domain/characterBuild";
 import { characterBuildFromView, withCharacterBuild } from "@beholden/shared/domain/characterBuildView";
 import fs from "node:fs";
 import { buildClassLevelReduction } from "@beholden/shared/domain/progressionReduction";
@@ -272,4 +272,57 @@ test("reducing a level trims infusions to the number known and to those the leve
   const back=projectCharacterBuild({characterBuild:reduce(data.characterBuild)});
   assert.deepEqual(back.chosenFeatureChoices[key],["weapon","shot"]);
   assert.deepEqual(back.proficiencies.infusions.map((entry:any)=>entry.id),["weapon","shot"]);
+});
+
+// The 2024 file numbers features per class, so two classes can both have a "level_1_feature_5".
+test("a Rogue's extra language stays the Rogue's when a class with the same feature number joins", () => {
+  const rogue = { id: "c_rogue", name: "Rogue", levels: [{ level: 1, features: [{ id: "level_1_feature_5", name: "Thieves' Cant", choices: [{ kind: "proficiency", category: "language", count: 1 }] }] }] };
+  const joining = [
+    { id: "c_barbarian", name: "Barbarian", levels: [{ level: 1, features: [{ id: "level_1_feature_5", name: "Weapon Mastery", choices: [{ kind: "weapon_mastery", known: { 1: 2 } }] }] }] },
+    // This one has a real choice under the same number, but only at a level it has not reached.
+    { id: "c_other", name: "Other", levels: [{ level: 9, features: [{ id: "level_1_feature_5", name: "Later", choices: [{ kind: "proficiency", category: "skill", count: 1 }] }] }] },
+  ];
+  const key = "classfeature:level_1_feature_5:choice:0";
+  for (const detail of joining) {
+    const data = withCharacterBuild({
+      classes: [{ id: "rogue", classId: "c_rogue", level: 1 }, { id: "second", classId: detail.id, level: 1 }], chosenFeatureChoices: { [key]: ["Sylvan"] },
+      proficiencies: { languages: [{ name: "Sylvan", source: "Thieves' Cant", sourceKey: key, classEntryId: "rogue", level: 1 }] },
+    }, { classes: [{ owner: "rogue", level: 1, detail: rogue }, { owner: "second", level: 1, detail }] });
+    assert.equal(data.characterBuild.records.find((entry: any) => entry.slot?.key === key)?.source.ownerId, "rogue", detail.name);
+    const shown = projectCharacterBuild({ characterBuild: data.characterBuild });
+    assert.deepEqual(shown.proficiencies.languages.map((entry: any) => entry.name), ["Sylvan"], detail.name);
+    // Giving up the second class changes nothing for the Rogue.
+    const alone = projectCharacterBuild({ characterBuild: applyCharacterBuildCommand(data.characterBuild, { type: "reduce-class", classEntryId: "second" }) });
+    assert.deepEqual(alone.proficiencies.languages.map((entry: any) => entry.name), ["Sylvan"], detail.name);
+  }
+});
+
+test("a spell swapped out of a Pact of the Tome does not come back when the level-up is merged", () => {
+  const definitions = (level: number) => ({ classes: [{ owner: "warlock", level, detail: { id: "c_warlock", name: "Warlock", levels: [{ level: 1, features: [{ id: "inv", name: "Invocations", talent: { kind: "invocation", known: { 1: 1 } } }] }] } }],
+    talents: [{ id: "tome", name: "Pact of the Tome", effects: [{ type: "spell_choice", choiceId: "tome_cantrips", count: 1 }] }] });
+  const sheet = (level: number, spell: string, extra = {}) => withCharacterBuild({ classes: [{ id: "warlock", classId: "c_warlock", level }],
+    classSpellSelections: { warlock: { chosenInvocations: ["tome"] } }, chosenFeatOptions: { "invocation:tome_cantrips": [`s_${spell}`] },
+    proficiencies: { spells: [{ id: `s_${spell}`, name: spell, source: "Pact of the Tome", classEntryId: "warlock", ...extra }] } }, definitions(level)).characterBuild as CharacterBuild;
+  // The creator ties the spell to the invocation itself, a level-up to the choice.
+  const before = sheet(1, "light", { invocationId: "tome", sourceKey: "class:warlock" });
+  const names = (build: CharacterBuild) => projectCharacterBuild({ characterBuild: build }).proficiencies.spells.map((entry: any) => entry.name);
+  assert.deepEqual(names(before), ["light"]);
+  const after = reconcileCharacterBuild(before, sheet(2, "mending", { sourceKey: "invocation:tome_cantrips" }));
+  assert.deepEqual(names(after), ["mending"]);
+  // Losing the level again brings the old spell back.
+  assert.deepEqual(names(applyCharacterBuildCommand(after, { type: "reduce-class", classEntryId: "warlock" })), ["light"]);
+});
+
+test("undoing a level gives each copy of a repeated invocation its own feat back", () => {
+  const selection = (copy: number, featId: string) => {
+    const parent = `inv-${copy}`, id = `pick-${copy}`, source = { kind: "class" as const, ownerId: "warlock", classLevel: copy ? 3 : 2 };
+    return [{ id, kind: "selection" as const, source, parentId: parent, slot: { field: "chosenFeatOptions", key: "invocation:lesson", mode: "append" as const }, value: [featId] },
+      { id: `feat-${copy}-${featId}`, kind: "feat" as const, source, parentId: id, parentValue: featId, value: { featId } }];
+  };
+  const root = (copy: number) => ({ id: `inv-${copy}`, kind: "invocation" as const, source: { kind: "class" as const, ownerId: "warlock", classLevel: copy ? 3 : 2 }, value: "lessons" });
+  const change = (copy: number, old: string, now: string) => ({ id: `change-${copy}`, classEntryId: "warlock", classLevel: 4, before: selection(copy, old), afterIds: [`pick-${copy}`, `feat-${copy}-${now}`] });
+  const build: CharacterBuild = { version: 1, classes: [{ id: "warlock", classId: "c_warlock", level: 4 }], hpHistory: [],
+    records: [root(0), root(1), ...selection(0, "new-a"), ...selection(1, "new-b")], changes: [change(0, "old-a", "new-a"), change(1, "old-b", "new-b")] };
+  const back = applyCharacterBuildCommand(build, { type: "reduce-class", classEntryId: "warlock" });
+  assert.deepEqual(projectCharacterBuild({ characterBuild: back }).chosenFeatOptions["invocation:lesson"], ["old-a", "old-b"]);
 });

@@ -21,3 +21,13 @@ export function describeMulticlassRequirement(requirement: MulticlassAbilityRequ
   if ("all" in requirement) return `${requirement.all.map(label).join(" and ")} ${minimum}`;
   return `${requirement.any.map(label).join(" or ")} ${minimum}`;
 }
+
+/**
+ * The skills to choose from when adding a class. A Bard may take any skill, which the class data
+ * says by naming none. A skill the character already has would be a wasted pick and is left out.
+ */
+export function multiclassSkillOptions(from: string[] | null | undefined, allSkills: string[], owned: string[]): string[] {
+  const key = (name: string) => name.trim().toLowerCase();
+  const ownedKeys = new Set(owned.map(key));
+  return (from?.length ? from : allSkills).filter((name) => !ownedKeys.has(key(name)));
+}

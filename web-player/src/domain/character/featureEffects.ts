@@ -153,6 +153,8 @@ interface SpellGrantEffect extends FeatureEffectBase {
   spellName: string;
   spellId?: string;
   spellList?: string | null;
+  /** Ability the spell is cast with, when its source sets one of its own. */
+  ability?: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
   mode: "known" | "always_prepared" | "at_will" | "free_cast" | "expanded_list";
   requiredLevel?: number;
   uses?: ScalingValue;

@@ -19,6 +19,11 @@ export function featMeetsLevelPrerequisite(prerequisite: unknown, level: number)
   return true;
 }
 
+/** How many picks a feat's choice asks for. Ritual Caster's number is the Proficiency Bonus. */
+export function featChoiceCount(choice: { count?: number | null; countFrom?: string | null }, level: number): number {
+  return choice.countFrom === "proficiency_bonus" ? Math.floor((Math.max(1, level) - 1) / 4) + 2 : Number(choice.count ?? 1);
+}
+
 export interface FeatEligibilityFacts {
   level: number;
   classNames: string[];

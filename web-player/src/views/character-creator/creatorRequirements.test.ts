@@ -11,7 +11,7 @@ const cleric = { id: "cleric", name: "Cleric", hd: 8, armor: "", weapons: "", pr
 function args(): Parameters<typeof creatorRequirements>[0] {
   return {
     form: { ...initForm(null, new URLSearchParams()), ruleset: "5.5e", characterName: "Diego", hpMax: "50", age: "30", gender: "male", classId: "cleric", level: 8, chosenSpells: Array.from({ length: 20 }, (_, i) => `spell-${i}`) },
-    classDetail: cleric as never, scores: { wis: 18 }, levelUpFeatLevels: [], levelUpFeatConflict: false,
+    classDetail: cleric as never, scores: { wis: 18 }, asiScores: {}, levelUpFeatLevels: [], levelUpFeatConflict: false,
     loads: [], optionsLoaded: true, step5: {} as never, skillsCount: 0, skillOptions: [], invocCount: 0,
     invocationIds: [], spellLists: [], spellChoices: [], spellOptions: {},
   };
@@ -162,6 +162,22 @@ it("creator edits carry the revision they hydrated", async () => {
     classifyFeatSelection: () => null, api: async () => { throw new Error("Unexpected lookup"); },
   });
   expect(body.expectedCharacterRevision).toBe(9876);
+});
+
+it("an edit leaves the current hit points alone, since another class's Tough may have raised the maximum", async () => {
+  const { body } = await buildCreatorSubmissionBody({
+    form: { ...args().form, level: 8, hpMax: "43" }, classDetail: cleric as never, selectedClassSummary: null, raceDetail: null, bgDetail: null,
+    featDetailCache: {}, resolvedRaceFeatDetail: null, resolvedBgOriginFeatDetail: null,
+    classFeatDetails: {}, levelUpFeatDetails: [], featSpellChoiceOptions: {}, growthOptionEntriesByKey: {},
+    classCantrips: [], classSpells: [], classInvocations: [], isEditing: true,
+    existingHpMax: 43, existingHpCurrent: 61,
+    existingClasses: [{ id: "cleric-entry", classId: "cleric", level: 8 }, { id: "fighter-entry", classId: "fighter", level: 1 }],
+    existingExtraFeatIds: [], existingInvocationFeatIds: [],
+    classifyFeatSelection: () => null, api: async () => { throw new Error("Unexpected lookup"); },
+  });
+  expect(body.hpCurrent).toBe(61);
+  // The sheet works out the real maximum and stops the hit points there.
+  expect(body.characterData).not.toHaveProperty("derivedHpMax");
 });
 
 it("an exact single-class level-down reverses HP history and preserves existing damage", async () => {

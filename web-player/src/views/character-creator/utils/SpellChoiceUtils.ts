@@ -1,3 +1,4 @@
+import { featChoiceCount } from "@beholden/shared/domain/featEligibility";
 import { classTalentsUrl } from "@/services/classTalents";
 import { SCHOOLS_OF_MAGIC } from "@beholden/shared/domain/compendium/rulesReference";
 export interface SharedSpellSummary {
@@ -77,13 +78,6 @@ function normalizeSpellOptionKey(value: string | null | undefined): string {
     .replace(/[^a-z0-9]+/g, "");
 }
 
-function choiceCountAtLevel(choice: { count: number; countFrom?: "proficiency_bonus" | null }, level: number): number {
-  if (choice.countFrom === "proficiency_bonus") {
-    return Math.max(1, Math.ceil(Math.max(1, level) / 4) + 1);
-  }
-  return Math.max(0, Number(choice.count ?? 0) || 0);
-}
-
 export function buildSpellListChoiceEntry(args: {
   key: string;
   choice: SharedSpellChoiceLike;
@@ -95,7 +89,7 @@ export function buildSpellListChoiceEntry(args: {
   // (e.g. Magic Initiate (Cleric)) constrains its own `options`, never its display label.
   return {
     key,
-    count: choiceCountAtLevel(choice, level),
+    count: featChoiceCount(choice, level),
     options: choice.options ?? [],
     sourceLabel,
   };
@@ -123,7 +117,7 @@ export function buildResolvedSpellChoiceEntry(args: {
     key,
     title: choice.level === 0 ? "Cantrip Choice" : "Spell Choice",
     sourceLabel,
-    count: choiceCountAtLevel(choice, level),
+    count: featChoiceCount(choice, level),
     level: choice.level ?? null,
     maxLevel: choice.maxLevel ?? null,
     note: choice.note,

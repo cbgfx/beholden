@@ -418,7 +418,7 @@ export default {
   "Granted by: {{value1}}{{value2}}": "Accordé par : {{value1}}{{value2}}",
   "Granted Spells": "Sorts accordés",
   "Hair": "Cheveux",
-  "HD: {{value1}}d{{value2}}": "DV : {{value1}}d{{value2}}",
+  "HD: {{value1}}": "DV : {{value1}}",
   "Heal 1 HP": "Soigner 1 PV",
   "Healthy": "En forme",
   "Height": "Taille",

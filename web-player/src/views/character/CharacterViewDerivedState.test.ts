@@ -484,6 +484,36 @@ describe("buildCharacterViewDerivedState", () => {
     });
   });
 
+  describe("a dragonmark", () => {
+    const mark = (name: string) => ({ id: `f_${name.toLowerCase().replace(/ /g, "_")}`, name, text: "Feat text.", parsed: {
+      spellcastingAbilityFromChoiceId: "spellcasting_ability",
+      choices: [{ id: "spellcasting_ability", type: "spellcasting_ability", count: 1, options: ["Intelligence", "Wisdom", "Charisma"] }],
+      grants: { cantrips: ["Thunderclap"], effects: [
+        { type: "spell_grant", spellName: "Gust of Wind", mode: "always_prepared", requiredLevel: 3 },
+        { type: "resource_grant", resourceKey: "mark_level_3", label: "Mark", max: { kind: "fixed", value: 1 }, reset: "long_rest", restoreAmount: "all", requiredLevel: 3 },
+        { type: "spell_grant", spellName: "Gust of Wind", mode: "free_cast", castsWithoutSlot: true, resourceKey: "mark_level_3", requiredLevel: 3 },
+        { type: "spell_grant", spellName: "Fog Cloud", mode: "expanded_list" },
+      ] } } });
+    const spells = (level: number, options: Record<string, string[]>) => {
+      const args = buildArgs();
+      args.char.level = level;
+      args.char.characterData!.chosenFeatOptions = options;
+      args.bgOriginFeatDetail = mark("Mark of Storm") as never;
+      return buildCharacterViewDerivedState(args).grantedSpellData.spells.map((spell) => [spell.spellName, spell.mode, spell.ability ?? null]);
+    };
+
+    it("casts its spells with the chosen ability, and gives the later one from level 3", () => {
+      const options = { "bg:Mark of Storm:spellcasting_ability": ["Wisdom"] };
+      // Fog Cloud only joins the class's spell list, so it is never given for free.
+      expect(spells(2, options)).toEqual([["Thunderclap", "known", "wis"]]);
+      expect(spells(3, options)).toEqual([["Thunderclap", "known", "wis"], ["Gust of Wind", "always_prepared", "wis"], ["Gust of Wind", "limited", "wis"]]);
+    });
+
+    it("does not take the ability picked for another feat", () => {
+      expect(spells(1, { "bg:Magic Initiate (Cleric):spellcasting_ability": ["Wisdom"] })).toEqual([["Thunderclap", "known", null]]);
+    });
+  });
+
   it("marks unresolved choice-based free casts as spell-linked instead of generic Resources", () => {
     const args = buildArgs();
     args.levelUpFeatDetails = [{

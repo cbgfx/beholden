@@ -176,8 +176,12 @@ export function applyCharacterBuildCommand(build: CharacterBuild, command: Chara
     const target = owner.level - 1;
     // Undo an edit made at the removed level before removing that level's grants.
     for (const change of [...next.changes].reverse()) if (change.classEntryId === owner.id && change.classLevel > target) {
-      next.records = next.records.filter((entry) => !change.afterIds.includes(entry.id) && !change.before.some((prior) => prior.id === entry.id));
-      next.records.push(...change.before);
+      const undone = (entry: BuildRecord) => change.afterIds.includes(entry.id) || change.before.some((prior) => prior.id === entry.id);
+      // What comes back goes where its replacement stood. The feats of two copies of one invocation are
+      // told apart by their order, so adding them at the end could hand the wrong feat to the copy that stays.
+      const place = next.records.findIndex(undone);
+      const kept = next.records.filter((entry) => !undone(entry));
+      next.records = place < 0 ? [...kept, ...change.before] : [...kept.slice(0, place), ...change.before, ...kept.slice(place)];
     }
     next.changes = next.changes.filter((change) => change.classEntryId !== owner.id || change.classLevel <= target);
     next.records = next.records.map((record) => record.source.kind === "class" && record.source.ownerId === owner.id ? trimToLevel(record, target) : record);
@@ -232,8 +236,11 @@ export function reconcileCharacterBuild(previous: CharacterBuild | undefined, ca
     const candidateGrants = new Set(next.records.filter((entry) => entry.kind === "proficiency").map(grantKey));
     // These categories are always sent complete, so what is missing from them was given up.
     const complete = ["weaponMasteries", "expertise"];
+    // So are the spells picked for an invocation (Pact of the Tome): one that is missing was swapped out.
+    const invocationsWithPicks = new Set(next.records.filter((entry) => entry.kind === "selection" && entry.slot?.key?.startsWith("invocation:")).map((entry) => entry.parentId));
+    const swappedOut = (record: BuildRecord) => (record.value as Data).category === "spells" && Boolean(record.parentId) && invocationsWithPicks.has(record.parentId);
     const activeOwners = new Set(next.classes.map((entry) => entry.id));
-    for (const record of previous.records) if (record.kind === "proficiency" && !complete.includes((record.value as Data).category) && !candidateIds.has(record.id) && !candidateGrants.has(grantKey(record))
+    for (const record of previous.records) if (record.kind === "proficiency" && !swappedOut(record) && !complete.includes((record.value as Data).category) && !candidateIds.has(record.id) && !candidateGrants.has(grantKey(record))
       && (record.source.kind !== "class" || activeOwners.has(record.source.ownerId))
       && (!record.parentId || candidateIds.has(record.parentId))) next.records.push(record);
   }
@@ -260,8 +267,11 @@ export function reconcileCharacterBuild(previous: CharacterBuild | undefined, ca
     const prior = oldById.get(record.id);
     if (!prior || record.kind !== "selection" || record.source.kind !== "class" || record.source.ownerId !== advancing.id
       || (record.source.classLevel ?? advancing.level) >= advancing.level || JSON.stringify(record.value) === JSON.stringify(prior.value)) continue;
+    // The creator files an invocation's spells beside the choice instead of under it. They come back with it.
+    const beside = !record.slot?.key?.startsWith("invocation:") ? [] : previous.records.filter((entry) => entry.kind === "proficiency" && entry.parentId === record.parentId
+      && Array.isArray(prior.value) && prior.value.includes((entry.value as Data).entry?.id) && !next.records.some((kept) => kept.id === entry.id));
     next.changes.push({ id: buildRecordId("replacement", advancing.id, advancing.level, record.id, next.changes.length), classEntryId: advancing.id, classLevel: advancing.level,
-      before: descendants(previous.records, record.id), afterIds: descendants(next.records, record.id).map((entry) => entry.id) });
+      before: [...descendants(previous.records, record.id), ...beside], afterIds: descendants(next.records, record.id).map((entry) => entry.id) });
   }
   else {
     const rewritten = new Set(next.records.filter((record) => record.kind === "selection" && oldById.has(record.id)

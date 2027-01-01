@@ -55,6 +55,7 @@ export interface LevelUpFeatSummary {
   name: string;
   category?: string | null;
   repeatable?: boolean;
+  noneOfFeats?: string[];
 }
 
 

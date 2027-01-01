@@ -66,7 +66,8 @@ export interface CharacterHudPanelProps {
   hpError: string | null;
   hpSaving: boolean;
   hpAmount: string;
-  hd: number | null;
+  /** For example "10d6 + 10d8" for two classes; empty when unknown. */
+  hitDice: string;
   lastRoll: number | null;
   hpInputRef: React.RefObject<HTMLInputElement | null>;
   setHpError: (value: string | null) => void;
@@ -97,7 +98,7 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
     hpError,
     hpSaving,
     hpAmount,
-    hd,
+    hitDice,
     lastRoll,
     hpInputRef,
     setHpError,
@@ -243,7 +244,7 @@ export function CharacterHudPanel(props: CharacterHudPanelProps) {
                 }}
               />
               <span style={{ fontSize: "var(--fs-tiny)", color: C.muted, minHeight: 14 }}>
-                {lastRoll !== null ? translateUi("rolled {{value1}}", { value1: lastRoll }) : hd !== null ? translateUi("HD: {{value1}}d{{value2}}", { value1: char.level, value2: hd }) : ""}
+                {lastRoll !== null ? translateUi("rolled {{value1}}", { value1: lastRoll }) : hitDice ? translateUi("HD: {{value1}}", { value1: hitDice }) : ""}
               </span>
             </div>
             <Button type="button" variant="ghost" style={{ ...hpActionStyle, color: C.green }} title={translateUi("Apply heal (Shift+Enter)")} disabled={hpSaving} onClick={() => handleApplyHp("heal")}>

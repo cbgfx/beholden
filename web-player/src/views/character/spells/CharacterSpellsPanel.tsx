@@ -229,7 +229,8 @@ export function RichSpellsPanel({
         if (existing) {
           existing.removable = false;
           existing.spellId = existing.spellId ?? entry.spellId;
-          existing.ability = existing.ability ?? entry.ability ?? null;
+          // A spell the character also has from a class keeps being cast as that class's spell.
+          if (!existing.classEntryId) existing.ability = existing.ability ?? entry.ability ?? null;
           if (entry.mode === "always_prepared") existing.forcedPrepared = true;
           return;
         }

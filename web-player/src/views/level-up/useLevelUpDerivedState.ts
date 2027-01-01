@@ -45,6 +45,7 @@ import { readClassSpellSelection } from "@/domain/character/classSpellSelections
 type PrimaryClassLike = {
   id?: string;
   classId?: string | null;
+  className?: string | null;
   subclass?: string | null;
 };
 
@@ -77,9 +78,11 @@ export function useLevelUpDerivedState(args: {
   chosenFeatOptions: Record<string, string[]>;
   chosenFeatureChoices: Record<string, string[]>;
   chosenFeatDetail: FeatDetail | null;
-  featSummaries: Array<{ id: string; name: string; category?: string | null; repeatable?: boolean }>;
+  featSummaries: Array<{ id: string; name: string; category?: string | null; repeatable?: boolean; noneOfFeats?: string[] }>;
   classCantrips: Array<{ id: string; name: string; level?: number | null; text?: string | null }>;
   classInvocations: Array<{ id: string; name: string; level?: number | null; text?: string | null; effects?: unknown[] }>;
+  /** Skills picked on the Class step because a class is being added. */
+  chosenMulticlassSkills?: string[];
 }) {
   const {
     char,
@@ -186,10 +189,10 @@ export function useLevelUpDerivedState(args: {
   const existingClassSpellNames = React.useMemo(
     () => Array.isArray(char?.characterData?.proficiencies?.spells)
       ? char.characterData.proficiencies.spells
-        .filter((entry) => entry.source === (classDetail?.name ?? char.className))
+        .filter((entry) => entry.source === (classDetail?.name ?? primaryClassEntry?.className ?? char.className))
         .map((entry) => entry.name)
       : [],
-    [char?.characterData?.proficiencies?.spells, char?.className, classDetail?.name]
+    [char?.characterData?.proficiencies?.spells, char?.className, classDetail?.name, primaryClassEntry?.className]
   );
   const featChoiceEntries = React.useMemo(
     () => {
@@ -383,23 +386,24 @@ export function useLevelUpDerivedState(args: {
       }] : []),
     [parsedNewFeatureEffects, proficientSaves, proficientTools, classDetail, targetClassEntryId, nextClassLevel, char?.characterData?.chosenFeatureChoices]
   );
-  // Expertise can go to a skill this same level-up grants (Blessings of Knowledge).
+  // Expertise can go to a skill this same level-up grants (Blessings of Knowledge, or the skill that
+  // comes with a new class: a first Rogue level gives both).
   const expertiseSkills = React.useMemo(
-    () => [...new Set([...proficientSkills, ...classFeatureProficiencyChoices
+    () => [...new Set([...proficientSkills, ...(args.chosenMulticlassSkills ?? []), ...classFeatureProficiencyChoices
       .filter((choice) => choice.category === "skill")
       .flatMap((choice) => chosenFeatureChoices[choice.key] ?? [])])],
-    [chosenFeatureChoices, classFeatureProficiencyChoices, proficientSkills]
+    [args.chosenMulticlassSkills, chosenFeatureChoices, classFeatureProficiencyChoices, proficientSkills]
   );
-  // A choice limited to a few skills (Scholar) can't ask for more than the character is able to pick,
-  // or a Wizard without any of those skills could never finish the level-up.
+  // A choice can't ask for more skills than the character is able to pick, or a Wizard without any
+  // of the Scholar skills could never finish the level-up.
   const expertiseChoices = React.useMemo(() => {
     const skills = new Set(expertiseSkills.map(normalizeChoiceKey));
     const taken = new Set(existingExpertise.map(normalizeChoiceKey));
     return offeredExpertiseChoices
-      .map((choice) => !choice.options ? choice : {
+      .map((choice) => ({
         ...choice,
-        count: Math.min(choice.count, choice.options.map(normalizeChoiceKey).filter((skill) => skills.has(skill) && !taken.has(skill)).length),
-      })
+        count: Math.min(choice.count, (choice.options ?? expertiseSkills).map(normalizeChoiceKey).filter((skill) => skills.has(skill) && !taken.has(skill)).length),
+      }))
       .filter((choice) => choice.count > 0);
   }, [existingExpertise, expertiseSkills, offeredExpertiseChoices]);
   const classFeatureSkillKeys = React.useMemo(

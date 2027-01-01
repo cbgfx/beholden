@@ -54,19 +54,6 @@ export function validAsiAllocation(bonuses: Record<string, number>, scores?: Rec
       && (!scores || value === 0 || (scores[key] ?? 10) + value <= 20));
 }
 
-export function scoresBeforeEachAsi(initial: Record<string, number>, levels: number[], selections: Array<{ level: number; type?: string; abilityBonuses?: Record<string, number> }>): Record<number, Record<string, number>> {
-  const result: Record<number, Record<string, number>> = {};
-  const scores = { ...initial };
-  for (const level of [...levels].sort((a, b) => a - b)) {
-    result[level] = { ...scores };
-    const entry = selections.find((candidate) => candidate.level === level);
-    if (entry?.type === "asi") for (const [key, value] of Object.entries(entry.abilityBonuses ?? {})) {
-      scores[key] = Math.min(20, (scores[key] ?? 10) + value);
-    }
-  }
-  return result;
-}
-
 /** Inputs are canonical spell keys from the preparation list, never known/spellbook entries. */
 export function countOrdinaryPreparations(preparedKeys: readonly string[], alwaysPreparedKeys: ReadonlySet<string>): number {
   return new Set(preparedKeys.filter((key) => !alwaysPreparedKeys.has(key))).size;

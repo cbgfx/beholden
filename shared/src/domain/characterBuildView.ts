@@ -110,9 +110,13 @@ export function characterBuildFromView(data: Data, definitions: BuildDefinitions
           if (choice.kind === "expertise") for (const requiredLevel of Object.keys(object(choice.known))) inactiveSlots.add(`classexpertise:${requiredLevel}:${feature.name}`);
           continue;
         }
-        const source = classSource(owner.id, row.level, feature.id);
-        slots.set(key, { id: buildRecordId("selection", owner.id, key), source });
-        slotParents.set(key, parentId);
+        // Weapon masteries, expertise and feats are saved under keys of their own. They must not claim
+        // this one: features are numbered per class, so a Barbarian's Weapon Mastery and a Rogue's
+        // Thieves' Cant share it, and the Rogue's extra language went to the Barbarian and was lost.
+        if (!["weapon_mastery", "expertise", "feat"].includes(choice.kind)) {
+          slots.set(key, { id: buildRecordId("selection", owner.id, key), source: classSource(owner.id, row.level, feature.id) });
+          slotParents.set(key, parentId);
+        }
         if (choice.kind === "expertise") for (const requiredLevel of Object.keys(object(choice.known))) {
           const expertiseKey = `classexpertise:${requiredLevel}:${feature.name}`;
           if (Number(requiredLevel) > owner.level) { inactiveSlots.add(expertiseKey); continue; }
@@ -135,6 +139,8 @@ export function characterBuildFromView(data: Data, definitions: BuildDefinitions
     }
     classFeatDefinitions.push(...classFeatChoiceDefinitions(context.detail, owner.id, owner.subclass).filter((entry) => entry.classLevel <= owner.level));
   }
+  // One class not having a feature (yet) says nothing about the other class whose feature has the same number.
+  for (const key of slots.keys()) inactiveSlots.delete(key);
   for (const definition of classFeatDefinitions.filter((entry) => entry.classEntryId === primary?.id)) {
     const selected = object(data.chosenClassFeatIds)[definition.featureName];
     if (selected) featOptions[definition.key] = [selected];

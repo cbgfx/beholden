@@ -1,7 +1,6 @@
 import { ALL_LANGUAGES, ALL_SKILLS, ALL_TOOLS } from "../constants/CharacterCreatorConstants";
 import { getFeatChoiceOptions, normalizeChoiceKey } from "./CharacterCreatorUtils";
 import type { ParsedFeatChoiceLike as Step5FeatChoiceLike, ParsedFeatLike as Step5ParsedFeatLike, ParsedFeatDetailLike as Step5BackgroundFeatLike } from "./FeatChoiceTypes";
-import { getFeatSpellcastingAbilityChoice } from "./FeatSpellcastingUtils";
 
 export type { Step5FeatChoiceLike, Step5ParsedFeatLike };
 
@@ -106,7 +105,8 @@ function buildFeatChoiceEntries(
   keyPrefix: string,
   sourceLabel?: string,
 ): Step5EntryWithChoice[] {
-  const filtered = detail.parsed.choices
+  // A choice of spellcasting ability is made in the spells step, next to the feat's spells.
+  return detail.parsed.choices
     .filter((choice) =>
       choice.type === "proficiency" ||
       choice.type === "weapon_mastery" ||
@@ -123,20 +123,6 @@ function buildFeatChoiceEntries(
       key: `${keyPrefix}:${choice.id}`,
       sourceLabel,
     }));
-
-  const abilityChoice = getFeatSpellcastingAbilityChoice(detail) as Step5FeatChoiceLike | null;
-  if (!abilityChoice) return filtered;
-  if (filtered.some((entry) => entry.choice.id === abilityChoice.id)) return filtered;
-  return [
-    ...filtered,
-    {
-      featName: detail.name,
-      feat: detail.parsed as Step5ParsedFeatLike,
-      choice: abilityChoice,
-      key: `${keyPrefix}:${abilityChoice.id}`,
-      sourceLabel,
-    },
-  ];
 }
 
 function selectedFeatOptionsMatching(

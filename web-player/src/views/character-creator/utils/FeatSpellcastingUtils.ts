@@ -135,7 +135,8 @@ export function buildSelectedFeatSpellcastingAbilityChoices(args: {
   ) => {
     if (!feat) return;
     const choice = getFeatSpellcastingAbilityChoice(feat);
-    if (!choice) return;
+    // An ability score increase that also sets the spells' ability is already asked with the skills.
+    if (!choice || choice.type !== "spellcasting_ability") return;
     const key = `${keyPrefix}:${choice.id}`;
     entries.push({
       key,

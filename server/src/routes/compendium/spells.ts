@@ -180,9 +180,11 @@ export function registerSpellRoutes(app: Express, ctx: ServerContext, anyDm: Req
     const classesFilter = String(query.classes ?? "").trim();
     if (includeClasses && classesFilter) {
       const cls = resolveSpellAccessFilters(db, classesFilter.split(",").map((s) => s.trim()).filter(Boolean));
-      const orParts = cls.map(() => "classes LIKE ?");
+      // Whole list ids only: "sl_druid" is also the start of "sl_druid_circle_of_the_land_tropical",
+      // whose spells (Acid Splash) are not for every Druid.
+      const orParts = cls.map(() => "instr(', ' || classes || ',', ?) > 0");
       clauses.push(`AND (${orParts.join(" OR ")})`);
-      params.push(...cls.map((c) => `%${c}%`));
+      params.push(...cls.map((c) => `, ${c},`));
     }
 
     const schoolFilter = String(query.school ?? "").trim();

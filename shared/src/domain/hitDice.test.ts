@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { foldLegacyHitDice, hitDicePools, hitDiceSpentWithCurrent } from "./hitDice";
+import { foldLegacyHitDice, hitDicePools, hitDiceText, hitDiceSpentWithCurrent } from "./hitDice";
 
 const maximum = new Map([[8, 3], [10, 2]]);
 
@@ -19,4 +19,9 @@ it("uses an old total only when all the dice are the same size", () => {
   expect(foldLegacyHitDice({ hitDiceCurrent: 1 }, new Map([[8, 3]]))).toEqual({ hitDiceSpent: { "8": 2 } });
   // With two sizes nobody can say which dice the total meant, so nothing counts as spent.
   expect(foldLegacyHitDice({ hitDiceCurrent: 1 }, maximum)?.hitDiceSpent ?? {}).toEqual({});
+});
+
+it("writes each class's own dice, not the level with the first class's die", () => {
+  expect(hitDiceText(hitDicePools(maximum, { "8": 1 }))).toBe("3d8 + 2d10");
+  expect(hitDiceText([])).toBe("");
 });

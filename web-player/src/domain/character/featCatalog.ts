@@ -34,15 +34,18 @@ export function selectableFeats<T extends CatalogFeat>(
 
 /**
  * Leaves out feats the character already has from somewhere else, unless the feat may be taken
- * again. The server refuses such a double, so offering it would only fail when saving. A feat that
- * is selected in this same picker stays, so it can still be seen and switched off.
+ * again, and feats that can't be combined with one of those (a second dragonmark). The server refuses
+ * both, so offering them would only fail when saving. A feat that is selected in this same picker
+ * stays, so it can still be seen and switched off.
  */
-export function withoutTakenFeats<T extends CatalogFeat & { repeatable?: boolean }>(
+export function withoutTakenFeats<T extends CatalogFeat & { repeatable?: boolean; noneOfFeats?: string[] }>(
   feats: readonly T[],
   takenElsewhere: ReadonlyArray<string | null | undefined>,
   selectedHere: ReadonlyArray<string | null | undefined> = [],
 ): T[] {
-  return feats.filter((feat) => feat.repeatable || selectedHere.includes(feat.id) || !takenElsewhere.includes(feat.id));
+  return feats.filter((feat) => selectedHere.includes(feat.id)
+    || ((feat.repeatable || !takenElsewhere.includes(feat.id))
+      && !feat.noneOfFeats?.some((id) => takenElsewhere.includes(id))));
 }
 
 /** Leaves out feats that belong to another class, such as the Paladin's Blessed Warrior for a Fighter. */

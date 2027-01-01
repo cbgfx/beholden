@@ -151,21 +151,35 @@ export function buildHitDicePools(
 }
 
 /** The spells the player picked for one choice of a feat. */
+/** Where the picks of one feat's choice can be saved, depending on how the feat was gained. */
+function featChoiceKeys(feature: AppliedCharacterFeatureEntry, choiceId: string): string[] {
+  const directPrefixes = [
+    feature.id.startsWith("levelupfeat:") ? feature.id : null,
+    feature.id.startsWith("race-feat:") ? `race:${feature.name}` : null,
+    feature.id.startsWith("bg-feat:") ? `bg:${feature.name}` : null,
+    feature.id.startsWith("class-feat:") ? `classfeat:${feature.name}` : null,
+    feature.id.startsWith("extra-feat:") ? `extra-feat:${feature.name}` : null,
+    feature.id.startsWith("extra-feat:") ? `extra:${feature.id.slice("extra-feat:".length)}` : null,
+  ].filter((value): value is string => Boolean(value));
+  return directPrefixes.map((prefix) => `${prefix}:${choiceId}`);
+}
+
+/** The ability of a feat's spells: fixed by the feat, or the one the player picked for it. */
+function resolveFeatSpellcastingAbility(feature: AppliedCharacterFeatureEntry, chosenFeatOptions: Record<string, string[]>): AbilKey | null {
+  const mechanics = feature.featMechanics;
+  const choiceId = mechanics?.spellcastingAbilityFromChoiceId;
+  // Many feats name this choice the same, so only this feat's own keys count.
+  const picked = choiceId ? featChoiceKeys(feature, choiceId).flatMap((key) => chosenFeatOptions[key] ?? [])[0] : null;
+  return normalizeAbilityKey(picked) ?? normalizeAbilityKey(mechanics?.spellcastingAbility);
+}
+
 function resolveChosenFeatSpells(args: {
   feature: AppliedCharacterFeatureEntry;
   choiceId: string;
   chosenFeatOptions: Record<string, string[]>;
   knownSpells: TaggedItem[];
 }): TaggedItem[] {
-  const directPrefixes = [
-    args.feature.id.startsWith("levelupfeat:") ? args.feature.id : null,
-    args.feature.id.startsWith("race-feat:") ? `race:${args.feature.name}` : null,
-    args.feature.id.startsWith("bg-feat:") ? `bg:${args.feature.name}` : null,
-    args.feature.id.startsWith("class-feat:") ? `classfeat:${args.feature.name}` : null,
-    args.feature.id.startsWith("extra-feat:") ? `extra-feat:${args.feature.name}` : null,
-    args.feature.id.startsWith("extra-feat:") ? `extra:${args.feature.id.slice("extra-feat:".length)}` : null,
-  ].filter((value): value is string => Boolean(value));
-  const directKeys = directPrefixes.map((prefix) => `${prefix}:${args.choiceId}`);
+  const directKeys = featChoiceKeys(args.feature, args.choiceId);
   const fallbackKeys = Object.keys(args.chosenFeatOptions)
     .filter((key) => key.endsWith(`:${args.choiceId}`));
   // Two feats can share a choice id (Magic Initiate for Cleric and for Wizard), so other keys only
@@ -356,6 +370,8 @@ export function buildCharacterViewDerivedState(args: CharacterViewDerivedStateAr
         });
       }
     }
+    const spellAbility = resolveFeatSpellcastingAbility(feature, currentCharacterData.chosenFeatOptions ?? {});
+    if (spellAbility) for (const effect of parsed.effects) if (effect.type === "spell_grant") effect.ability = spellAbility;
     return parsed;
   });
   const parsedItemEffects = inventory

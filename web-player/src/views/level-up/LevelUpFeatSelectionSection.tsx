@@ -127,6 +127,7 @@ export function FeatSelectionSection(props: {
                   <div style={{ fontSize: "var(--fs-medium)", fontWeight: 800, color: C.text }}>
                     {choice.type === "ability_score"
                       ? translateUi("Ability Score Choice")
+                      : choice.type === "spellcasting_ability" ? translateUi("Spellcasting Ability")
                       : choice.type === "spell_list"
                         ? translateUi("Spell List Choice")
                         : choice.type === "spell"

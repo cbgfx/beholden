@@ -166,6 +166,20 @@ it("tracks a multiclass Fighter's granted style separately, keeps it on the next
   if ("error" in reduced) throw new Error(reduced.error);
   expect(reduced.characterData.extraFeatIds).toEqual(["sheet-feat"]);
 });
+it("takes a second class's armor, tools and skills away again with that class", () => {
+  const base = input();
+  const char = { ...base.char, className: "Barbarian", characterData: { ...base.char.characterData, classes: [{ id: "barbarian", classId: "barbarian", className: "Barbarian", level: 5 }],
+    proficiencies: { armor: [{ name: "Shields", source: "Barbarian", classEntryId: "barbarian" }] },
+    hpProgressionHistory: [{ characterLevelBefore: 0, characterLevelAfter: 5, classEntryId: "barbarian", classLevelAfter: 5, baseHpMaxBefore: 0, baseHpMaxAfter: 15, levelHpGain: 15, hpMethod: "manual" as const, hitDieResult: null, constitutionBefore: 20, constitutionAfter: 20, constitutionHpAdjustment: 0 }] } };
+  const added = buildLevelUpPayload({ ...base, char, nextLevel: 6, nextClassLevel: 1, targetClassEntryId: "new-fighter", targetClassId: "fighter", classDetailName: "Fighter", isAddingClass: true, asiMode: null, chosenFeatDetail: null,
+    multiclassProficiencies: { skills: ["Perception"], tools: ["Tinker's Tools"], armor: ["Medium Armor"], weapons: ["Martial Weapons"] } } as never);
+  const data = added.characterData as Record<string, any>;
+  const names = (from: any) => (["skills", "tools", "armor", "weapons"] as const).flatMap((kind) => (from.proficiencies[kind] ?? []).map((entry: any) => entry.name));
+  expect(names(data)).toEqual(expect.arrayContaining(["Perception", "Tinker's Tools", "Medium Armor", "Martial Weapons", "Shields"]));
+  const reduced = buildClassLevelReduction({ classEntryId: "new-fighter", classes: data.classes, characterData: data, level: 6, hpMax: added.hpMax as number, hpCurrent: added.hpCurrent as number });
+  if ("error" in reduced) throw new Error(reduced.error);
+  expect(names(reduced.characterData)).toEqual(["Shields"]);
+});
 it("restores the earlier style and exact occurrence after a later-level swap", () => {
   const args = input(10), key = "classfeatgrant:fighter:1:style:0";
   const occurrence = { occurrenceId: "original", kind: "extra-feat", valueId: "unarmed", sourceKey: "class:fighter:class-feature-feats", featSource: "class-feature", classEntryId: "fighter", classLevel: 1, characterLevel: 1 };
@@ -249,4 +263,40 @@ it("takes back the expertise a level gave when that level is removed", () => {
     hpMax: Number(payload.hpMax), hpCurrent: Number(payload.hpCurrent) });
   if ("error" in back) throw new Error(back.error);
   expect((back.characterData.proficiencies as any).expertise).toEqual([]);
+});
+
+// The spells in a Pact of the Tome can be picked anew at a level-up; the old ones stayed on the sheet.
+it("replaces the spells of an invocation that were swapped out, whoever saved them", () => {
+  const args = input(), source = "Invocation: Pact of the Tome", key = "invocation:tome";
+  const spells = [
+    { id: "s_light", name: "Light", source, invocationId: "tome", classEntryId: "fighter", sourceKey: "class:fighter" }, // from the creator
+    { id: "s_mending", name: "Mending", source, classEntryId: "fighter", sourceKey: key }, // from an earlier level-up
+    { id: "s_bane", name: "Bane", source: "Fighter", classEntryId: "fighter", sourceKey: "class:fighter" },
+  ];
+  const char = { ...args.char, characterData: { ...args.char.characterData, proficiencies: { spells } } } as typeof args.char;
+  const up = (picked: Array<{ id: string; name: string }>) => {
+    const payload = buildLevelUpPayload({ ...args, char, asiMode: null, chosenFeatDetail: null, featAbilityBonuses: {},
+      chosenInvocations: ["tome"], invocationDefinitions: [{ id: "tome", effects: [] }],
+      selectedInvocationSpellEntries: picked.map((spell) => ({ ...spell, source, sourceKey: key })) });
+    return (payload.characterData as any).proficiencies.spells.map((entry: any) => entry.name).sort();
+  };
+  expect(up([{ id: "s_mending", name: "Mending" }, { id: "s_druidcraft", name: "Druidcraft" }])).toEqual(["Bane", "Druidcraft", "Mending"]);
+  // A level in another class submits no invocation spells, and leaves them alone.
+  expect(up([])).toEqual(["Bane", "Light", "Mending"]);
+});
+
+it("takes the skill picked for an invocation's feat away when that feat is swapped for another", () => {
+  const args = input(), key = "invocation:lesson";
+  const choice = { key, title: "Lessons", sourceLabel: "Lessons", count: 1, options: [{ id: "rook", name: "Rook" }, { id: "plain", name: "Plain" }] };
+  const invocation = { id: "lessons", effects: [{ type: "feat_choice", mode: "learn", choiceId: "lesson", count: { value: 1 } }] };
+  const pickKey = "extra:rook:skill";
+  const data = withCharacterBuild({ ...args.char.characterData, classSpellSelections: { fighter: { chosenInvocations: ["lessons"] } }, extraFeatIds: ["rook"],
+    chosenFeatOptions: { [key]: ["rook"], [pickKey]: ["Persuasion"] },
+    proficiencies: { skills: [{ name: "Persuasion", source: "Rook", featId: "rook", sourceKey: pickKey }] } }, { classes: [], talents: [invocation] });
+  const payload = buildLevelUpPayload({ ...args, char: { ...args.char, characterData: data } as typeof args.char, asiMode: null, chosenFeatDetail: null, featAbilityBonuses: {},
+    chosenInvocations: ["lessons"], invocationDefinitions: [invocation], invocationFeatChoices: [choice], chosenFeatOptions: { [key]: ["plain"], [pickKey]: ["Persuasion"] } });
+  const next = payload.characterData as any;
+  expect(next.extraFeatIds).toEqual(["plain"]);
+  expect(next.chosenFeatOptions).not.toHaveProperty(pickKey);
+  expect(next.proficiencies.skills.map((entry: any) => entry.name)).not.toContain("Persuasion");
 });

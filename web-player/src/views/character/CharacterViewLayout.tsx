@@ -1,3 +1,4 @@
+import { hitDiceText } from "@beholden/shared/domain/hitDice";
 import { useWs } from "@/services/ws";
 import { LongRestSpellPreparation, restPreparationLimit } from "./spells/LongRestSpellPreparation";
 import { useUiTranslation } from "@beholden/shared/i18n/useUiTranslation";
@@ -610,7 +611,7 @@ export function CharacterViewLayout({ model }: { model: CharacterViewModel }) {
                         hpError: ui.hpError,
                         hpSaving: ui.hpSaving,
                         hpAmount: ui.hpAmount,
-                        hd: derived.hd,
+                        hitDice: hitDiceText(derived.hitDicePools) || (derived.hd !== null ? `${char.level}d${derived.hd}` : ""),
                         lastRoll: ui.lastRoll,
                         hpInputRef: ui.hpInputRef,
                         setHpError: ui.setHpError,

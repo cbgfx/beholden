@@ -18,6 +18,9 @@ interface LevelUpTaggedEntry {
   level?: number | null;
   ability?: "str" | "dex" | "con" | "int" | "wis" | "cha" | null;
   sourceKey?: string | null;
+  classEntryId?: string | null;
+  /** Set by the creator on a spell that was picked for an invocation. */
+  invocationId?: string | null;
 }
 
 interface LevelUpFeature {

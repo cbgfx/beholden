@@ -51,7 +51,7 @@ export function useInvocationGrantedFeatChoices(args: {
         }
         groups.push({
           key,
-          title: choice.type === "spell_list" ? "Spell List" : feat.name,
+          title: choice.type === "spell_list" ? "Spell List" : choice.type === "spellcasting_ability" ? "Spellcasting Ability" : feat.name,
           sourceLabel: feat.name,
           count: choice.count,
           options: getFeatChoiceOptions(choice),

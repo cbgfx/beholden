@@ -371,6 +371,28 @@ export function deriveCreatorAbilityProgression(form: FormState, args: Parameter
   });
 }
 
+/**
+ * The scores the character had when it reached each of these levels, so an increase is judged by what
+ * came before it. A bonus from a feat taken later does not count yet: with it, a Rogue who got to
+ * Wisdom 20 at level 16 and took Telekinetic at 19 seemed to have gone past 20, and could not be saved.
+ */
+export function scoresBeforeEachLevelUpChoice(
+  form: FormState,
+  levels: number[],
+  grantedByFeats: Record<string, number>,
+  raceAbilityBonuses: Record<string, number>,
+  maximums: Record<string, number>,
+  progression: CreatorAbilityStep[],
+): Record<number, Record<string, number>> {
+  const everything = deriveTotalFeatAbilityBonuses(grantedByFeats, form.chosenLevelUpFeats);
+  return Object.fromEntries(levels.map((level) => {
+    const bonuses = { ...everything };
+    for (const step of progression) if (step.level >= level)
+      for (const [ability, bonus] of Object.entries(step.bonuses)) bonuses[ability] = (bonuses[ability] ?? 0) - bonus;
+    return [level, resolvedScores(form, bonuses, raceAbilityBonuses, maximums, progression.filter((step) => step.level < level))];
+  }));
+}
+
 /** Authored caps apply only to abilities actually selected for that feat. */
 export function deriveCreatorFeatAbilityMaximums(args: Parameters<typeof deriveFeatGrantedAbilityBonuses>[0]): Record<string, number> {
   const maximums: Record<string, number> = {};

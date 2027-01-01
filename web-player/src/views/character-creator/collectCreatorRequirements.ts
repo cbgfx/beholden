@@ -2,7 +2,7 @@ import { creatorStepProblems } from "./utils/creatorStepProblems";
 import { evaluateChoiceRequirement, type ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
 import { creatorRequirements } from "./creatorRequirements";
 import type { ParsedFeatDetailLike as BackgroundFeat } from "@/views/character-creator/utils/FeatChoiceTypes";
-import { deriveRaceAbilityBonuses, resolvedScores, type FormState } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
+import { deriveRaceAbilityBonuses, scoresBeforeEachLevelUpChoice, type resolvedScores, type FormState } from "@/views/character-creator/utils/CharacterCreatorFormUtils";
 import type { useCreatorCompendiumCatalogs } from "@/views/character-creator/useCreatorCompendiumCatalogs";
 import type { useCharacterCreatorDerivedState } from "@/views/character-creator/useCharacterCreatorDerivedState";
 import type { useCharacterCreatorFeatDetails } from "@/views/character-creator/useCharacterCreatorFeatDetails";
@@ -54,7 +54,8 @@ export function collectCreatorRequirements({
   const requirements = creatorRequirements({
     existingClasses: editSummaryFallback?.existingClasses,
     form, classDetail, scores: creatorResolvedScores, levelUpFeatLevels,
-    scoresBeforeAsi: resolvedScores(form, selectedFeatGrantedAbilityBonuses, deriveRaceAbilityBonuses(raceDetail, raceDetail?.parsedChoices?.abilityScoreChoice, form), selectedFeatAbilityMaximums, selectedFeatAbilityProgression.filter((step) => form.chosenLevelUpFeats.some((entry) => entry.level === step.level && entry.type === "feat"))),
+    asiScores: scoresBeforeEachLevelUpChoice(form, levelUpFeatLevels, selectedFeatGrantedAbilityBonuses,
+      deriveRaceAbilityBonuses(raceDetail, raceDetail?.parsedChoices?.abilityScoreChoice, form), selectedFeatAbilityMaximums, selectedFeatAbilityProgression),
     levelUpFeatConflict: Boolean(levelUpFeatConflict), loads: [
       ...loadRequirements,
       ...Object.entries(loadStates).map(([name, state]) => ({
@@ -96,7 +97,7 @@ export function collectCreatorRequirements({
     message: featSpellChoiceLoadState === "failed" ? "Could not load feat spell choices. Retry loading options." : "Loading feat spell choices...",
   });
   for (const entry of selectedFeatSpellcastingAbilityChoices) {
-    requirements.push(evaluateChoiceRequirement({ id: entry.key, selected: entry.chosen, count: entry.max, step: 8, message: "Choose the spellcasting ability for " + entry.title + "." }));
+    requirements.push(evaluateChoiceRequirement({ id: entry.key, selected: entry.chosen, count: entry.max, step: 8, message: "Choose the spellcasting ability for " + entry.sourceLabel + "." }));
   }
   for (const entry of preparedSpellProgressionChoiceDefinitions) {
     requirements.push(evaluateChoiceRequirement({ id: entry.key, selected: form.chosenFeatureChoices[entry.key] ?? [], count: 1, options: entry.options, step: 8, message: entry.prompt }));

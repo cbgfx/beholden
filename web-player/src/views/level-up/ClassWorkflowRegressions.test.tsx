@@ -70,6 +70,51 @@ it("adds Fighter through the real class selector, reaches Fighter 2, then remove
   expect(reduced.hpMax).toBe(40); expect(reduced.hpCurrent).toBe(30);
 });
 
+// Picks used to be checked against the previous class's lists for a moment. A new Druid then took
+// over the Bard's spells, and a Warlock lost its invocations when it wasn't the first class.
+it("never offers one class's lists as loaded while another class is picked", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const classes = ["barbarian", "fighter"].map((name) => ({ id: `class_${name}`, classId: `c_${name}`, className: name, level: 2 }));
+  mocks.character.mockResolvedValue({ id: "hero", ruleset: "5.5e", level: 4, characterData: { classes } });
+  mocks.detail.mockImplementation(async (id: string) => ({ ...classGrandToPlayerView(source.classes.find((entry: { id: string }) => entry.id === id)), id }));
+  const seen: Array<[string | null, string | undefined, boolean]> = [];
+  let choose!: (key: string) => void;
+  function Harness() {
+    const state = useLevelUpInitialData("hero");
+    choose = state.setTargetClassKey;
+    React.useEffect(() => { seen.push([state.targetClassId, state.classDetail?.id, state.classSpellOptionsLoaded]); });
+    return null;
+  }
+  await act(async () => root.render(<Harness />));
+  for (const key of ["class_fighter", "class_barbarian", "new:c_wizard"]) await act(async () => choose(key));
+  for (const [picked, shown, loaded] of seen) {
+    if (shown !== undefined) expect(shown).toBe(picked);
+    if (loaded) expect(shown).toBe(picked);
+  }
+  expect(new Set(seen.filter((entry) => entry[2]).map((entry) => entry[0]))).toEqual(new Set(["c_barbarian", "c_fighter", "c_wizard"]));
+});
+
+it("lets a first Rogue level give Expertise to the skill that comes with it, and asks for no more skills than there are", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  mocks.character.mockResolvedValue({ id: "hero", ruleset: "5.5e", level: 2, characterData: {
+    classes: [{ id: "class_bard", classId: "c_bard", className: "Bard", level: 2 }],
+    proficiencies: { skills: [{ name: "Arcana", source: "Bard" }], expertise: [{ name: "Arcana", source: "Level 2: Expertise" }] } } });
+  mocks.detail.mockImplementation(async (id: string) => classGrandToPlayerView(source.classes.find((entry: { id: string }) => entry.id === id)));
+  let choose!: (key: string) => void;
+  let derived!: ReturnType<typeof useLevelUpDerivedState>;
+  const picked = ["Stealth"], noOptions = {};
+  function Harness() {
+    const state = useLevelUpInitialData("hero");
+    choose = state.setTargetClassKey;
+    derived = useLevelUpDerivedState({ ...state, chosenFeatOptions: noOptions, chosenMulticlassSkills: picked });
+    return null;
+  }
+  await act(async () => root.render(<Harness />));
+  await act(async () => choose("new:c_rogue"));
+  expect(derived.expertiseSkills).toEqual(["Arcana", "Stealth"]);
+  expect(derived.expertiseChoices.map((choice) => choice.count)).toEqual([1]);
+});
+
 it("Champion's additional style excludes a creator style while the original grant can keep its own choice", async () => {
   const fixtures = JSON.parse(fs.readFileSync(path.resolve("../shared/src/testing/fixtures/characterChoices.json"), "utf8"));
   const fighter = classGrandToPlayerView(fixtures["5.5e"].find((entry: any) => entry.name === "Fighter")) as any;

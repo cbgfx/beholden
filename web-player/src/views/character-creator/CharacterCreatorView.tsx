@@ -32,6 +32,7 @@ import { useCreatorCompendiumCatalogs } from "@/views/character-creator/useCreat
 import { useCreatorEditHydration } from "@/views/character-creator/useCreatorEditHydration";
 import { useCharacterCreatorDerivedState } from "@/views/character-creator/useCharacterCreatorDerivedState";
 import { useCharacterCreatorSanitizers } from "@/views/character-creator/useCharacterCreatorSanitizers";
+import { useFeatListedSpells, withFeatListedSpells } from "@/views/shared/useFeatListedSpells";
 import { useCharacterCreatorFeatDetails } from "@/views/character-creator/useCharacterCreatorFeatDetails";
 import { useCharacterCreatorSubmit } from "@/views/character-creator/useCharacterCreatorSubmit";
 import { useCreatorSelectedCompendium } from "@/views/character-creator/useCreatorSelectedCompendium";
@@ -86,7 +87,7 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
   const [classFeatDetails, setClassFeatDetails] = React.useState<Record<string, BackgroundFeat>>({});
   const [raceFeatSearch, setRaceFeatSearch] = React.useState("");
   const [bgOriginFeatSearch, setBgOriginFeatSearch] = React.useState("");
-  const { classDetail, raceDetail, bgDetail, classCantrips, classSpells, classInvocations, loadRequirements, classSpellOptionsLoaded, retryOptions: retrySelectedOptions, retryKey } = useCreatorSelectedCompendium({ form, setForm, isEditing });
+  const { classDetail, raceDetail, bgDetail, classCantrips, classSpells: ownClassSpells, classInvocations, loadRequirements, classSpellOptionsLoaded: ownClassSpellOptionsLoaded, retryOptions: retrySelectedOptions, retryKey } = useCreatorSelectedCompendium({ form, setForm, isEditing });
 
   // Track initially-assigned campaigns so we can diff on save in edit mode
   const initialCampaignIdsRef = React.useRef<string[]>([]);
@@ -180,9 +181,18 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
     selectedOptions: form.chosenFeatOptions,
     level: form.level,
   });
+  const featListedSpells = useFeatListedSpells({
+    classSpells: ownClassSpells,
+    feats: [resolvedRaceFeatDetail, resolvedBgOriginFeatDetail, ...Object.values(classFeatDetails),
+      ...levelUpFeatDetails.map((entry) => entry.feat), ...invocationGrantedFeatChoices.details],
+    featIds: editSummaryFallback?.extraFeatIds ?? [],
+    ruleset: form.ruleset,
+    retryKey,
+  });
   const allFeatSpellChoiceOptions = React.useMemo(
-    () => ({ ...featSpellChoiceOptions, ...invocationGrantedFeatChoices.spellOptions }),
-    [featSpellChoiceOptions, invocationGrantedFeatChoices.spellOptions],
+    () => withFeatListedSpells({ ...featSpellChoiceOptions, ...invocationGrantedFeatChoices.spellOptions }, step6ResolvedSpellChoices,
+      { classDetail, listedSpells: featListedSpells.listedSpells, loaded: featListedSpells.loaded }),
+    [featSpellChoiceOptions, invocationGrantedFeatChoices.spellOptions, step6ResolvedSpellChoices, classDetail, featListedSpells.listedSpells, featListedSpells.loaded],
   );
   const effectiveClassName = selectedClassSummary?.name ?? editSummaryFallback?.className ?? displayNameFromCompendiumId(form.classId);
   const effectiveRaceName = raceDetail?.name ?? races.find((r) => r.id === form.raceId)?.name ?? editSummaryFallback?.species ?? displayNameFromCompendiumId(form.raceId);
@@ -224,6 +234,9 @@ export function CharacterCreatorView(props: { requirementBadgeFor?: string } = {
     setLevelUpFeatDetails,
     setFeatDetailCache,
   });
+
+  const classSpells = featListedSpells.classSpells;
+  const classSpellOptionsLoaded = ownClassSpellOptionsLoaded && !featLoad.loading && featListedSpells.loaded;
 
   useCharacterCreatorSanitizers({
     setForm,

@@ -74,7 +74,8 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
   const existingPlanEntries = _arr(proficiencies?.plans);
   const classSource = classDetailName ?? char.className;
   const multiclassProficiencies = args.isAddingClass ? args.multiclassProficiencies : undefined;
-  const multiclassTagged = (names: string[] | undefined) => (names ?? []).map((name) => ({ name, source: classSource, sourceKey: `class:${targetClassEntryId}` }));
+  // They belong to the new class, so they leave again when that class is removed.
+  const multiclassTagged = (names: string[] | undefined) => (names ?? []).map((name) => ({ name, source: classSource, sourceKey: `class:${targetClassEntryId}`, classEntryId: targetClassEntryId }));
   const selectedExpertiseEntries = expertiseChoices.flatMap((choice) =>
     (chosenExpertise[choice.key] ?? []).map((name) => ({ name, source: choice.source, sourceKey: choice.key, classEntryId: targetClassEntryId }))
   );
@@ -112,6 +113,15 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
   // repeated across every proficiency category below -- named once so it reads as one idea.
   const dropFeatSource = <T extends { source?: string }>(entries: T[]): T[] =>
     entries.filter((entry) => entry.source !== featSourceLabel);
+
+  // The picks of an invocation (the spells in a Pact of the Tome) are submitted in full every time,
+  // so the saved ones make way. Otherwise a spell that was swapped out stayed on the sheet. The
+  // creator saves these spells with the invocation's id, a level-up with the key of the choice.
+  const invocationsWithSpellPicks = new Set(selectedInvocationSpellEntries.map((entry): string | undefined => entry.source));
+  const isInvocationSpellChosenAgain = (entry: { source?: string; sourceKey?: string | null; classEntryId?: string | null; invocationId?: string | null }): boolean =>
+    invocationsWithSpellPicks.has(entry.source)
+    && (Boolean(entry.invocationId) || String(entry.sourceKey ?? "").startsWith("invocation:"))
+    && (!entry.classEntryId || entry.classEntryId === targetClassEntryId);
 
   const selectedFeatEntries = chosenFeatDetail
     ? collectFeatTaggedEntries({
@@ -160,6 +170,9 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
     ...((char.characterData?.extraFeatIds ?? []) as string[]).filter((id) => !previousInvocationGrantedFeatIds.includes(id)),
     ...invocationGrantedFeatIds,
   ]));
+  // The picks inside a feat that was swapped out go with it. They kept its skill on the sheet before.
+  for (const id of previousInvocationGrantedFeatIds) if (!nextExtraFeatIds.includes(id))
+    for (const key of Object.keys(nextChosenFeatOptions)) if (key.startsWith(`extra:${id}:`)) delete nextChosenFeatOptions[key];
 
   // What those feats give (Blessed Warrior's cantrips, Skilled's proficiencies) goes onto the sheet
   // here. Their old entries are replaced, so a changed pick or a feat that was given up disappears.
@@ -341,7 +354,7 @@ export function buildLevelUpPayload(args: BuildLevelUpPayloadArgs): Record<strin
           // Class spell proficiencies are the character's accumulated spellbook/known-spell
           // history, not merely the currently prepared selection. Removing the class source
           // here caused Wizards to forget every unprepared spell on level-up.
-          dropFeatSource(existingSpells),
+          dropFeatSource(existingSpells).filter((entry) => !isInvocationSpellChosenAgain(entry)),
           selectedCantripEntries.map((entry) => ({ ...entry, classEntryId: targetClassEntryId, sourceKey: `class:${targetClassEntryId}` })),
           selectedSpellEntries.map((entry) => ({ ...entry, classEntryId: targetClassEntryId, sourceKey: `class:${targetClassEntryId}` })),
           selectedClassFeatureSpellEntries,

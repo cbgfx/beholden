@@ -37,6 +37,9 @@ export interface StructuredFeatMechanicsLike {
   }>;
   /** Every spell of level 1+ the feat grants is always prepared. */
   spellsAlwaysPrepared?: boolean;
+  /** Ability of the feat's spells: a fixed one, or the choice in which the player picks it. */
+  spellcastingAbility?: string | null;
+  spellcastingAbilityFromChoiceId?: string | null;
   choices?: Array<{
     id?: string;
     type?: string;

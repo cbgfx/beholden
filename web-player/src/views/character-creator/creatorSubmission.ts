@@ -337,9 +337,12 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
   ].filter((feat) => Boolean(feat));
   const featHpMaxBonus = deriveFeatHitPointMaxBonus(Array.from(new Map(hpFeatDetails.map((feat) => [feat!.id,feat])).values()), totalLevel);
   const effectiveHpMax = hpMax + featHpMaxBonus;
+  // The editor knows the first class only, so its maximum can miss a feat such as Tough that came with
+  // another class's level. An edit therefore keeps the current hit points as they are and sends no
+  // maximum: the sheet, which opens next, works out the real one and stops the hit points there.
   const preservedHpCurrent =
     isEditing && Number.isFinite(Number(existingHpCurrent))
-      ? Math.max(0, Math.min(Number(existingHpCurrent), effectiveHpMax))
+      ? Math.max(0, Number(existingHpCurrent))
       : effectiveHpMax;
   const initialFeatureNotes = !isEditing && classDetail
     ? appendMissingFeatureNotes([], classDetail.autolevels
@@ -492,7 +495,7 @@ export async function buildCreatorSubmissionBody(args: CreatorSubmissionArgs) {
       weight: optionalText(form.weight),
       gender: optionalText(form.gender),
       hd: hitDie,
-      derivedHpMax: reversedHp ? submittedHpMax + featHpMaxBonus : effectiveHpMax,
+      ...(reversedHp ? { derivedHpMax: submittedHpMax + featHpMaxBonus } : !isEditing || repairedHpHistory ? { derivedHpMax: effectiveHpMax } : {}),
       ...(reversedHp ? { hpProgressionHistory: reversedHp.history } : repairedHpHistory ? { hpProgressionHistory: repairedHpHistory } : {}),
       ...(!isEditing ? { hpProgressionHistory: buildInitialHpProgressionHistory({
         level: form.level,

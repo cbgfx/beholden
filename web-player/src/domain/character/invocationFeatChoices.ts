@@ -23,6 +23,7 @@ type FeatSummaryLike = {
   name: string;
   category?: string | null;
   repeatable?: boolean;
+  noneOfFeats?: string[];
   aliasOf?: string | null;
 };
 
@@ -72,7 +73,10 @@ export function getInvocationFeatChoices(
       const choiceId = String(effect.choiceId ?? "").trim();
       if (!choiceId) return [];
       const key = `invocation:${choiceId}`;
-      const matchingFeats = withoutTakenFeats(selectableFeats(feats), takenElsewhere, selectedOptions[key]).filter((feat) => featCategoryMatches(feat.category, effect.category));
+      const picked = selectedOptions[key] ?? [];
+      // With two copies of the invocation, the picks can't conflict with each other either.
+      const taken = Number(countRecord.value) * copies > 1 ? [...takenElsewhere, ...picked] : takenElsewhere;
+      const matchingFeats = withoutTakenFeats(selectableFeats(feats), taken, picked).filter((feat) => featCategoryMatches(feat.category, effect.category));
       return [{
         key,
         title: "Invocation Feat",

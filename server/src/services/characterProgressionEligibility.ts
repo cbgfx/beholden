@@ -1,6 +1,6 @@
 import { overlappingFeatSkill } from "@beholden/shared/domain/featSkillChoices";
 import { classFeatureSubclassMatch } from "@beholden/shared/domain/classFeatChoices";
-import { featEligibilityProblem, type FeatEligibilityFacts, type FeatPrerequisite } from "@beholden/shared/domain/featEligibility";
+import { featChoiceCount, featEligibilityProblem, type FeatEligibilityFacts, type FeatPrerequisite } from "@beholden/shared/domain/featEligibility";
 import type { Db } from "../lib/db.js";
 
 type Json = Record<string, any>;
@@ -94,6 +94,12 @@ export function characterProgressionEligibilityProblem(db: Db, args: {
     if (problem) return `${row.name} ${problem}.`;
   }
 
+  // A number that follows the Proficiency Bonus may be the one from when the feat was taken, or have
+  // grown with the character since.
+  const countProblem = (choice: Json, picked: number, takenAtLevel: number): string | null => {
+    const least = featChoiceCount(choice, takenAtLevel), most = featChoiceCount(choice, Math.max(takenAtLevel, args.level));
+    return picked >= least && picked <= most ? null : `requires ${least} selection${least === 1 ? "" : "s"} for ${choice.id}`;
+  };
   const previousFeatOptions = previous.chosenFeatOptions && typeof previous.chosenFeatOptions === "object" ? previous.chosenFeatOptions as Record<string, unknown> : {};
   const prefixUnchanged = (prefix: string) => {
     const current = Object.fromEntries(Object.entries(featOptions).filter(([key]) => key.startsWith(`${prefix}:`)));
@@ -121,7 +127,8 @@ export function characterProgressionEligibilityProblem(db: Db, args: {
       const otherSkills = array(data.proficiencies?.skills).filter((grant) => grant.featId !== entry.featId).flatMap((grant) => typeof grant === "string" ? [grant] : typeof grant?.name === "string" ? [grant.name] : []);
       const overlap = overlappingFeatSkill(choice, uniqueSelected, otherSkills);
       if (overlap) return `${overlap} is already granted. Choose a replacement for ${detail.name ?? entry.featId}.`;
-      if (uniqueSelected.length !== Number(choice.count ?? 1)) return `${detail.name ?? entry.featId} requires ${Number(choice.count ?? 1)} selection${Number(choice.count ?? 1) === 1 ? "" : "s"} for ${choice.id}.`;
+      const wrongCount = countProblem(choice, uniqueSelected.length, acquisitionLevel);
+      if (wrongCount) return `${detail.name ?? entry.featId} ${wrongCount}.`;
       if (choice.type !== "spell" && Array.isArray(choice.options) && uniqueSelected.some((value) => !choice.options.includes(value))) return `${detail.name ?? entry.featId} contains an invalid selection for ${choice.id}.`;
     }
   }
@@ -130,8 +137,8 @@ export function characterProgressionEligibilityProblem(db: Db, args: {
     if (!detail) return null;
     for (const choice of array(detail.mechanics?.choices)) {
       const selected = array(featOptions[`${prefix}:${choice.id}`]).map(String);
-      const required = Number(choice.count ?? 1);
-      if (selected.length !== required) return `${detail.name ?? featId} requires ${required} selection${required === 1 ? "" : "s"} for ${choice.id}.`;
+      const wrongCount = countProblem(choice, selected.length, 1);
+      if (wrongCount) return `${detail.name ?? featId} ${wrongCount}.`;
       if (choice.type !== "spell" && Array.isArray(choice.options) && selected.some((value) => !choice.options.includes(value))) return `${detail.name ?? featId} contains an invalid selection for ${choice.id}.`;
     }
     return null;

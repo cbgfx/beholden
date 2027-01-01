@@ -185,3 +185,22 @@ test("a new infusion needs its class level, but one already saved does not block
     assert.equal(characterProgressionEligibilityProblem(db, { ...args(data(13), 15), restoringFromExport: true }), null);
   } finally { db.close(); }
 });
+
+test("a feat whose number of spells follows the Proficiency Bonus takes that many", () => {
+  const db = fixture();
+  try {
+    db.prepare("INSERT INTO compendium_feats VALUES (?, ?, ?, ?)").run("ritual", "5.5e", "Ritual Caster", JSON.stringify({ id: "ritual", name: "Ritual Caster",
+      mechanics: { choices: [{ id: "spells", type: "spell", count: 1, countFrom: "proficiency_bonus" }] } }));
+    // Taken at character level 5, where the bonus is 3. At level 9 it is 4, so a fourth spell is allowed.
+    const problem = (picked: number, level: number) => characterProgressionEligibilityProblem(db, args({
+      classes: [{ id: "primary", classId: "wizard", level }], proficiencies: {},
+      chosenLevelUpFeats: [{ type: "feat", featId: "ritual", classEntryId: "primary", classLevel: 4, characterLevel: 5 }],
+      chosenFeatOptions: { "levelupfeat:5:ritual:spells": Array.from({ length: picked }, (_, index) => `spell_${index}`) },
+    }, level));
+    assert.equal(problem(3, 5), null);
+    assert.match(problem(1, 5) ?? "", /requires 3 selections for spells/);
+    assert.match(problem(4, 5) ?? "", /requires 3 selections for spells/);
+    assert.equal(problem(3, 9), null);
+    assert.equal(problem(4, 9), null);
+  } finally { db.close(); }
+});

@@ -179,6 +179,17 @@ describe("GET /api/spells/search filters", () => {
       assert.deepEqual(await searchNames("classes=Ranger"), ["Alarm"]);
     });
 
+    it("does not put one subclass's spells on the whole class's list", async () => {
+      const setClasses = (value: string) => db.prepare("UPDATE compendium_spells SET classes = ? WHERE id = 's_bless'").run(value);
+      setClasses("sl_cleric, sl_ranger_gloom_stalker");
+      try {
+        assert.deepEqual(await searchNames("classes=Ranger"), ["Alarm"]);
+        assert.deepEqual(await searchNames("classes=Cleric"), ["Bless"]);
+      } finally {
+        setClasses("sl_cleric");
+      }
+    });
+
     it("applies filters before paging, so the reported total reflects the filter", async () => {
       const result = await get("/api/spells/search?excludeComponents=M&compact=1&limit=1&withTotal=1");
       const body = result.body as { rows: unknown[]; total: number };

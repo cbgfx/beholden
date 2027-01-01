@@ -1,6 +1,6 @@
 import { classFeatureSelectionConflicts } from "@beholden/shared/domain/classFeatureChoices";
 import { classProgressionRequirements } from "@beholden/shared/domain/classProgressionRequirements";
-import { evaluateChoiceRequirement, evaluateSpellSelectionRequirement, scoresBeforeEachAsi, validAsiAllocation, type ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
+import { evaluateChoiceRequirement, evaluateSpellSelectionRequirement, validAsiAllocation, type ProgressionRequirement } from "@beholden/shared/domain/progressionRequirements";
 import { getCantripCount, getPreparedSpellCount, getSubclassLevel, getSubclassList, usesFlexiblePreparedSpells } from "./utils/CharacterCreatorUtils";
 import type { FormState } from "./utils/CharacterCreatorFormUtils";
 import type { ClassDetail } from "./utils/CharacterCreatorTypes";
@@ -13,7 +13,8 @@ export function creatorRequirements(args: {
   form: FormState;
   classDetail: ClassDetail | null;
   scores: Record<string, number>;
-  scoresBeforeAsi?: Record<string, number>;
+  /** The scores before the choice of each level (scoresBeforeEachLevelUpChoice). */
+  asiScores: Record<number, Record<string, number>>;
   levelUpFeatLevels: number[];
   levelUpFeatConflict: boolean;
   loads: ProgressionRequirement[];
@@ -63,10 +64,9 @@ export function creatorRequirements(args: {
     const subclassLevel = getSubclassLevel(classDetail);
     if (subclassLevel != null && form.level >= subclassLevel && subclasses.length > 0)
       check("subclass", subclasses.includes(form.subclass), "Choose a valid subclass.", 6);
-    const asiScores = scoresBeforeEachAsi(args.scoresBeforeAsi ?? args.scores, args.levelUpFeatLevels, form.chosenLevelUpFeats);
     for (const level of args.levelUpFeatLevels) {
       const entry = form.chosenLevelUpFeats.find((candidate) => candidate.level === level);
-      check(`level-${level}-choice`, entry?.type === "asi" ? validAsiAllocation(entry.abilityBonuses ?? {}, asiScores[level]) : entry?.type === "feat" && Boolean(entry.featId), `Complete the ASI or feat choice at level ${level}.`, 6);
+      check(`level-${level}-choice`, entry?.type === "asi" ? validAsiAllocation(entry.abilityBonuses ?? {}, args.asiScores[level]) : entry?.type === "feat" && Boolean(entry.featId), `Complete the ASI or feat choice at level ${level}.`, 6);
     }
     check("duplicate-feats", !args.levelUpFeatConflict, "A non-repeatable feat is selected more than once.", 6);
     choice("class skills", form.chosenSkills, args.skillsCount, args.skillOptions, 7);

@@ -20,6 +20,9 @@ export function hitDicePools(
   });
 }
 
+/** All hit dice as written on a sheet: "10d6 + 10d8" for two classes, "20d8" for one. */
+export const hitDiceText = (pools: readonly HitDicePool[]): string => pools.map((pool) => `${pool.max}d${pool.dieSize}`).join(" + ");
+
 /** The spent record after setting one pool's remaining dice; entries with nothing spent are left out. */
 export function hitDiceSpentWithCurrent(pools: readonly HitDicePool[], dieSize: number, nextCurrent: number): HitDiceSpent {
   const spent: HitDiceSpent = {};
